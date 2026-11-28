@@ -3120,6 +3120,17 @@ class UI_rollout {
     Y_control += yAdvance;
   }
 
+  // Draws every category present in `indices`' own union (the whole
+  // selection, directly selected entities and any selected Groups'
+  // members alike - modifySelectedCategoryUnion(), extraParamsSelection.
+  // pde) back to back, each with its own existing field block below -
+  // unchanged from before this union support was added, just scoped to
+  // that one category's own subset of the union instead of the whole
+  // selection. A sub-heading (sceneExplorerCategoryCountLabel() -
+  // sceneExplorer.pde's own existing "N Face"/"N Faces" label helper,
+  // reused as-is) is only drawn when more than one category is present,
+  // so a single-category selection - still the overwhelmingly common
+  // case - looks exactly as it always did.
   void drawPropertiesModifySelectedTab () {
 
     ArrayList<ExtraParamsSelectionTarget> list = currentExtraParamsSelectionList();
@@ -3132,18 +3143,17 @@ class UI_rollout {
       return;
     }
 
-    String category = list.get(0).category;
-    boolean sameCategory = true;
-    ArrayList<Integer> indices = new ArrayList<Integer>();
-    for (ExtraParamsSelectionTarget t : list) {
-      if (!t.category.equals(category)) { sameCategory = false; }
-      indices.add(t.index);
-    }
+    java.util.LinkedHashMap<String, ArrayList<Integer>> byCategory = modifySelectedCategoryUnion();
 
-    if (!sameCategory) {
+    // Only reachable when every selected entity is a "group" with
+    // nothing in any of the 5 groupable categories (an empty group, or
+    // one whose own members were all deleted elsewhere) - same message
+    // as the empty-selection case above, since there's equally nothing
+    // to show.
+    if (byCategory.size() == 0) {
       this.modifySelectedMessage(
-        "Select entities of a single category\n(e.g. only trees, not trees and\ncameras together) to edit their\nproperties.",
-        90 * this.view_S
+        "Select one or more entities, all of\nthe same category (e.g. trees), to\nedit their properties.",
+        70 * this.view_S
       );
       return;
     }
@@ -3155,6 +3165,19 @@ class UI_rollout {
       text(list.size() + " entities selected", this.cX + 10 * this.view_S, Y_control + 10 * this.view_S);
       Y_control += 30 * this.view_S;
     }
+
+    boolean multipleCategories = byCategory.size() > 1;
+
+    for (String category : byCategory.keySet()) {
+      ArrayList<Integer> indices = byCategory.get(category);
+
+      if (multipleCategories) {
+        fill(90);
+        textAlign(LEFT, CENTER);
+        textSize(12 * this.view_S);
+        text(sceneExplorerCategoryCountLabel(category, indices.size()), this.cX + 10 * this.view_S, Y_control + 10 * this.view_S);
+        Y_control += 24 * this.view_S;
+      }
 
     if (category.equals("face")) {
 
@@ -3410,6 +3433,8 @@ class UI_rollout {
     } else {
       this.modifySelectedMessage("No typed properties yet for this entity's category.", 50 * this.view_S);
     }
+
+    } // end of the byCategory.keySet() loop
   }
 
   // Registers "Reassign <Field>" command-line equivalents of every field

@@ -218,6 +218,65 @@ ArrayList<ExtraParamsSelectionTarget> currentExtraParamsSelectionList () {
   return found;
 }
 
+// The 5 categories a Group's own membership can span (groups.pde's own
+// Faces/Polylines/Solids/Model1Ds/Model2Ds range arrays) - same list as
+// sceneExplorer.pde's SCENE_EXPLORER_GROUPABLE_CATEGORIES, duplicated
+// here rather than shared across files since .pde tabs have no includes
+// of their own (every .pde in this sketch is really one translation
+// unit the Processing preprocessor concatenates, so this would collide
+// if declared twice under the same name - this one is this file's own
+// copy, scoped to what drawPropertiesModifySelectedTab() needs, not a
+// re-export of sceneExplorer.pde's).
+String[] MODIFY_SELECTED_GROUPABLE_CATEGORIES = { "face", "polyline", "model1d", "model2d", "solid" };
+
+// drawPropertiesModifySelectedTab()'s (uiRollout.pde) own per-category
+// index union, built from the current selection: every directly
+// selected entity's own {category, index}, plus - for any selected
+// "group" - that group's own member ids in each of the 5 groupable
+// categories above (sceneExplorerIdsInGroupRange(), sceneExplorer.pde -
+// the same group-to-members expansion Scene Explorer's own group rows
+// already use, reused as-is rather than reimplemented). A selected
+// "group" contributes no entry of its own under the "group" key here -
+// Modify Selected has nothing typed to show for the group entity
+// itself (see drawPropertiesModifySelectedTab()'s own category
+// dispatch, which has no "group" branch), only its members do. Camera/
+// Section entries pass through untouched (neither is ever a group
+// member - sceneExplorerIdsInGroupRange() only handles the 5 above).
+// Within each category, de-duplicated and order-preserving (a
+// LinkedHashSet) - the same entity can be both directly selected and a
+// member of a separately selected group at once, and should still only
+// get one Spinner row's worth of weight in that category's "N
+// Category" count and its isUniformIntField()/isUniformFloatField()
+// uniformity check. The outer map is a LinkedHashMap too, so the
+// returned category order always matches EXTRAPARAMS_CATEGORIES' own
+// order (face, polyline, model1d, model2d, solid - group's own members
+// land in those same slots, never after them, since every one of
+// those 5 precedes "group" in EXTRAPARAMS_CATEGORIES already).
+java.util.LinkedHashMap<String, ArrayList<Integer>> modifySelectedCategoryUnion () {
+  java.util.LinkedHashMap<String, java.util.LinkedHashSet<Integer>> byCategory =
+    new java.util.LinkedHashMap<String, java.util.LinkedHashSet<Integer>>();
+
+  for (ExtraParamsSelectionTarget t : currentExtraParamsSelectionList()) {
+    if (t.category.equals("group")) {
+      for (String member : MODIFY_SELECTED_GROUPABLE_CATEGORIES) {
+        int[] ids = sceneExplorerIdsInGroupRange(member, t.index);
+        if (ids.length == 0) continue;
+        if (!byCategory.containsKey(member)) byCategory.put(member, new java.util.LinkedHashSet<Integer>());
+        for (int id : ids) byCategory.get(member).add(id);
+      }
+    } else {
+      if (!byCategory.containsKey(t.category)) byCategory.put(t.category, new java.util.LinkedHashSet<Integer>());
+      byCategory.get(t.category).add(t.index);
+    }
+  }
+
+  java.util.LinkedHashMap<String, ArrayList<Integer>> result = new java.util.LinkedHashMap<String, ArrayList<Integer>>();
+  for (String category : byCategory.keySet()) {
+    result.put(category, new ArrayList<Integer>(byCategory.get(category)));
+  }
+  return result;
+}
+
 // "Strip ExtraParams Selection" (actions.pde/uiMenuBar.pde)'s own real
 // body - pulled out here, independently callable/testable, rather than
 // left inline inside that putAction() lambda, the same reasoning every
