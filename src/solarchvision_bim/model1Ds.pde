@@ -326,6 +326,45 @@ class Model1Ds {
   float treeBase;
   float leafSize;
 
+  // Seed's own "whole-tree variant pick" - getSeed()/setSeed()'s own
+  // Modify Selected spinner (uiRollout.pde, -1..32767) and the Creator
+  // Model1D Seed spinner (valueModifier.pde, same range, "-1:random,
+  // 0-99 choice" per user3D.pde's own comment on creatorModel1DSeed)
+  // both write a plain int, but until now nothing downstream ever read
+  // it for anything but randomSeed(seed) immediately followed by a
+  // fully deterministic branch walk (makeBranch()/cacheBranch() - no
+  // random() call anywhere in either) - so every tree with the same
+  // explicit fields (Degree Max, Branch Tilt/Twist/Ratio, Tree Base)
+  // came out as an exact clone regardless of Seed, which is this
+  // method's own reason for existing. Called once per tree, right
+  // after this.branchTilt/branchTwist/branchRatio are set from that
+  // tree's own getters and right before makeBranch()/cacheBranch()
+  // walks them (draw()'s own immediate-render branch and
+  // build_win3DCache(), the only two places that do either) - a single
+  // roll per tree, not re-rolled per branch/recursion level, so one
+  // tree's own shape stays internally consistent rather than noisy,
+  // while two trees sharing every explicit field but a different Seed
+  // come out as recognizable variants of each other instead of clones.
+  // randomSeed(seed) first makes the roll reproducible frame to frame
+  // for the same seed (same reason every other per-tree field here is
+  // re-read fresh each pass rather than cached) - this replaces the
+  // two previous bare randomSeed(seed) calls at this method's own call
+  // sites, which is why removing this method's own effect would make
+  // Seed inert again, exactly the bug this fixes. Deltas are kept small
+  // relative to each field's own Modify Selected range (uiRollout.pde's
+  // own bounds: Branch Tilt/Twist 0-360, Branch Ratio 0.05-1) so Seed
+  // nudges the shape without overriding what the user actually set -
+  // branchRatio is reclamped to its own valid range afterward since a
+  // delta could otherwise push it to 0 or negative, which makeBranch()'s
+  // own recursive w*branchRatio/h*branchRatio scaling has no defense
+  // against.
+  void applySeedVariant (int seed) {
+    randomSeed(seed);
+    this.branchTilt  += random(-8, 8);
+    this.branchTwist += random(-8, 8);
+    this.branchRatio = constrain(this.branchRatio + random(-0.05, 0.05), 0.05, 1);
+  }
+
   // --- WIN3D retained-mode cache -------------------------------------------
   // Same idea as faces.pde's cache: orbiting/panning/zooming WIN3D's camera
   // doesn't change any tree's shape or position, only the view matrix, so
@@ -484,7 +523,7 @@ class Model1Ds {
               WIN3D.graphics.translate(x, -y, z);
               WIN3D.graphics.rotateZ(rot);
 
-              randomSeed(seed);
+              this.applySeedVariant(seed);
 
               // Call to draw the tree
               this.makeBranch(treeWidth0, treeHeight0, nStart);
@@ -650,7 +689,7 @@ class Model1Ds {
       float treeHeight0 = rad;
       float treeWidth0 = rad * trunkSize * 0.15;
 
-      randomSeed(seed); // kept for parity with the original call, even though nothing in this chain currently calls random()
+      this.applySeedVariant(seed);
 
       PMatrix3D m = new PMatrix3D(); // identity - object space, camera applied separately by put_3DViewport()
       m.scale(overallScale * WIN3D.scale);

@@ -349,4 +349,87 @@ class Model1DsTest {
 
     assertEquals(1, fresh.getVisibility(0));
   }
+
+  // ================= applySeedVariant =================================
+  // Seed (getSeed()/setSeed()) used to be inert - randomSeed(seed) was
+  // called right before every recursive branch walk, but nothing
+  // downstream ever called random() (makeBranch()/cacheBranch() are
+  // fully deterministic), so two trees with identical explicit fields
+  // always came out as exact clones regardless of Seed. applySeedVariant()
+  // is what fixes that: called once per tree, right after
+  // branchTilt/branchTwist/branchRatio are set from that tree's own
+  // getters (draw()'s own immediate-render branch and
+  // build_win3DCache(), the only two places that do either), nudging
+  // those three fields by a seeded-random amount so same explicit
+  // fields + different Seed now visibly differ.
+
+  @Test
+  void applySeedVariant_sameSeedAlwaysProducesTheSameNudge () {
+    app.allModel1Ds.branchTilt = 10;
+    app.allModel1Ds.branchTwist = 20;
+    app.allModel1Ds.branchRatio = 0.5f;
+    app.allModel1Ds.applySeedVariant(42);
+    float tilt1 = app.allModel1Ds.branchTilt;
+    float twist1 = app.allModel1Ds.branchTwist;
+    float ratio1 = app.allModel1Ds.branchRatio;
+
+    app.allModel1Ds.branchTilt = 10;
+    app.allModel1Ds.branchTwist = 20;
+    app.allModel1Ds.branchRatio = 0.5f;
+    app.allModel1Ds.applySeedVariant(42);
+
+    assertEquals(tilt1, app.allModel1Ds.branchTilt, 0.0001f);
+    assertEquals(twist1, app.allModel1Ds.branchTwist, 0.0001f);
+    assertEquals(ratio1, app.allModel1Ds.branchRatio, 0.0001f);
+  }
+
+  @Test
+  void applySeedVariant_differentSeedsProduceDifferentNudges () {
+    app.allModel1Ds.branchTilt = 10;
+    app.allModel1Ds.branchTwist = 20;
+    app.allModel1Ds.branchRatio = 0.5f;
+    app.allModel1Ds.applySeedVariant(1);
+    float tilt1 = app.allModel1Ds.branchTilt;
+
+    app.allModel1Ds.branchTilt = 10;
+    app.allModel1Ds.branchTwist = 20;
+    app.allModel1Ds.branchRatio = 0.5f;
+    app.allModel1Ds.applySeedVariant(2);
+    float tilt2 = app.allModel1Ds.branchTilt;
+
+    assertNotEquals(tilt1, tilt2, 0.0001f);
+  }
+
+  @Test
+  void applySeedVariant_keepsNudgesSmallRelativeToTheFieldsOwnModifySelectedRange () {
+    // Branch Tilt/Twist's own Modify Selected range is 0-360 degrees
+    // (uiRollout.pde) - the nudge should be a small variation around
+    // the user's own explicit value, not swamp it.
+    app.allModel1Ds.branchTilt = 100;
+    app.allModel1Ds.branchTwist = 100;
+    app.allModel1Ds.branchRatio = 0.5f;
+    app.allModel1Ds.applySeedVariant(7);
+
+    assertTrue(Math.abs(app.allModel1Ds.branchTilt - 100) <= 8.0001f);
+    assertTrue(Math.abs(app.allModel1Ds.branchTwist - 100) <= 8.0001f);
+  }
+
+  @Test
+  void applySeedVariant_clampsBranchRatioToItsOwnValidRange_evenAtTheLowEdge () {
+    // Branch Ratio's own Modify Selected range is 0.05-1 (uiRollout.pde)
+    // - starting right at the bottom edge and rolling a negative nudge
+    // must not push it to 0 or below, which makeBranch()'s own
+    // recursive w*branchRatio/h*branchRatio scaling has no defense
+    // against.
+    app.allModel1Ds.branchTilt = 0;
+    app.allModel1Ds.branchTwist = 0;
+    app.allModel1Ds.branchRatio = 0.05f;
+
+    for (int seed = 0; seed < 50; seed++) {
+      app.allModel1Ds.branchRatio = 0.05f;
+      app.allModel1Ds.applySeedVariant(seed);
+      assertTrue(app.allModel1Ds.branchRatio >= 0.05f, "seed " + seed + " produced " + app.allModel1Ds.branchRatio);
+      assertTrue(app.allModel1Ds.branchRatio <= 1f, "seed " + seed + " produced " + app.allModel1Ds.branchRatio);
+    }
+  }
 }
