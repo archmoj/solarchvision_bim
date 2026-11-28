@@ -363,6 +363,32 @@ class UI_menuBarTest {
   }
 
   @Test
+  void runSelectedItem_stagesCreateTool_1dTree_whenOnDefaultsTab () {
+    // Phase 2's Create-tool case: "1D-Tree" (Create's own menu) stages
+    // the same as a Modify menu item does - the mechanism doesn't care
+    // which menu the item came from, only isStageableOperation()'s own
+    // curated set.
+    boolean[] ran = {false};
+    app.allActions = new java.util.HashMap<>();
+    app.allActions.put("1d-tree", (args) -> ran[0] = true);
+
+    app.UI_menuBar.Items = new String[][] {
+      {"Create", "1D-Tree"}
+    };
+    app.UI_menuBar.selected_parent = 0;
+    app.UI_menuBar.selected_child = 1;
+
+    app.UI_rollout.parent = app.UI_rollout.PARENT_PROPERTIES;
+    app.UI_rollout.child = app.UI_rollout.CHILD_PROPERTIES_DEFAULTS;
+
+    app.UI_menuBar.runSelectedItem();
+
+    assertFalse(ran[0]);
+    assertEquals("1D-Tree", app.UI_rollout.stagedOperationLabel);
+    assertEquals("1d-tree", app.UI_rollout.stagedOperationActionKey);
+  }
+
+  @Test
   void runSelectedItem_runsNormally_whenOnDefaultsTabButTheItemIsNotStageable () {
     boolean[] ran = {false};
     app.allActions = new java.util.HashMap<>();

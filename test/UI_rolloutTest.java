@@ -1051,9 +1051,17 @@ class UI_rolloutTest {
   }
 
   @Test
+  void isStageableOperation_trueFor1dTree () {
+    // "1D-Tree" (Create's own menu) - UI_setTo_Create_allModel1Ds(), the
+    // procedural branching tree, not "2D-Tree"'s billboard image.
+    assertTrue(app.UI_rollout.isStageableOperation("1d-tree"));
+  }
+
+  @Test
   void isStageableOperation_falseForAnythingElse () {
     assertFalse(app.UI_rollout.isStageableOperation("copy"));
     assertFalse(app.UI_rollout.isStageableOperation("assign degreemax")); // a real menu item, just not staged yet
+    assertFalse(app.UI_rollout.isStageableOperation("2d-tree")); // the billboard-image sibling, deliberately not staged
     assertFalse(app.UI_rollout.isStageableOperation(""));
   }
 

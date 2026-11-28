@@ -3616,21 +3616,37 @@ class UI_rollout {
   // ever sees this field in): just a placeholder message, same shape
   // as drawPropertiesModifySelectedTab()'s own empty-selection message.
   //
-  // Staged: dispatches on stagedOperationActionKey - phase 1 has
-  // exactly one entry, "assign model1dsprops" (UI_setTo_Modify_Model1DsProps(2),
-  // armed via "Assign Model1DsProps" in Create/Modify's own menu),
-  // whose three fields (DegreeMax/TrunkSize/LeafSize) are drawn with
-  // the exact same vm.creatorModel1D*() Spinner calls CHILD_GEOMETRY_ENTOURAGE's
-  // own Create Tree fields already use - no new get/set logic, and the
-  // same User3D.creatorModel1D* fields either way, since
+  // Staged: dispatches on stagedOperationActionKey.
+  //
+  // "assign model1dsprops" (UI_setTo_Modify_Model1DsProps(2), armed via
+  // "Assign Model1DsProps" in Modify's own menu) - its three fields
+  // (DegreeMax/TrunkSize/LeafSize) are drawn with the exact same
+  // vm.creatorModel1D*() Spinner calls CHILD_GEOMETRY_ENTOURAGE's own
+  // fields already use - no new get/set logic, and the same
+  // User3D.creatorModel1D* fields either way, since
   // pickOrAssignModel1DProperty() (mouseClicked.pde) reads those same
   // three fields back off when the armed tool's own click lands on a
-  // Model1D. Extend this if/else chain, in lockstep with
-  // isStageableOperation()'s own set, as more menu items get their own
-  // curated list - each one is its own small, deliberate addition
-  // rather than a generic "show every field this action might touch"
-  // mechanism, the same reasoning drawPropertiesModifySelectedTab()'s
-  // own per-category dispatch already follows.
+  // Model1D.
+  //
+  // "1d-tree" (UI_setTo_Create_allModel1Ds(), armed via "1D-Tree" in
+  // Create's own menu - the procedural branching tree, not "2D-Tree"'s
+  // billboard image) - the one Create tool phase 1 covers, confirming
+  // this mechanism works for a click-to-place tool too, not just
+  // Modify's assign-to-existing one. Draws every one of Model1D's own
+  // creator fields (Type Index/Degree Max/Seed/Trunk Size/Leaf Size/
+  // Branch Tilt/Branch Twist/Branch Ratio/Tree Base) - the full set
+  // CHILD_GEOMETRY_ENTOURAGE's own block already draws, same
+  // vm.creatorModel1D*() calls, same User3D.creatorModel1D* fields,
+  // since create3D.pde's own allModel1Ds.create(...) call reads every
+  // one of them at the moment the armed tool's own click lands in
+  // WIN3D.
+  //
+  // Extend this if/else chain, in lockstep with isStageableOperation()'s
+  // own set, as more menu items get their own curated list - each one
+  // is its own small, deliberate addition rather than a generic "show
+  // every field this action might touch" mechanism, the same reasoning
+  // drawPropertiesModifySelectedTab()'s own per-category dispatch
+  // already follows.
   void drawPropertiesDefaultsTab () {
 
     if (this.stagedOperationLabel == null) {
@@ -3645,6 +3661,16 @@ class UI_rollout {
       User3D.creatorModel1DDegreeMax = vm.creatorModel1DDegreeMax(1);
       User3D.creatorModel1DTrunkSize = vm.creatorModel1DTrunkSize(1);
       User3D.creatorModel1DLeafSize = vm.creatorModel1DLeafSize(1);
+    } else if (this.stagedOperationActionKey.equals("1d-tree")) {
+      User3D.creatorModel1DTypeIndex = vm.creatorModel1DTypeIndex(1);
+      User3D.creatorModel1DDegreeMax = vm.creatorModel1DDegreeMax(1);
+      User3D.creatorModel1DSeed = vm.creatorModel1DSeed(1);
+      User3D.creatorModel1DTrunkSize = vm.creatorModel1DTrunkSize(1);
+      User3D.creatorModel1DLeafSize = vm.creatorModel1DLeafSize(1);
+      User3D.creatorModel1DBranchTilt = vm.creatorModel1DBranchTilt(1);
+      User3D.creatorModel1DBranchTwist = vm.creatorModel1DBranchTwist(1);
+      User3D.creatorModel1DBranchRatio = vm.creatorModel1DBranchRatio(1);
+      User3D.creatorModel1DTreeBase = vm.creatorModel1DTreeBase(1);
     }
   }
 
@@ -3655,7 +3681,7 @@ class UI_rollout {
   // matching branch for every key listed here (and vice versa), or a
   // staged operation would show no fields at all to adjust.
   boolean isStageableOperation (String actionKey) {
-    return actionKey.equals("assign model1dsprops");
+    return actionKey.equals("assign model1dsprops") || actionKey.equals("1d-tree");
   }
 
   // Called only from UI_menuBar.runSelectedItem(), only when
