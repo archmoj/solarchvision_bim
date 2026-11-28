@@ -1440,8 +1440,25 @@ class UI_menuBar {
     if (this.selected_parent == -1) return;
     if (this.selected_child == 0) return;
 
-    String menu_option = this.Items[this.selected_parent][this.selected_child];
-    menu_option = menu_option.toLowerCase();
+    String original_label = this.Items[this.selected_parent][this.selected_child];
+    String menu_option = original_label.toLowerCase();
+
+    // Properties > Defaults' own staging (uiRollout.pde's
+    // drawPropertiesDefaultsTab()): while that tab is the one showing,
+    // a curated subset of menu items (UI_rollout.isStageableOperation())
+    // stage here instead of running immediately, so their own relevant
+    // defaults can be reviewed/adjusted before the actual action runs
+    // (UI_rollout.stagedOperationButtonBounds()'s own confirm click
+    // runs it for real). Every other tab, and every other menu item
+    // even while this one IS showing, falls straight through to the
+    // normal immediate run below, completely unaffected.
+    if ((UI_rollout.parent == UI_rollout.PARENT_PROPERTIES) &&
+        (UI_rollout.child == UI_rollout.CHILD_PROPERTIES_DEFAULTS) &&
+        UI_rollout.isStageableOperation(menu_option)) {
+      UI_rollout.stageOperation(menu_option, original_label);
+      return;
+    }
+
     Action action = allActions.get(menu_option);
     if (action != null) {
       action.run(new String[0]);

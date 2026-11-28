@@ -333,6 +333,74 @@ class UI_menuBarTest {
     assertDoesNotThrow(() -> app.UI_menuBar.runSelectedItem());
   }
 
+  // ================= runSelectedItem - Properties > Defaults staging ===========
+  // UI_rollout.drawPropertiesDefaultsTab()'s own design: while that tab
+  // is the one showing, a curated subset of menu items
+  // (UI_rollout.isStageableOperation()) stage here instead of running
+  // immediately. Every other tab, and every other menu item even while
+  // this one IS showing, falls straight through to the normal run.
+
+  @Test
+  void runSelectedItem_stagesInsteadOfRunning_whenOnDefaultsTabAndTheItemIsStageable () {
+    boolean[] ran = {false};
+    app.allActions = new java.util.HashMap<>();
+    app.allActions.put("assign model1dsprops", (args) -> ran[0] = true);
+
+    app.UI_menuBar.Items = new String[][] {
+      {"Modify", "Assign Model1DsProps"}
+    };
+    app.UI_menuBar.selected_parent = 0;
+    app.UI_menuBar.selected_child = 1;
+
+    app.UI_rollout.parent = app.UI_rollout.PARENT_PROPERTIES;
+    app.UI_rollout.child = app.UI_rollout.CHILD_PROPERTIES_DEFAULTS;
+
+    app.UI_menuBar.runSelectedItem();
+
+    assertFalse(ran[0]);
+    assertEquals("Assign Model1DsProps", app.UI_rollout.stagedOperationLabel);
+    assertEquals("assign model1dsprops", app.UI_rollout.stagedOperationActionKey);
+  }
+
+  @Test
+  void runSelectedItem_runsNormally_whenOnDefaultsTabButTheItemIsNotStageable () {
+    boolean[] ran = {false};
+    app.allActions = new java.util.HashMap<>();
+    app.allActions.put("copy", (args) -> ran[0] = true);
+
+    app.UI_menuBar.selected_parent = 1; // "Edit"
+    app.UI_menuBar.selected_child = 1;  // "Copy"
+
+    app.UI_rollout.parent = app.UI_rollout.PARENT_PROPERTIES;
+    app.UI_rollout.child = app.UI_rollout.CHILD_PROPERTIES_DEFAULTS;
+
+    app.UI_menuBar.runSelectedItem();
+
+    assertTrue(ran[0]);
+    assertNull(app.UI_rollout.stagedOperationLabel);
+  }
+
+  @Test
+  void runSelectedItem_runsNormally_whenNotOnDefaultsTabEvenIfTheItemIsStageable () {
+    boolean[] ran = {false};
+    app.allActions = new java.util.HashMap<>();
+    app.allActions.put("assign model1dsprops", (args) -> ran[0] = true);
+
+    app.UI_menuBar.Items = new String[][] {
+      {"Modify", "Assign Model1DsProps"}
+    };
+    app.UI_menuBar.selected_parent = 0;
+    app.UI_menuBar.selected_child = 1;
+
+    app.UI_rollout.parent = app.UI_rollout.PARENT_PROPERTIES;
+    app.UI_rollout.child = app.UI_rollout.CHILD_PROPERTIES_MODIFY_SELECTED; // not Defaults
+
+    app.UI_menuBar.runSelectedItem();
+
+    assertTrue(ran[0]);
+    assertNull(app.UI_rollout.stagedOperationLabel);
+  }
+
   // ================= cleanDividersFromParent ====================================
   // Every parent's own Items[i] gets its dividers stripped out once, up
   // front (constructor/populateLayerMenu(), uiMenuBar.pde) rather than

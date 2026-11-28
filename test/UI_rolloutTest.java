@@ -1035,4 +1035,50 @@ class UI_rolloutTest {
     indices.add(2);
     assertFalse(app.UI_rollout.isUniformFloatField(indices, (idx) -> (idx == 1) ? 9.9f : 2.5f));
   }
+
+  // ================= Properties > Defaults staging ===========================
+  // drawPropertiesDefaultsTab() itself calls this.modifySelectedMessage()/
+  // vm.creatorXxx(1), which draw, so it's not covered here (same
+  // reasoning as this file's own header comment) - what's covered
+  // instead: isStageableOperation()'s own curated set, stageOperation()'s
+  // plain field assignment, and the button's own rect math
+  // (stagedOperationButtonHeight()/stagedOperationButtonBounds()), the
+  // same split drawRolloutScrollbar()'s own rect helpers already get.
+
+  @Test
+  void isStageableOperation_trueForAssignModel1dsprops () {
+    assertTrue(app.UI_rollout.isStageableOperation("assign model1dsprops"));
+  }
+
+  @Test
+  void isStageableOperation_falseForAnythingElse () {
+    assertFalse(app.UI_rollout.isStageableOperation("copy"));
+    assertFalse(app.UI_rollout.isStageableOperation("assign degreemax")); // a real menu item, just not staged yet
+    assertFalse(app.UI_rollout.isStageableOperation(""));
+  }
+
+  @Test
+  void stageOperation_setsBothFieldsAndRevises () {
+    app.UI_rollout.update = false;
+    app.UI_rollout.stageOperation("assign model1dsprops", "Assign Model1DsProps");
+
+    assertEquals("assign model1dsprops", app.UI_rollout.stagedOperationActionKey);
+    assertEquals("Assign Model1DsProps", app.UI_rollout.stagedOperationLabel);
+    assertTrue(app.UI_rollout.update);
+  }
+
+  @Test
+  void stagedOperationButtonBounds_sitsRightBelowTheShrunkContentArea () {
+    app.UI_rollout.view_S = 1;
+    app.UI_rollout.cX = 100;
+    app.UI_rollout.dX = 300;
+    app.UI_rollout.rolloutContentBottomY = 200; // already shrunk, same as draw()'s own gate does before this is ever read
+
+    float[] b = app.UI_rollout.stagedOperationButtonBounds();
+
+    assertEquals(105f, b[0], 0.01f); // x1: cX + 5*view_S
+    assertEquals(395f, b[1], 0.01f); // x2: cX + dX - 5*view_S
+    assertEquals(203f, b[2], 0.01f); // y1: rolloutContentBottomY + 3*view_S
+    assertEquals(227f, b[3], 0.01f); // y2: stripBottom (230) - 3*view_S
+  }
 }

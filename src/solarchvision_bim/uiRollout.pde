@@ -88,6 +88,20 @@ class UI_rollout {
   float rolloutScrollDrag_startMouseY = 0;
   float rolloutScrollDrag_startScrollY = 0;
 
+  // --- Properties > Defaults: staged Create/Modify operations -------------
+  // See drawPropertiesDefaultsTab()'s own comment for the whole design.
+  // null stagedOperationLabel means nothing is staged - the idle state,
+  // and the only state every tab other than CHILD_PROPERTIES_DEFAULTS
+  // ever sees, since nothing but UI_menuBar.runSelectedItem()'s own
+  // interception (gated on this tab being the one showing) ever sets
+  // these. stagedOperationLabel is the menu item's own original-case
+  // label (e.g. "Assign Model1DsProps") - used as the confirm button's
+  // own caption; stagedOperationActionKey is the lowercase allActions
+  // key runSelectedItem() would otherwise have run immediately - the
+  // same key, just deferred until that button is clicked.
+  String stagedOperationLabel = null;
+  String stagedOperationActionKey = null;
+
   void buildAllRollouts () {
 
     PARENT_LOCATION = pushParent("Location & Data");
@@ -138,6 +152,7 @@ class UI_rollout {
 
     PARENT_PROPERTIES = pushParent("Properties");
     CHILD_PROPERTIES_MODIFY_SELECTED = pushChild("Modify Selected");
+    CHILD_PROPERTIES_DEFAULTS = pushChild("Defaults");
 
     PARENT_EXTRA_PARAMS = pushParent("Extra Params");
     CHILD_EXTRA_PARAMS_SELECTED_ENTITY = pushChild("Selected Entity");
@@ -193,6 +208,7 @@ class UI_rollout {
 
   int PARENT_PROPERTIES;
   int CHILD_PROPERTIES_MODIFY_SELECTED;
+  int CHILD_PROPERTIES_DEFAULTS;
 
   int PARENT_EXTRA_PARAMS;
   int CHILD_EXTRA_PARAMS_SELECTED_ENTITY;
@@ -681,6 +697,17 @@ class UI_rollout {
     this.rolloutContentTopY = Y_control - this.rolloutScrollbarWidth();
     this.rolloutContentBottomY = this.renderSectionsButtonBounds()[2] - 3 * this.view_S;
 
+    // Carves the staged-operation confirm button's own strip off the
+    // bottom of the scrollable area - only while Defaults is the tab
+    // showing AND something is actually staged (stagedOperationButtonBounds()'s
+    // own comment has the rest: it reads this same, already-shrunk
+    // rolloutContentBottomY to place that strip right below it). Every
+    // other tab's own rolloutContentBottomY, and this tab's own when
+    // idle, is completely unaffected.
+    if ((this.parent == PARENT_PROPERTIES) && (this.child == CHILD_PROPERTIES_DEFAULTS) && (this.stagedOperationLabel != null)) {
+      this.rolloutContentBottomY -= this.stagedOperationButtonHeight();
+    }
+
     Y_control -= this.rolloutScrollY;
 
     clip(this.cX, this.rolloutContentTopY, this.dX, this.rolloutContentBottomY - this.rolloutContentTopY);
@@ -1126,6 +1153,8 @@ class UI_rollout {
 
       if (this.child == CHILD_PROPERTIES_MODIFY_SELECTED) {
         this.drawPropertiesModifySelectedTab();
+      } else if (this.child == CHILD_PROPERTIES_DEFAULTS) {
+        this.drawPropertiesDefaultsTab();
       }
     } else if (this.parent == PARENT_EXTRA_PARAMS) {
 
@@ -1164,6 +1193,14 @@ class UI_rollout {
     this.rolloutScrollY = constrain(this.rolloutScrollY, 0, rolloutMaxScroll);
 
     this.drawRolloutScrollbar();
+
+    // Unclipped, same reasoning as drawRolloutScrollbar() just above -
+    // this strip was carved out of rolloutContentBottomY itself (see
+    // where that was set, above), so it's already clear of the
+    // scrollable content however far that's scrolled.
+    if ((this.parent == PARENT_PROPERTIES) && (this.child == CHILD_PROPERTIES_DEFAULTS) && (this.stagedOperationLabel != null)) {
+      this.drawStagedOperationButton();
+    }
 
     Y_control += this.rolloutScrollY; // put back to the unoffset value, for whatever (if anything) runs after this
 
@@ -1312,6 +1349,78 @@ class UI_rollout {
     textAlign(CENTER, CENTER);
     textSize(14 * this.view_S);
     text("SOLARCHVISION all sections", 0.5 * (b[0] + b[1]), 0.5 * (b[2] + b[3]));
+  }
+
+  // --- Properties > Defaults' own confirm button ---------------------------
+  // Pinned to the bottom of the Defaults tab's own content area, same
+  // "bounds function + handle-click + draw" shape as
+  // renderSectionsButtonBounds()/handleRenderSectionsButtonClick()/
+  // drawRenderSectionsButton() just above, except this one only exists
+  // (and is only ever drawn) while Defaults is the tab showing and
+  // something is actually staged - see draw()'s own two call sites,
+  // gated on exactly that, and rolloutContentBottomY's own comment
+  // where this height is carved out of the scrollable area.
+  float stagedOperationButtonHeight () {
+    return 30 * this.view_S;
+  }
+
+  float[] stagedOperationButtonBounds () {
+    float stripBottom = this.rolloutContentBottomY + this.stagedOperationButtonHeight();
+    float x1 = this.cX + 5 * this.view_S;
+    float x2 = this.cX + this.dX - 5 * this.view_S;
+    float y1 = this.rolloutContentBottomY + 3 * this.view_S;
+    float y2 = stripBottom - 3 * this.view_S;
+    return new float[]{x1, x2, y1, y2};
+  }
+
+  void handleStagedOperationButtonClick () {
+    if (this.editActive) return;
+    if (this.stagedOperationLabel == null) return;
+
+    float[] b = stagedOperationButtonBounds();
+    if (!isInside(X_clicked, Y_clicked, b[0], b[2], b[1], b[3])) return;
+
+    // Runs the exact same action UI_menuBar.runSelectedItem() would
+    // have run immediately, had this tab not intercepted it - same
+    // key, just deferred until now, with whatever the staged fields
+    // above were just adjusted to.
+    Action action = allActions.get(this.stagedOperationActionKey);
+    if (action != null) action.run(new String[0]);
+
+    this.stagedOperationLabel = null;
+    this.stagedOperationActionKey = null;
+
+    // Consumes its own click, same reasoning as handleRenderSectionsButtonClick()'s
+    // own identical lines.
+    X_clicked = -1;
+    Y_clicked = -1;
+
+    this.revise();
+  }
+
+  void drawStagedOperationButton () {
+    this.handleStagedOperationButtonClick();
+
+    // handleStagedOperationButtonClick() may have just cleared the
+    // staged state (the confirm click it was checking for) - nothing
+    // left to draw this frame if so; draw()'s own gate already skipped
+    // calling this when stagedOperationLabel was null BEFORE this
+    // click, but a click during THIS call is the one case that only
+    // shows up here.
+    if (this.stagedOperationLabel == null) return;
+
+    float[] b = stagedOperationButtonBounds();
+
+    strokeWeight(2);
+    stroke(0);
+    fill(255, 204, 0); // same bold amber/gold as drawRenderViewportButton()'s own button, deliberately standing out the same way
+    rect(b[0], b[2], b[1] - b[0], b[3] - b[2]);
+    strokeWeight(0);
+
+    fill(0);
+    textAlign(CENTER, CENTER);
+    textSize(14 * this.view_S);
+    text(this.stagedOperationLabel, 0.5 * (b[0] + b[1]), 0.5 * (b[2] + b[3]));
   }
 
   // --- Side scroll for the current tab's own content -----------------------
@@ -3484,6 +3593,83 @@ class UI_rollout {
   // putSelectedIntValueAction() has no way to express. It gets its own
   // small putAction(...) body instead, mirroring that branch's own
   // same-Kind guard directly.
+
+  // --- Properties > Defaults ------------------------------------------
+  // Phase 1 of a mechanism for staging a Create/Modify menu item's own
+  // defaults before it arms its tool: normally, selecting one of those
+  // menu items runs its action immediately (UI_menuBar.runSelectedItem()),
+  // arming a click-to-place tool (Create) or a drag/wheel tool (Modify)
+  // right away, using whatever User3D.creatorXxx/current_Xxx defaults
+  // already happen to be set - adjusting them means going somewhere
+  // else (e.g. Geometry > Entourage) first, then coming back to select
+  // the menu item. While THIS tab is the one showing, runSelectedItem()
+  // intercepts a curated subset of menu items instead (isStageableOperation(),
+  // below) and stages them here via stageOperation() rather than
+  // running them - this tab then shows just that operation's own
+  // relevant fields, editable, plus a confirm button
+  // (stagedOperationLabel/drawStagedOperationButton(), above) that runs
+  // the actual action (arming the tool exactly as it always did) once
+  // clicked. Every other tab, and every other menu item even while
+  // this one IS showing, is completely unaffected.
+  //
+  // Idle (stagedOperationLabel == null, the only state every other tab
+  // ever sees this field in): just a placeholder message, same shape
+  // as drawPropertiesModifySelectedTab()'s own empty-selection message.
+  //
+  // Staged: dispatches on stagedOperationActionKey - phase 1 has
+  // exactly one entry, "assign model1dsprops" (UI_setTo_Modify_Model1DsProps(2),
+  // armed via "Assign Model1DsProps" in Create/Modify's own menu),
+  // whose three fields (DegreeMax/TrunkSize/LeafSize) are drawn with
+  // the exact same vm.creatorModel1D*() Spinner calls CHILD_GEOMETRY_ENTOURAGE's
+  // own Create Tree fields already use - no new get/set logic, and the
+  // same User3D.creatorModel1D* fields either way, since
+  // pickOrAssignModel1DProperty() (mouseClicked.pde) reads those same
+  // three fields back off when the armed tool's own click lands on a
+  // Model1D. Extend this if/else chain, in lockstep with
+  // isStageableOperation()'s own set, as more menu items get their own
+  // curated list - each one is its own small, deliberate addition
+  // rather than a generic "show every field this action might touch"
+  // mechanism, the same reasoning drawPropertiesModifySelectedTab()'s
+  // own per-category dispatch already follows.
+  void drawPropertiesDefaultsTab () {
+
+    if (this.stagedOperationLabel == null) {
+      this.modifySelectedMessage(
+        "Select a Create or Modify menu item\nto configure and arm it here.",
+        50 * this.view_S
+      );
+      return;
+    }
+
+    if (this.stagedOperationActionKey.equals("assign model1dsprops")) {
+      User3D.creatorModel1DDegreeMax = vm.creatorModel1DDegreeMax(1);
+      User3D.creatorModel1DTrunkSize = vm.creatorModel1DTrunkSize(1);
+      User3D.creatorModel1DLeafSize = vm.creatorModel1DLeafSize(1);
+    }
+  }
+
+  // The curated set of menu items (allActions' own lowercase keys)
+  // UI_menuBar.runSelectedItem() defers to stageOperation() instead of
+  // running immediately, while this tab is the one showing -
+  // drawPropertiesDefaultsTab()'s own if/else chain, above, must have a
+  // matching branch for every key listed here (and vice versa), or a
+  // staged operation would show no fields at all to adjust.
+  boolean isStageableOperation (String actionKey) {
+    return actionKey.equals("assign model1dsprops");
+  }
+
+  // Called only from UI_menuBar.runSelectedItem(), only when
+  // isStageableOperation() above already said yes - actionKey is the
+  // lowercase allActions key that would otherwise have run immediately
+  // (stagedOperationButtonBounds()'s own confirm click runs it for
+  // real, deferred); label is that same menu item's own original-case
+  // text, kept only for the confirm button's own caption.
+  void stageOperation (String actionKey, String label) {
+    this.stagedOperationActionKey = actionKey;
+    this.stagedOperationLabel = label;
+    this.revise();
+  }
+
   void registerReassignActions () {
 
     { // Material (face/polyline)
