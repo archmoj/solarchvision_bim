@@ -331,6 +331,13 @@ class WIN3D {
       draw_pal = true;
     }
 
+    if (this.shadingMode == SHADE.Vertex_Progress) {
+      type = allFaces.progressColorScaleIndex;
+      direction = allFaces.progressColorScaleDirection;
+      multiplier = allFaces.progressColorScaleFactor;
+      draw_pal = true;
+    }
+
     if (this.shadingMode == SHADE.Vertex_Solid) {
       type = allSolids.colorScaleIndex;
       direction = allSolids.colorScaleDirection;
@@ -416,6 +423,15 @@ class WIN3D {
 
     if (this.shadingMode == SHADE.Vertex_Area) {
       text(nf(funcs.roundTo(0.4 * (q - 5) / PAL_multiplier, 0.01), 1, 2), x, y);
+    }
+
+    if (this.shadingMode == SHADE.Vertex_Progress) {
+      // Inverts vertexU_Vertex_Progress's own direct "_u = multiplier *
+      // progress" (no 0.5-centered sandwich, unlike Area/Elevation above -
+      // see that function's own comment) against this swatch's _u = 0.2*q
+      // - 0.5, so the legend's own numbers agree with what's actually
+      // rendered.
+      text(nf(funcs.roundTo((0.2 * q - 0.5) / PAL_multiplier, 0.01), 1, 2), x, y);
     }
   }
 

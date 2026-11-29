@@ -3176,6 +3176,13 @@ String __SHADE_AREA__ (String[] parts) {
     return hint;
 }
 
+String __SHADE_PROGRESS__ (String[] parts) {
+    String hint = "";
+    WIN3D.shadingMode = SHADE.Vertex_Progress;
+    view_changed();
+    return hint;
+}
+
 String __SHADE_VIEWPORT__ (String[] parts) {
     String hint = "";
     ShadeViewport();

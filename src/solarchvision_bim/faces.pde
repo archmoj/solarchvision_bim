@@ -30,6 +30,14 @@ class Faces {
   int areaColorScaleDirection = 1;
   float areaColorScaleFactor = 0.02;
 
+  // SHADE.Vertex_Progress's own colorScale triple. Unlike Area, progress
+  // is already in [0, 1] (the field's own clamp-on-write), so the default
+  // factor is 1 - a direct passthrough, see vertexU_Vertex_Progress's own
+  // comment (shade.pde) for why.
+  int progressColorScaleIndex = 17;
+  int progressColorScaleDirection = 1;
+  float progressColorScaleFactor = 1;
+
   // --- WIN3D retained-mode cache -------------------------------------------
   // Orbiting/panning/zooming the WIN3D camera does not change face geometry,
   // material, tessellation or shading - only the view matrix. draw() used to
@@ -75,6 +83,9 @@ class Faces {
   int win3DCache_areaColorScaleIndex = -1;
   int win3DCache_areaColorScaleDirection = 0;
   float win3DCache_areaColorScaleFactor = -1;
+  int win3DCache_progressColorScaleIndex = -1;
+  int win3DCache_progressColorScaleDirection = 0;
+  float win3DCache_progressColorScaleFactor = -1;
   int win3DCache_impactDisplayDay = Integer.MIN_VALUE;
 
   // --- raycasting grid cache (buildFaceGrid(), isIntersectedFaces.pde) ---
@@ -1503,6 +1514,9 @@ class Faces {
       this.win3DCache_areaColorScaleIndex         == this.areaColorScaleIndex &&
       this.win3DCache_areaColorScaleDirection     == this.areaColorScaleDirection &&
       this.win3DCache_areaColorScaleFactor        == this.areaColorScaleFactor &&
+      this.win3DCache_progressColorScaleIndex     == this.progressColorScaleIndex &&
+      this.win3DCache_progressColorScaleDirection == this.progressColorScaleDirection &&
+      this.win3DCache_progressColorScaleFactor    == this.progressColorScaleFactor &&
       this.win3DCache_impactDisplayDay            == impactDisplayDay;
   }
 
@@ -1521,6 +1535,9 @@ class Faces {
     this.win3DCache_areaColorScaleIndex        = this.areaColorScaleIndex;
     this.win3DCache_areaColorScaleDirection    = this.areaColorScaleDirection;
     this.win3DCache_areaColorScaleFactor       = this.areaColorScaleFactor;
+    this.win3DCache_progressColorScaleIndex    = this.progressColorScaleIndex;
+    this.win3DCache_progressColorScaleDirection = this.progressColorScaleDirection;
+    this.win3DCache_progressColorScaleFactor   = this.progressColorScaleFactor;
     this.win3DCache_impactDisplayDay           = impactDisplayDay;
   }
 
@@ -1691,6 +1708,11 @@ class Faces {
         // just triangles/convex ones - no new area algorithm needed.
         float faceArea = Modify3D.polygonArea3D(base_Vertices, Modify3D.faceNormalUnit(base_Vertices));
 
+        // Same once-per-face treatment as faceArea above - also a
+        // face-level flat-color scalar, trivial to fetch (unlike Area, no
+        // geometry math needed: it's already stored directly on the face).
+        float faceProgress = this.getProgress(f);
+
         for (int n = 0; n < totalNumberOfSubs; n++) {
 
           float[][] subFace = funcs.getSubFace(base_Vertices, tessellation, n);
@@ -1733,6 +1755,11 @@ class Faces {
               if (WIN3D.shadingMode == SHADE.Vertex_Area) {
 
                 COL = SHADE.vertexRender_Vertex_Area(faceArea, PAL_type, PAL_direction, PAL_multiplier);
+              }
+
+              if (WIN3D.shadingMode == SHADE.Vertex_Progress) {
+
+                COL = SHADE.vertexRender_Vertex_Progress(faceProgress, PAL_type, PAL_direction, PAL_multiplier);
               }
 
               if (WIN3D.shadingMode == SHADE.Surface_Materials) {
@@ -2145,6 +2172,9 @@ class Faces {
     XML_setInt(parent, "areaColorScaleIndex", this.areaColorScaleIndex);
     XML_setInt(parent, "areaColorScaleDirection", this.areaColorScaleDirection);
     XML_setFloat(parent, "areaColorScaleFactor", this.areaColorScaleFactor);
+    XML_setInt(parent, "progressColorScaleIndex", this.progressColorScaleIndex);
+    XML_setInt(parent, "progressColorScaleDirection", this.progressColorScaleDirection);
+    XML_setFloat(parent, "progressColorScaleFactor", this.progressColorScaleFactor);
   }
 
   public void from_XML (XML xml) {
@@ -2205,6 +2235,9 @@ class Faces {
     this.areaColorScaleIndex = XML_getInt(parent, "areaColorScaleIndex", 17);
     this.areaColorScaleDirection = XML_getInt(parent, "areaColorScaleDirection", 1);
     this.areaColorScaleFactor = XML_getFloat(parent, "areaColorScaleFactor", 0.02);
+    this.progressColorScaleIndex = XML_getInt(parent, "progressColorScaleIndex", 17);
+    this.progressColorScaleDirection = XML_getInt(parent, "progressColorScaleDirection", 1);
+    this.progressColorScaleFactor = XML_getFloat(parent, "progressColorScaleFactor", 1);
   }
 
 }

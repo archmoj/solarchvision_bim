@@ -10,7 +10,8 @@ class SHADE {
   final static int Vertex_Solid       = 5;
   final static int Vertex_Elevation   = 6;
   final static int Vertex_Area        = 7;
-  final static int Options_num        = 8;
+  final static int Vertex_Progress    = 8;
+  final static int Options_num        = 9;
 
   float impactValueToU (float val, float PAL_multiplier) {
     float _u = FLOAT_undefined;
@@ -130,6 +131,25 @@ class SHADE {
     return applyPalDirection(_u, PAL_direction);
   }
 
+  // Also a face-level flat-color scalar (allFaces.getProgress(f), not
+  // vertex-varying), but unlike Area/Elevation it's already naturally in
+  // [0, 1] by construction (the field's own clamp-on-write in faces.pde).
+  // The palette's own styles (e.g. style 17/18's DRYWCBD(2*(j-0.5))) treat
+  // j in [0, 1] as their natural domain too, 0.5 as the center - so this
+  // maps progress straight onto u (PAL_multiplier as a plain contrast
+  // knob, default 1 = direct passthrough), instead of the Area/Elevation
+  // "0.5 + 0.5*multiplier*val" sandwich, which would waste the bottom
+  // half of every palette on a value that can never go negative.
+  float[] vertexRender_Vertex_Progress (float progress, int PAL_type, int PAL_direction, float PAL_multiplier) {
+    float _u = this.vertexU_Vertex_Progress(progress, PAL_type, PAL_direction, PAL_multiplier);
+    return PAINT.getColorStyle(PAL_type, _u);
+  }
+
+  float vertexU_Vertex_Progress (float progress, int PAL_type, int PAL_direction, float PAL_multiplier) {
+    float _u = PAL_multiplier * progress;
+    return applyPalDirection(_u, PAL_direction);
+  }
+
   float[] vertexRender_Global_Solar (float[] VERTEX_now, float[] VERTEX_prev, float[] VERTEX_next, int PAL_type, int PAL_direction, float PAL_multiplier) {
     float _u = this.vertexU_Global_Solar(VERTEX_now, VERTEX_prev, VERTEX_next, PAL_type, PAL_direction, PAL_multiplier);
     float[] COL = {63, 63, 63, 127}; // default color for undefined values
@@ -188,6 +208,7 @@ class SHADE {
     if (WIN3D.shadingMode == SHADE.Vertex_Solid)     PAL_type = allSolids.colorScaleIndex;
     if (WIN3D.shadingMode == SHADE.Vertex_Elevation) PAL_type = Terrain.colorScaleIndex;
     if (WIN3D.shadingMode == SHADE.Vertex_Area)      PAL_type = allFaces.areaColorScaleIndex;
+    if (WIN3D.shadingMode == SHADE.Vertex_Progress)  PAL_type = allFaces.progressColorScaleIndex;
     return PAL_type;
   }
 
@@ -200,6 +221,7 @@ class SHADE {
     if (WIN3D.shadingMode == SHADE.Vertex_Solid)     PAL_direction = allSolids.colorScaleDirection;
     if (WIN3D.shadingMode == SHADE.Vertex_Elevation) PAL_direction = Terrain.colorScaleDirection;
     if (WIN3D.shadingMode == SHADE.Vertex_Area)      PAL_direction = allFaces.areaColorScaleDirection;
+    if (WIN3D.shadingMode == SHADE.Vertex_Progress)  PAL_direction = allFaces.progressColorScaleDirection;
     return PAL_direction;
   }
 
@@ -213,6 +235,7 @@ class SHADE {
     if (WIN3D.shadingMode == SHADE.Vertex_Solid)     PAL_multiplier = allSolids.colorScaleFactor;
     if (WIN3D.shadingMode == SHADE.Vertex_Elevation) PAL_multiplier = Terrain.colorScaleFactor;
     if (WIN3D.shadingMode == SHADE.Vertex_Area)      PAL_multiplier = allFaces.areaColorScaleFactor;
+    if (WIN3D.shadingMode == SHADE.Vertex_Progress)  PAL_multiplier = allFaces.progressColorScaleFactor;
     return PAL_multiplier;
   }
 

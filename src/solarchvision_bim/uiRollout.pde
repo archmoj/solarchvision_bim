@@ -505,6 +505,9 @@ class UI_rollout {
     vm.Faces_areaColorScaleIndex(0);
     vm.Faces_areaColorScaleDirection(0);
     vm.Faces_areaColorScaleFactor(0);
+    vm.Faces_progressColorScaleIndex(0);
+    vm.Faces_progressColorScaleDirection(0);
+    vm.Faces_progressColorScaleFactor(0);
     vm.WindFlowsColorScaleIndex(0);
     vm.WindFlowsColorScaleDirection(0);
     vm.WindFlowsColorScaleFactor(0);
@@ -1095,6 +1098,9 @@ class UI_rollout {
         allFaces.areaColorScaleIndex = vm.Faces_areaColorScaleIndex(1);
         allFaces.areaColorScaleDirection = vm.Faces_areaColorScaleDirection(1);
         allFaces.areaColorScaleFactor = vm.Faces_areaColorScaleFactor(1);
+        allFaces.progressColorScaleIndex = vm.Faces_progressColorScaleIndex(1);
+        allFaces.progressColorScaleDirection = vm.Faces_progressColorScaleDirection(1);
+        allFaces.progressColorScaleFactor = vm.Faces_progressColorScaleFactor(1);
         allWindFlows.colorScaleIndex = vm.WindFlowsColorScaleIndex(1);
         allWindFlows.colorScaleDirection = vm.WindFlowsColorScaleDirection(1);
         allWindFlows.colorScaleFactor = vm.WindFlowsColorScaleFactor(1);

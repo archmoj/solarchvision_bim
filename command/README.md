@@ -1044,6 +1044,7 @@ Includes commands such as:
 -   `SHADE.SOLID`: Solid parameter shading
 -   `SHADE.ELEVATION`: Elevation shading
 -   `SHADE.AREA`: Face-area shading
+-   `SHADE.PROGRESS`: Face-progress shading
 -   `SHADE.VIEWPORT`: Shades the viewport
 -   `UNSHADE.VIEWPORT`: Turns off the shaded viewport preview (also
     reachable as `Unshade Viewport`)
@@ -1309,6 +1310,9 @@ the user interface.
 | `Faces Area ColorScale Index` | Colour-scale index for face-area shading | _(depends on loaded data)_ |
 | `Faces Area ColorScale Direction` | Colour-scale direction for face-area shading | -2 to 2 |
 | `Faces Area ColorScale Factor` | Colour-scale multiplier for face-area shading | 0.0001 to 64 |
+| `Faces Progress ColorScale Index` | Colour-scale index for face-progress shading | _(depends on loaded data)_ |
+| `Faces Progress ColorScale Direction` | Colour-scale direction for face-progress shading | -2 to 2 |
+| `Faces Progress ColorScale Factor` | Colour-scale multiplier for face-progress shading | 0.01 to 16 |
 
 ### Sky, sun, moon and atmosphere
 
@@ -1862,7 +1866,7 @@ triggering a computation:
 -   `Shade Surface Wire`, `Shade Surface Base`, `Shade Surface White`,
     `Shade Surface Materials`
 -   `Shade Global Solar`, `Shade Vertex Solar`, `Shade Vertex Solid`,
-    `Shade Vertex Elevation`, `Shade Vertex Area`
+    `Shade Vertex Elevation`, `Shade Vertex Area`, `Shade Vertex Progress`
 -   `Shade Viewport`, `Unshade Viewport`
 -   `Shade Next Hour`, `Shade Previous Hour`, `Shade Next Day`,
     `Shade Previous Day`

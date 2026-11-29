@@ -5117,6 +5117,70 @@ class ValueModifier {
     }
     return out;
   }
+  int Faces_progressColorScaleIndex (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 1; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    int out = 0;
+    String command = "Faces Progress ColorScale Index";
+    if (created == 0) {
+      putValueAction(command,
+        () -> (float) allFaces.progressColorScaleIndex,
+        (v) -> { allFaces.progressColorScaleIndex = int(v); },
+        () -> (float) (-1), () -> (float) ((colorStyleCount - 1)), 1,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, allFaces.progressColorScaleIndex, -1, (colorStyleCount - 1), 1);
+    }
+    return out;
+  }
+  int Faces_progressColorScaleDirection (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 1; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    int s1 = -2; //start
+    int s2 = 2; //stop
+    int s3 = 2; //step (negative = geometric multiply/divide on +/- click)
+    int s4 = 1; //round
+
+    int out = 0;
+    String command = "Faces Progress ColorScale Direction";
+    if (created == 0) {
+      putValueAction(command,
+        () -> (float) allFaces.progressColorScaleDirection,
+        (v) -> { allFaces.progressColorScaleDirection = int(v); },
+        s1, s2, s4,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, allFaces.progressColorScaleDirection, s1, s2, s3, s4);
+    }
+    return out;
+  }
+  float Faces_progressColorScaleFactor (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 1; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    float s1 = 0.01; //start
+    float s2 = 16; //stop
+    float s3 = -2; //step (negative = geometric multiply/divide on +/- click)
+    float s4 = 0.01; //round
+
+    float out = 0;
+    String command = "Faces Progress ColorScale Factor";
+    if (created == 0) {
+      putValueAction(command,
+        () -> allFaces.progressColorScaleFactor,
+        (v) -> { allFaces.progressColorScaleFactor = v; },
+        s1, s2, s4,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, allFaces.progressColorScaleFactor, s1, s2, s3, s4);
+    }
+    return out;
+  }
   int WindFlowsColorScaleIndex (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 1; // updateWIN3D

@@ -1094,6 +1094,12 @@ void build_allActions() {
     view_changed();
   });
 
+  putAction("Shade Vertex Progress", () -> {
+    WIN3D.shadingMode = SHADE.Vertex_Progress;
+
+    view_changed();
+  });
+
   putAction("Shade Viewport", () -> {
     ShadeViewport();
   });

@@ -135,6 +135,38 @@ class SHADETest {
     assertEquals(4, col.length);
   }
 
+  // ================= vertexU_Vertex_Progress / vertexRender_Vertex_Progress =
+  // Unlike Area/Elevation, this is a DIRECT mapping ("_u = multiplier *
+  // progress", no 0.5-centered sandwich) - see vertexU_Vertex_Progress's
+  // own comment (shade.pde) for why: progress is already naturally in
+  // [0, 1], so the sandwich formula would waste half the palette.
+
+  @Test
+  void vertexUVertexProgress_computesDirectlyFromProgressWithNoDirectionChange () {
+    // 2 * 0.5 = 1, PAL_direction 1 leaves it unchanged
+    float u = app.SHADE.vertexU_Vertex_Progress(0.5f, 0, 1, 2f);
+    assertEquals(1f, u, 0.0001f);
+  }
+
+  @Test
+  void vertexUVertexProgress_appliesTheInvertedDirection () {
+    // base is 1 as above, PAL_direction -1 maps it to 1 - 1
+    float u = app.SHADE.vertexU_Vertex_Progress(0.5f, 0, -1, 2f);
+    assertEquals(0f, u, 0.0001f);
+  }
+
+  @Test
+  void vertexUVertexProgress_defaultMultiplierIsADirectPassthrough () {
+    float u = app.SHADE.vertexU_Vertex_Progress(0.75f, 0, 1, 1f);
+    assertEquals(0.75f, u, 0.0001f);
+  }
+
+  @Test
+  void vertexRenderVertexProgress_returnsAColorFromThePalette () {
+    float[] col = app.SHADE.vertexRender_Vertex_Progress(0.5f, 0, 1, 1f);
+    assertEquals(4, col.length);
+  }
+
   // ================= isSolarImpactShade ====================================
 
   @Test
@@ -200,6 +232,14 @@ class SHADETest {
   }
 
   @Test
+  void getPALType_usesTheFacesProgressPaletteForVertexProgressShade () {
+    app.WIN3D.shadingMode = app.SHADE.Vertex_Progress;
+    app.allFaces.progressColorScaleIndex = 12;
+
+    assertEquals(12, app.SHADE.get_PAL_type());
+  }
+
+  @Test
   void getPALType_isZeroForAPlainSurfaceShadeMode () {
     app.WIN3D.shadingMode = app.SHADE.Surface_White;
     assertEquals(0, app.SHADE.get_PAL_type());
@@ -226,6 +266,14 @@ class SHADETest {
   void getPALDirection_usesTheFacesAreaPaletteForVertexAreaShade () {
     app.WIN3D.shadingMode = app.SHADE.Vertex_Area;
     app.allFaces.areaColorScaleDirection = -1;
+
+    assertEquals(-1, app.SHADE.get_PAL_direction());
+  }
+
+  @Test
+  void getPALDirection_usesTheFacesProgressPaletteForVertexProgressShade () {
+    app.WIN3D.shadingMode = app.SHADE.Vertex_Progress;
+    app.allFaces.progressColorScaleDirection = -1;
 
     assertEquals(-1, app.SHADE.get_PAL_direction());
   }
@@ -259,6 +307,14 @@ class SHADETest {
     app.allFaces.areaColorScaleFactor = 0.02f;
 
     assertEquals(0.02f, app.SHADE.get_PAL_multiplier(), 0.0001f);
+  }
+
+  @Test
+  void getPALMultiplier_usesTheFacesProgressPaletteForVertexProgressShade () {
+    app.WIN3D.shadingMode = app.SHADE.Vertex_Progress;
+    app.allFaces.progressColorScaleFactor = 1.5f;
+
+    assertEquals(1.5f, app.SHADE.get_PAL_multiplier(), 0.0001f);
   }
 
   @Test
