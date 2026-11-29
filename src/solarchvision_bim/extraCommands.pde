@@ -1846,28 +1846,27 @@ String __PARAMETRIC__ (String[] parts) {
     float router = getF(p, "router", 1); // only n==7 (Torus) reads this - the ring's own outer radius; matches User3D.creatorTorusOuterRadius's own current field-declaration default, so a bare "Parametric n=7 ..." line with no router: gets the same ring the Create menu would give today
     float rinner = getF(p, "rinner", 0); // only n==7 (Torus) reads this - the ring's own inner (hole) radius; matches User3D.creatorTorusInnerRadius's own current field-declaration default
 
-    // u/v grid-resolution defaults, chosen per-n to reproduce this
-    // function's own former hardcoded step sizes exactly (0.1 for n=1,2,3;
-    // 0.05 for n=0,4,5,6,7 - see add_ParametricSurface's own former
-    // stp_u/stp_v logic, now moved to the caller) - so every older
-    // "Parametric n=... ..." script line, saved before u/v existed, keeps
-    // behaving exactly as it always did. n=0/6's own u domain is only
-    // half as wide as every other n's (start_u=0 instead of -1, add_
-    // ParametricSurface's own "if ((n == 0) || (n == 6)) start_u = 0"
-    // line), hence the lower defaultStepsU specifically for those two.
-    // n=8/9/10/11/12/13/14/17/18 (Hyperbolic Disc/Paraboloid Dome/
-    // Hyperboloid of Revolution/Helicoid/Catenoid/Conoid/Tractricoid/
-    // Dini's Surface/Seashell) never had a pre-u/v existence to preserve
-    // - grouped into this same "smooth" bucket purely because they want
-    // comparable default resolution, not for backward compatibility.
-    // n=10/11/12/13/14/17/18's own u is a full -1..1 sweep like n=7
-    // Torus's own u (full-width, not half, hence no defaultStepsU=20 for
-    // them, unlike n=0/6/8/9's own half-width u).
-    int defaultStepsU = 20;
-    int defaultStepsV = 20;
+    // u/v grid-resolution defaults, chosen per-n. Baseline is 24 (more
+    // divisors than 20 - 2,3,4,6,8,12 - so turns/twists/coefficients that
+    // aren't nice round halves, like Seashell's own sturns=2.5, land on
+    // grid lines more often instead of needing interpolation), bumped to
+    // 36 for a "smooth" bucket of shapes that benefit from a visibly
+    // finer grid - 36 chosen (over the old bump target of 40) because it
+    // matches User3D.creatorParametricStepsU/V's own default exactly, so
+    // a shape built from a bare script line (no u=/v= at all) and the
+    // same shape built from the Create menu now land on the same
+    // resolution instead of two different ones. n=0/6's own u domain is
+    // only half as wide as every other n's (start_u=0 instead of -1,
+    // add_ParametricSurface's own "if ((n == 0) || (n == 6)) start_u = 0"
+    // line), so those two (and n=8/9, the same "half-width u" shapes)
+    // keep u at the baseline instead of also being bumped - the same
+    // point density along u as every other bumped shape gets, since
+    // their own u only covers half the domain to begin with.
+    int defaultStepsU = 24;
+    int defaultStepsV = 24;
     if ((n == 0) || (n == 4) || (n == 5) || (n == 6) || (n == 7) || (n == 8) || (n == 9) || (n == 10) || (n == 11) || (n == 12) || (n == 13) || (n == 14) || (n == 17) || (n == 18)) {
-      defaultStepsV = 40;
-      defaultStepsU = ((n == 0) || (n == 6) || (n == 8) || (n == 9)) ? 20 : 40;
+      defaultStepsV = 36;
+      defaultStepsU = ((n == 0) || (n == 6) || (n == 8) || (n == 9)) ? 24 : 36;
     }
     int u = getI(p, "u", defaultStepsU);
     int v = getI(p, "v", defaultStepsV);
