@@ -70,15 +70,15 @@ class User3D {
   // instead, so editing one shape's spinner never silently changes the
   // other's.
   float creatorParaboloidDomeDepthScale = 2; // n==9 "Paraboloid Dome" only
-  float creatorHyperboloidHeightScale = 2; // n==10 "Hyperboloid of Revolution" only
+  float creatorHyperboloidHeightScale = 1; // n==10 "Hyperboloid of Revolution" only - halved from the shape's original default of 2, which made it render unexpectedly large (r reached sqrt(5)=2.236x the nominal half-extent) next to other Parametric surfaces at the same dx/dy/dz.
   float creatorHelicoidTurns = 2; // n==11 "Helicoid" only
-  float creatorCatenoidHeightScale = 2; // n==12 "Catenoid" only
+  float creatorCatenoidHeightScale = 1; // n==12 "Catenoid" only - halved from the shape's original default of 2, which made it render unexpectedly large (r=cosh(2)=3.76x the nominal half-extent) next to other Parametric surfaces at the same dx/dy/dz.
   float creatorTractricoidTMax = 2; // n==14 "Tractricoid" only
   float creatorScherkHalfWidth = 0.45 * PI; // n==16 "Scherk's Surface" only
   float creatorDiniTMax = 2; // n==17 "Dini's Surface" only
   float creatorDiniTwistPitch = 0.2; // n==17 "Dini's Surface" only
   float creatorSeashellTurns = 2.5; // n==18 "Seashell" only
-  float creatorSeashellGrowth = 2.5; // n==18 "Seashell" only
+  float creatorSeashellGrowth = 1.25; // n==18 "Seashell" only - halved from the shape's original default of 2.5 (the outermost coil's radius ratio over the innermost), which made it render unexpectedly large (outer radius reached ~3.1x the nominal half-extent) next to other Parametric surfaces at the same dx/dy/dz.
   float creatorSeashellHeightScale = 0.6; // n==18 "Seashell" only
   float creatorSeashellTubeRatio = 0.25; // n==18 "Seashell" only
 
