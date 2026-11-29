@@ -442,7 +442,15 @@ class WIN3D {
     String txt = "";
     textAlign(LEFT, CENTER);
 
-    if ((this.shadingMode != SHADE.Vertex_Elevation) && (this.shadingMode != SHADE.Vertex_Solid)) {
+    // Solar-impact-specific (kW/m2 or %kW C/m2, plus the active/passive
+    // model + date-range caption below) - gated on isSolarPaletteMode(),
+    // the same predicate drawPaletteSegment() above already uses to tell
+    // solar-impact palette content apart from every other shading mode's
+    // own numbers. A plain "not Vertex_Elevation/Vertex_Solid" negation
+    // used to stand in for this, which left it stale (and wrong) once
+    // Face_Area/Face_PhaseRatio were added - those are an area and a
+    // [0, 1] ratio, neither of them a solar-impact unit.
+    if (isSolarPaletteMode()) {
       if (this.impactTypeIndex == Impact_ACTIVE) text(" kW/m²", pal_ox + pal_length, y);
       if (this.impactTypeIndex == Impact_PASSIVE) text(" %kW°C/m²", pal_ox + pal_length, y);
 
