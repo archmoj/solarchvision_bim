@@ -95,37 +95,40 @@ Hide Normals
 Hide Leaves
 Hide Edges
 
-# An orthographic camera looking from the (1,1,1) direction at the world
-# origin - the same direction as (100,100,100), just not literally that
-# far away (the app has no script command for an absolute eye/target
-# pair; its camera is an orbit rig instead - a rotationX/rotationZ angle
-# pair plus a position that doubles as the look-at target itself, see
-# viewport3D.pde's own put_3DViewport()/Orthographic_ZOOM()/
-# reverseTransform_3DViewport()). Top, with nothing selected (so its own
-# rotate-around-selection pivots on the world origin, Select3D.getPivot()'s
-# own zero-selection default), first resets rotationX/rotationZ to 0 with
-# position landing at exactly (0,0,0) - i.e. already looking straight
-# down AT the origin. From there:
-#   - rotationX (the camera's own polar angle off the +Z axis - 0 is
-#     top-down, 90 is horizontal) needs to reach acos(1/sqrt(3)) =
-#     54.7356 degrees, the classic isometric elevation - the angle a
-#     (1,1,1) direction makes with the Z axis - a +RotationX delta of
-#     54.7356 / 5 (rotationStep's own default) = 10.9471221 "clicks".
-#   - rotationZ (yaw around Z) needs to reach 45 degrees, matching
-#     (1,1,1)'s own equal X/Y - a +RotationZ delta of 45 / 5 = 9 "clicks".
-# Neither +RotationX nor +RotationZ touch position (unlike Top's own
-# rotate-around-selection calls), so the origin stays exactly centered
-# through both - only 3DModelSize below moves position off (0,0,0)
-# again, to actually frame the surfaces (position staying at (0,0,0)
-# would otherwise zero out Orthographic_ZOOM(), which scales by
-# position's own magnitude - a degenerate, everything-off-screen ortho
-# frustum). The row above is centered on the origin for exactly this
-# reason, so 3DModelSize's own re-framed position stays close to (0,0,0)
-# too, keeping the final view close to the literal "look at the origin"
-# this section started from.
-Top
-+RotationX 10.9471221
-+RotationZ 9
+# Enlarge the 3D viewport to the whole window (viewLayout 0, the
+# default, splits it into 4 panes - see UI_setTo_Viewport()/
+# update_frame_layout(), uiSetTo.pde) - REC.png below captures the whole
+# window, so this is what actually makes the rendered row of surfaces
+# bigger.
+ENLARGE3D
+
+# An orthographic camera looking from the front, tilted down 45 degrees
+# from the horizon, at the world origin (the app has no script command
+# for an absolute eye/target pair; its camera is an orbit rig instead - a
+# rotationX/rotationZ angle pair plus a position that doubles as the
+# look-at target itself, see viewport3D.pde's own put_3DViewport()/
+# Orthographic_ZOOM()/reverseTransform_3DViewport()). Front, with
+# nothing selected (so its own rotate-around-selection pivots on the
+# world origin, Select3D.getPivot()'s own zero-selection default), sets
+# rotationX (the camera's own polar angle off the +Z axis - 0 is
+# top-down, 90 is horizontal) to exactly 90 and rotationZ (yaw around Z)
+# to exactly 0 - i.e. already looking dead-on at the row's own front
+# (-Y) face, position landing at exactly (0,0,0) same as Top's own
+# zero-selection case. From there, +RotationX -9 (a delta of -9 *
+# rotationStep's own default 5 = -45 degrees) tilts rotationX down from
+# 90 to 45 - looking down at the row from 45 degrees above the horizon,
+# still from straight-on (rotationZ stays 0, no yaw) - without touching
+# position, so the origin stays exactly centered. Only 3DModelSize below
+# moves position off (0,0,0), to actually frame the surfaces and bring
+# the camera close enough that they fill the viewport (position staying
+# at (0,0,0) would otherwise zero out Orthographic_ZOOM(), which scales
+# by position's own magnitude - a degenerate, everything-off-screen
+# ortho frustum). The row above is centered on the origin for exactly
+# this reason, so 3DModelSize's own re-framed position stays close to
+# (0,0,0) too, keeping the final view close to the literal "look at the
+# origin" this section started from.
+Front
++RotationX -9
 Orthographic
 3DModelSize
 

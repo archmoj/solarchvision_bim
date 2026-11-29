@@ -114,6 +114,12 @@ Hide Vertices
 Hide Normals
 Hide Leaves
 
+# Enlarge the 3D viewport to the whole window (viewLayout 0, the
+# default, splits it into 4 panes - see UI_setTo_Viewport()/
+# update_frame_layout(), uiSetTo.pde) - REC.png below captures the whole
+# window, so this is what actually makes the rendered grid bigger.
+ENLARGE3D
+
 # Looking straight down, framed to fit the whole 4x3 grid above
 Top
 3DModelSize
