@@ -129,6 +129,12 @@ The initial layout can vary. Use the `Setup` menu to switch among available 3D m
 - Consider trade-offs between useful solar gains and unwanted exposure.
 - Import existing BIM or CAD geometry and use it as a basis for environmental design studies.
 
+<p align="center">
+  <img src="test/image/baseline/tiling_area.png" width="700" alt="A 4x3 grid of flat panels, each covered in a different tiling pattern—square, hexagon, Cairo, rhombille, trihexagon, snub square, and more—colored by resulting tile area">
+</p>
+
+<p align="center"><sub>Every supported surface-tiling pattern, colored by each resulting tile's own area—useful for screening, shading-device, or panel-layout studies (<code>command/test/tiling_area.svs</code>).</sub></p>
+
 ### Urban planning and public space
 
 - Examine relationships among building massing, open space, and surrounding context.
@@ -152,10 +158,10 @@ The initial layout can vary. Use the `Setup` menu to switch among available 3D m
 - Visualize selected environmental fields and export geometry or model states for other workflows.
 
 <p align="center">
-  <img src="test/image/baseline/windrose-active-cloudy.png" width="700" alt="A wind-rose visualization with active wind-pattern analysis, surface wind speed, and a cloudy sky scenario applied">
+  <img src="test/image/baseline/solid-impacts.png" width="700" alt="Three geodesic domes on a wind-flow-streaked site, with sun and earth markers overhead and a solid-impact-shaded ring around each dome where it blocks the others">
 </p>
 
-<p align="center"><sub>Wind pattern (active), surface wind speed, under a cloudy sky scenario (<code>command/test/windrose.svs</code>).</sub></p>
+<p align="center"><sub>Wind-flow streamlines and solid-impact shading computed across three nearby structures (<code>command/test/solids.svs</code>).</sub></p>
 
 These analyses can inform early design, option comparison, and design refinement. Depending on the project and the data available, they may help teams identify locations that warrant closer review for uncomfortable solar exposure, excessive shade, overheating, or seasonal energy and safety concerns—including under selected extreme-weather conditions.
 
@@ -349,6 +355,12 @@ Sections cut through the model at an exact shape and angle; **SOLARCHVISION curr
 2. **Clears any leftover shading overlay**, so the render shows the model itself rather than a stale grayscale preview left over from an earlier pass.
 3. **Jumps straight to the matching Skin Potential graph**—Active or Passive, whichever the current study is set to—so the pixel-level result is immediately there to read.
 
+<p align="center">
+  <img src="test/image/baseline/skin-active.png" width="700" alt="A stepped building with trees and figures, pixel-exact shaded by Active Potential in kW per square meter, with a month-by-month thumbnail strip and the matching Skin Potential graph below it">
+</p>
+
+<p align="center"><sub>The render viewport's own pixel-exact Active Potential bake, with the matching Skin Potential graph it jumps to (<code>command/test/skin.svs</code>).</sub></p>
+
 It's the finest-grained of the four calibrated shading levels introduced above: global and vertex-level analysis describe a surface, a Section describes an arbitrary cut through the model, and the render viewport describes exactly what the camera would see, pixel by pixel.
 
 Its sibling action, **SOLARCHVISION all sections**, runs that same bake-and-process workflow across every prepared [Section](#sections-the-shape-exact-cutting-plane) instead of the camera view. Between the two, a one-click action is available for whichever representation a study needs—the current camera's exact view, or an arbitrary cut through the model—without hand-sequencing the separate preparation and processing steps each used to require.
@@ -399,6 +411,12 @@ Use the `Location` menu to select a project location and load or download suppor
 - **NAEFS:** Ensemble forecast data for exploring a range of forecast scenarios.
 - **SWOB:** Meteorological observations.
 - **HRDPS/GDPS forecast imagery:** Available through the atmospheric visualization workflow where configured.
+
+<p align="center">
+  <img src="test/image/baseline/north-west-materials.png" width="700" alt="A world map covered in red markers for available weather and climate stations across North America, next to a materials-shaded building with trees in the 3D view">
+</p>
+
+<p align="center"><sub>Available weather/climate stations across North America, next to a materials-shaded scene (<code>command/test/views.svs</code>).</sub></p>
 
 Coverage and availability vary by location and workflow. For Canadian CWEEDS data, consult [Engineering Climate Datasets](https://climate.weather.gc.ca/prods_servs/engineering_e.html). CWEEDS files are expected under `input/climate/CWEEDS/`.
 
@@ -657,6 +675,12 @@ The method can inform early design, refinement of building or landscape elements
 ## Statistical scenarios, built from real data
 
 A single weather or climate file can only show one version of the past or a forecast. SOLARCHVISION-BIM can instead work with a collection of ensemble members or climate scenarios and derive representative values from their distribution. The Case Bar exposes standard statistics—Minimum, Maximum, Average, and the 25th, 50th (median), and 75th percentiles—alongside three SOLARCHVISION-specific scenarios: **Leaning Low**, **Well-tempered**, and **Leaning High**.
+
+<p align="center">
+  <img src="test/image/baseline/study-layout1-median.png" width="700" alt="A full study layout—monthly building thumbnails, sun-path hemispheres, direct-normal-radiation and cloud-cover graphs—with hover tooltips reading out the full percentile breakdown for one data point, from Minimum through 25th/50th/75th Percentile, Leaning Low, Well-tempered, and Leaning High, up to Maximum">
+</p>
+
+<p align="center"><sub>Hovering any data point reads out its full statistic breakdown across the ensemble (<code>command/test/studies.svs</code>).</sub></p>
 
 The implementation separates two related tasks:
 
