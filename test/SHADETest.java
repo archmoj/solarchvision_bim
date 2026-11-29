@@ -110,6 +110,31 @@ class SHADETest {
     assertEquals(-0.5f, u, 0.0001f);
   }
 
+  // ================= vertexU_Vertex_Area / vertexRender_Vertex_Area ========
+  // Unlike vertexU_Vertex_Elevation, this takes a single face-level area
+  // scalar (not a per-vertex position) - same _u formula shape as
+  // Elevation otherwise, so the expected values mirror those tests exactly.
+
+  @Test
+  void vertexUVertexArea_computesFromAreaWithNoDirectionChange () {
+    // 0.5 + 0.5 * (0.5 * 4) = 1.5, PAL_direction 1 leaves it unchanged
+    float u = app.SHADE.vertexU_Vertex_Area(4, 0, 1, 0.5f);
+    assertEquals(1.5f, u, 0.0001f);
+  }
+
+  @Test
+  void vertexUVertexArea_appliesTheInvertedDirection () {
+    // base is 1.5 as above, PAL_direction -1 maps it to 1 - 1.5
+    float u = app.SHADE.vertexU_Vertex_Area(4, 0, -1, 0.5f);
+    assertEquals(-0.5f, u, 0.0001f);
+  }
+
+  @Test
+  void vertexRenderVertexArea_returnsAColorFromThePalette () {
+    float[] col = app.SHADE.vertexRender_Vertex_Area(4, 0, 1, 0.5f);
+    assertEquals(4, col.length);
+  }
+
   // ================= isSolarImpactShade ====================================
 
   @Test
@@ -167,6 +192,14 @@ class SHADETest {
   }
 
   @Test
+  void getPALType_usesTheFacesAreaPaletteForVertexAreaShade () {
+    app.WIN3D.shadingMode = app.SHADE.Vertex_Area;
+    app.allFaces.areaColorScaleIndex = 9;
+
+    assertEquals(9, app.SHADE.get_PAL_type());
+  }
+
+  @Test
   void getPALType_isZeroForAPlainSurfaceShadeMode () {
     app.WIN3D.shadingMode = app.SHADE.Surface_White;
     assertEquals(0, app.SHADE.get_PAL_type());
@@ -185,6 +218,14 @@ class SHADETest {
   void getPALDirection_usesTheSolidsPaletteForVertexSolidShade () {
     app.WIN3D.shadingMode = app.SHADE.Vertex_Solid;
     app.allSolids.colorScaleDirection = -1;
+
+    assertEquals(-1, app.SHADE.get_PAL_direction());
+  }
+
+  @Test
+  void getPALDirection_usesTheFacesAreaPaletteForVertexAreaShade () {
+    app.WIN3D.shadingMode = app.SHADE.Vertex_Area;
+    app.allFaces.areaColorScaleDirection = -1;
 
     assertEquals(-1, app.SHADE.get_PAL_direction());
   }
@@ -210,6 +251,14 @@ class SHADETest {
     app.allSolids.colorScaleFactor = 0.5f;
 
     assertEquals(0.5f, app.SHADE.get_PAL_multiplier(), 0.0001f);
+  }
+
+  @Test
+  void getPALMultiplier_usesTheFacesAreaPaletteForVertexAreaShade () {
+    app.WIN3D.shadingMode = app.SHADE.Vertex_Area;
+    app.allFaces.areaColorScaleFactor = 0.02f;
+
+    assertEquals(0.02f, app.SHADE.get_PAL_multiplier(), 0.0001f);
   }
 
   @Test

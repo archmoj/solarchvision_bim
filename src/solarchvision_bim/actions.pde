@@ -1088,6 +1088,12 @@ void build_allActions() {
     view_changed();
   });
 
+  putAction("Shade Vertex Area", () -> {
+    WIN3D.shadingMode = SHADE.Vertex_Area;
+
+    view_changed();
+  });
+
   putAction("Shade Viewport", () -> {
     ShadeViewport();
   });

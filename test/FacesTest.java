@@ -1,6 +1,7 @@
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import static org.junit.jupiter.api.Assertions.*;
+import processing.core.PShape;
 
 class FacesTest {
 
@@ -191,6 +192,9 @@ class FacesTest {
     app.allFaces.passiveColorScaleIndex = 2;
     app.allFaces.passiveColorScaleDirection = 2;
     app.allFaces.passiveColorScaleFactor = 0.75f;
+    app.allFaces.areaColorScaleIndex = 11;
+    app.allFaces.areaColorScaleDirection = -1;
+    app.allFaces.areaColorScaleFactor = 0.03f;
 
     processing.data.XML root = new processing.data.XML("root");
     app.allFaces.to_XML(root);
@@ -213,6 +217,25 @@ class FacesTest {
     assertEquals(2, fresh.passiveColorScaleIndex);
     assertEquals(2, fresh.passiveColorScaleDirection);
     assertEquals(0.75f, fresh.passiveColorScaleFactor, 0.0001f);
+    assertEquals(11, fresh.areaColorScaleIndex);
+    assertEquals(-1, fresh.areaColorScaleDirection);
+    assertEquals(0.03f, fresh.areaColorScaleFactor, 0.0001f);
+  }
+
+  @Test
+  void fromXML_fallsBackToTheAreaColorScaleDefaults_forASaveFileWrittenBeforeAreaShadingExisted () {
+    processing.data.XML root = new processing.data.XML("root");
+    processing.data.XML parent = root.addChild(app.allFaces.CLASS_STAMP);
+    parent.setInt("ni", 0);
+    // Deliberately no areaColorScaleIndex/Direction/Factor children here,
+    // same as every save file written before this feature existed.
+
+    solarchvision_bim.Faces fresh = app.new Faces();
+    fresh.from_XML(root);
+
+    assertEquals(17, fresh.areaColorScaleIndex);
+    assertEquals(1, fresh.areaColorScaleDirection);
+    assertEquals(0.02f, fresh.areaColorScaleFactor, 0.0001f);
   }
 
   // ================= excludedFromFaceGrid / isPointInsideAnySpaceBoundingBox ==
@@ -589,5 +612,38 @@ class FacesTest {
     String result = app.allFaces.getExtraParams(0);
     assertTrue(result.equals("{\"name\":\"first\"}") || result.equals("{\"name\":\"second\"}"),
       "merged face should inherit exactly one original's extraParams verbatim, got: " + result);
+  }
+
+  // ================= win3DCache_isValid / win3DCache_recordState =======
+  // Pure field comparisons/copies - no createShape()/graphics calls, so
+  // (unlike build_win3DCache() itself, see this file's own comment above)
+  // these are safe to unit test headlessly. Only the new areaColorScale*
+  // gating is covered here; the pre-existing active/passive/Terrain-style
+  // fields follow the exact same pattern and were already relied on,
+  // untested, before this change.
+
+  @Test
+  void win3DCacheIsValid_falseWhenAreaColorScaleIndexDiffersFromTheRecordedState () {
+    app.allFaces.win3DCache = new PShape(); // non-null, so only the field comparison is under test
+    app.allFaces.win3DCache_recordState();
+
+    app.allFaces.areaColorScaleIndex = app.allFaces.win3DCache_areaColorScaleIndex + 1;
+
+    assertFalse(app.allFaces.win3DCache_isValid());
+  }
+
+  @Test
+  void win3DCacheIsValid_trueAfterRecordStateCapturesTheCurrentAreaColorScaleFields () {
+    app.allFaces.win3DCache = new PShape();
+    app.allFaces.areaColorScaleIndex = 5;
+    app.allFaces.areaColorScaleDirection = -1;
+    app.allFaces.areaColorScaleFactor = 0.07f;
+
+    app.allFaces.win3DCache_recordState();
+
+    assertTrue(app.allFaces.win3DCache_isValid());
+    assertEquals(5, app.allFaces.win3DCache_areaColorScaleIndex);
+    assertEquals(-1, app.allFaces.win3DCache_areaColorScaleDirection);
+    assertEquals(0.07f, app.allFaces.win3DCache_areaColorScaleFactor, 0.0001f);
   }
 }

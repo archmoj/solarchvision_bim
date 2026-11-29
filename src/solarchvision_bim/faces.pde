@@ -20,6 +20,16 @@ class Faces {
   int passiveColorScaleDirection = 1;
   float passiveColorScaleFactor = 0.125; // 2.0*(10-5)/0.125 = 80 %kW°C/m2 at the palette's max swatch (was 0.16, giving 62.5)
 
+  // SHADE.Vertex_Area's own colorScale triple - same role as active/
+  // passiveColorScaleIndex above, just for the (non-solar) Area shading
+  // mode. Default factor is a starting guess for ordinary building-face
+  // areas (a handful to a few hundred sq. units) landing somewhere
+  // legible on the palette - same as every other mode's factor, it's
+  // meant to be tuned from the rollout/command bar for the model at hand.
+  int areaColorScaleIndex = 17;
+  int areaColorScaleDirection = 1;
+  float areaColorScaleFactor = 0.02;
+
   // --- WIN3D retained-mode cache -------------------------------------------
   // Orbiting/panning/zooming the WIN3D camera does not change face geometry,
   // material, tessellation or shading - only the view matrix. draw() used to
@@ -62,6 +72,9 @@ class Faces {
   int win3DCache_passiveColorScaleIndex = -1;
   int win3DCache_passiveColorScaleDirection = 0;
   float win3DCache_passiveColorScaleFactor = -1;
+  int win3DCache_areaColorScaleIndex = -1;
+  int win3DCache_areaColorScaleDirection = 0;
+  float win3DCache_areaColorScaleFactor = -1;
   int win3DCache_impactDisplayDay = Integer.MIN_VALUE;
 
   // --- raycasting grid cache (buildFaceGrid(), isIntersectedFaces.pde) ---
@@ -1487,6 +1500,9 @@ class Faces {
       this.win3DCache_passiveColorScaleIndex      == this.passiveColorScaleIndex &&
       this.win3DCache_passiveColorScaleDirection  == this.passiveColorScaleDirection &&
       this.win3DCache_passiveColorScaleFactor     == this.passiveColorScaleFactor &&
+      this.win3DCache_areaColorScaleIndex         == this.areaColorScaleIndex &&
+      this.win3DCache_areaColorScaleDirection     == this.areaColorScaleDirection &&
+      this.win3DCache_areaColorScaleFactor        == this.areaColorScaleFactor &&
       this.win3DCache_impactDisplayDay            == impactDisplayDay;
   }
 
@@ -1502,6 +1518,9 @@ class Faces {
     this.win3DCache_passiveColorScaleIndex     = this.passiveColorScaleIndex;
     this.win3DCache_passiveColorScaleDirection = this.passiveColorScaleDirection;
     this.win3DCache_passiveColorScaleFactor    = this.passiveColorScaleFactor;
+    this.win3DCache_areaColorScaleIndex        = this.areaColorScaleIndex;
+    this.win3DCache_areaColorScaleDirection    = this.areaColorScaleDirection;
+    this.win3DCache_areaColorScaleFactor       = this.areaColorScaleFactor;
     this.win3DCache_impactDisplayDay           = impactDisplayDay;
   }
 
@@ -1663,6 +1682,15 @@ class Faces {
           base_Vertices[j][2] = allPoints.getZ(vNo);
         }
 
+        // Resolved once per face, like mt above, not once per vertex -
+        // Area is a face-level scalar (SHADE.vertexRender_Vertex_Area's
+        // own comment), so every vertex of this face paints the same flat
+        // color. Modify3D.faceNormalUnit()/polygonArea3D() are both
+        // Newell-style sum-over-every-edge formulas, so this already
+        // handles ngons and concave (non-convex) faces correctly, not
+        // just triangles/convex ones - no new area algorithm needed.
+        float faceArea = Modify3D.polygonArea3D(base_Vertices, Modify3D.faceNormalUnit(base_Vertices));
+
         for (int n = 0; n < totalNumberOfSubs; n++) {
 
           float[][] subFace = funcs.getSubFace(base_Vertices, tessellation, n);
@@ -1700,6 +1728,11 @@ class Faces {
               if (WIN3D.shadingMode == SHADE.Vertex_Elevation) {
 
                 COL = SHADE.vertexRender_Vertex_Elevation(subFace[s], PAL_type, PAL_direction, PAL_multiplier);
+              }
+
+              if (WIN3D.shadingMode == SHADE.Vertex_Area) {
+
+                COL = SHADE.vertexRender_Vertex_Area(faceArea, PAL_type, PAL_direction, PAL_multiplier);
               }
 
               if (WIN3D.shadingMode == SHADE.Surface_Materials) {
@@ -2109,6 +2142,9 @@ class Faces {
     XML_setInt(parent, "passiveColorScaleIndex", this.passiveColorScaleIndex);
     XML_setInt(parent, "passiveColorScaleDirection", this.passiveColorScaleDirection);
     XML_setFloat(parent, "passiveColorScaleFactor", this.passiveColorScaleFactor);
+    XML_setInt(parent, "areaColorScaleIndex", this.areaColorScaleIndex);
+    XML_setInt(parent, "areaColorScaleDirection", this.areaColorScaleDirection);
+    XML_setFloat(parent, "areaColorScaleFactor", this.areaColorScaleFactor);
   }
 
   public void from_XML (XML xml) {
@@ -2163,6 +2199,12 @@ class Faces {
     this.passiveColorScaleIndex = XML_getInt(parent, "passiveColorScaleIndex");
     this.passiveColorScaleDirection = XML_getInt(parent, "passiveColorScaleDirection");
     this.passiveColorScaleFactor = XML_getFloat(parent, "passiveColorScaleFactor");
+    // Fall back to this field's own defaults (not to_XML()'s raw-get 0/0/0)
+    // for a save file written before Area shading existed at all - same
+    // fallback convention as extraParams/progress above.
+    this.areaColorScaleIndex = XML_getInt(parent, "areaColorScaleIndex", 17);
+    this.areaColorScaleDirection = XML_getInt(parent, "areaColorScaleDirection", 1);
+    this.areaColorScaleFactor = XML_getFloat(parent, "areaColorScaleFactor", 0.02);
   }
 
 }

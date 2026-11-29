@@ -9,7 +9,8 @@ class SHADE {
   final static int Vertex_Solar       = 4;
   final static int Vertex_Solid       = 5;
   final static int Vertex_Elevation   = 6;
-  final static int Options_num        = 7;
+  final static int Vertex_Area        = 7;
+  final static int Options_num        = 8;
 
   float impactValueToU (float val, float PAL_multiplier) {
     float _u = FLOAT_undefined;
@@ -111,6 +112,24 @@ class SHADE {
     return applyPalDirection(_u, PAL_direction);
   }
 
+  // Unlike every other mode above, a face's area is a single scalar for
+  // the whole face (Modify3D.polygonArea3D(), computed once per face in
+  // faces.pde's build_win3DCache() - not once per vertex), so this paints
+  // the face a single flat color rather than varying smoothly the way
+  // Vertex_Elevation's own per-vertex z does. Same _u shape as Elevation
+  // otherwise (a user-tunable PAL_multiplier scales real-world area into
+  // the palette's -1..1 range around 0.5), so the same legend/direction
+  // conventions apply.
+  float[] vertexRender_Vertex_Area (float area, int PAL_type, int PAL_direction, float PAL_multiplier) {
+    float _u = this.vertexU_Vertex_Area(area, PAL_type, PAL_direction, PAL_multiplier);
+    return PAINT.getColorStyle(PAL_type, _u);
+  }
+
+  float vertexU_Vertex_Area (float area, int PAL_type, int PAL_direction, float PAL_multiplier) {
+    float _u = 0.5 + 0.5 * (PAL_multiplier * area);
+    return applyPalDirection(_u, PAL_direction);
+  }
+
   float[] vertexRender_Global_Solar (float[] VERTEX_now, float[] VERTEX_prev, float[] VERTEX_next, int PAL_type, int PAL_direction, float PAL_multiplier) {
     float _u = this.vertexU_Global_Solar(VERTEX_now, VERTEX_prev, VERTEX_next, PAL_type, PAL_direction, PAL_multiplier);
     float[] COL = {63, 63, 63, 127}; // default color for undefined values
@@ -168,6 +187,7 @@ class SHADE {
     }
     if (WIN3D.shadingMode == SHADE.Vertex_Solid)     PAL_type = allSolids.colorScaleIndex;
     if (WIN3D.shadingMode == SHADE.Vertex_Elevation) PAL_type = Terrain.colorScaleIndex;
+    if (WIN3D.shadingMode == SHADE.Vertex_Area)      PAL_type = allFaces.areaColorScaleIndex;
     return PAL_type;
   }
 
@@ -179,6 +199,7 @@ class SHADE {
     }
     if (WIN3D.shadingMode == SHADE.Vertex_Solid)     PAL_direction = allSolids.colorScaleDirection;
     if (WIN3D.shadingMode == SHADE.Vertex_Elevation) PAL_direction = Terrain.colorScaleDirection;
+    if (WIN3D.shadingMode == SHADE.Vertex_Area)      PAL_direction = allFaces.areaColorScaleDirection;
     return PAL_direction;
   }
 
@@ -191,6 +212,7 @@ class SHADE {
     }
     if (WIN3D.shadingMode == SHADE.Vertex_Solid)     PAL_multiplier = allSolids.colorScaleFactor;
     if (WIN3D.shadingMode == SHADE.Vertex_Elevation) PAL_multiplier = Terrain.colorScaleFactor;
+    if (WIN3D.shadingMode == SHADE.Vertex_Area)      PAL_multiplier = allFaces.areaColorScaleFactor;
     return PAL_multiplier;
   }
 

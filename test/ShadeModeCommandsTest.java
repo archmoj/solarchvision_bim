@@ -3,11 +3,12 @@ import org.junit.jupiter.api.BeforeEach;
 import static org.junit.jupiter.api.Assertions.*;
 
 // The plain shading-mode commands (extraCommands.pde's __SHADE_WIRE__/
-// __SHADE_WHITE__/__SHADE_MATERIALS__/__SHADE_SOLID__/__SHADE_ELEVATION__)
-// just set WIN3D.shadingMode to one of SHADE's own constants (plus, for
-// WIRE, allFaces.displayEdges) and call view_changed() (a flag-only no-op
-// headlessly, like the view-navigation commands in
-// ViewNavigationCommandsTest.java) - no drawing. All 5 were at 0% coverage.
+// __SHADE_WHITE__/__SHADE_MATERIALS__/__SHADE_SOLID__/__SHADE_ELEVATION__/
+// __SHADE_AREA__) just set WIN3D.shadingMode to one of SHADE's own
+// constants (plus, for WIRE, allFaces.displayEdges) and call
+// view_changed() (a flag-only no-op headlessly, like the view-navigation
+// commands in ViewNavigationCommandsTest.java) - no drawing. All 6 were
+// at 0% coverage.
 // Note the runScriptLine() command strings themselves use a dot, not an
 // underscore (e.g. "SHADE.WIRE", runScript.pde's own case label) - only
 // the Processing function names (__SHADE_WIRE__ etc.) use underscores.
@@ -78,5 +79,14 @@ class ShadeModeCommandsTest {
     assertEquals("", app.runScriptLine("SHADE.ELEVATION"));
 
     assertEquals(app.SHADE.Vertex_Elevation, app.WIN3D.shadingMode);
+  }
+
+  @Test
+  void shadeArea_setsShadingMode () {
+    app.WIN3D.shadingMode = -999;
+
+    assertEquals("", app.runScriptLine("SHADE.AREA"));
+
+    assertEquals(app.SHADE.Vertex_Area, app.WIN3D.shadingMode);
   }
 }

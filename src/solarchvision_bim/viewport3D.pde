@@ -324,6 +324,13 @@ class WIN3D {
       draw_pal = true;
     }
 
+    if (this.shadingMode == SHADE.Vertex_Area) {
+      type = allFaces.areaColorScaleIndex;
+      direction = allFaces.areaColorScaleDirection;
+      multiplier = allFaces.areaColorScaleFactor;
+      draw_pal = true;
+    }
+
     if (this.shadingMode == SHADE.Vertex_Solid) {
       type = allSolids.colorScaleIndex;
       direction = allSolids.colorScaleDirection;
@@ -405,6 +412,10 @@ class WIN3D {
 
     if (this.shadingMode == SHADE.Vertex_Solid) {
       text(nf(int(funcs.roundTo(0.4 * (q - 5) / PAL_multiplier, 1)), 1), x, y);
+    }
+
+    if (this.shadingMode == SHADE.Vertex_Area) {
+      text(nf(funcs.roundTo(0.4 * (q - 5) / PAL_multiplier, 0.01), 1, 2), x, y);
     }
   }
 

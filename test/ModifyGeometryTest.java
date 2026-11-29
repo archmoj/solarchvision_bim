@@ -1526,6 +1526,58 @@ class ModifyGeometryTest {
     assertArrayEquals(new float[]{0, 0, 1}, normal, 0.0001f);
   }
 
+  // --- polygonArea3D -----------------------------------------------------
+  // SHADE.Vertex_Area (shade.pde) reuses this directly for its per-face
+  // area, on the strength of it already being a Newell-style sum-over-
+  // every-edge formula (same construction faceNormalUnit() above uses,
+  // just dotted with the face's own normal and collapsed to a scalar) -
+  // correct for any planar simple polygon, not just triangles/convex
+  // quads. These three cases are exactly what that claim rests on: a
+  // plain square (sanity baseline), a regular ngon (pentagon, 5 sides),
+  // and a concave (non-convex) L-shape - each checked against its own
+  // known closed-form area.
+
+  @Test
+  void polygonArea3D_ofAFlatSquare_equalsSideSquared () {
+    float[][] square = {{0, 0, 0}, {2, 0, 0}, {2, 2, 0}, {0, 2, 0}};
+    float[] normal = app.Modify3D.faceNormalUnit(square);
+    assertEquals(4f, app.Modify3D.polygonArea3D(square, normal), 0.0001f);
+  }
+
+  @Test
+  void polygonArea3D_ofARegularPentagon_matchesTheClosedFormArea () {
+    // Regular pentagon, circumradius R=1, centered at the origin in the
+    // XY plane - closed-form area of a regular N-gon is
+    // 0.5 * N * R^2 * sin(2*PI/N).
+    int n = 5;
+    float R = 1;
+    float[][] pentagon = new float[n][3];
+    for (int i = 0; i < n; i++) {
+      double ang = 2 * Math.PI * i / n;
+      pentagon[i] = new float[]{(float) (R * Math.cos(ang)), (float) (R * Math.sin(ang)), 0};
+    }
+    float[] normal = app.Modify3D.faceNormalUnit(pentagon);
+    float expected = (float) (0.5 * n * R * R * Math.sin(2 * Math.PI / n));
+
+    assertEquals(expected, app.Modify3D.polygonArea3D(pentagon, normal), 0.0001f);
+  }
+
+  @Test
+  void polygonArea3D_ofAConcaveLShape_equalsTheBigSquareMinusTheNotch () {
+    // An L-shape (concave hexagon): a 4x4 square with a 2x2 notch bitten
+    // out of its top-right corner, wound CCW from above - area is the
+    // full 4x4 square (16) minus the 2x2 notch (4) = 12. The reflex
+    // vertex at (2,2) is exactly the kind of corner faceNormalUnit()'s
+    // own comment calls out as unsafe for a single-corner estimate -
+    // summing over every edge (what both functions actually do) stays
+    // correct here regardless.
+    float[][] lshape = {
+      {0, 0, 0}, {4, 0, 0}, {4, 2, 0}, {2, 2, 0}, {2, 4, 0}, {0, 4, 0}
+    };
+    float[] normal = app.Modify3D.faceNormalUnit(lshape);
+    assertEquals(12f, app.Modify3D.polygonArea3D(lshape, normal), 0.0001f);
+  }
+
   // --- thickenFaces_Selection (a full integration test) ----------------
   //
   // Driven with the exact same single-triangle scene as the extrude

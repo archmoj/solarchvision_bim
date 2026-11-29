@@ -502,6 +502,9 @@ class UI_rollout {
     vm.TerrainColorScaleIndex(0);
     vm.TerrainColorScaleDirection(0);
     vm.TerrainColorScaleFactor(0);
+    vm.Faces_areaColorScaleIndex(0);
+    vm.Faces_areaColorScaleDirection(0);
+    vm.Faces_areaColorScaleFactor(0);
     vm.WindFlowsColorScaleIndex(0);
     vm.WindFlowsColorScaleDirection(0);
     vm.WindFlowsColorScaleFactor(0);
@@ -1089,6 +1092,9 @@ class UI_rollout {
         Terrain.colorScaleIndex = vm.TerrainColorScaleIndex(1);
         Terrain.colorScaleDirection = vm.TerrainColorScaleDirection(1);
         Terrain.colorScaleFactor = vm.TerrainColorScaleFactor(1);
+        allFaces.areaColorScaleIndex = vm.Faces_areaColorScaleIndex(1);
+        allFaces.areaColorScaleDirection = vm.Faces_areaColorScaleDirection(1);
+        allFaces.areaColorScaleFactor = vm.Faces_areaColorScaleFactor(1);
         allWindFlows.colorScaleIndex = vm.WindFlowsColorScaleIndex(1);
         allWindFlows.colorScaleDirection = vm.WindFlowsColorScaleDirection(1);
         allWindFlows.colorScaleFactor = vm.WindFlowsColorScaleFactor(1);

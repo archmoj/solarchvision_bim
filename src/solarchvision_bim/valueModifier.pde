@@ -5053,6 +5053,70 @@ class ValueModifier {
     }
     return out;
   }
+  int Faces_areaColorScaleIndex (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 1; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    int out = 0;
+    String command = "Faces Area ColorScale Index";
+    if (created == 0) {
+      putValueAction(command,
+        () -> (float) allFaces.areaColorScaleIndex,
+        (v) -> { allFaces.areaColorScaleIndex = int(v); },
+        () -> (float) (-1), () -> (float) ((colorStyleCount - 1)), 1,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, allFaces.areaColorScaleIndex, -1, (colorStyleCount - 1), 1);
+    }
+    return out;
+  }
+  int Faces_areaColorScaleDirection (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 1; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    int s1 = -2; //start
+    int s2 = 2; //stop
+    int s3 = 2; //step (negative = geometric multiply/divide on +/- click)
+    int s4 = 1; //round
+
+    int out = 0;
+    String command = "Faces Area ColorScale Direction";
+    if (created == 0) {
+      putValueAction(command,
+        () -> (float) allFaces.areaColorScaleDirection,
+        (v) -> { allFaces.areaColorScaleDirection = int(v); },
+        s1, s2, s4,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, allFaces.areaColorScaleDirection, s1, s2, s3, s4);
+    }
+    return out;
+  }
+  float Faces_areaColorScaleFactor (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 1; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    float s1 = 0.0001; //start
+    float s2 = 64; //stop
+    float s3 = -2; //step (negative = geometric multiply/divide on +/- click)
+    float s4 = 0.0001; //round
+
+    float out = 0;
+    String command = "Faces Area ColorScale Factor";
+    if (created == 0) {
+      putValueAction(command,
+        () -> allFaces.areaColorScaleFactor,
+        (v) -> { allFaces.areaColorScaleFactor = v; },
+        s1, s2, s4,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, allFaces.areaColorScaleFactor, s1, s2, s3, s4);
+    }
+    return out;
+  }
   int WindFlowsColorScaleIndex (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 1; // updateWIN3D
