@@ -268,7 +268,41 @@ int ifcWriteElement (IfcStepWriter w, int geomContext, int startFace, int endFac
   // world-space points for the flat-mesh path, or the fully world-space
   // Position this element's own IfcExtrudedAreaSolid already carries) is
   // read back completely unchanged by any further per-element placement.
-  return w.emit("IFCBUILDINGELEMENTPROXY", ifcStr(globalId) + ",$," + ifcStr(name) + "," + ifcStr(description) + "," + ifcStr(objectType) + ",$," + w.ref(productShape) + ",$,$");
+  int elementId = w.emit("IFCBUILDINGELEMENTPROXY", ifcStr(globalId) + ",$," + ifcStr(name) + "," + ifcStr(description) + "," + ifcStr(objectType) + ",$," + w.ref(productShape) + ",$,$");
+
+  // --- PhaseRatio property set -------------------------------------------
+  // Geometry above is always the chunk's own true, un-shrunk size now
+  // (ifcWriteFlatMeshShape()'s own "getRawVertices(), NOT
+  // getPhaseRatioScaledVertices()" comment) - so an incomplete face's
+  // progress state has to travel as its own IFC attribute instead of as a
+  // smaller shape. Written only when the chunk's own phaseRatio (read off
+  // its START face - chunks only ever guarantee an identical extraParams
+  // string, not an identical phaseRatio, the same v1 trust boundary this
+  // file's own "Grouping heuristic" header comment already accepts for
+  // extraParams itself) is below 1, the default/complete value
+  // (allFaces.phaseRatio's own declaration comment, faces.pde) - matching
+  // every other optional attribute in this file's "omit when at its
+  // default" convention (name/description/objectType above are "$" the
+  // same way). One IfcPropertySet ("Pset_SolarchvisionPhase") holding one
+  // IfcPropertySingleValue ("PhaseRatio", IfcPositiveRatioMeasure, 0..1 -
+  // the same type IFC's own IfcTaskTime.Completion uses for task percent-
+  // complete, IFC's closest native concept for this - see this app's own
+  // discussion of IfcTaskTime), related to the element via
+  // IfcRelDefinesByProperties. This is intentionally export-only for now:
+  // importIfc.pde never reads IFCPROPERTYSET/IFCRELDEFINESBYPROPERTIES for
+  // anything (globalId/name/description/objectType are all read straight
+  // off the element's own attribute positions instead - ifcProductToExtra
+  // Params()'s own comment), so re-importing a file this exporter wrote
+  // does not yet recover PhaseRatio; it is preserved for any other IFC
+  // tooling that reads standard property sets.
+  float phaseRatio = allFaces.getPhaseRatio(startFace);
+  if (phaseRatio < 1) {
+    int propValue = w.emit("IFCPROPERTYSINGLEVALUE", "'PhaseRatio',$,IFCPOSITIVERATIOMEASURE(" + ifcReal(phaseRatio) + "),$");
+    int propSet = w.emit("IFCPROPERTYSET", ifcStr(ifcGenerateGlobalId()) + ",$,'Pset_SolarchvisionPhase',$,(" + w.ref(propValue) + ")");
+    w.emit("IFCRELDEFINESBYPROPERTIES", ifcStr(ifcGenerateGlobalId()) + ",$,$,$,(" + w.ref(elementId) + ")," + w.ref(propSet));
+  }
+
+  return elementId;
 }
 
 // The flat-mesh fallback path - one IfcPolygonalFaceSet carrying every
@@ -291,10 +325,15 @@ int ifcWriteFlatMeshShape (IfcStepWriter w, int startFace, int endFaceExclusive)
     int[] faceNodes = allFaces.nodes[f];
     if (faceNodes.length < 3) continue;
 
-    // getPhaseRatioScaledVertices(), not allPoints directly - see that
-    // method's own comment on why a shrunk face needs its own private,
-    // scaled coordinates rather than the shared point pool.
-    float[][] faceVerts = allFaces.getPhaseRatioScaledVertices(f);
+    // getRawVertices(), NOT getPhaseRatioScaledVertices() - unlike every
+    // other exporter in this app (whose own output is a disposable visual
+    // snapshot), an .ifc file is meant to round-trip as real BIM data, and
+    // a phase-ratio-shrunk element has no way to tell a reader "small on
+    // purpose" from "25% built" apart. Geometry here is always the Face's
+    // own true, un-shrunk size; the phase-ratio progress information
+    // itself is instead carried as a real IFC attribute on the element -
+    // see ifcWriteElement()'s own "PhaseRatio property set" comment below.
+    float[][] faceVerts = allFaces.getRawVertices(f);
 
     StringBuilder idxList = new StringBuilder();
     for (int k = 0; k < faceNodes.length; k++) {

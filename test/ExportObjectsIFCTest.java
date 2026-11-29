@@ -322,4 +322,82 @@ class ExportObjectsIFCTest {
     assertFalse(text.contains("IFCEXTRUDEDAREASOLID("), "ifcShape must not even be consulted when the toggle is off");
     assertTrue(text.contains("IFCPOLYGONALFACESET("));
   }
+
+  // ================= PhaseRatio: raw geometry + property set ==========
+
+  @Test
+  void exportIfc_incompleteFace_stillRoundTripsItsFullUnshrunkGeometry () throws IOException {
+    int p0 = app.allPoints.create(-1, -1, 0);
+    int p1 = app.allPoints.create(1, -1, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    int p3 = app.allPoints.create(-1, 1, 0);
+    int f = app.allFaces.create(new int[]{ p0, p1, p2, p3 });
+    app.allFaces.setPhaseRatio(f, 0.25f);
+
+    solarchvision_bim reader = exportAndReimport();
+
+    // getPhaseRatioScaledVertices() would have shrunk every point to
+    // sqrt(0.25)=0.5 of its distance from the face center (i.e. +-0.5
+    // instead of +-1) - confirming the full +-1 corners round-tripped
+    // proves the exporter wrote getRawVertices(), not the scaled ones.
+    assertTrue(pointExistsAt(reader, -1, -1, 0));
+    assertTrue(pointExistsAt(reader, 1, -1, 0));
+    assertTrue(pointExistsAt(reader, 1, 1, 0));
+    assertTrue(pointExistsAt(reader, -1, 1, 0));
+    assertFalse(pointExistsAt(reader, -0.5f, -0.5f, 0), "must not be the phase-ratio-shrunk corner");
+  }
+
+  @Test
+  void exportIfc_incompleteFace_writesAPhaseRatioPropertySet () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    int f = app.allFaces.create(new int[]{ p0, p1, p2 });
+    app.allFaces.setPhaseRatio(f, 0.25f);
+
+    app.exportIfc();
+
+    String text = readExported();
+    assertTrue(text.contains("'Pset_SolarchvisionPhase'"));
+    assertTrue(text.contains("'PhaseRatio'"));
+    assertTrue(text.contains("IFCPOSITIVERATIOMEASURE(0.25"), "ifcReal() formats with exporterPrecisionVertex's own decimal count (default 6), e.g. 0.250000");
+    assertTrue(text.contains("IFCRELDEFINESBYPROPERTIES("));
+  }
+
+  @Test
+  void exportIfc_defaultCompletePhaseRatio_writesNoPropertySetAtAll () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    app.allFaces.create(new int[]{ p0, p1, p2 }); // default phaseRatio is 1 (complete)
+
+    app.exportIfc();
+
+    String text = readExported();
+    assertFalse(text.contains("Pset_SolarchvisionPhase"));
+    assertFalse(text.contains("IFCPROPERTYSET("));
+    assertFalse(text.contains("IFCPROPERTYSINGLEVALUE("));
+    assertFalse(text.contains("IFCRELDEFINESBYPROPERTIES("));
+  }
+
+  @Test
+  void exportIfc_chunkedFaces_readsPhaseRatioFromTheChunksOwnStartFace () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+
+    app.current_ExtraParams = "{\"name\":\"Wall A\"}";
+    int f0 = app.allFaces.create(new int[]{ p0, p1, p2 });
+    int f1 = app.allFaces.create(new int[]{ p0, p1, p2 }); // same extraParams - merged into f0's chunk
+    app.current_ExtraParams = "";
+    app.allFaces.setPhaseRatio(f0, 0.6f);
+    app.allFaces.setPhaseRatio(f1, 0.1f); // ignored - chunk reads only its own start face
+
+    app.exportIfc();
+
+    String text = readExported();
+    assertEquals(1, text.split("IFCBUILDINGELEMENTPROXY\\(", -1).length - 1, "identical extraParams - still one merged element");
+    assertTrue(text.contains("IFCPOSITIVERATIOMEASURE(0.6"));
+    assertFalse(text.contains("IFCPOSITIVERATIOMEASURE(0.1"));
+  }
 }
