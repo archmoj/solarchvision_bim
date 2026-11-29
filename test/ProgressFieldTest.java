@@ -10,6 +10,11 @@ import static org.junit.jupiter.api.Assertions.*;
 // compaction itself (delete/merge/split keeping progress[] aligned with
 // nodes/options) is covered in DeleteGeometryTest.java instead, mirroring
 // where the equivalent extraParams lockstep tests already live.
+//
+// Default is 1 (complete), not 0 - every brand-new face/polyline starts
+// "already built" unless something explicitly lowers its progress (e.g.
+// Auto Progress Selected Faces). See faces.pde's/polylines.pde's own
+// getProgress()/makeEmpty()/create() comments for why.
 class ProgressFieldTest {
 
   private solarchvision_bim app;
@@ -22,24 +27,24 @@ class ProgressFieldTest {
   // ================= Faces ====================================
 
   @Test
-  void faces_makeEmpty_defaultsProgressToZeroForEveryRow () {
+  void faces_makeEmpty_defaultsProgressToOneForEveryRow () {
     app.allFaces.makeEmpty(3);
     assertEquals(3, app.allFaces.progress.length);
-    assertEquals(0, app.allFaces.getProgress(0), 0.0001f);
-    assertEquals(0, app.allFaces.getProgress(1), 0.0001f);
-    assertEquals(0, app.allFaces.getProgress(2), 0.0001f);
+    assertEquals(1, app.allFaces.getProgress(0), 0.0001f);
+    assertEquals(1, app.allFaces.getProgress(1), 0.0001f);
+    assertEquals(1, app.allFaces.getProgress(2), 0.0001f);
   }
 
   @Test
-  void faces_create_defaultsTheNewFacesProgressToZero () {
+  void faces_create_defaultsTheNewFacesProgressToOne () {
     app.allFaces.create(new int[]{0, 1, 2});
-    assertEquals(0, app.allFaces.getProgress(0), 0.0001f);
+    assertEquals(1, app.allFaces.getProgress(0), 0.0001f);
   }
 
   @Test
-  void faces_createBatch_defaultsEveryNewFacesProgressToZero () {
+  void faces_createBatch_defaultsEveryNewFacesProgressToOne () {
     int[] indices = app.allFaces.createBatch(new int[][]{{0}, {1}, {2}});
-    for (int idx : indices) assertEquals(0, app.allFaces.getProgress(idx), 0.0001f);
+    for (int idx : indices) assertEquals(1, app.allFaces.getProgress(idx), 0.0001f);
   }
 
   @Test
@@ -61,25 +66,25 @@ class ProgressFieldTest {
   }
 
   @Test
-  void faces_getProgress_outOfRangeOrNull_defaultsToZero_ratherThanThrowing () {
+  void faces_getProgress_outOfRangeOrNull_defaultsToOne_ratherThanThrowing () {
     app.allFaces.makeEmpty(1);
-    assertEquals(0, app.allFaces.getProgress(5), 0.0001f); // past the end
-    assertEquals(0, app.allFaces.getProgress(-1), 0.0001f); // negative
+    assertEquals(1, app.allFaces.getProgress(5), 0.0001f); // past the end
+    assertEquals(1, app.allFaces.getProgress(-1), 0.0001f); // negative
 
     app.allFaces.progress = null;
-    assertEquals(0, app.allFaces.getProgress(0), 0.0001f);
+    assertEquals(1, app.allFaces.getProgress(0), 0.0001f);
   }
 
   @Test
-  void faces_ensureProgressLength_padsAShorterArrayWithZeros_keepingExistingValues () {
+  void faces_ensureProgressLength_padsAShorterArrayWithOnes_keepingExistingValues () {
     app.allFaces.nodes = new int[][]{{0}, {1}, {2}};
     app.allFaces.progress = new float[]{0.9f}; // shorter than nodes - simulates a direct, non-lockstep assignment
     app.allFaces.ensureProgressLength();
 
     assertEquals(3, app.allFaces.progress.length);
     assertEquals(0.9f, app.allFaces.getProgress(0), 0.0001f); // preserved
-    assertEquals(0, app.allFaces.getProgress(1), 0.0001f); // padded
-    assertEquals(0, app.allFaces.getProgress(2), 0.0001f);
+    assertEquals(1, app.allFaces.getProgress(1), 0.0001f); // padded
+    assertEquals(1, app.allFaces.getProgress(2), 0.0001f);
   }
 
   @Test
@@ -88,6 +93,8 @@ class ProgressFieldTest {
     app.allFaces.progress = null;
     assertDoesNotThrow(() -> app.allFaces.ensureProgressLength());
     assertEquals(2, app.allFaces.progress.length);
+    assertEquals(1, app.allFaces.getProgress(0), 0.0001f);
+    assertEquals(1, app.allFaces.getProgress(1), 0.0001f);
   }
 
   @Test
@@ -106,7 +113,7 @@ class ProgressFieldTest {
   }
 
   @Test
-  void faces_fromXML_missingProgressAttribute_fallsBackToZero () {
+  void faces_fromXML_missingProgressAttribute_fallsBackToOne () {
     // Simulates a save file written before progress existed at all - no
     // "progress" attribute on the <item> element whatsoever, same
     // fallback convention as extraParams' own equivalent test.
@@ -127,23 +134,23 @@ class ProgressFieldTest {
     solarchvision_bim.Faces fresh = app.new Faces();
     fresh.from_XML(root);
 
-    assertEquals(0, fresh.getProgress(0), 0.0001f);
+    assertEquals(1, fresh.getProgress(0), 0.0001f);
   }
 
   // ================= Polylines ====================================
 
   @Test
-  void polylines_makeEmpty_defaultsProgressToZeroForEveryRow () {
+  void polylines_makeEmpty_defaultsProgressToOneForEveryRow () {
     app.allPolylines.makeEmpty(2);
     assertEquals(2, app.allPolylines.progress.length);
-    assertEquals(0, app.allPolylines.getProgress(0), 0.0001f);
-    assertEquals(0, app.allPolylines.getProgress(1), 0.0001f);
+    assertEquals(1, app.allPolylines.getProgress(0), 0.0001f);
+    assertEquals(1, app.allPolylines.getProgress(1), 0.0001f);
   }
 
   @Test
-  void polylines_create_defaultsTheNewPolylinesProgressToZero () {
+  void polylines_create_defaultsTheNewPolylinesProgressToOne () {
     app.allPolylines.create(new int[]{0, 1});
-    assertEquals(0, app.allPolylines.getProgress(0), 0.0001f);
+    assertEquals(1, app.allPolylines.getProgress(0), 0.0001f);
   }
 
   @Test
@@ -161,23 +168,23 @@ class ProgressFieldTest {
   }
 
   @Test
-  void polylines_getProgress_outOfRangeOrNull_defaultsToZero () {
+  void polylines_getProgress_outOfRangeOrNull_defaultsToOne () {
     app.allPolylines.makeEmpty(1);
-    assertEquals(0, app.allPolylines.getProgress(9), 0.0001f);
+    assertEquals(1, app.allPolylines.getProgress(9), 0.0001f);
 
     app.allPolylines.progress = null;
-    assertEquals(0, app.allPolylines.getProgress(0), 0.0001f);
+    assertEquals(1, app.allPolylines.getProgress(0), 0.0001f);
   }
 
   @Test
-  void polylines_ensureProgressLength_padsAShorterArrayWithZeros () {
+  void polylines_ensureProgressLength_padsAShorterArrayWithOnes () {
     app.allPolylines.nodes = new int[][]{{0}, {1}, {2}};
     app.allPolylines.progress = new float[]{0.7f};
     app.allPolylines.ensureProgressLength();
 
     assertEquals(3, app.allPolylines.progress.length);
     assertEquals(0.7f, app.allPolylines.getProgress(0), 0.0001f);
-    assertEquals(0, app.allPolylines.getProgress(1), 0.0001f);
+    assertEquals(1, app.allPolylines.getProgress(1), 0.0001f);
   }
 
   @Test
@@ -196,7 +203,7 @@ class ProgressFieldTest {
   }
 
   @Test
-  void polylines_fromXML_missingProgressAttribute_fallsBackToZero () {
+  void polylines_fromXML_missingProgressAttribute_fallsBackToOne () {
     processing.data.XML root = new processing.data.XML("root");
     processing.data.XML parent = root.addChild(app.allPolylines.CLASS_STAMP);
     parent.setInt("ni", 1);
@@ -216,6 +223,6 @@ class ProgressFieldTest {
     solarchvision_bim.Polylines fresh = app.new Polylines();
     fresh.from_XML(root);
 
-    assertEquals(0, fresh.getProgress(0), 0.0001f);
+    assertEquals(1, fresh.getProgress(0), 0.0001f);
   }
 }

@@ -1698,9 +1698,11 @@ void ifcFlushPendingGeometry () {
     String[] newExtraParams = new String[ifcBaseFaceCount + ifcPendingFaceNodes.size()];
     // A freshly-imported face has no progress to inherit from anywhere
     // in the IFC file (IFC has no construction-progress concept this
-    // importer reads) - 0 (unstarted), same default as faces.pde's own
-    // create()/createBatch() give a face with no particular source.
+    // importer reads) - 1 (this field's own default), same default as
+    // faces.pde's own create()/createBatch() give a face with no
+    // particular source.
     float[] newProgress = new float[ifcBaseFaceCount + ifcPendingFaceNodes.size()];
+    java.util.Arrays.fill(newProgress, 1);
     System.arraycopy(allFaces.nodes, 0, newNodes, 0, ifcBaseFaceCount);
     System.arraycopy(allFaces.options, 0, newOptions, 0, ifcBaseFaceCount);
     System.arraycopy(allFaces.extraParams, 0, newExtraParams, 0, ifcBaseFaceCount);
@@ -1709,8 +1711,8 @@ void ifcFlushPendingGeometry () {
       newNodes[ifcBaseFaceCount + i] = ifcPendingFaceNodes.get(i);
       newOptions[ifcBaseFaceCount + i] = ifcPendingFaceOptions.get(i);
       newExtraParams[ifcBaseFaceCount + i] = ifcPendingFaceExtraParams.get(i);
-      // newProgress[ifcBaseFaceCount + i] already defaults to 0 (float
-      // array's own zero-value) - nothing to assign per-face here.
+      // newProgress[ifcBaseFaceCount + i] was already filled with 1
+      // (this field's own default) above - nothing to assign per-face here.
     }
     allFaces.nodes = newNodes;
     allFaces.options = newOptions;

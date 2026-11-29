@@ -260,6 +260,7 @@ class Faces {
     this.extraParams = new String [n];
     java.util.Arrays.fill(this.extraParams, "");
     this.progress = new float [n];
+    java.util.Arrays.fill(this.progress, 1); // default progress is 1 (complete) - see getProgress()'s own comment for why
 
     if (allGroups != null) {
       for (int q = 0; q < allGroups.num; q++) {
@@ -363,9 +364,11 @@ class Faces {
   }
 
   // Defensive the same way getExtraParams() is - null/out-of-range
-  // reads back as 0 (an unstarted face's own default), never throws.
+  // reads back as 1 (a face's own default - see this field's own
+  // declaration comment above and ensureProgressLength()'s own comment
+  // below for why 1, not 0), never throws.
   float getProgress (int n) {
-    if (this.progress == null || n < 0 || n >= this.progress.length) return 0;
+    if (this.progress == null || n < 0 || n >= this.progress.length) return 1;
     return this.progress[n];
   }
 
@@ -384,6 +387,7 @@ class Faces {
   void ensureProgressLength () {
     if (this.progress != null && this.progress.length == this.nodes.length) return;
     float[] resized = new float[this.nodes.length];
+    java.util.Arrays.fill(resized, 1); // any newly-added slot defaults to 1, same as create()/createBatch()
     int copyLen = (this.progress == null) ? 0 : min(this.progress.length, resized.length);
     for (int i = 0; i < copyLen; i++) resized[i] = this.progress[i];
     this.progress = resized;
@@ -462,12 +466,13 @@ class Faces {
     // set it to immediately before this call.
     this.extraParams = (String[]) concat(this.extraParams, new String[]{ current_ExtraParams });
 
-    // A brand-new face always starts unstarted - no creator-default to
-    // mirror here (nothing yet sets current_Progress the way current_
-    // Material/current_ExtraParams are set), consistent with "progress
-    // is something you update after the fact", not a creation-time
-    // choice.
-    this.progress = (float[]) concat(this.progress, new float[]{ 0 });
+    // A brand-new face always starts at progress 1 (complete) - no
+    // creator-default to mirror here (nothing yet sets current_Progress
+    // the way current_Material/current_ExtraParams are set), consistent
+    // with "progress is something you update after the fact", not a
+    // creation-time choice. See getProgress()'s own comment for why 1,
+    // not 0, is this field's own default.
+    this.progress = (float[]) concat(this.progress, new float[]{ 1 });
 
     if (allGroups.num > 0) allGroups.Faces[allGroups.num - 1][1] = this.nodes.length - 1;
 
@@ -509,9 +514,11 @@ class Faces {
     java.util.Arrays.fill(newExtraParams, current_ExtraParams);
     this.extraParams = (String[]) concat(this.extraParams, newExtraParams);
 
-    // Same "always starts unstarted" default as create() above, for the
-    // whole batch at once.
-    this.progress = (float[]) concat(this.progress, new float[n]);
+    // Same "always starts at progress 1 (complete)" default as create()
+    // above, for the whole batch at once.
+    float[] newProgress = new float[n];
+    java.util.Arrays.fill(newProgress, 1);
+    this.progress = (float[]) concat(this.progress, newProgress);
 
     if (allGroups.num > 0) allGroups.Faces[allGroups.num - 1][1] = this.nodes.length - 1;
 
@@ -2212,10 +2219,11 @@ class Faces {
       // save file written before extraParams existed at all - see the
       // 3-arg XML_getString() overload's own comment (xmlHelpers.pde).
       this.setExtraParams(i, XML_getString(children[i], "extraParams", ""));
-      // Falls back to 0 (unstarted, this field's own "nothing here"
-      // default) for a save file written before progress existed at
-      // all - same fallback convention as extraParams/visibility above.
-      this.setProgress(i, XML_getFloat(children[i], "progress", 0));
+      // Falls back to 1 (this field's own default - see its own
+      // declaration comment above for why) for a save file written
+      // before progress existed at all - same fallback convention as
+      // extraParams/visibility above.
+      this.setProgress(i, XML_getFloat(children[i], "progress", 1));
     }
 
     this.displayAll = XML_getBoolean(parent, "displayAll");

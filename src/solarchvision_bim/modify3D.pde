@@ -4897,7 +4897,7 @@ class Modify3D {
           // the -1/degenerate case) - this field's own brand-new-item
           // default, same as create()'s own policy.
           capFace_extraParams = "";
-          capFace_progress = 0;
+          capFace_progress = 1;
         }
 
         newFace_nodes_all.add(capFace_nodes);

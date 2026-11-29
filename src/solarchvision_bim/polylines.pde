@@ -58,6 +58,7 @@ class Polylines {
     this.extraParams = new String [n];
     java.util.Arrays.fill(this.extraParams, "");
     this.progress = new float [n];
+    java.util.Arrays.fill(this.progress, 1); // default progress is 1 (complete) - same convention as faces.pde
 
     if (allGroups != null) {
       for (int q = 0; q < allGroups.num; q++) {
@@ -174,9 +175,9 @@ class Polylines {
   }
 
   // Faces.getProgress()'s own twin - defensive null/out-of-range read,
-  // 0 (unstarted) default.
+  // 1 (this field's own default - see its own declaration comment above).
   float getProgress (int n) {
-    if (this.progress == null || n < 0 || n >= this.progress.length) return 0;
+    if (this.progress == null || n < 0 || n >= this.progress.length) return 1;
     return this.progress[n];
   }
 
@@ -189,6 +190,7 @@ class Polylines {
   void ensureProgressLength () {
     if (this.progress != null && this.progress.length == this.nodes.length) return;
     float[] resized = new float[this.nodes.length];
+    java.util.Arrays.fill(resized, 1); // any newly-added slot defaults to 1, same as makeEmpty()/create()
     int copyLen = (this.progress == null) ? 0 : min(this.progress.length, resized.length);
     for (int i = 0; i < copyLen; i++) resized[i] = this.progress[i];
     this.progress = resized;
@@ -267,9 +269,9 @@ class Polylines {
       // a caller set it to immediately before this call.
       this.extraParams = (String[]) concat(this.extraParams, new String[]{ current_ExtraParams });
 
-      // Same "always starts unstarted" default as Faces.create() - no
-      // creator-default ambient global for progress.
-      this.progress = (float[]) concat(this.progress, new float[]{ 0 });
+      // Same "always starts at progress 1 (complete)" default as
+      // Faces.create() - no creator-default ambient global for progress.
+      this.progress = (float[]) concat(this.progress, new float[]{ 1 });
     }
 
     if (allGroups.num > 0) allGroups.Polylines[allGroups.num - 1][1] = this.nodes.length - 1;
@@ -949,9 +951,10 @@ class Polylines {
       // save file written before extraParams existed at all - see the
       // 3-arg XML_getString() overload's own comment (xmlHelpers.pde).
       this.setExtraParams(i, XML_getString(children[i], "extraParams", ""));
-      // Falls back to 0 (unstarted) for a save file written before
-      // progress existed - same fallback convention as Faces.from_XML().
-      this.setProgress(i, XML_getFloat(children[i], "progress", 0));
+      // Falls back to 1 (this field's own default) for a save file
+      // written before progress existed - same fallback convention as
+      // Faces.from_XML().
+      this.setProgress(i, XML_getFloat(children[i], "progress", 1));
       if (this.getIsArc(i) == 1) {
         this.setArcParams(i, new float[] {
           XML_getFloat(children[i], "arcCX"),

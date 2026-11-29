@@ -1218,8 +1218,9 @@ class ModifyGeometryTest {
     app.Modify3D.autoProgressFaces_Selection();
 
     // progress was never even sized/allocated, since ensureProgressLength()
-    // sits after the guard - getProgress() stays defensively 0 either way.
-    assertEquals(0, app.allFaces.getProgress(0), 0.0001f);
+    // sits after the guard - getProgress() stays defensively at its own
+    // default (1) either way.
+    assertEquals(1, app.allFaces.getProgress(0), 0.0001f);
   }
 
   // --- insertCornerOpenings_Selection (a full integration test) ------
