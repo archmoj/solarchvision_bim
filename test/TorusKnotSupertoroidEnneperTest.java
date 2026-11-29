@@ -128,9 +128,9 @@ class TorusKnotSupertoroidEnneperTest {
 
     assertEquals(2, fresh.creatorTorusKnotP, 0.0001f);
     assertEquals(3, fresh.creatorTorusKnotQ, 0.0001f);
-    assertEquals(0.87f, fresh.creatorTorusKnotOuterRadius, 0.0001f);
-    assertEquals(0.435f, fresh.creatorTorusKnotInnerRadius, 0.0001f);
-    assertEquals(0.1305f, fresh.creatorTorusKnotTubeRadius, 0.0001f);
+    assertEquals(0.75f, fresh.creatorTorusKnotOuterRadius, 0.0001f);
+    assertEquals(0.5f, fresh.creatorTorusKnotInnerRadius, 0.0001f);
+    assertEquals(0.25f, fresh.creatorTorusKnotTubeRadius, 0.0001f);
   }
 
   // --- n=20 Supertoroid ---------------------------------------------------

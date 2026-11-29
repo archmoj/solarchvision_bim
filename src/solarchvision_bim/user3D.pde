@@ -102,9 +102,9 @@ class User3D {
   // selected" idea throughout.
   float creatorTorusKnotP = 2; // n==19 "Torus Knot" only - how many times the knot winds around the main (toroidal) axis as its own parameter sweeps one full turn
   float creatorTorusKnotQ = 3; // n==19 "Torus Knot" only - how many times the knot winds through the hole (poloidal) over that same turn - together with creatorTorusKnotP above, (p,q)=(2,3) is the classic trefoil knot; any coprime integer pair traces a single closed knot, a non-coprime pair traces a multi-strand link instead
-  float creatorTorusKnotOuterRadius = 0.87; // n==19 "Torus Knot" only - the knot's own centerline path farthest reach from the main axis, same "outer radius" idea as creatorTorusOuterRadius above, just describing the path the tube is swept along rather than the tube itself - brought down from an original 1.2 (same 2:1 outer:inner ratio kept) so the knot's own width/depth, tube included, sits right at the nominal 6x6 box (reaches 1.00x the nominal half-extent) instead of 1.38x it.
-  float creatorTorusKnotInnerRadius = 0.435; // n==19 "Torus Knot" only - the knot's own centerline path closest approach to the main axis, same "inner radius" idea as creatorTorusInnerRadius above - brought down from an original 0.6, same bounding-box fix as creatorTorusKnotOuterRadius above
-  float creatorTorusKnotTubeRadius = 0.1305; // n==19 "Torus Knot" only - the actual solid thickness of the knotted strand itself, swept perpendicular to the path described by the two radii above - independent of them, the same way creatorSeashellHeightScale is independent of creatorSeashellOuterRadius/InnerRadius - brought down from an original 0.18, same bounding-box fix as creatorTorusKnotOuterRadius above (kept at the same 0.15x-of-outer-radius proportion)
+  float creatorTorusKnotOuterRadius = 0.75; // n==19 "Torus Knot" only - the knot's own centerline path farthest reach from the main axis, same "outer radius" idea as creatorTorusOuterRadius above, just describing the path the tube is swept along rather than the tube itself - settled on this 3:2:1 outer:inner:tube ratio (0.75/0.5/0.25) after comparing it against the original 1.2/0.6/0.18 (same ratio, just scaled up) and an intermediate thinner-tube 0.87/0.435/0.1305 fit: this one reads as a visibly chunkier, more legible knot (the three trefoil lobes stand out clearly) while still landing exactly at the nominal 6x6 box on its own (x reaches exactly 1.00x the nominal half-extent, y and z both land under it), no further scaling needed
+  float creatorTorusKnotInnerRadius = 0.5; // n==19 "Torus Knot" only - the knot's own centerline path closest approach to the main axis, same "inner radius" idea as creatorTorusInnerRadius above - see creatorTorusKnotOuterRadius above for why this particular 0.75/0.5/0.25 triple was chosen
+  float creatorTorusKnotTubeRadius = 0.25; // n==19 "Torus Knot" only - the actual solid thickness of the knotted strand itself, swept perpendicular to the path described by the two radii above - independent of them, the same way creatorSeashellHeightScale is independent of creatorSeashellOuterRadius/InnerRadius - see creatorTorusKnotOuterRadius above for why this particular 0.75/0.5/0.25 triple was chosen
   float creatorSupertoroidOuterRadius = 1; // n==20 "Supertoroid" only - same meaning as creatorTorusOuterRadius above; at the default roundness values below (1/1) Supertoroid IS exactly Torus (same default 1/0 outer/inner pairing too) - the superellipse exponents below are what generalizes it away from a plain circular profile
   float creatorSupertoroidInnerRadius = 0; // n==20 "Supertoroid" only - same meaning as creatorTorusInnerRadius above
   float creatorSupertoroidTubeRoundness = 1; // n==20 "Supertoroid" only - the tube (minor/cross-section) profile's own superellipse exponent - 1 is a plain circle (ordinary Torus), below 1 squares the tube off, above 1 pinches it toward a 4-pointed star
@@ -385,9 +385,9 @@ class User3D {
     // fields above.
     this.creatorTorusKnotP = XML_getFloat(parent, "creatorTorusKnotP", 2);
     this.creatorTorusKnotQ = XML_getFloat(parent, "creatorTorusKnotQ", 3);
-    this.creatorTorusKnotOuterRadius = XML_getFloat(parent, "creatorTorusKnotOuterRadius", 0.87);
-    this.creatorTorusKnotInnerRadius = XML_getFloat(parent, "creatorTorusKnotInnerRadius", 0.435);
-    this.creatorTorusKnotTubeRadius = XML_getFloat(parent, "creatorTorusKnotTubeRadius", 0.1305);
+    this.creatorTorusKnotOuterRadius = XML_getFloat(parent, "creatorTorusKnotOuterRadius", 0.75);
+    this.creatorTorusKnotInnerRadius = XML_getFloat(parent, "creatorTorusKnotInnerRadius", 0.5);
+    this.creatorTorusKnotTubeRadius = XML_getFloat(parent, "creatorTorusKnotTubeRadius", 0.25);
     this.creatorSupertoroidOuterRadius = XML_getFloat(parent, "creatorSupertoroidOuterRadius", 1);
     this.creatorSupertoroidInnerRadius = XML_getFloat(parent, "creatorSupertoroidInnerRadius", 0);
     this.creatorSupertoroidTubeRoundness = XML_getFloat(parent, "creatorSupertoroidTubeRoundness", 1);
