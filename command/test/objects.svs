@@ -51,6 +51,15 @@ Mesh m:1 tes:4 lyr:0 wgt:0 clz:1 -16,-4,0 -16,4,0 -24,4,4 -24,-4,4
 
 Select nothing
 
+# A "=" divider here gives the model-creation above a draw() frame of
+# its own to settle before the display-toggle/Hover/REC.png section
+# below runs - without it, this whole script (no divider anywhere else
+# in it) runs as a single batch within one frame, and REC.png captures
+# a stale render: an unpopulated rollout panel, exactly what was
+# committed to test/image/baseline/objects.png before this fix. See
+# tiling_area.svs's own comment for the general mechanism.
+=======
+
 Show Statistical Ranges 0
 Show Statistics 0
 Show Probabilities 1

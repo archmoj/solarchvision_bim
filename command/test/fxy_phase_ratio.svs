@@ -192,7 +192,17 @@ Hide Edges
 # update_frame_layout(), uiSetTo.pde) - REC.png below captures the whole
 # window, so this is what actually makes the rendered rows of surfaces
 # bigger.
+#
+# A "=" divider follows ENLARGE3D (matching solids.svs's/sections.svs's
+# own convention) so the layout change gets a draw() frame of its own
+# to actually apply before the camera reframing/Shade.PhaseRatio/REC.png
+# below run - without it, this whole script (no divider anywhere else
+# in it either) runs as a single batch within one frame, and REC.png
+# captures a stale pre-layout, not-yet-reframed render: an incompletely
+# zoomed camera and an unpopulated rollout panel, exactly what was
+# committed to test/image/baseline/fxy_phase_ratio.png before this fix.
 ENLARGE3D
+=======
 
 # An orthographic camera looking from the front, tilted down 45 degrees
 # from the horizon, at the world origin (the app has no script command

@@ -43,6 +43,16 @@ Delete selection
 
 Select nothing
 
+# A "=" divider here gives the edits above a draw() frame of their own
+# to settle before Shade.Materials/the display-toggle/Map Zoom Out/
+# REC.png section below runs - without it, this whole script (no
+# divider anywhere else in it) runs as a single batch within one frame,
+# and REC.png captures a stale render: an unpopulated rollout panel,
+# exactly what was committed to test/image/baseline/edits.png before
+# this fix. See tiling_area.svs's own comment for the general
+# mechanism.
+=======
+
 Shade.Materials
 
 Show Statistical Ranges 0

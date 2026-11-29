@@ -34,6 +34,15 @@ SuperSphere m:6 tes:0 lyr:0 x:10 y:10 z:0 dx:8 dy:8 dz:8 px:4 py:4 pz:2 deg:3 r:
 
 Select nothing
 
+# A "=" divider here gives the model-creation above a draw() frame of
+# its own to settle before Shade.Materials/REC.png below run - without
+# it, this whole script (no divider anywhere else in it) runs as a
+# single batch within one frame, and REC.png captures a stale render:
+# an unpopulated rollout panel, exactly what was committed to
+# test/image/baseline/primitives.png before this fix. See
+# tiling_area.svs's own comment for the general mechanism.
+=======
+
 Shade.Materials
 
 REC.png primitives
