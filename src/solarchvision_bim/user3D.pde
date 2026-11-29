@@ -328,19 +328,19 @@ class User3D {
     this.creatorParametricStepsU = XML_getInt(parent, "creatorParametricStepsU", 36); // older save files never had this field - 0 would collapse the whole surface to nothing, not a useful fallback
     this.creatorParametricStepsV = XML_getInt(parent, "creatorParametricStepsV", 36);
     // Older save files never had any of these 12 fields - each default
-    // below matches create3D.pde's own former hardcoded constant exactly,
-    // so an older file's shapes come back looking exactly as they did
-    // before these were ever editable.
+    // below matches this class's own current field-declaration default
+    // (see the declarations above), so a save file missing one of these
+    // falls back to the same shape the Create menu would make today.
     this.creatorParaboloidDomeDepthScale = XML_getFloat(parent, "creatorParaboloidDomeDepthScale", 2);
-    this.creatorHyperboloidHeightScale = XML_getFloat(parent, "creatorHyperboloidHeightScale", 2);
+    this.creatorHyperboloidHeightScale = XML_getFloat(parent, "creatorHyperboloidHeightScale", 1);
     this.creatorHelicoidTurns = XML_getFloat(parent, "creatorHelicoidTurns", 2);
-    this.creatorCatenoidHeightScale = XML_getFloat(parent, "creatorCatenoidHeightScale", 2);
+    this.creatorCatenoidHeightScale = XML_getFloat(parent, "creatorCatenoidHeightScale", 1);
     this.creatorTractricoidTMax = XML_getFloat(parent, "creatorTractricoidTMax", 2);
     this.creatorScherkHalfWidth = XML_getFloat(parent, "creatorScherkHalfWidth", 0.45 * PI);
     this.creatorDiniTMax = XML_getFloat(parent, "creatorDiniTMax", 2);
     this.creatorDiniTwistPitch = XML_getFloat(parent, "creatorDiniTwistPitch", 0.2);
     this.creatorSeashellTurns = XML_getFloat(parent, "creatorSeashellTurns", 2.5);
-    this.creatorSeashellGrowth = XML_getFloat(parent, "creatorSeashellGrowth", 2.5);
+    this.creatorSeashellGrowth = XML_getFloat(parent, "creatorSeashellGrowth", 1.25);
     this.creatorSeashellHeightScale = XML_getFloat(parent, "creatorSeashellHeightScale", 0.6);
     this.creatorSeashellTubeRatio = XML_getFloat(parent, "creatorSeashellTubeRatio", 0.25);
     this.creatorDomeFrequency = XML_getFloat(parent, "creatorDomeFrequency", 0.5);
