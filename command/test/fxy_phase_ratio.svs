@@ -12,19 +12,16 @@ Hour 10
 # clear default model
 Delete all
 
-# Seven genuine f(x,y) "height field" parametric surfaces
-# (add_ParametricSurface, create3D.pde) - the ones among Parametric's own
-# n=0..18 whose formula sets x=u, y=v (or, for the two circular-footprint
-# ones, x/y from a polar radius/angle pair derived from u/v) and z as a
+# Three rows of Parametric surfaces (add_ParametricSurface, create3D.pde),
+# one per n=0..18 category, front-to-back - together every one of the 19
+# n values gets exercised at least once in this one image:
+#
+# Front row (y=-14) - seven genuine f(x,y) "height field" surfaces: the ones
+# whose formula sets x=u, y=v (or, for the two circular-footprint ones,
+# x/y from a polar radius/angle pair derived from u/v) and z as a
 # single-valued function of that x/y, rather than a surface-of-revolution/
-# spiral parametrization (n=7 Torus, n=10 Hyperboloid of Revolution, n=11
-# Helicoid, n=12 Catenoid, n=13 Conoid, n=14 Tractricoid, n=17 Dini's
-# Surface, n=18 Seashell - none of those can be written as one z=f(x,y)
-# over their whole domain, since u/v sweep an angle instead) or a
-# sphere-wrapped formula (n=0 Cushion, n=4 Tetra Wave, n=5 Tetra Sphere,
-# n=6 Grid Sphere - x/y themselves are trig functions of u/v, not u/v
-# directly, and/or the whole (x,y,z) triple gets normalized onto a unit
-# sphere afterward):
+# spiral parametrization or a sphere-wrapped one (see the other two rows
+# below for those):
 #   n=1  Dome Surface       - z = cos(0.5*u*PI) * cos(0.5*v*PI)
 #   n=2  Egg-Crate Surface  - z = 0.5 * sin(u*PI) * sin(v*PI)
 #   n=3  Saddle Surface     - z = u * v
@@ -36,22 +33,71 @@ Delete all
 #   n=15 Monkey Saddle      - z = u^3 - 3*u*v^2
 #   n=16 Scherk's Surface   - z = ln(cos(y)/cos(x)), a genuine minimal
 #                             surface (zero mean curvature everywhere)
-# All seven at the default size (dx=dy=dz=6), laid out beside each other
-# on the ground (z=0) in a single row along x, spaced 8 apart (comfortably
-# more than the 6-unit footprint so neighboring surfaces never overlap),
-# centered on the origin - -24/-16/-8/0/8/16/24 - so the row's own
-# centroid sits close to (0,0,0), convenient for the isometric-from-
-# (1,1,1) camera set up below, which looks at the origin.
+#
+# Middle row (y=0) - the surface-of-revolution/spiral group: u/v sweep an
+# angle rather than a flat x/y plane, so none of these can be written as
+# one z=f(x,y) over their whole domain:
+#   n=7  Torus                     - standard torus, tube ratio k
+#   n=10 Hyperboloid of Revolution - r(v) = sqrt(1+v^2) around a full circle
+#   n=11 Helicoid                  - a spiral ramp, winding `turns` times
+#   n=12 Catenoid                  - r(v) = cosh(v) around a full circle,
+#                                     the soap-film-between-two-rings
+#                                     minimal surface
+#   n=13 Conoid                    - a ruled surface between a straight
+#                                     rail and a half-circle
+#   n=14 Tractricoid               - revolution of a tractrix (pseudosphere)
+#   n=17 Dini's Surface            - n=14's own profile wound into a
+#                                     helical twist
+#
+# Back row (y=14) - the sphere-wrapped group plus Seashell (its own
+# generalization of n=7 Torus's tube-swept-around-a-ring mechanism, with
+# the ring replaced by a growing spiral): x/y themselves are trig
+# functions of u/v, not u/v directly, and/or the whole (x,y,z) triple gets
+# normalized onto a unit sphere afterward:
+#   n=0  Cushion       - the CREATE.SuperOBJ default superellipsoid shape
+#   n=4  Tetra Wave    - diagonal ripples through 4 tetrahedral vertices
+#   n=5  Tetra Sphere  - n=4's own formula, projected onto a unit sphere
+#   n=6  Grid Sphere   - an asymmetric u/v-driven crossing-grid pattern,
+#                        projected onto a unit sphere
+#   n=18 Seashell      - a logarithmic-spiral tube, spire near z=0 on top
+#
+# All nineteen at the default size (dx=dy=dz=6), laid out on the ground
+# (z=0), each row spaced 8 apart along x (comfortably more than the
+# 6-unit footprint so neighbors never overlap) and centered on its own
+# row - -24/-16/-8/0/8/16/24 for the two 7-wide rows, -16/-8/0/8/16 for
+# the 5-wide back row - with the three rows themselves spaced 14 apart
+# along y (also well clear of the 6-unit footprint) and centered on y=0
+# (-14/0/+14) rather than starting there, so the whole three-row block's
+# own centroid still sits close to (0,0,0) - same reasoning the original
+# single-row version of this file relied on (see "An orthographic
+# camera..." below): 3DModelSize reframes on whatever's actually in the
+# scene regardless of its extent, but keeping that extent's own centroid
+# near the origin is what keeps the "look at the origin" setup below
+# meaningful before 3DModelSize ever runs.
 
-Parametric m:7 tes:0 lyr:0 n:1  x:-24 y:0 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:2  x:-16 y:0 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:3  x:-8  y:0 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:8  x:0   y:0 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:9  x:8   y:0 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:15 x:16  y:0 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:16 x:24  y:0 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:1  x:-24 y:-14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:2  x:-16 y:-14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:3  x:-8  y:-14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:8  x:0   y:-14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:9  x:8   y:-14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:15 x:16  y:-14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:16 x:24  y:-14 z:0 dx:6 dy:6 dz:6
 
-# Select every face across all seven surfaces (one Select, not a
+Parametric m:7 tes:0 lyr:0 n:7  x:-24 y:0 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:10 x:-16 y:0 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:11 x:-8  y:0 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:12 x:0   y:0 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:13 x:8   y:0 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:14 x:16  y:0 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:17 x:24  y:0 z:0 dx:6 dy:6 dz:6
+
+Parametric m:7 tes:0 lyr:0 n:0  x:-16 y:14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:4  x:-8  y:14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:5  x:0   y:14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:6  x:8   y:14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:18 x:16  y:14 z:0 dx:6 dy:6 dz:6
+
+# Select every face across all nineteen surfaces (one Select, not a
 # per-surface "Select faces last" - unlike tiling_area.svs's own
 # per-square Tiling calls, autoPhaseRatioFaces_Selection ranks its WHOLE
 # selection together by height, so it needs every face selected at once)
@@ -98,7 +144,7 @@ Hide Edges
 # Enlarge the 3D viewport to the whole window (viewLayout 0, the
 # default, splits it into 4 panes - see UI_setTo_Viewport()/
 # update_frame_layout(), uiSetTo.pde) - REC.png below captures the whole
-# window, so this is what actually makes the rendered row of surfaces
+# window, so this is what actually makes the rendered rows of surfaces
 # bigger.
 ENLARGE3D
 
@@ -112,21 +158,22 @@ ENLARGE3D
 # world origin, Select3D.getPivot()'s own zero-selection default), sets
 # rotationX (the camera's own polar angle off the +Z axis - 0 is
 # top-down, 90 is horizontal) to exactly 90 and rotationZ (yaw around Z)
-# to exactly 0 - i.e. already looking dead-on at the row's own front
+# to exactly 0 - i.e. already looking dead-on at the front row's own front
 # (-Y) face, position landing at exactly (0,0,0) same as Top's own
 # zero-selection case. From there, +RotationX -9 (a delta of -9 *
 # rotationStep's own default 5 = -45 degrees) tilts rotationX down from
-# 90 to 45 - looking down at the row from 45 degrees above the horizon,
-# still from straight-on (rotationZ stays 0, no yaw) - without touching
-# position, so the origin stays exactly centered. Only 3DModelSize below
-# moves position off (0,0,0), to actually frame the surfaces and bring
-# the camera close enough that they fill the viewport (position staying
-# at (0,0,0) would otherwise zero out Orthographic_ZOOM(), which scales
-# by position's own magnitude - a degenerate, everything-off-screen
-# ortho frustum). The row above is centered on the origin for exactly
-# this reason, so 3DModelSize's own re-framed position stays close to
-# (0,0,0) too, keeping the final view close to the literal "look at the
-# origin" this section started from.
+# 90 to 45 - looking down at the three rows from 45 degrees above the
+# horizon, still from straight-on (rotationZ stays 0, no yaw) - without
+# touching position, so the origin stays exactly centered. Only
+# 3DModelSize below moves position off (0,0,0), to actually frame the
+# surfaces and bring the camera close enough that they fill the viewport
+# (position staying at (0,0,0) would otherwise zero out
+# Orthographic_ZOOM(), which scales by position's own magnitude - a
+# degenerate, everything-off-screen ortho frustum). The three rows above
+# are laid out centered on the origin for exactly this reason, so
+# 3DModelSize's own re-framed position stays close to (0,0,0) too,
+# keeping the final view close to the literal "look at the origin" this
+# section started from.
 3DModelSize
 Front
 +RotationX -9
