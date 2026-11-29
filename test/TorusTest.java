@@ -166,6 +166,6 @@ class TorusTest {
     fresh.from_XML(root);
 
     assertEquals(1, fresh.creatorTorusOuterRadius, 0.0001f);
-    assertEquals(0.5f, fresh.creatorTorusInnerRadius, 0.0001f);
+    assertEquals(0, fresh.creatorTorusInnerRadius, 0.0001f);
   }
 }

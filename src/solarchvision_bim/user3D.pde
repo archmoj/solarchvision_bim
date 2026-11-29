@@ -57,7 +57,7 @@ class User3D {
   int creatorPolygonDegree = 6;
   int creatorParametricTypeIndex = 1;
   float creatorTorusOuterRadius = 1; // the ring's own farthest reach from center - only read by add_ParametricSurface's own n==7 (Torus) preset. Replaces the old creatorTorusRatio (minor:major ratio, major fixed at 1) - together with creatorTorusInnerRadius below (1/0.5, majorRadius=0.75, tubeRadius=0.25), this brings Torus's own width/depth down to the same nominal 6x6 box every other parametric preset now lands in (the 1.5/0.5 pair this replaced reproduced the old k=0.5 ring exactly, but rendered 9x9, noticeably oversized next to the rest).
-  float creatorTorusInnerRadius = 0.5; // the ring's own hole edge, the closest the tube ever comes to center - only read by add_ParametricSurface's own n==7 (Torus) preset
+  float creatorTorusInnerRadius = 0; // the ring's own hole edge, the closest the tube ever comes to center - only read by add_ParametricSurface's own n==7 (Torus) preset. 0 is a "horn torus" (the hole closes to a point, tubeRadius=majorRadius=outer/2) rather than a collapsed tube - paired with creatorTorusOuterRadius=1 above, that's majorRadius=0.5, tubeRadius=0.5, landing Torus's own width/depth/height at 6/6/3.
   int creatorParametricStepsU = 36; // u/v grid resolution - shared across every add_ParametricSurface preset (n=0..7, Torus included), not per-shape
   int creatorParametricStepsV = 36;
 
@@ -327,7 +327,7 @@ class User3D {
 
     this.creatorParametricTypeIndex = XML_getInt(parent, "creatorParametricTypeIndex");
     this.creatorTorusOuterRadius = XML_getFloat(parent, "creatorTorusOuterRadius", 1); // matches this class's own current field-declaration default (see above)
-    this.creatorTorusInnerRadius = XML_getFloat(parent, "creatorTorusInnerRadius", 0.5); // matches this class's own current field-declaration default (see above) - 0 would collapse the tube to nothing, not a useful fallback
+    this.creatorTorusInnerRadius = XML_getFloat(parent, "creatorTorusInnerRadius", 0); // matches this class's own current field-declaration default (see above)
     this.creatorParametricStepsU = XML_getInt(parent, "creatorParametricStepsU", 36); // older save files never had this field - 0 would collapse the whole surface to nothing, not a useful fallback
     this.creatorParametricStepsV = XML_getInt(parent, "creatorParametricStepsV", 36);
     // Older save files never had any of these 12 fields - each default

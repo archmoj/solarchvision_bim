@@ -1844,7 +1844,7 @@ String __PARAMETRIC__ (String[] parts) {
     float r = getF(p, "r", 0);
     float k = getF(p, "k", 0.5); // no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by router/rinner below instead
     float router = getF(p, "router", 1); // only n==7 (Torus) reads this - the ring's own outer radius; matches User3D.creatorTorusOuterRadius's own current field-declaration default, so a bare "Parametric n=7 ..." line with no router: gets the same ring the Create menu would give today
-    float rinner = getF(p, "rinner", 0.5); // only n==7 (Torus) reads this - the ring's own inner (hole) radius; matches User3D.creatorTorusInnerRadius's own current field-declaration default
+    float rinner = getF(p, "rinner", 0); // only n==7 (Torus) reads this - the ring's own inner (hole) radius; matches User3D.creatorTorusInnerRadius's own current field-declaration default
 
     // u/v grid-resolution defaults, chosen per-n to reproduce this
     // function's own former hardcoded step sizes exactly (0.1 for n=1,2,3;
