@@ -1888,13 +1888,24 @@ String __PARAMETRIC__ (String[] parts) {
     float shs = getF(p, "shs", 0.6); // n==18 Seashell
     float stube = getF(p, "stube", 0.25); // n==18 Seashell
 
+    // A second tier of the same idea, for 4 shapes whose own constants
+    // used to be bare, unnamed inline literals rather than named locals
+    // - defaults here match add_ParametricSurface's own former hardcoded
+    // values exactly.
+    float domefreq = getF(p, "domefreq", 0.5); // n==1 Dome Surface
+    float eggamp = getF(p, "eggamp", 0.5); // n==2 Egg-Crate Surface
+    float monkeycoef = getF(p, "monkeycoef", 3); // n==15 Monkey Saddle
+    float conoidline = getF(p, "conoidline", -1); // n==13 Conoid
+    float conoidarch = getF(p, "conoidarch", 1); // n==13 Conoid
+
     if ((dx != 0) && (dy != 0) && (dz != 0)) {
         Create3D.add_ParametricSurface(m, tes, lyr, vsb, wgt, clz, x, y, z, 0.5 * dx, 0.5 * dy, 0.5 * dz, n, r, k, u, v,
-                                        hdome, hhyp, turns, hcat, tmax, swidth, tmaxd, twist, sturns, sgrowth, shs, stube);
+                                        hdome, hhyp, turns, hcat, tmax, swidth, tmaxd, twist, sturns, sgrowth, shs, stube,
+                                        domefreq, eggamp, monkeycoef, conoidline, conoidarch);
     }
     }
     else {
-    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? k=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? stube=?";
+    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? k=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? stube=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=?";
     UI_setTo_Create_Parametric(0);
     }
     return hint;

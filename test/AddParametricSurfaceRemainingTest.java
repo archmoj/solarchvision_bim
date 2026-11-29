@@ -39,7 +39,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n0_cushion_buildsAGrid_firstCornerAtUZeroVMinusOne () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     assertSubstantialQuadGrid();
     // start_u = 0 (n == 0), start_v = -1 always.
@@ -49,7 +49,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n2_buildsAGrid_firstCornerAtUMinusOneVMinusOne () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 2, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 2, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     assertSubstantialQuadGrid();
     // x=u=-1; y=v=-1; z=0.5*sin(-PI)*sin(-PI) ~= 0.
@@ -58,7 +58,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n3_buildsAGrid_firstCornerAtUMinusOneVMinusOne () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 3, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 3, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     assertSubstantialQuadGrid();
     // x=u=-1; y=v=-1; z=u*v=1.
@@ -67,7 +67,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n4_buildsAGrid_firstCornerAtUMinusOneVMinusOne () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 4, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 4, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     assertSubstantialQuadGrid();
     // x=sin(-PI)~=0; y=sin(-PI)~=0; z=cos(-2*PI)=1.
@@ -76,7 +76,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n5_buildsAGrid_firstCornerAtUMinusOneVMinusOne () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 5, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 5, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     assertSubstantialQuadGrid();
     // Same x0/y0/z0 as n=4 at this corner (~0,~0,1), already length 1,
@@ -86,7 +86,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n6_logo_buildsAGrid_firstCornerAtUZeroVMinusOne () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 6, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 6, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     assertSubstantialQuadGrid();
     // Same x0/y0/z0 as n=0 at this corner (1,~0,0), already length 1,
@@ -96,7 +96,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n7_torus_buildsAGrid_firstCornerAtUMinusOneVMinusOne () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 7, 0, 0.3f, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 7, 0, 0.3f, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     assertSubstantialQuadGrid();
     // start_u = start_v = -1 (n==7 isn't in the "start_u = 0" list).
@@ -107,7 +107,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n8_hyperbolicDisc_buildsAGrid_firstCornerAtTheCenter () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 8, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 8, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     assertSubstantialQuadGrid();
     // start_u = 0 (n==8 IS in the "start_u = 0" list - it's a radius,
@@ -124,7 +124,7 @@ class AddParametricSurfaceRemainingTest {
     // equation (not some other, coincidentally similar-looking formula),
     // the one thing the first-corner check above can't tell apart since
     // z = x*y is trivially 0 right at the disc's own center regardless.
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 8, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 8, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     boolean foundNonTrivialPoint = false;
     for (float[] v : app.allVertices) {
@@ -141,7 +141,7 @@ class AddParametricSurfaceRemainingTest {
     // radius (1, before rx/ry/rz scale it) - r = u is in [0, 1] by
     // construction, and clipping/magnitude can only ever shrink that via
     // cos/sin, never grow it.
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 8, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 8, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     for (float[] v : app.allVertices) {
       float dist = (float) Math.sqrt(v[0] * v[0] + v[1] * v[1]);
@@ -151,7 +151,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n9_paraboloidDome_buildsAGrid_firstCornerAtTheApex () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 9, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 9, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     assertSubstantialQuadGrid();
     // start_u = 0 (n==9 IS in the "start_u = 0" list, same as n==8 - a
@@ -171,7 +171,7 @@ class AddParametricSurfaceRemainingTest {
     // PARABOLOID_DOME_DEPTH_SCALE so the rim (z=2-2=0) lands at exactly
     // z=0 - that's what sits the dome on the ground by default once rz
     // scales it, regardless of what rz actually is.
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 9, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 9, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     boolean foundNonApexPoint = false;
     for (float[] v : app.allVertices) {
@@ -186,7 +186,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n10_hyperboloidOfRevolution_buildsAGrid_firstCornerAtTheExpectedHyperbolaPoint () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 10, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 10, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     assertSubstantialQuadGrid();
     // start_u = start_v = -1 (n==10 isn't in the "start_u = 0" list - u
@@ -202,7 +202,7 @@ class AddParametricSurfaceRemainingTest {
     // x^2 + y^2 = r^2 = 1 + height^2 = 1 + z^2 (since z = height exactly,
     // whatever REVOLUTION_HEIGHT_SCALE is set to) - the defining equation
     // of a single-sheet hyperboloid of revolution.
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 10, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 10, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     float minDistFromAxis = Float.MAX_VALUE;
     for (float[] v : app.allVertices) {
@@ -218,7 +218,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n11_helicoid_buildsAGrid_firstCornerAtTheExpectedRampPoint () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 11, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 11, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     assertSubstantialQuadGrid();
     // start_u = start_v = -1 (n==11 isn't in the "start_u = 0" list - u is
@@ -236,7 +236,7 @@ class AddParametricSurfaceRemainingTest {
     // line through the axis at that angle, whichever sign r = u itself
     // had (a negative r just lands on the same line, opposite side):
     // x*sin(theta) = r*cos(theta)*sin(theta) = y*cos(theta) always.
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 11, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 11, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     boolean foundOffAxisPoint = false;
     for (float[] v : app.allVertices) {
@@ -255,7 +255,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n12_catenoid_buildsAGrid_firstCornerAtTheExpectedCatenaryPoint () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 12, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 12, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     assertSubstantialQuadGrid();
     // start_u = start_v = -1 (n==12 isn't in the "start_u = 0" list - u
@@ -271,7 +271,7 @@ class AddParametricSurfaceRemainingTest {
     // x^2 + y^2 = r^2 = cosh(height)^2 = cosh(z)^2 (since z = height
     // exactly, whatever REVOLUTION_HEIGHT_SCALE is set to) - the
     // defining equation of a catenoid.
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 12, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 12, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     float minDistFromAxis = Float.MAX_VALUE;
     for (float[] v : app.allVertices) {
@@ -288,7 +288,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n13_conoid_buildsAGrid_firstCornerAtTheSouthRailsLeftEnd () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 13, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 13, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     assertSubstantialQuadGrid();
     // start_u = start_v = -1 (n==13 isn't in the "start_u = 0" list).
@@ -303,7 +303,7 @@ class AddParametricSurfaceRemainingTest {
     // both constants independent of u), so t is recoverable from y alone
     // (t = (y+1)/2) without needing the original u/v - t=0 (y=-1) is the
     // flat south rail, t=1 (y=1) is the vertical north half-circle.
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 13, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 13, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     boolean foundSouthEdgePoint = false;
     boolean foundNorthEdgePoint = false;
@@ -329,7 +329,7 @@ class AddParametricSurfaceRemainingTest {
     // north edge (v=1) - the midpoint of the arch, well away from the
     // ground, distinguishing this from a flat-footprint arc (which would
     // keep z=0 everywhere along that same edge).
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 13, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 13, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     float maxZAtNorthEdge = 0;
     for (float[] v : app.allVertices) {
@@ -341,7 +341,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n14_tractricoid_buildsAGrid_firstCornerAtTheRim () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 14, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 14, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     assertSubstantialQuadGrid();
     // start_u/start_v are both left at their ordinary -1 default (n==14
@@ -362,7 +362,7 @@ class AddParametricSurfaceRemainingTest {
     // distinct from the function's own forward t-based computation, so
     // matching it confirms the shape independently rather than just
     // replaying the same steps.
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 14, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 14, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     boolean foundNonRimPoint = false;
     for (float[] v : app.allVertices) {
@@ -378,7 +378,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n15_monkeySaddle_buildsAGrid_firstCornerMatchesTheFormula () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 15, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 15, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     assertSubstantialQuadGrid();
     // start_u/start_v are both left at their ordinary -1 default (n==15
@@ -390,7 +390,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n15_monkeySaddle_everyVertexSatisfiesZEqualsXCubedMinusThreeXYSquared () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 15, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 15, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     boolean foundOffAxisPoint = false;
     for (float[] v : app.allVertices) {
@@ -404,7 +404,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n16_scherksSurface_buildsAGrid_firstCornerIsAtTheOriginOfTheSaddle () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 16, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 16, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     assertSubstantialQuadGrid();
     // start_u/start_v are both left at their ordinary -1 default (n==16
@@ -422,7 +422,7 @@ class AddParametricSurfaceRemainingTest {
     // SCHERK_DOMAIN_HALF_WIDTH constant - that same 0.45*PI value is
     // simply inlined here, since x==u and y==v exactly for this preset):
     // z = ln(cos(y * 0.45*PI) / cos(x * 0.45*PI)).
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 16, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 16, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     double domainHalfWidth = 0.45 * Math.PI;
     boolean foundSteepFlarePoint = false;
@@ -438,7 +438,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n17_dinisSurface_buildsAGrid_firstCornerIsAtTheRim_twistedByTheta () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 17, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 17, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     assertSubstantialQuadGrid();
     // Same first corner as n==14 Tractricoid (u=-1, v=-1 -> theta=-PI,
@@ -457,7 +457,7 @@ class AddParametricSurfaceRemainingTest {
     // from wraparound ambiguity here since theta = u*PI never reaches all
     // the way to +-PI (u's own loop is exclusive of its end) and atan2's
     // own principal range is (-PI, PI].
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 17, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 17, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     double DINI_TWIST_PITCH = 0.2;
     double twoPiPitch = DINI_TWIST_PITCH * 2 * Math.PI;
@@ -490,7 +490,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n18_seashell_buildsAGrid_firstCornerAtTheInnermostCoil () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 18, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 18, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     assertSubstantialQuadGrid();
     // start_u/start_v are both left at their ordinary -1 default (n==18
@@ -505,7 +505,7 @@ class AddParametricSurfaceRemainingTest {
 
   @Test
   void n18_seashell_spiralsOutwardAndDownward_fromApexToBodyWhorl () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 18, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 18, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1);
 
     float minRingR = Float.MAX_VALUE;
     float maxRingR = -Float.MAX_VALUE;

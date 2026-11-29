@@ -50,6 +50,19 @@ class User3D {
   float creatorSeashellHeightScale = 0.6; // n==18 "Seashell" only
   float creatorSeashellTubeRatio = 0.25; // n==18 "Seashell" only
 
+  // --- a second tier of the same promotion above, for 4 shapes whose own
+  // constants used to be bare, unnamed inline literals rather than
+  // top-of-function named locals - same "own field regardless of which n
+  // is selected" idea. Conoid's own lineY/archY used to be one fixed
+  // symmetric pair (-1/+1) - given two independent fields here instead
+  // of one shared "span", so an asymmetric rail/arch separation becomes
+  // possible too.
+  float creatorDomeFrequency = 0.5; // n==1 "Dome Surface" only - cosine frequency multiplier
+  float creatorEggCrateAmplitude = 0.5; // n==2 "Egg-Crate Surface" only - bump-height amplitude scale
+  float creatorMonkeySaddleCoefficient = 3; // n==15 "Monkey Saddle" only - the u*v^2 term's own coefficient
+  float creatorConoidLineY = -1; // n==13 "Conoid" only - the straight rail's own y position
+  float creatorConoidArchY = 1; // n==13 "Conoid" only - the vertical arch's own y position
+
   int creatorPersonTypeIndex = 0;
   int creatorPlantTypeIndex = 0;
 
@@ -155,6 +168,11 @@ class User3D {
     XML_setFloat(parent, "creatorSeashellGrowth", this.creatorSeashellGrowth);
     XML_setFloat(parent, "creatorSeashellHeightScale", this.creatorSeashellHeightScale);
     XML_setFloat(parent, "creatorSeashellTubeRatio", this.creatorSeashellTubeRatio);
+    XML_setFloat(parent, "creatorDomeFrequency", this.creatorDomeFrequency);
+    XML_setFloat(parent, "creatorEggCrateAmplitude", this.creatorEggCrateAmplitude);
+    XML_setFloat(parent, "creatorMonkeySaddleCoefficient", this.creatorMonkeySaddleCoefficient);
+    XML_setFloat(parent, "creatorConoidLineY", this.creatorConoidLineY);
+    XML_setFloat(parent, "creatorConoidArchY", this.creatorConoidArchY);
     XML_setInt(parent, "creatorPersonTypeIndex", this.creatorPersonTypeIndex);
     XML_setInt(parent, "creatorPlantTypeIndex", this.creatorPlantTypeIndex);
 
@@ -258,6 +276,11 @@ class User3D {
     this.creatorSeashellGrowth = XML_getFloat(parent, "creatorSeashellGrowth", 2.5);
     this.creatorSeashellHeightScale = XML_getFloat(parent, "creatorSeashellHeightScale", 0.6);
     this.creatorSeashellTubeRatio = XML_getFloat(parent, "creatorSeashellTubeRatio", 0.25);
+    this.creatorDomeFrequency = XML_getFloat(parent, "creatorDomeFrequency", 0.5);
+    this.creatorEggCrateAmplitude = XML_getFloat(parent, "creatorEggCrateAmplitude", 0.5);
+    this.creatorMonkeySaddleCoefficient = XML_getFloat(parent, "creatorMonkeySaddleCoefficient", 3);
+    this.creatorConoidLineY = XML_getFloat(parent, "creatorConoidLineY", -1);
+    this.creatorConoidArchY = XML_getFloat(parent, "creatorConoidArchY", 1);
     this.creatorPersonTypeIndex = XML_getInt(parent, "creatorPersonTypeIndex");
     this.creatorPlantTypeIndex = XML_getInt(parent, "creatorPlantTypeIndex");
 

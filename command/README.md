@@ -801,10 +801,16 @@ SuperSphere m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? px=? py=? pz=? deg=? r=?
     Surface's own domain half-width; `tmaxd` is Dini's Surface's own
     t-max (kept independent of `tmax` the same way); `twist` is Dini's
     Surface's own twist pitch; `sturns`/`sgrowth`/`shs`/`stube` are
-    Seashell's own turns, growth ratio, height scale, and tube ratio
+    Seashell's own turns, growth ratio, height scale, and tube ratio;
+    `domefreq` is Dome Surface's own cosine frequency; `eggamp` is
+    Egg-Crate Surface's own bump amplitude; `monkeycoef` is Monkey
+    Saddle's own u\*v^2 coefficient; `conoidline`/`conoidarch` are
+    Conoid's own independent rail (south) and arch (north) y-positions
+    (kept independent of each other, rather than one fixed symmetric
+    pair)
 
 ```
-Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? k=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? stube=?
+Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? k=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? stube=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=?
 ```
 
 -   `CUSHION`: Creates a cushion-like object
@@ -1223,6 +1229,11 @@ the user interface.
 | `Creator Seashell Growth` | Default outer:inner coil growth ratio for new Seashell parametric objects | 1.01 to 10 |
 | `Creator Seashell Height Scale` | Default height scale for new Seashell parametric objects | 0 to 5 |
 | `Creator Seashell Tube Ratio` | Default tube:centerline radius ratio for new Seashell parametric objects | 0.01 to 0.9 |
+| `Creator Dome Frequency` | Default cosine frequency for new Dome Surface parametric objects | 0.1 to 5 |
+| `Creator Egg Crate Amplitude` | Default bump/dip height amplitude for new Egg-Crate Surface parametric objects | 0 to 5 |
+| `Creator Monkey Saddle Coefficient` | Default u\*v^2 term coefficient for new Monkey Saddle parametric objects | 0 to 10 |
+| `Creator Conoid Line Y` | Default straight rail y-position for new Conoid parametric objects (independent of Creator Conoid Arch Y) | -10 to 10 |
+| `Creator Conoid Arch Y` | Default vertical arch y-position for new Conoid parametric objects (independent of Creator Conoid Line Y) | -10 to 10 |
 | `Creator Person Type Index` | Default person model variant used when adding people | _(depends on loaded data)_ |
 | `Creator Plant Type Index` | Default tree/plant model variant used when adding 1D-trees | _(depends on loaded data)_ |
 | `Creator Model1D Seed` | Default random seed for new fractal trees/materials (-1 = random each time) | -1 to 32767 |

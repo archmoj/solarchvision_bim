@@ -1596,7 +1596,8 @@ class Create3D {
   // the one this clamp is meant to hand back by default.
   void add_ParametricSurface (int m, int tes, int lyr, int vsb, int wgt, int clz, float cx, float cy, float cz, float rx, float ry, float rz, int n, float rot, float k, int stepsU, int stepsV,
                                float paraboloidDomeDepthScale, float hypHeightScale, float helicoidTurns, float catHeightScale, float tractricoidTMax, float scherkHalfWidth,
-                               float diniTMax, float diniTwistPitch, float seashellTurns, float seashellGrowth, float seashellHeightScale, float seashellTubeRatio) {
+                               float diniTMax, float diniTwistPitch, float seashellTurns, float seashellGrowth, float seashellHeightScale, float seashellTubeRatio,
+                               float domeFrequency, float eggCrateAmplitude, float monkeySaddleCoefficient, float conoidLineY, float conoidArchY) {
     beginScene3DChange();
 
 
@@ -1752,11 +1753,11 @@ class Create3D {
           } else if (n == 1) { // "Dome Surface" - bulges up in the middle, pinches to zero along all four edges
             x = u;
             y = v;
-            z = cos(0.5 * u * PI) * cos(0.5 * v * PI);
+            z = cos(domeFrequency * u * PI) * cos(domeFrequency * v * PI); // domeFrequency promoted from a bare 0.5 - more full ripples across the same domain as it grows
           } else if (n == 2) { // "Egg-Crate Surface" - four alternating bumps/dips, the classic textbook ripple
             x = u;
             y = v;
-            z = 0.5 * sin(u * PI) * sin(v * PI);
+            z = eggCrateAmplitude * sin(u * PI) * sin(v * PI); // eggCrateAmplitude promoted from a bare 0.5 - a straight scale on the bump/dip height
           } else if (n == 3) { // "Saddle Surface" - a hyperbolic paraboloid
             x = u;
             y = v;
@@ -1772,9 +1773,11 @@ class Create3D {
                                  // natural range over the -1..1 domain
                                  // (+-2 at the 4 corners) is already
                                  // comparable to n==3's own (+-1).
+                                 // monkeySaddleCoefficient promoted from a
+                                 // bare 3.
             x = u;
             y = v;
-            z = u * u * u - 3 * u * v * v;
+            z = u * u * u - monkeySaddleCoefficient * u * v * v;
           } else if (n == 16) { // "Scherk's Surface" - a genuine minimal
                                  // surface (zero mean curvature
                                  // everywhere, unlike n==1/2/3/15's own
@@ -2015,8 +2018,8 @@ class Create3D {
             float archX = cos(angle);
             float archZ = sin(angle); // always >= 0 - the arch's own upward bulge, zero only at its two endpoints
             float lineX = u; // matches archX at both endpoints (u=-1 -> -1, u=+1 -> 1)
-            float lineY = -1; // the straight rail's own south side
-            float archY = 1; // the vertical arch's own north side - a fixed plane, not swept in y like the rail
+            float lineY = conoidLineY; // the straight rail's own south side - promoted from a bare -1, independent of conoidArchY below
+            float archY = conoidArchY; // the vertical arch's own north side - a fixed plane, not swept in y like the rail - promoted from a bare 1
             x = lineX + t * (archX - lineX);
             y = lineY + t * (archY - lineY);
             z = t * archZ; // the rail's own z is 0 throughout, so this is the whole blend

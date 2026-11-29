@@ -1453,6 +1453,131 @@ class ValueModifier {
     }
     return out;
   }
+  float creatorDomeFrequency (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==1 (Dome Surface) reads this - the cosine frequency
+    // multiplier on both u and v, controlling how many ripples appear
+    // across the same -1..1 domain. 0.5 (the old hardcoded default)
+    // produces exactly one bulge; higher values add more.
+    float s1 = 0.1; //start
+    float s2 = 5; //stop
+    float s3 = 0.1; //step
+
+    float out = 0;
+    String command = "Creator Dome Frequency";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorDomeFrequency,
+        (v) -> { User3D.creatorDomeFrequency = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorDomeFrequency, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorEggCrateAmplitude (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==2 (Egg-Crate Surface) reads this - a straight scale on the
+    // bump/dip height. 0 flattens the surface back to a plain flat grid.
+    float s1 = 0; //start
+    float s2 = 5; //stop
+    float s3 = 0.1; //step
+
+    float out = 0;
+    String command = "Creator Egg Crate Amplitude";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorEggCrateAmplitude,
+        (v) -> { User3D.creatorEggCrateAmplitude = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorEggCrateAmplitude, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorMonkeySaddleCoefficient (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==15 (Monkey Saddle) reads this - the u*v^2 term's own
+    // coefficient (z = u^3 - coefficient*u*v^2). 0 collapses it back to
+    // a plain u^3 ripple, with no saddle valleys/ridges at all.
+    float s1 = 0; //start
+    float s2 = 10; //stop
+    float s3 = 0.1; //step
+
+    float out = 0;
+    String command = "Creator Monkey Saddle Coefficient";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorMonkeySaddleCoefficient,
+        (v) -> { User3D.creatorMonkeySaddleCoefficient = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorMonkeySaddleCoefficient, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorConoidLineY (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==13 (Conoid) reads this - the straight rail's own y
+    // position (south side). Independent of creatorConoidArchY below,
+    // so the rail and arch can be moved to an asymmetric separation,
+    // not just the old fixed -1/+1 pair.
+    float s1 = -10; //start
+    float s2 = 10; //stop
+    float s3 = 0.1; //step
+
+    float out = 0;
+    String command = "Creator Conoid Line Y";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorConoidLineY,
+        (v) -> { User3D.creatorConoidLineY = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorConoidLineY, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorConoidArchY (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==13 (Conoid) reads this - the vertical arch's own y
+    // position (north side). Independent of creatorConoidLineY above.
+    float s1 = -10; //start
+    float s2 = 10; //stop
+    float s3 = 0.1; //step
+
+    float out = 0;
+    String command = "Creator Conoid Arch Y";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorConoidArchY,
+        (v) -> { User3D.creatorConoidArchY = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorConoidArchY, s1, s2, s3);
+    }
+    return out;
+  }
   int creatorParametricStepsU (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 0; // updateWIN3D

@@ -834,6 +834,15 @@ class UI_rollout {
           User3D.creatorSeashellGrowth = vm.creatorSeashellGrowth(1);
           User3D.creatorSeashellHeightScale = vm.creatorSeashellHeightScale(1);
           User3D.creatorSeashellTubeRatio = vm.creatorSeashellTubeRatio(1);
+        } else if (User3D.creatorParametricTypeIndex == 1) { // Dome Surface
+          User3D.creatorDomeFrequency = vm.creatorDomeFrequency(1);
+        } else if (User3D.creatorParametricTypeIndex == 2) { // Egg-Crate Surface
+          User3D.creatorEggCrateAmplitude = vm.creatorEggCrateAmplitude(1);
+        } else if (User3D.creatorParametricTypeIndex == 15) { // Monkey Saddle
+          User3D.creatorMonkeySaddleCoefficient = vm.creatorMonkeySaddleCoefficient(1);
+        } else if (User3D.creatorParametricTypeIndex == 13) { // Conoid
+          User3D.creatorConoidLineY = vm.creatorConoidLineY(1);
+          User3D.creatorConoidArchY = vm.creatorConoidArchY(1);
         }
       }
 
@@ -3846,13 +3855,32 @@ class UI_rollout {
     } else if (key.equals("torus")) {
       this.drawParametricStepsFields();
       User3D.creatorTorusRatio = vm.creatorTorusRatio(1);
-    } else if (key.equals("dome surface") || key.equals("egg-crate surface") ||
-               key.equals("saddle surface") || key.equals("monkey saddle") ||
+    } else if (key.equals("saddle surface") ||
                key.equals("tetra wave surface") ||
                key.equals("tetra sphere") || key.equals("grid sphere") ||
-               key.equals("hyperbolic disc") ||
-               key.equals("conoid")) {
+               key.equals("hyperbolic disc")) {
       this.drawParametricStepsFields();
+
+    // These 4 F(x,y) items get their own extra field(s) too - a second
+    // tier of the same idea, promoted from bare unnamed inline literals
+    // rather than top-of-function named locals (see this function's own
+    // comment on them, create3D.pde). Conoid's own lineY/archY are kept
+    // as two independent fields rather than one shared "span", so an
+    // asymmetric rail/arch separation is possible, not just the old
+    // fixed -1/+1 pair.
+    } else if (key.equals("dome surface")) {
+      this.drawParametricStepsFields();
+      User3D.creatorDomeFrequency = vm.creatorDomeFrequency(1);
+    } else if (key.equals("egg-crate surface")) {
+      this.drawParametricStepsFields();
+      User3D.creatorEggCrateAmplitude = vm.creatorEggCrateAmplitude(1);
+    } else if (key.equals("monkey saddle")) {
+      this.drawParametricStepsFields();
+      User3D.creatorMonkeySaddleCoefficient = vm.creatorMonkeySaddleCoefficient(1);
+    } else if (key.equals("conoid")) {
+      this.drawParametricStepsFields();
+      User3D.creatorConoidLineY = vm.creatorConoidLineY(1);
+      User3D.creatorConoidArchY = vm.creatorConoidArchY(1);
 
     // These 8 F(x,y) items also get their own extra field(s), same
     // "Torus alone also gets TorusRatio" idea just above - each one is
