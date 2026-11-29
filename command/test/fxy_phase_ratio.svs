@@ -109,37 +109,38 @@ Delete all
 # "look at the origin" setup below meaningful before 3DModelSize ever
 # runs.
 
-Box      m:7 tes:0 lyr:0 x:-16 y:-28 z:0 dx:8 dy:8 dz:8 r:0
-Cylinder m:7 tes:0 lyr:0 x:-8  y:-28 z:0 dx:8 dy:8 dz:8 deg:16 r:0
-Sphere   m:7 tes:0 lyr:0 x:0   y:-28 z:0 d:8 deg:3 r:0
-Cone     m:7 tes:0 lyr:0 x:8   y:-28 z:0 dx:8 dy:8 dz:8 deg:16 r:0
-Octahedron m:7 tes:0 lyr:0 x:16 y:-28 z:0 dx:8 dy:8 dz:8 r:0
+Box      m:7 tes:0 lyr:0 x:-16 y:-14 z:0 dx:8 dy:8 dz:8 r:0
+Cylinder m:7 tes:0 lyr:0 x:-8  y:-14 z:0 dx:8 dy:8 dz:8 deg:16 r:0
+Sphere   m:7 tes:0 lyr:0 x:0   y:-14 z:0 d:8 deg:3 r:0
+Cone     m:7 tes:0 lyr:0 x:8   y:-14 z:0 dx:8 dy:8 dz:8 deg:16 r:0
+Octahedron m:7 tes:0 lyr:0 x:16 y:-14 z:0 dx:8 dy:8 dz:8 r:0
+Parametric m:7 tes:0 lyr:0 n:21 x:24   y:-14 z:0 dx:6 dy:6 dz:6
 
-Parametric m:7 tes:0 lyr:0 n:1  x:-24 y:-14 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:2  x:-16 y:-14 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:3  x:-8  y:-14 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:8  x:0   y:-14 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:9  x:8   y:-14 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:15 x:16  y:-14 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:16 x:24  y:-14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:1  x:-24 y:0 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:2  x:-16 y:0 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:3  x:-8  y:0 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:8  x:0   y:0 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:9  x:8   y:0 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:15 x:16  y:0 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:16 x:24  y:0 z:0 dx:6 dy:6 dz:6
 
-Parametric m:7 tes:0 lyr:0 n:7  x:-24 y:0 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:10 x:-16 y:0 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:11 x:-8  y:0 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:12 x:0   y:0 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:13 x:8   y:0 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:14 x:16  y:0 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:17 x:24  y:0 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:7  x:-24 y:14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:10 x:-16 y:14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:11 x:-8  y:14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:12 x:0   y:14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:13 x:8   y:14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:14 x:16  y:14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:17 x:24  y:14 z:0 dx:6 dy:6 dz:6
 
-Parametric m:7 tes:0 lyr:0 n:0  x:-16 y:14 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:4  x:-8  y:14 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:5  x:0   y:14 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:6  x:8   y:14 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:18 x:16  y:14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:18 x:-24  y:28 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:19 x:-16  y:28 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:4  x:-8  y:28 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:5  x:0   y:28 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:6  x:8   y:28 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:0  x:16 y:28 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:20 x:24   y:28 z:0 dx:6 dy:6 dz:6
 
-Parametric m:7 tes:0 lyr:0 n:19 x:-8  y:28 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:20 x:0   y:28 z:0 dx:6 dy:6 dz:6
-Parametric m:7 tes:0 lyr:0 n:21 x:8   y:28 z:0 dx:6 dy:6 dz:6
+
 
 # Select every face across all surfaces/solids above (one Select, not a
 # per-object "Select faces last" - unlike tiling_area.svs's own
