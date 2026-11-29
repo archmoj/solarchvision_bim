@@ -153,7 +153,37 @@ void exportDxf () {
     String layerName = exportDxfLayerName(allFaces.getMaterial(f), allFaces.getLayer(f));
     String extraParams = User3D.exporterExtraParams ? allFaces.getExtraParams(f) : "";
 
-    float[][] faceVerts = allFaces.getPhaseRatioScaledVertices(f);
+    // phaseRatio is folded into the SAME extraParams JSON blob written as
+    // this entity's own XDATA, UNGATED by User3D.exporterExtraParams
+    // (unlike the extraParams string above) - phaseRatio is live progress
+    // state to preserve, not "extra" captured metadata, the same
+    // reasoning exportBuildProperties() (exportGeojson.pde) already
+    // applies for the other 5 formats sharing that one GIS export core.
+    // Unlike those formats though, DXF has no separate native "properties
+    // bag" of its own - XDATA's own one-1001/1000-pair-per-app-name shape
+    // (DXF_EXTRAPARAMS_XDATA_APP's own comment below) is the only
+    // metadata channel this entity has at all, so this is the one place
+    // in the whole 6-format batch where carrying phaseRatio costs
+    // widening an existing JSON blob rather than adding a brand-new,
+    // independent field/column/property. A documented consequence: on
+    // the way back in, dxfEntityToExtraParams() (importDxf.pde) is
+    // itself gated by importExtraParams, so DXF's own phaseRatio
+    // round-trip rides along with that checkbox too - unlike IFC and the
+    // other 5 GIS formats, which restore phaseRatio unconditionally. See
+    // dxfExtraParamsToPhaseRatio()'s own comment (importDxf.pde) for the
+    // read side of this same tradeoff.
+    float phaseRatio = allFaces.getPhaseRatio(f);
+    if (phaseRatio < 1) {
+      JSONObject extraParamsObj = extraParamsToJSONObject(extraParams);
+      extraParamsObj.setFloat("phaseRatio", phaseRatio);
+      extraParams = extraParamsFromJSONObject(extraParamsObj);
+    }
+
+    // getRawVertices(), not getPhaseRatioScaledVertices() - this app's
+    // own IFC-matching "export the true, un-shrunk geometry, carry
+    // phaseRatio as its own attribute instead" stance (the phaseRatio
+    // XDATA fold-in just above).
+    float[][] faceVerts = allFaces.getRawVertices(f);
 
     if (allFaces.nodes[f].length <= 4) {
       exportDxfWrite3dFace(dxfOutput, faceVerts, layerName, extraParams);
@@ -193,12 +223,11 @@ String exportDxfLayerName (int material, int layer) {
 
 // A 3- or 4-point Face -> one 3DFACE entity - this file's own header
 // comment, "Entity choice per allFaces entry".
-// faceVerts holds this face's own actual coordinates, already
-// phase-ratio-scaled (allFaces.getPhaseRatioScaledVertices()) - not raw
-// allPoints indices, since a shrunk face's vertex no longer coincides
-// with the shared point another face might reference for its own
-// unshrunk edge. See exportDxfWritePoint()'s own two overloads just
-// below for why DXF polylines still pass indices.
+// faceVerts holds this face's own actual, true/raw coordinates
+// (allFaces.getRawVertices()) - not raw allPoints indices, since this
+// face's own vertex array may not line up 1:1 with the shared point
+// pool. See exportDxfWritePoint()'s own two overloads just below for
+// why DXF polylines still pass indices.
 void exportDxfWrite3dFace (PrintWriter out, float[][] faceVerts, String layerName, String extraParams) {
 
   dxfWritePair(out, 0, "3DFACE");
@@ -220,7 +249,7 @@ void exportDxfWrite3dFace (PrintWriter out, float[][] faceVerts, String layerNam
 // its own point list fan-triangulated into (n-2) triangular face-
 // definition records - this file's own header comment, "Entity choice
 // per allFaces entry". faceVerts - see exportDxfWrite3dFace()'s own
-// comment just above on why coordinates, not indices.
+// comment just above on why true/raw coordinates, not indices.
 void exportDxfWritePolyfaceMesh (PrintWriter out, float[][] faceVerts, String layerName, String extraParams) {
 
   int n = faceVerts.length;
@@ -318,7 +347,7 @@ void exportDxfWritePoint (PrintWriter out, int pointIndex, int codeX, int codeY,
 
 // Same as the pointIndex overload just above, but for a vertex that
 // already has its own real coordinates in hand (allFaces'
-// getPhaseRatioScaledVertices() entries) rather than an allPoints index
+// getRawVertices() entries) rather than an allPoints index
 // to look up - exportDxfWrite3dFace()'s/exportDxfWritePolyfaceMesh()'s
 // own comment explains why faces need this one, not the index overload.
 void exportDxfWritePoint (PrintWriter out, float[] vert, int codeX, int codeY, int codeZ) {

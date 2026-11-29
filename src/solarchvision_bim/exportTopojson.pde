@@ -71,7 +71,7 @@ void exportTopojson () {
     if (allFaces.getVisibility(f) <= 0) continue;
     if (allFaces.nodes[f].length < 3) continue;
 
-    ArrayList<float[]> ring = exportGeojsonBuildClosedWoundRing(allFaces.getPhaseRatioScaledVertices(f));
+    ArrayList<float[]> ring = exportGeojsonBuildClosedWoundRing(allFaces.getRawVertices(f));
     int arcIndex = exportTopojsonAppendArc(arcs, ring);
 
     JSONArray ringOfArcIndexes = new JSONArray();
@@ -82,7 +82,7 @@ void exportTopojson () {
     JSONObject geometry = new JSONObject();
     geometry.setString("type", "Polygon");
     geometry.setJSONArray("arcs", polygonRings);
-    geometry.setJSONObject("properties", exportTopojsonBuildProperties(allFaces.getMaterial(f), allFaces.getLayer(f), allFaces.getExtraParams(f)));
+    geometry.setJSONObject("properties", exportTopojsonBuildProperties(allFaces.getMaterial(f), allFaces.getLayer(f), allFaces.getExtraParams(f), allFaces.getPhaseRatio(f)));
 
     objects.setJSONObject("face_" + f, geometry);
   }
@@ -107,7 +107,7 @@ void exportTopojson () {
     JSONObject geometry = new JSONObject();
     geometry.setString("type", "LineString");
     geometry.setJSONArray("arcs", lineArcIndexes);
-    geometry.setJSONObject("properties", exportTopojsonBuildProperties(allPolylines.getMaterial(p), allPolylines.getLayer(p), allPolylines.getExtraParams(p)));
+    geometry.setJSONObject("properties", exportTopojsonBuildProperties(allPolylines.getMaterial(p), allPolylines.getLayer(p), allPolylines.getExtraParams(p), 1));
 
     objects.setJSONObject("line_" + p, geometry);
   }
@@ -144,6 +144,6 @@ int exportTopojsonAppendArc (JSONArray arcs, ArrayList<float[]> points) {
 // top of them (exportGeojson.pde's own exportBuildProperties() - reused
 // directly, not duplicated - has the full comment on exactly how and why
 // extraParams wins a key collision).
-JSONObject exportTopojsonBuildProperties (int material, int layer, String extraParams) {
-  return exportBuildProperties(material, layer, extraParams);
+JSONObject exportTopojsonBuildProperties (int material, int layer, String extraParams, float phaseRatio) {
+  return exportBuildProperties(material, layer, extraParams, phaseRatio);
 }

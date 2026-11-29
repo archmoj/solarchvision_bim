@@ -508,15 +508,25 @@ void geojsonEmitPolygonFromRings (ArrayList<PVector> outer, ArrayList<ArrayList<
   ArrayList<PVector> ring = (holes.size() > 0) ? PolygonHoles.mergeHolesIntoOuterLoop(outer, holes) : outer;
 
   Float heightValue = geojsonResolveHeight(heightProperties);
-  // Set right before, reset right after - current_ExtraParams must never
-  // leak into the next, unrelated piece of geometry someone creates (its
-  // own comment, globalVariables.pde). Applies to every Face this emits
-  // below, flat or extruded (an extruded "solid" here is really several
-  // independent Faces - bottom/top/walls, geojsonEmitExtrudedSolid()'s
-  // own comment - each one picking up this same ambient snapshot, same as
-  // create3D.pde's own add_Box_Core() calling allFaces.create() several
-  // times off one ambient snapshot).
+  // Set right before, reset right after - current_ExtraParams/current_
+  // PhaseRatio must never leak into the next, unrelated piece of geometry
+  // someone creates (either one's own comment, globalVariables.pde).
+  // Applies to every Face this emits below, flat or extruded (an extruded
+  // "solid" here is really several independent Faces - bottom/top/walls,
+  // geojsonEmitExtrudedSolid()'s own comment - each one picking up this
+  // same ambient snapshot, same as create3D.pde's own add_Box_Core()
+  // calling allFaces.create() several times off one ambient snapshot).
+  // This single choke point is reached by every GIS importer in this app
+  // - GeoJSON/TopoJSON/KML/CityGML/Shapefile alike all funnel their own
+  // Polygon handling through this exact function (this file's own
+  // "shared core" header comment) - so a "phaseRatio" key written by any
+  // of exportGeojson.pde's/exportTopojson.pde's/exportKml.pde's/
+  // exportCitygml.pde's/exportShapefile.pde's own exportBuildProperties()-
+  // derived properties/attributes (or Shapefile's own .dbf column) is
+  // restored here, once, for all five formats - no separate per-format
+  // phaseRatio-reading code needed.
   current_ExtraParams = geojsonPropertiesToExtraParams(extraParamsProperties);
+  current_PhaseRatio = geojsonResolvePhaseRatio(extraParamsProperties);
   if (heightValue != null && heightValue > 0) {
     geojsonEmitExtrudedSolid(ring, heightValue, sz);
     geojsonSolidsImported++;
@@ -525,6 +535,42 @@ void geojsonEmitPolygonFromRings (ArrayList<PVector> outer, ArrayList<ArrayList<
     geojsonFlatFacesImported++;
   }
   current_ExtraParams = "";
+  current_PhaseRatio = 1;
+}
+
+// Reads a "phaseRatio" key straight off a Feature's/record's own
+// properties - this exporter's own well-known, fixed property name (this
+// app's own exportBuildProperties() across every GIS export format), NOT
+// a user-configurable option the way geojsonHeightProperty/
+// geojsonGroupProperty are: there's no reason for a person to want a
+// DIFFERENT property name to drive phaseRatio the way there is for height
+// or grouping, so this always looks for the one name this app's own
+// exporters actually write. Tolerant of either a genuine JSON number
+// (GeoJSON/TopoJSON's own native "properties") or a plain String (KML's/
+// CityGML's/Shapefile's own always-String synthetic properties objects -
+// this function's own header comment on geojsonPropertiesToExtraParams()
+// explains why those three differ from GeoJSON/TopoJSON here), same
+// tolerant-parse shape as geojsonResolveHeight() just above. Unconditional
+// on importExtraParams - like geojsonResolveHeight(), this is live
+// progress state to restore, not "extra" captured metadata to gate behind
+// that checkbox, the same reasoning importIfc.pde's own
+// ifcBuildProductPhaseRatios() already applies regardless of
+// importExtraParams. Returns 1 (complete, the same default a Face with
+// nothing more specific to inherit already gets) when the key is absent
+// or unparseable.
+float geojsonResolvePhaseRatio (JSONObject properties) {
+  if (properties == null || !properties.hasKey("phaseRatio")) return 1;
+  try {
+    return properties.getFloat("phaseRatio");
+  }
+  catch (Exception e) {
+    try {
+      return Float.parseFloat(properties.getString("phaseRatio").trim());
+    }
+    catch (Exception e2) {
+      return 1;
+    }
+  }
 }
 
 // Converts one GeoJSON coordinate-array - "coordinates" for a

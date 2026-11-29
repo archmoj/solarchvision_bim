@@ -566,13 +566,14 @@ class Faces {
     // set it to immediately before this call.
     this.extraParams = (String[]) concat(this.extraParams, new String[]{ current_ExtraParams });
 
-    // A brand-new face always starts at phaseRatio 1 (complete) - no
-    // creator-default to mirror here (nothing yet sets current_PhaseRatio
-    // the way current_Material/current_ExtraParams are set), consistent
-    // with "phaseRatio is something you update after the fact", not a
-    // creation-time choice. See getPhaseRatio()'s own comment for why 1,
-    // not 0, is this field's own default.
-    this.phaseRatio = (float[]) concat(this.phaseRatio, new float[]{ 1 });
+    // Reads the same ambient-global current_PhaseRatio used above for
+    // current_ExtraParams (globalVariables.pde's own comment) - 1
+    // (complete, this field's own default) unless a caller (a GIS/DXF
+    // importer restoring a "phaseRatio" property/attribute it found - see
+    // current_PhaseRatio's own comment) set it to something else
+    // immediately before this call. See getPhaseRatio()'s own comment for
+    // why 1, not 0, is this field's own default.
+    this.phaseRatio = (float[]) concat(this.phaseRatio, new float[]{ current_PhaseRatio });
 
     if (allGroups.num > 0) allGroups.Faces[allGroups.num - 1][1] = this.nodes.length - 1;
 
@@ -614,10 +615,11 @@ class Faces {
     java.util.Arrays.fill(newExtraParams, current_ExtraParams);
     this.extraParams = (String[]) concat(this.extraParams, newExtraParams);
 
-    // Same "always starts at phaseRatio 1 (complete)" default as create()
-    // above, for the whole batch at once.
+    // Same ambient current_PhaseRatio snapshot as create() above, applied
+    // uniformly across the whole batch (mirroring the single current_
+    // ExtraParams snapshot already taken for newExtraParams above).
     float[] newPhaseRatio = new float[n];
-    java.util.Arrays.fill(newPhaseRatio, 1);
+    java.util.Arrays.fill(newPhaseRatio, current_PhaseRatio);
     this.phaseRatio = (float[]) concat(this.phaseRatio, newPhaseRatio);
 
     if (allGroups.num > 0) allGroups.Faces[allGroups.num - 1][1] = this.nodes.length - 1;

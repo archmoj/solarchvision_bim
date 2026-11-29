@@ -83,9 +83,9 @@ void exportKml () {
     if (allFaces.nodes[f].length < 3) continue;
 
     XML placemark = document.addChild("Placemark");
-    exportKmlAddExtendedData(placemark, allFaces.getMaterial(f), allFaces.getLayer(f), allFaces.getExtraParams(f));
+    exportKmlAddExtendedData(placemark, allFaces.getMaterial(f), allFaces.getLayer(f), allFaces.getExtraParams(f), allFaces.getPhaseRatio(f));
 
-    ArrayList<float[]> ring = exportGeojsonBuildClosedWoundRing(allFaces.getPhaseRatioScaledVertices(f));
+    ArrayList<float[]> ring = exportGeojsonBuildClosedWoundRing(allFaces.getRawVertices(f));
 
     XML polygon = placemark.addChild("Polygon");
     XML outerBoundary = polygon.addChild("outerBoundaryIs");
@@ -100,7 +100,7 @@ void exportKml () {
     if (allPolylines.nodes[p].length < 2) continue;
 
     XML placemark = document.addChild("Placemark");
-    exportKmlAddExtendedData(placemark, allPolylines.getMaterial(p), allPolylines.getLayer(p), allPolylines.getExtraParams(p));
+    exportKmlAddExtendedData(placemark, allPolylines.getMaterial(p), allPolylines.getLayer(p), allPolylines.getExtraParams(p), 1);
 
     ArrayList<float[]> pts = new ArrayList<float[]>();
     for (int node : allPolylines.nodes[p]) {
@@ -136,8 +136,8 @@ void exportKml () {
 // regardless of what it looks like, so every value here is written via
 // exportJsonValueToDisplayString() (exportGeojson.pde) rather than a
 // per-type writer.
-void exportKmlAddExtendedData (XML placemark, int material, int layer, String extraParams) {
-  JSONObject properties = exportBuildProperties(material, layer, extraParams);
+void exportKmlAddExtendedData (XML placemark, int material, int layer, String extraParams, float phaseRatio) {
+  JSONObject properties = exportBuildProperties(material, layer, extraParams, phaseRatio);
   XML extendedData = placemark.addChild("ExtendedData");
   for (Object keyObj : properties.keys()) {
     String key = (String) keyObj;

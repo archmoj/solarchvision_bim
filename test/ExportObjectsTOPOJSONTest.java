@@ -341,4 +341,69 @@ class ExportObjectsTOPOJSONTest {
     assertEquals(2, reader.allFaces.nodes.length);
     assertNotEquals(reader.allFaces.getMaterial(0), reader.allFaces.getMaterial(1), "two different source materials, each its own top-level TopoJSON object, should have started two different groups/material cycles");
   }
+
+  // ================= PhaseRatio: raw geometry + property, round trip ===
+
+  @Test
+  void exportTopojson_incompleteFace_writesAPhaseRatioProperty () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(10, 0, 0);
+    int p2 = app.allPoints.create(10, 10, 0);
+    int f = app.allFaces.create(new int[]{ p0, p1, p2 });
+    app.allFaces.setPhaseRatio(f, 0.25f);
+
+    app.exportTopojson();
+
+    processing.data.JSONObject properties = readExported().getJSONObject("objects").getJSONObject("face_0").getJSONObject("properties");
+    assertEquals(0.25f, properties.getFloat("phaseRatio"), 0.001f);
+  }
+
+  @Test
+  void exportTopojson_defaultCompletePhaseRatio_writesNoPhaseRatioPropertyAtAll () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(10, 0, 0);
+    int p2 = app.allPoints.create(10, 10, 0);
+    app.allFaces.create(new int[]{ p0, p1, p2 }); // default phaseRatio is 1 (complete)
+
+    app.exportTopojson();
+
+    processing.data.JSONObject properties = readExported().getJSONObject("objects").getJSONObject("face_0").getJSONObject("properties");
+    assertFalse(properties.hasKey("phaseRatio"));
+  }
+
+  @Test
+  void exportTopojson_incompleteFace_phaseRatioRoundTripsThroughReimport () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(20, 0, 0);
+    int p2 = app.allPoints.create(20, 20, 0);
+    int p3 = app.allPoints.create(0, 20, 0);
+    int f = app.allFaces.create(new int[]{ p0, p1, p2, p3 });
+    app.allFaces.setPhaseRatio(f, 0.6f);
+
+    app.exportTopojson();
+    Path exported = Path.of(app.Folder_Export3D, app.ProjectName + ".topojson");
+
+    solarchvision_bim reader = new solarchvision_bim();
+    reader.BaseFolder = app.BaseFolder;
+    reader.sketchPath();
+    reader.import_objects_TOPOJSON(exported.toString(), 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1);
+
+    assertEquals(1, reader.allFaces.nodes.length);
+    assertEquals(0.6f, reader.allFaces.getPhaseRatio(0), 0.001f);
+
+    // raw/unshrunk geometry - the ring's own bounding box still spans the
+    // full 20x20 square.
+    float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
+    float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+    for (int node : reader.allFaces.nodes[0]) {
+      minX = Math.min(minX, reader.allPoints.getX(node));
+      maxX = Math.max(maxX, reader.allPoints.getX(node));
+      minY = Math.min(minY, reader.allPoints.getY(node));
+      maxY = Math.max(maxY, reader.allPoints.getY(node));
+    }
+    assertEquals(0f, minX, 0.5f);
+    assertEquals(20f, maxX, 0.5f);
+    assertEquals(0f, minY, 0.5f);
+    assertEquals(20f, maxY, 0.5f);
+  }
 }

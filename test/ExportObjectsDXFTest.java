@@ -91,13 +91,13 @@ class ExportObjectsDXFTest {
   }
 
   @Test
-  void exportDxf_aPhaseRatioScaledFace_writesTheScaledCornersNotTheOriginalOnes () throws IOException {
-    // A 2x2 square centered on (1,1,0) - at phaseRatio 0.25 (linear
-    // factor sqrt(0.25) == 0.5), every corner should land halfway
-    // between the original corner and the center: (0.5,0.5,0),
-    // (1.5,0.5,0), (1.5,1.5,0), (0.5,1.5,0) - proving the DXF writer
-    // actually goes through allFaces.getPhaseRatioScaledVertices()
-    // rather than the raw allPoints coordinates.
+  void exportDxf_aPhaseRatioScaledFace_writesTheOriginalCornersNotShrunkOnes () throws IOException {
+    // A 2x2 square centered on (1,1,0) at phaseRatio 0.25 - this
+    // exporter now goes through allFaces.getRawVertices(), not
+    // getPhaseRatioScaledVertices(), so every corner should still land at
+    // its own TRUE, un-shrunk position: (0,0,0), (2,0,0), (2,2,0),
+    // (0,2,0) - phaseRatio itself is carried separately, as XDATA (see
+    // this file's own "PhaseRatio" test section below).
     int p0 = app.allPoints.create(0, 0, 0);
     int p1 = app.allPoints.create(2, 0, 0);
     int p2 = app.allPoints.create(2, 2, 0);
@@ -114,19 +114,13 @@ class ExportObjectsDXFTest {
     assertEquals(1, reader.allFaces.nodes.length);
     assertEquals(4, reader.allFaces.nodes[0].length);
 
-    float[] expectedX = {0.5f, 1.5f, 1.5f, 0.5f};
-    float[] expectedY = {0.5f, 0.5f, 1.5f, 1.5f};
+    float[] expectedX = {0f, 2f, 2f, 0f};
+    float[] expectedY = {0f, 0f, 2f, 2f};
     int[] nodes = reader.allFaces.nodes[0];
     for (int i = 0; i < nodes.length; i++) {
       assertEquals(expectedX[i], reader.allPoints.getX(nodes[i]), 0.01f);
       assertEquals(expectedY[i], reader.allPoints.getY(nodes[i]), 0.01f);
     }
-
-    // The original points, still in THIS app's own allPoints, must be
-    // untouched - scaling is a per-face, per-export copy, never a
-    // mutation of the shared point pool.
-    assertEquals(0f, app.allPoints.getX(p0), 0.0001f);
-    assertEquals(0f, app.allPoints.getY(p0), 0.0001f);
   }
 
   @Test
@@ -403,5 +397,100 @@ class ExportObjectsDXFTest {
 
     assertEquals(2, reader.allFaces.nodes.length);
     assertEquals(groupsBefore + 1, reader.allGroups.num, "no (material, layer) change between the two Faces - both land in the one group the first layer-name triggers");
+  }
+
+  // ================= PhaseRatio: raw geometry + XDATA, round trip ======
+
+  @Test
+  void exportDxf_incompleteFace_foldsPhaseRatioIntoXdataUngatedByExporterExtraParams () throws IOException {
+    app.User3D.exporterExtraParams = false; // phaseRatio is ungated by this toggle - unlike plain extraParams above
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    int f = app.allFaces.create(new int[]{ p0, p1, p2 });
+    app.allFaces.setPhaseRatio(f, 0.25f);
+
+    app.exportDxf();
+
+    String text = readExported();
+    assertTrue(text.contains("1001"), "expected an XDATA application-name group code, even with exporterExtraParams off");
+    assertTrue(text.contains("SOLARCHVISION"));
+    assertTrue(text.contains("phaseRatio"), "expected phaseRatio folded into the written extraParams JSON");
+    assertTrue(text.contains("0.25"));
+
+    Path exported = Path.of(app.Folder_Export3D, app.ProjectName + ".dxf");
+    solarchvision_bim reader = newReader();
+    reader.import_objects_DXF(exported.toString(), 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1);
+
+    assertEquals(1, reader.allFaces.nodes.length);
+    assertEquals(0.25f, reader.allFaces.getPhaseRatio(0), 0.001f, "dxfResolvePhaseRatio() reads phaseRatio straight off the raw XDATA 1000 value, independent of the importExtraParams-gated current_ExtraParams wrapper");
+  }
+
+  @Test
+  void exportDxf_defaultCompletePhaseRatio_writesNoXdataAtAllWhenNoOtherExtraParams () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    app.allFaces.create(new int[]{ p0, p1, p2 }); // default phaseRatio is 1 (complete)
+
+    app.exportDxf();
+
+    String text = readExported();
+    assertFalse(text.contains("1001"), "default/complete phaseRatio and no extraParams: no XDATA should be written at all");
+    assertFalse(text.contains("SOLARCHVISION"));
+  }
+
+  @Test
+  void exportDxf_incompleteFace_writesTrueUnshrunkGeometry () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 5);
+    int p1 = app.allPoints.create(20, 0, 5);
+    int p2 = app.allPoints.create(20, 20, 5);
+    int f = app.allFaces.create(new int[]{ p0, p1, p2 });
+    app.allFaces.setPhaseRatio(f, 0.25f);
+
+    app.exportDxf();
+    Path exported = Path.of(app.Folder_Export3D, app.ProjectName + ".dxf");
+
+    solarchvision_bim reader = newReader();
+    reader.import_objects_DXF(exported.toString(), 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1);
+
+    assertEquals(1, reader.allFaces.nodes.length);
+    float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
+    float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+    for (int node : reader.allFaces.nodes[0]) {
+      minX = Math.min(minX, reader.allPoints.getX(node));
+      maxX = Math.max(maxX, reader.allPoints.getX(node));
+      minY = Math.min(minY, reader.allPoints.getY(node));
+      maxY = Math.max(maxY, reader.allPoints.getY(node));
+      assertEquals(5f, reader.allPoints.getZ(node), 0.01f);
+    }
+    assertEquals(0f, minX, 0.01f, "getRawVertices(), not getPhaseRatioScaledVertices() - no shrink-toward-center");
+    assertEquals(20f, maxX, 0.01f);
+    assertEquals(0f, minY, 0.01f);
+    assertEquals(20f, maxY, 0.01f);
+  }
+
+  @Test
+  void exportDxf_importExtraParamsOff_reimportsDefaultPhaseRatioDespiteIncompleteFace () throws IOException {
+    // The documented v1 limitation (exportDxf.pde's own comment,
+    // dxfResolvePhaseRatio()'s own comment): DXF's phaseRatio round-trip
+    // is tied to the importExtraParams checkbox, unlike IFC and the
+    // other 5 GIS formats, since XDATA is the only metadata channel this
+    // format has to carry it in at all.
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    int f = app.allFaces.create(new int[]{ p0, p1, p2 });
+    app.allFaces.setPhaseRatio(f, 0.25f);
+
+    app.exportDxf();
+    Path exported = Path.of(app.Folder_Export3D, app.ProjectName + ".dxf");
+
+    solarchvision_bim reader = newReader();
+    reader.importExtraParams = false;
+    reader.import_objects_DXF(exported.toString(), 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1);
+
+    assertEquals(1, reader.allFaces.nodes.length);
+    assertEquals(1f, reader.allFaces.getPhaseRatio(0), 0.001f, "importExtraParams off: dxfResolvePhaseRatio() never even looks at XDATA");
   }
 }

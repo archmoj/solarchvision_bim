@@ -118,15 +118,17 @@ void exportShapefile () {
   ArrayList<Integer> faceMaterials = new ArrayList<Integer>();
   ArrayList<Integer> faceLayers = new ArrayList<Integer>();
   ArrayList<String> faceExtraParams = new ArrayList<String>();
+  ArrayList<Float> facePhaseRatios = new ArrayList<Float>();
 
   for (int f = 0; f < allFaces.nodes.length; f++) {
     if (allFaces.getVisibility(f) <= 0) continue;
     if (allFaces.nodes[f].length < 3) continue;
 
-    // getPhaseRatioScaledVertices(), not allFaces.nodes[f] directly -
-    // see that method's own comment on why a shrunk face needs its own
-    // private, scaled coordinates rather than the shared point pool.
-    float[][] faceVerts = allFaces.getPhaseRatioScaledVertices(f);
+    // getRawVertices(), not getPhaseRatioScaledVertices() - this app's
+    // own IFC-matching "export the true, un-shrunk geometry, carry
+    // phaseRatio as its own attribute instead" stance (this file's own
+    // header comment, "Sidecar files" .dbf paragraph, phaseRatio column).
+    float[][] faceVerts = allFaces.getRawVertices(f);
     ArrayList<float[]> ring = new ArrayList<float[]>();
     for (int i = 0; i < faceVerts.length; i++) {
       ring.add(exportGeojsonPointToLonLatAlt(faceVerts[i][0], faceVerts[i][1], faceVerts[i][2]));
@@ -143,14 +145,16 @@ void exportShapefile () {
     faceMaterials.add(allFaces.getMaterial(f));
     faceLayers.add(allFaces.getLayer(f));
     faceExtraParams.add(User3D.exporterExtraParams ? allFaces.getExtraParams(f) : "");
+    facePhaseRatios.add(allFaces.getPhaseRatio(f));
   }
 
-  exportShapefileWriteFileSet(ProjectName, 15 /* PolygonZ */, faceRings, faceMaterials, faceLayers, faceExtraParams);
+  exportShapefileWriteFileSet(ProjectName, 15 /* PolygonZ */, faceRings, faceMaterials, faceLayers, faceExtraParams, facePhaseRatios);
 
   ArrayList<ArrayList<float[]>> lineStrings = new ArrayList<ArrayList<float[]>>();
   ArrayList<Integer> lineMaterials = new ArrayList<Integer>();
   ArrayList<Integer> lineLayers = new ArrayList<Integer>();
   ArrayList<String> lineExtraParams = new ArrayList<String>();
+  ArrayList<Float> linePhaseRatios = new ArrayList<Float>(); // a Polyline has no phaseRatio of its own - every entry stays 1 (complete), so shpBuildDbf() never adds this column for the "_lines" file set
 
   for (int p = 0; p < allPolylines.nodes.length; p++) {
     if (allPolylines.getVisibility(p) <= 0) continue;
@@ -168,10 +172,11 @@ void exportShapefile () {
     lineMaterials.add(allPolylines.getMaterial(p));
     lineLayers.add(allPolylines.getLayer(p));
     lineExtraParams.add(User3D.exporterExtraParams ? allPolylines.getExtraParams(p) : "");
+    linePhaseRatios.add(1f);
   }
 
   if (lineStrings.size() > 0) {
-    exportShapefileWriteFileSet(ProjectName + "_lines", 13 /* PolyLineZ */, lineStrings, lineMaterials, lineLayers, lineExtraParams);
+    exportShapefileWriteFileSet(ProjectName + "_lines", 13 /* PolyLineZ */, lineStrings, lineMaterials, lineLayers, lineExtraParams, linePhaseRatios);
   }
 
   println("\nFile created:" + Folder_Export3D + "/" + ProjectName + ".shp");
@@ -183,7 +188,7 @@ void exportShapefile () {
 // type - `parts` is one [lon, lat, alt] ring/line per record, already
 // closed/wound as needed by the caller (see exportShapefile()'s own two
 // call sites, "Winding"/closing comments above).
-void exportShapefileWriteFileSet (String baseName, int shapeType, ArrayList<ArrayList<float[]>> parts, ArrayList<Integer> materials, ArrayList<Integer> layers, ArrayList<String> extraParamsList) {
+void exportShapefileWriteFileSet (String baseName, int shapeType, ArrayList<ArrayList<float[]>> parts, ArrayList<Integer> materials, ArrayList<Integer> layers, ArrayList<String> extraParamsList, ArrayList<Float> phaseRatios) {
 
   ArrayList<byte[]> recordBodies = new ArrayList<byte[]>();
   double xmin = Double.MAX_VALUE, ymin = Double.MAX_VALUE, zmin = Double.MAX_VALUE;
@@ -203,7 +208,7 @@ void exportShapefileWriteFileSet (String baseName, int shapeType, ArrayList<Arra
 
   byte[] shpBytes = shpBuildMainFile(shapeType, bbox8, recordBodies);
   byte[] shxBytes = shpBuildIndexFile(shapeType, bbox8, recordBodies);
-  byte[] dbfBytes = shpBuildDbf(materials, layers, extraParamsList);
+  byte[] dbfBytes = shpBuildDbf(materials, layers, extraParamsList, phaseRatios);
 
   saveBytes(Folder_Export3D + "/" + baseName + ".shp", shpBytes);
   saveBytes(Folder_Export3D + "/" + baseName + ".shx", shxBytes);
@@ -321,9 +326,21 @@ void shpWriteInt32BE (byte[] b, int off, int v) {
 // header comment's other "v1 limitation" notes.
 int SHP_EXTRAPARAMS_FIELD_WIDTH = 254;
 
-// One "material"/"layer" Numeric('N') field each, width 10, plus one
-// OPTIONAL "extraParams" Character('C') field, width
-// SHP_EXTRAPARAMS_FIELD_WIDTH - see this file's own header comment,
+// phaseRatio DBF field shape - a dBASE Numeric field WITH a decimal
+// point, unlike "material"/"layer" above (those are always whole
+// numbers). Width 10 total, 6 of them after the point - the same 6-
+// decimal precision exporterPrecisionVertex already defaults to
+// elsewhere in this app's own exporters (e.g. IFC's ifcReal()), so
+// "0.250000" (8 chars) comfortably fits with room to spare. See
+// shpBuildDbf()'s own comment on why this one column is different.
+int SHP_PHASERATIO_FIELD_WIDTH = 10;
+int SHP_PHASERATIO_DECIMAL_COUNT = 6;
+
+// One "material"/"layer" Numeric('N') field each, width 10, plus two
+// OPTIONAL fields: "extraParams" Character('C'), width
+// SHP_EXTRAPARAMS_FIELD_WIDTH, and "phaseRatio" Numeric('N') with a
+// decimal point, width/decimal_count SHP_PHASERATIO_FIELD_WIDTH/
+// SHP_PHASERATIO_DECIMAL_COUNT - see this file's own header comment,
 // "Sidecar files". Field values are kept as plain text (never read as
 // anything but a trimmed String by shpReadDbfProperties() on the way
 // back in - see that function's own comment), right-justified and
@@ -334,21 +351,43 @@ int SHP_EXTRAPARAMS_FIELD_WIDTH = 254;
 // AND at least one record in this file set actually has a non-empty
 // extraParams string - so a scene with the toggle on but nothing actually
 // using extraParams still gets the exact same two-column .dbf this
-// exporter always wrote before this feature existed.
-byte[] shpBuildDbf (ArrayList<Integer> materials, ArrayList<Integer> layers, ArrayList<String> extraParamsList) {
+// exporter always wrote before this feature existed. The "phaseRatio"
+// column follows the same "only add it when it's actually needed"
+// convention, UNGATED by User3D.exporterExtraParams though (phaseRatio
+// is live progress state to preserve, not "extra" captured metadata -
+// the same reasoning exportBuildProperties() in exportGeojson.pde
+// already applies to the other 5 formats sharing that one GIS export
+// core) - added only when at least one record in this file set has a
+// phaseRatio below 1 (complete); a scene where every visible face/line
+// is still at its default phaseRatio gets no phaseRatio column at all,
+// the exact same shape this exporter already wrote before this feature
+// existed, same as "extraParams" above. On the way back in,
+// shpReadDbfProperties()'s own fully generic field reader surfaces this
+// column with zero extra code (that function's own comment) -
+// importGeojson.pde's own geojsonEmitPolygonFromRings()/
+// geojsonResolvePhaseRatio() is the actual choke point that restores it.
+byte[] shpBuildDbf (ArrayList<Integer> materials, ArrayList<Integer> layers, ArrayList<String> extraParamsList, ArrayList<Float> phaseRatios) {
   boolean includeExtraParams = false;
   for (String s : extraParamsList) {
     if (s != null && s.length() > 0) { includeExtraParams = true; break; }
+  }
+  boolean includePhaseRatio = false;
+  for (Float f : phaseRatios) {
+    if (f != null && f < 1) { includePhaseRatio = true; break; }
   }
 
   int numRecords = materials.size();
   ArrayList<String> fieldNames = new ArrayList<String>();
   ArrayList<Character> fieldTypes = new ArrayList<Character>();
   ArrayList<Integer> fieldWidths = new ArrayList<Integer>();
-  fieldNames.add("material"); fieldTypes.add('N'); fieldWidths.add(10);
-  fieldNames.add("layer"); fieldTypes.add('N'); fieldWidths.add(10);
+  ArrayList<Integer> fieldDecimalCounts = new ArrayList<Integer>();
+  fieldNames.add("material"); fieldTypes.add('N'); fieldWidths.add(10); fieldDecimalCounts.add(0);
+  fieldNames.add("layer"); fieldTypes.add('N'); fieldWidths.add(10); fieldDecimalCounts.add(0);
   if (includeExtraParams) {
-    fieldNames.add("extraParams"); fieldTypes.add('C'); fieldWidths.add(SHP_EXTRAPARAMS_FIELD_WIDTH);
+    fieldNames.add("extraParams"); fieldTypes.add('C'); fieldWidths.add(SHP_EXTRAPARAMS_FIELD_WIDTH); fieldDecimalCounts.add(0);
+  }
+  if (includePhaseRatio) {
+    fieldNames.add("phaseRatio"); fieldTypes.add('N'); fieldWidths.add(SHP_PHASERATIO_FIELD_WIDTH); fieldDecimalCounts.add(SHP_PHASERATIO_DECIMAL_COUNT);
   }
 
   int headerLen = 32 + 32 * fieldNames.size() + 1;
@@ -373,7 +412,7 @@ byte[] shpBuildDbf (ArrayList<Integer> materials, ArrayList<Integer> layers, Arr
     b[pos + 11] = (byte) fieldTypes.get(f).charValue();
     // offsets 12-15 (data_address): unused, already zero
     b[pos + 16] = (byte) (int) fieldWidths.get(f);
-    b[pos + 17] = 0; // decimal_count
+    b[pos + 17] = (byte) (int) fieldDecimalCounts.get(f);
     // offsets 18-31: reserved, already zero
     pos += 32;
   }
@@ -389,6 +428,10 @@ byte[] shpBuildDbf (ArrayList<Integer> materials, ArrayList<Integer> layers, Arr
       String value = extraParamsList.get(r);
       pos = shpWriteDbfCharacterField(b, pos, SHP_EXTRAPARAMS_FIELD_WIDTH, (value != null) ? value : "");
     }
+    if (includePhaseRatio) {
+      Float value = phaseRatios.get(r);
+      pos = shpWriteDbfNumericFloatField(b, pos, SHP_PHASERATIO_FIELD_WIDTH, SHP_PHASERATIO_DECIMAL_COUNT, (value != null) ? value : 1f);
+    }
   }
 
   return b;
@@ -400,6 +443,30 @@ int shpWriteDbfNumericField (byte[] b, int pos, int fieldWidth, int value) {
   int start = pos + Math.max(0, fieldWidth - text.length());
   byte[] textBytes = text.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
   System.arraycopy(textBytes, 0, b, start, Math.min(textBytes.length, fieldWidth));
+  return pos + fieldWidth;
+}
+
+// Same right-justified, space-padded dBASE Numeric field layout as
+// shpWriteDbfNumericField() above, but for a value WITH a decimal point
+// (that one's own int-only shape can't carry a phaseRatio like 0.25) -
+// used only for the optional "phaseRatio" column (shpBuildDbf()'s own
+// comment). Formats with exactly decimalCount digits after the point
+// (String.format(), not Processing's own nf(), for locale-independent
+// "." regardless of the user's system locale - a dBASE Numeric field's
+// decimal separator is always ".", never ","), then right-justifies
+// into fieldWidth the same way the integer sibling does; a value whose
+// formatted text would overflow fieldWidth is truncated from the left
+// the same way that sibling already truncates an oversized int, an
+// accepted v1 limitation given phaseRatio only ever actually ranges
+// 0..1.
+int shpWriteDbfNumericFloatField (byte[] b, int pos, int fieldWidth, int decimalCount, float value) {
+  String text = String.format("%." + decimalCount + "f", value);
+  for (int i = 0; i < fieldWidth; i++) b[pos + i] = ' ';
+  int start = pos + Math.max(0, fieldWidth - text.length());
+  byte[] textBytes = text.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+  int copyLen = Math.min(textBytes.length, fieldWidth);
+  int srcOffset = Math.max(0, textBytes.length - fieldWidth); // left-truncate on overflow, mirroring shpWriteDbfNumericField()'s own comment
+  System.arraycopy(textBytes, srcOffset, b, start, copyLen);
   return pos + fieldWidth;
 }
 

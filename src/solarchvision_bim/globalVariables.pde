@@ -51,6 +51,24 @@ float[] current_ArcParams = {0, 0, 0, 0, 0, 0, 0}; // cx, cy, cz, r, rot, totalA
 // leaks into the next, unrelated piece of geometry someone creates.
 String current_ExtraParams = "";
 
+// Same ambient-global pattern as current_ExtraParams directly above, for
+// the NEXT new Face's own phaseRatio (Faces.create()/createBatch() -
+// faces.pde's own comment on why those two previously had "nothing yet
+// sets current_PhaseRatio" hardcoded to 1 instead of reading an ambient
+// value here, the same way current_Material already is). 1 (complete) is
+// this field's own default/"nothing here" value - the exact same default
+// a brand-new Face with no particular source already gets - so every
+// existing call site that never touches this field keeps creating faces
+// at phaseRatio 1, unchanged. Set only by an importer that found a
+// "phaseRatio" property/attribute to restore (the GIS shared import core -
+// importGeojson.pde's own geojsonEmitPolygonFromRings(), covering
+// GeoJSON/TopoJSON/KML/CityGML/Shapefile import alike - and importDxf.pde's
+// own dxfHandleEntity()), immediately before the create() call(s) that
+// should inherit it, and reset back to 1 right after - same "must never
+// leak into the next, unrelated piece of geometry" discipline current_
+// ExtraParams's own comment already requires.
+float current_PhaseRatio = 1;
+
 final String[] STR_SHD = {"F", "T"};
 
 class DATATYPE {

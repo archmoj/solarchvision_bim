@@ -330,4 +330,74 @@ class ExportObjectsGEOJSONTest {
     assertEquals(3, reader.allPolylines.nodes[0].length, "the written closing duplicate is stripped back out on import, same as any other already-closed LineString - see importGeojson.pde's own geojsonStripClosingDuplicate()");
     assertEquals(1, reader.allPolylines.getClose(0), "a LineString whose own coordinates already close the loop re-imports as closed");
   }
+
+  // ================= PhaseRatio: raw geometry + property, round trip ===
+
+  @Test
+  void exportGeojson_incompleteFace_writesAPhaseRatioProperty () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(20, 0, 0);
+    int p2 = app.allPoints.create(20, 20, 0);
+    int p3 = app.allPoints.create(0, 20, 0);
+    int f = app.allFaces.create(new int[]{ p0, p1, p2, p3 });
+    app.allFaces.setPhaseRatio(f, 0.25f);
+
+    app.exportGeojson();
+
+    processing.data.JSONObject root = readExported(".geojson");
+    processing.data.JSONObject feature = root.getJSONArray("features").getJSONObject(0);
+    assertEquals(0.25f, feature.getJSONObject("properties").getFloat("phaseRatio"), 0.001f);
+  }
+
+  @Test
+  void exportGeojson_defaultCompletePhaseRatio_writesNoPhaseRatioPropertyAtAll () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(10, 0, 0);
+    int p2 = app.allPoints.create(10, 10, 0);
+    app.allFaces.create(new int[]{ p0, p1, p2 }); // default phaseRatio is 1 (complete)
+
+    app.exportGeojson();
+
+    processing.data.JSONObject feature = readExported(".geojson").getJSONArray("features").getJSONObject(0);
+    assertFalse(feature.getJSONObject("properties").hasKey("phaseRatio"));
+  }
+
+  @Test
+  void exportGeojson_incompleteFace_phaseRatioRoundTripsThroughReimport () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(10, 0, 0);
+    int p2 = app.allPoints.create(10, 10, 0);
+    int p3 = app.allPoints.create(0, 10, 0);
+    int f = app.allFaces.create(new int[]{ p0, p1, p2, p3 });
+    app.allFaces.setPhaseRatio(f, 0.6f);
+
+    app.exportGeojson();
+    Path exported = Path.of(app.Folder_Export3D, app.ProjectName + ".geojson");
+
+    solarchvision_bim reader = new solarchvision_bim();
+    reader.BaseFolder = app.BaseFolder;
+    reader.sketchPath();
+    reader.import_objects_GEOJSON(exported.toString(), 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1);
+
+    assertEquals(1, reader.allFaces.nodes.length);
+    assertEquals(0.6f, reader.allFaces.getPhaseRatio(0), 0.001f, "geojsonResolvePhaseRatio() -> current_PhaseRatio -> allFaces.phaseRatio, not just inert JSON text");
+  }
+
+  @Test
+  void exportGeojson_defaultCompletePhaseRatio_reimportsAsComplete () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(10, 0, 0);
+    int p2 = app.allPoints.create(10, 10, 0);
+    app.allFaces.create(new int[]{ p0, p1, p2 }); // default phaseRatio is 1 (complete) - no phaseRatio property written at all
+
+    app.exportGeojson();
+    Path exported = Path.of(app.Folder_Export3D, app.ProjectName + ".geojson");
+
+    solarchvision_bim reader = new solarchvision_bim();
+    reader.BaseFolder = app.BaseFolder;
+    reader.sketchPath();
+    reader.import_objects_GEOJSON(exported.toString(), 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1);
+
+    assertEquals(1f, reader.allFaces.getPhaseRatio(0), 0.001f, "no phaseRatio property in the file - falls back to the same default a face with nothing more specific to inherit already gets");
+  }
 }

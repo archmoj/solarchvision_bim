@@ -329,4 +329,81 @@ class ExportObjectsKMLTest {
     assertEquals(2, reader.allFaces.nodes.length);
     assertNotEquals(reader.allFaces.getMaterial(0), reader.allFaces.getMaterial(1), "two different source materials should have started two different groups/material cycles");
   }
+
+  // ================= PhaseRatio: raw geometry + ExtendedData, round trip
+
+  @Test
+  void exportKml_incompleteFace_writesAPhaseRatioExtendedDataEntry () {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    int f = app.allFaces.create(new int[]{ p0, p1, p2 });
+    app.allFaces.setPhaseRatio(f, 0.25f);
+
+    app.exportKml();
+
+    processing.data.XML extendedData = readExported().getChild("Document").getChildren("Placemark")[0].getChild("ExtendedData");
+    assertNotNull(extendedData);
+
+    boolean sawPhaseRatio = false;
+    for (processing.data.XML data : extendedData.getChildren("Data")) {
+      if (data.getString("name").equals("phaseRatio")) {
+        assertEquals("0.25", data.getChild("value").getContent());
+        sawPhaseRatio = true;
+      }
+    }
+    assertTrue(sawPhaseRatio, "expected a phaseRatio Data entry");
+  }
+
+  @Test
+  void exportKml_defaultCompletePhaseRatio_writesNoPhaseRatioExtendedDataEntryAtAll () {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    app.allFaces.create(new int[]{ p0, p1, p2 }); // default phaseRatio is 1 (complete)
+
+    app.exportKml();
+
+    processing.data.XML extendedData = readExported().getChild("Document").getChildren("Placemark")[0].getChild("ExtendedData");
+    if (extendedData != null) {
+      for (processing.data.XML data : extendedData.getChildren("Data")) {
+        assertFalse(data.getString("name").equals("phaseRatio"), "default/complete phaseRatio should write no Data entry at all");
+      }
+    }
+  }
+
+  @Test
+  void exportKml_incompleteFace_phaseRatioRoundTripsThroughReimport () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 5);
+    int p1 = app.allPoints.create(20, 0, 5);
+    int p2 = app.allPoints.create(20, 20, 5);
+    int p3 = app.allPoints.create(0, 20, 5);
+    int f = app.allFaces.create(new int[]{ p0, p1, p2, p3 });
+    app.allFaces.setPhaseRatio(f, 0.6f);
+
+    app.exportKml();
+    Path exported = Path.of(app.Folder_Export3D, app.ProjectName + ".kml");
+
+    solarchvision_bim reader = new solarchvision_bim();
+    reader.BaseFolder = app.BaseFolder;
+    reader.sketchPath();
+    reader.import_objects_KML(exported.toString(), 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1);
+
+    assertEquals(1, reader.allFaces.nodes.length);
+    assertEquals(0.6f, reader.allFaces.getPhaseRatio(0), 0.001f);
+
+    // raw/unshrunk geometry - bounding box still spans the full 20x20 square.
+    float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
+    float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+    for (int node : reader.allFaces.nodes[0]) {
+      minX = Math.min(minX, reader.allPoints.getX(node));
+      maxX = Math.max(maxX, reader.allPoints.getX(node));
+      minY = Math.min(minY, reader.allPoints.getY(node));
+      maxY = Math.max(maxY, reader.allPoints.getY(node));
+    }
+    assertEquals(0f, minX, 0.5f);
+    assertEquals(20f, maxX, 0.5f);
+    assertEquals(0f, minY, 0.5f);
+    assertEquals(20f, maxY, 0.5f);
+  }
 }

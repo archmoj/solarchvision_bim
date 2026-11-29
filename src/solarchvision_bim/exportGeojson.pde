@@ -106,7 +106,7 @@ void exportGeojson () {
     if (allFaces.getVisibility(f) <= 0) continue;
     if (allFaces.nodes[f].length < 3) continue;
 
-    features.append(exportGeojsonBuildPolygonFeature(allFaces.getPhaseRatioScaledVertices(f), allFaces.getMaterial(f), allFaces.getLayer(f), allFaces.getExtraParams(f)));
+    features.append(exportGeojsonBuildPolygonFeature(allFaces.getRawVertices(f), allFaces.getMaterial(f), allFaces.getLayer(f), allFaces.getExtraParams(f), allFaces.getPhaseRatio(f)));
   }
 
   for (int p = 0; p < allPolylines.nodes.length; p++) {
@@ -114,7 +114,7 @@ void exportGeojson () {
     if (allPolylines.getVisibility(p) <= 0) continue;
     if (allPolylines.nodes[p].length < 2) continue;
 
-    features.append(exportGeojsonBuildLineStringFeature(allPolylines.nodes[p], allPolylines.getClose(p), allPolylines.getMaterial(p), allPolylines.getLayer(p), allPolylines.getExtraParams(p)));
+    features.append(exportGeojsonBuildLineStringFeature(allPolylines.nodes[p], allPolylines.getClose(p), allPolylines.getMaterial(p), allPolylines.getLayer(p), allPolylines.getExtraParams(p), 1));
   }
 
   JSONObject root = new JSONObject();
@@ -133,7 +133,7 @@ void exportGeojson () {
 // solid reconstruction is out of scope).
 // faceVerts - see exportGeojsonBuildClosedWoundRing()'s own comment on
 // why coordinates, not indices.
-JSONObject exportGeojsonBuildPolygonFeature (float[][] faceVerts, int material, int layer, String extraParams) {
+JSONObject exportGeojsonBuildPolygonFeature (float[][] faceVerts, int material, int layer, String extraParams, float phaseRatio) {
 
   ArrayList<float[]> ring = exportGeojsonBuildClosedWoundRing(faceVerts);
 
@@ -149,13 +149,13 @@ JSONObject exportGeojsonBuildPolygonFeature (float[][] faceVerts, int material, 
   geometry.setString("type", "Polygon");
   geometry.setJSONArray("coordinates", coordinates);
 
-  return exportGeojsonWrapFeature(geometry, material, layer, extraParams);
+  return exportGeojsonWrapFeature(geometry, material, layer, extraParams, phaseRatio);
 }
 
 // One allPolylines node list -> one GeoJSON LineString Feature, closed
 // (first coordinate repeated at the end) only when close==1 - see this
 // file's own header comment, "Scope".
-JSONObject exportGeojsonBuildLineStringFeature (int[] polylineNodes, int close, int material, int layer, String extraParams) {
+JSONObject exportGeojsonBuildLineStringFeature (int[] polylineNodes, int close, int material, int layer, String extraParams, float phaseRatio) {
 
   JSONArray lineCoordinates = new JSONArray();
   for (int i = 0; i < polylineNodes.length; i++) {
@@ -169,7 +169,7 @@ JSONObject exportGeojsonBuildLineStringFeature (int[] polylineNodes, int close, 
   geometry.setString("type", "LineString");
   geometry.setJSONArray("coordinates", lineCoordinates);
 
-  return exportGeojsonWrapFeature(geometry, material, layer, extraParams);
+  return exportGeojsonWrapFeature(geometry, material, layer, extraParams, phaseRatio);
 }
 
 // Shared "Feature" envelope (type/geometry/properties) - the "material"/
@@ -177,12 +177,12 @@ JSONObject exportGeojsonBuildLineStringFeature (int[] polylineNodes, int close, 
 // section; extraParams is this feature's own additional, opaque
 // metadata - see exportBuildProperties()'s own comment below for how the
 // two are merged.
-JSONObject exportGeojsonWrapFeature (JSONObject geometry, int material, int layer, String extraParams) {
+JSONObject exportGeojsonWrapFeature (JSONObject geometry, int material, int layer, String extraParams, float phaseRatio) {
 
   JSONObject feature = new JSONObject();
   feature.setString("type", "Feature");
   feature.setJSONObject("geometry", geometry);
-  feature.setJSONObject("properties", exportBuildProperties(material, layer, extraParams));
+  feature.setJSONObject("properties", exportBuildProperties(material, layer, extraParams, phaseRatio));
   return feature;
 }
 
@@ -220,10 +220,25 @@ JSONObject exportGeojsonWrapFeature (JSONObject geometry, int material, int laye
 // own value take precedence over this app's generated material/layer,
 // simply by being written second, overwriting whatever setInt() above
 // already put there.
-JSONObject exportBuildProperties (int material, int layer, String extraParams) {
+// phaseRatio - a THIRD always-present-when-incomplete property, the same
+// "material"/"layer" spirit (set unconditionally, never gated behind
+// User3D.exporterExtraParams - this is live per-face progress state to
+// preserve, not "extra" captured metadata, the same reasoning this app's
+// own IFC exporter already applies for its own "PhaseRatio" property) but
+// only actually written when < 1 (complete, allFaces.phaseRatio's own
+// declaration comment, faces.pde) - matching every other optional
+// attribute's own "omit when at its default" convention elsewhere in this
+// app (IFC's exportIfc.pde among them). A Face/Polyline whose own
+// extraParams happens to carry its own "phaseRatio" key still wins the
+// collision the exact same way it already would for "material"/"layer"
+// (this function's own header comment, "extraParams wins a key
+// collision") - written first here, then possibly overwritten by the
+// extraParams merge below, same order as material/layer.
+JSONObject exportBuildProperties (int material, int layer, String extraParams, float phaseRatio) {
   JSONObject properties = new JSONObject();
   properties.setInt("material", material);
   properties.setInt("layer", layer);
+  if (phaseRatio < 1) properties.setFloat("phaseRatio", phaseRatio);
 
   if (User3D.exporterExtraParams) {
     JSONObject extra = extraParamsToJSONObject(extraParams);
@@ -260,10 +275,12 @@ String exportJsonValueToDisplayString (JSONObject obj, String key) {
 // Polygon writer, which needs the exact same ring (reverse-projected,
 // rewound counterclockwise, closed) but wrapped in KML's own
 // <coordinates> text rather than a GeoJSON JSONArray. faceVerts holds
-// this face's own actual coordinates, already phase-ratio-scaled
-// (allFaces.getPhaseRatioScaledVertices()) - not raw allPoints indices,
-// since a shrunk face's vertex no longer coincides with the shared
-// point another face might reference for its own unshrunk edge.
+// this face's own actual coordinates (allFaces.getRawVertices() - this
+// app's own IFC-matching "export the true, un-shrunk geometry, carry
+// phaseRatio as its own property instead" stance, exportGeojson.pde's own
+// exportBuildProperties() comment) - not raw allPoints indices, since a
+// separately-materialized vertex array doesn't coincide (by index) with
+// the shared point pool another face might reference for its own edge.
 ArrayList<float[]> exportGeojsonBuildClosedWoundRing (float[][] faceVerts) {
 
   ArrayList<float[]> ring = new ArrayList<float[]>();
@@ -289,7 +306,7 @@ ArrayList<float[]> exportGeojsonBuildClosedWoundRing (float[][] faceVerts) {
 // raw lon/lat values to compute an area with, so the JSONArray
 // conversion is a separate, later step; see
 // exportGeojsonLonLatAltToJSONArray()). Used for allPolylines (a
-// polyline's own vertices are never phase-ratio-scaled - see
+// polyline has no phaseRatio of its own to begin with - see
 // exportGeojsonBuildClosedWoundRing()'s own comment on why faces use
 // the float[] overload just below instead).
 float[] exportGeojsonPointToLonLatAlt (int vertexIndex) {
@@ -298,8 +315,7 @@ float[] exportGeojsonPointToLonLatAlt (int vertexIndex) {
 
 // Same conversion as the vertexIndex overload above, but for a vertex
 // that already has its own real coordinates in hand (allFaces'
-// getPhaseRatioScaledVertices() entries) rather than an allPoints index
-// to look up.
+// getRawVertices() entries) rather than an allPoints index to look up.
 float[] exportGeojsonPointToLonLatAlt (float x, float y, float z) {
   float[] lonLat = funcs.convert_XY2lonlat(locationLongitude, locationLatitude, x, y);
   return new float[]{lonLat[0], lonLat[1], z};

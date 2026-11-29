@@ -346,4 +346,87 @@ class ExportObjectsSHAPEFILETest {
     assertEquals(2, reader.allFaces.nodes.length);
     assertNotEquals(reader.allFaces.getMaterial(0), reader.allFaces.getMaterial(1), "two different source materials should have started two different groups/material cycles");
   }
+
+  // ================= PhaseRatio: raw geometry + dbf column, round trip =
+
+  @Test
+  void exportShapefile_incompleteFace_getsItsOwnPhaseRatioDbfColumn () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    int f = app.allFaces.create(new int[]{ p0, p1, p2 });
+    app.allFaces.setPhaseRatio(f, 0.25f);
+
+    app.exportShapefile();
+
+    byte[] dbf = Files.readAllBytes(Path.of(app.Folder_Export3D, app.ProjectName + ".dbf"));
+    ByteBuffer dbfLE = ByteBuffer.wrap(dbf).order(ByteOrder.LITTLE_ENDIAN);
+    int headerLen = dbfLE.getShort(8) & 0xFFFF;
+    int recordLen = dbfLE.getShort(10) & 0xFFFF;
+    assertEquals(1 + 10 + 10 + 10, recordLen, "deletion flag + material/layer fields + the phaseRatio field (no extraParams column here)");
+
+    // Field descriptor #3 (after the 32-byte header proper and the two
+    // material/layer descriptors) should be the Numeric field named
+    // "phaseRatio", with a non-zero decimal_count unlike material/layer.
+    int thirdFieldDescriptorOffset = 32 + 32 * 2;
+    String thirdFieldName = new String(dbf, thirdFieldDescriptorOffset, 11, java.nio.charset.StandardCharsets.US_ASCII).trim();
+    assertEquals("phaseRatio", thirdFieldName);
+    assertEquals('N', (char) dbf[thirdFieldDescriptorOffset + 11]);
+    assertEquals(10, (int) dbf[thirdFieldDescriptorOffset + 16], "field width");
+    assertEquals(6, (int) dbf[thirdFieldDescriptorOffset + 17], "decimal_count - unlike material/layer's own 0");
+
+    String row = new String(dbf, headerLen, recordLen, java.nio.charset.StandardCharsets.US_ASCII);
+    String phaseRatioField = row.substring(1 + 10 + 10, 1 + 10 + 10 + 10).trim();
+    assertEquals(0.25f, Float.parseFloat(phaseRatioField), 0.0001f);
+  }
+
+  @Test
+  void exportShapefile_defaultCompletePhaseRatio_omitsThePhaseRatioColumnEntirely () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    app.allFaces.create(new int[]{ p0, p1, p2 }); // default phaseRatio is 1 (complete)
+
+    app.exportShapefile();
+
+    byte[] dbf = Files.readAllBytes(Path.of(app.Folder_Export3D, app.ProjectName + ".dbf"));
+    ByteBuffer dbfLE = ByteBuffer.wrap(dbf).order(ByteOrder.LITTLE_ENDIAN);
+    int recordLen = dbfLE.getShort(10) & 0xFFFF;
+    assertEquals(1 + 10 + 10, recordLen, "no record has phaseRatio below 1: the dbf should be unchanged from before this feature existed");
+  }
+
+  @Test
+  void exportShapefile_incompleteFace_phaseRatioRoundTripsThroughReimport () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 5);
+    int p1 = app.allPoints.create(20, 0, 5);
+    int p2 = app.allPoints.create(20, 20, 5);
+    int p3 = app.allPoints.create(0, 20, 5);
+    int f = app.allFaces.create(new int[]{ p0, p1, p2, p3 });
+    app.allFaces.setPhaseRatio(f, 0.6f);
+
+    app.exportShapefile();
+    Path exported = Path.of(app.Folder_Export3D, app.ProjectName + ".shp");
+
+    solarchvision_bim reader = new solarchvision_bim();
+    reader.BaseFolder = app.BaseFolder;
+    reader.sketchPath();
+    reader.import_objects_SHP(exported.toString(), 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1);
+
+    assertEquals(1, reader.allFaces.nodes.length);
+    assertEquals(0.6f, reader.allFaces.getPhaseRatio(0), 0.001f, "shpReadDbfProperties()'s own fully generic field reader -> geojsonResolvePhaseRatio() -> allFaces.phaseRatio, with zero Shapefile-specific import code");
+
+    // raw/unshrunk geometry - bounding box still spans the full 20x20 square.
+    float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
+    float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+    for (int node : reader.allFaces.nodes[0]) {
+      minX = Math.min(minX, reader.allPoints.getX(node));
+      maxX = Math.max(maxX, reader.allPoints.getX(node));
+      minY = Math.min(minY, reader.allPoints.getY(node));
+      maxY = Math.max(maxY, reader.allPoints.getY(node));
+    }
+    assertEquals(0f, minX, 0.5f);
+    assertEquals(20f, maxX, 0.5f);
+    assertEquals(0f, minY, 0.5f);
+    assertEquals(20f, maxY, 0.5f);
+  }
 }

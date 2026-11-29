@@ -348,6 +348,19 @@ void dxfHandleEntity (String entityType, IntList eCodes, StringList eValues) {
   // (read fresh below, from THIS entity's own eCodes/eValues, not the
   // owning POLYLINE's) is its own, separate from its owning POLYLINE's.
   current_ExtraParams = dxfEntityToExtraParams(dxfCurrentLayer, eCodes, eValues);
+  // phaseRatio rides along inside the SAME raw extraParams JSON string
+  // this entity's own XDATA 1000 value carries (exportDxf.pde's own
+  // comment on why it's folded in there rather than its own separate
+  // XDATA pair) - read directly from eCodes/eValues, not from
+  // current_ExtraParams just above: dxfEntityToExtraParams() wraps that
+  // same raw string one level deeper, under "xdata"/DXF_EXTRAPARAMS_
+  // XDATA_APP (its own comment), so a flat top-level "phaseRatio" lookup
+  // on current_ExtraParams itself would never find it. See
+  // dxfResolvePhaseRatio()'s own comment for the one consequence of this
+  // single-opaque-blob design: unlike IFC and the other 5 GIS formats,
+  // DXF's own phaseRatio round-trip is tied to the same importExtraParams
+  // gate current_ExtraParams above already is.
+  current_PhaseRatio = dxfResolvePhaseRatio(eCodes, eValues);
 
   if (entityType.equals("3DFACE")) {
     dxfHandle3DFace(eCodes, eValues);
@@ -382,6 +395,48 @@ void dxfHandleEntity (String entityType, IntList eCodes, StringList eValues) {
   // comment.
 
   current_ExtraParams = "";
+  current_PhaseRatio = 1;
+}
+
+// Reads this entity's own phaseRatio directly from its raw XDATA 1000
+// string value under the DXF_EXTRAPARAMS_XDATA_APP application name
+// (exportDxf.pde's own exportDxfWriteXdata(), fed the extraParams string
+// that function's own call site already folded "phaseRatio" into) - NOT
+// from dxfEntityToExtraParams()'s own already-built extraParams, which
+// wraps that exact same raw string one level deeper, under "xdata"/
+// DXF_EXTRAPARAMS_XDATA_APP (that function's own comment), so a flat
+// top-level "phaseRatio" lookup there would never find it.
+//
+// Scans this entity's own eCodes/eValues for 1001=DXF_EXTRAPARAMS_
+// XDATA_APP followed by its own 1000 value (this exporter only ever
+// writes one 1000 string per application name - exportDxfWriteXdata()'s
+// own comment), parses THAT raw string as JSON (extraParamsToJSONObject()
+// - never null, never throws, "no extra params" on anything malformed),
+// and resolves "phaseRatio" out of it via geojsonResolvePhaseRatio()
+// (importGeojson.pde) itself - the same cross-tab-file reuse this
+// Processing/.pde codebase already relies on elsewhere (this app's own
+// build concatenates every .pde tab into one source file, so any
+// top-level function is callable from any tab).
+//
+// Gated by importExtraParams the same way dxfEntityToExtraParams() itself
+// is - this function is only ever called right alongside it
+// (dxfHandleEntity()'s own comment) - so DXF's own phaseRatio round-trip
+// rides along with that same checkbox, an accepted limitation of this
+// format's single-opaque-blob metadata design (exportDxf.pde's own
+// comment on the export side of this same tradeoff), unlike IFC and the
+// other 5 GIS formats, which restore phaseRatio unconditionally.
+float dxfResolvePhaseRatio (IntList eCodes, StringList eValues) {
+  if (!importExtraParams) return 1;
+  String currentApp = null;
+  for (int i = 0; i < eCodes.size(); i++) {
+    int code = eCodes.get(i);
+    if (code == 1001) {
+      currentApp = eValues.get(i);
+    } else if (code == 1000 && DXF_EXTRAPARAMS_XDATA_APP.equals(currentApp)) {
+      return geojsonResolvePhaseRatio(extraParamsToJSONObject(eValues.get(i)));
+    }
+  }
+  return 1;
 }
 
 // Builds this entity's raw extraParams string from dxfCurrentLayer -

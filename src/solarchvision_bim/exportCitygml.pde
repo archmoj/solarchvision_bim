@@ -111,7 +111,7 @@ void exportCitygml () {
     XML building = cityObjectMember.addChild("bldg:Building");
     XML_setString(building, "gml:id", "face_" + f);
 
-    JSONObject properties = exportBuildProperties(allFaces.getMaterial(f), allFaces.getLayer(f), allFaces.getExtraParams(f));
+    JSONObject properties = exportBuildProperties(allFaces.getMaterial(f), allFaces.getLayer(f), allFaces.getExtraParams(f), allFaces.getPhaseRatio(f));
     for (Object keyObj : properties.keys()) {
       String key = (String) keyObj;
       exportCitygmlAddGenericAttribute(building, key, exportJsonValueToDisplayString(properties, key));
@@ -125,7 +125,7 @@ void exportCitygml () {
     XML linearRing = exterior.addChild("gml:LinearRing");
     XML posList = linearRing.addChild("gml:posList");
     XML_setString(posList, "srsDimension", "3");
-    XML_setContent(posList, exportCitygmlFormatPosList(allFaces.getPhaseRatioScaledVertices(f)));
+    XML_setContent(posList, exportCitygmlFormatPosList(allFaces.getRawVertices(f)));
   }
 
   saveXML(cityModel, citygmlFilename);
@@ -159,10 +159,11 @@ void exportCitygmlAddGenericAttribute (XML building, String name, String value) 
 // back with geojsonStripClosingDuplicate()) - no reverse projection, no
 // rewinding (see this file's own header comment, "Coordinates"/
 // "Winding").
-// faceVerts holds this face's own actual coordinates, already
-// phase-ratio-scaled (allFaces.getPhaseRatioScaledVertices()), not raw
-// allPoints indices - see that method's own comment on why a shrunk
-// face can't reuse the shared point pool.
+// faceVerts holds this face's own actual coordinates (allFaces.
+// getRawVertices() - this app's own IFC-matching "export the true,
+// un-shrunk geometry, carry phaseRatio as its own attribute instead"
+// stance, this file's own "Properties" header comment), not raw
+// allPoints indices.
 String exportCitygmlFormatPosList (float[][] faceVerts) {
   StringBuilder sb = new StringBuilder();
   for (int i = 0; i <= faceVerts.length; i++) { // <= : repeats index 0 at the end, closing the ring

@@ -316,4 +316,67 @@ class ExportObjectsCITYGMLTest {
     assertEquals(2, reader.allFaces.nodes.length);
     assertNotEquals(reader.allFaces.getMaterial(0), reader.allFaces.getMaterial(1), "two different source materials should have started two different groups/material cycles");
   }
+
+  // ================= PhaseRatio: raw geometry + generic attribute, round trip
+
+  @Test
+  void exportCitygml_incompleteFace_writesAPhaseRatioGenericAttribute () {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    int f = app.allFaces.create(new int[]{ p0, p1, p2 });
+    app.allFaces.setPhaseRatio(f, 0.25f);
+
+    app.exportCitygml();
+
+    processing.data.XML building = readExported().getChildren("cityObjectMember")[0].getChild("bldg:Building");
+    boolean sawPhaseRatio = false;
+    for (processing.data.XML attr : building.getChildren("gen:stringAttribute")) {
+      if (attr.getString("name").equals("phaseRatio")) {
+        assertEquals("0.25", attr.getChild("gen:value").getContent());
+        sawPhaseRatio = true;
+      }
+    }
+    assertTrue(sawPhaseRatio, "expected a phaseRatio gen:stringAttribute entry");
+  }
+
+  @Test
+  void exportCitygml_defaultCompletePhaseRatio_writesNoPhaseRatioAttributeAtAll () {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    app.allFaces.create(new int[]{ p0, p1, p2 }); // default phaseRatio is 1 (complete)
+
+    app.exportCitygml();
+
+    processing.data.XML building = readExported().getChildren("cityObjectMember")[0].getChild("bldg:Building");
+    for (processing.data.XML attr : building.getChildren("gen:stringAttribute")) {
+      assertFalse(attr.getString("name").equals("phaseRatio"), "default/complete phaseRatio should write no generic attribute at all");
+    }
+  }
+
+  @Test
+  void exportCitygml_incompleteFace_phaseRatioRoundTripsThroughReimport () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 5);
+    int p1 = app.allPoints.create(20, 0, 5);
+    int p2 = app.allPoints.create(20, 20, 5);
+    int p3 = app.allPoints.create(0, 20, 5);
+    int f = app.allFaces.create(new int[]{ p0, p1, p2, p3 });
+    app.allFaces.setPhaseRatio(f, 0.6f);
+
+    app.exportCitygml();
+    Path exported = Path.of(app.Folder_Export3D, app.ProjectName + ".gml");
+
+    solarchvision_bim reader = new solarchvision_bim();
+    reader.BaseFolder = app.BaseFolder;
+    reader.sketchPath();
+    reader.import_objects_CITYGML(exported.toString(), 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1);
+
+    assertEquals(1, reader.allFaces.nodes.length);
+    assertEquals(0.6f, reader.allFaces.getPhaseRatio(0), 0.001f);
+
+    for (int node : reader.allFaces.nodes[0]) {
+      assertEquals(5f, reader.allPoints.getZ(node), 0.01f, "raw/true coordinates round-trip exactly, no shrink-toward-center involved");
+    }
+  }
 }
