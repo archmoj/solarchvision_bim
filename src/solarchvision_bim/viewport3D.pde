@@ -388,8 +388,14 @@ class WIN3D {
     // Same 0-based "_u = 0.1*q" shape as Impact_ACTIVE above (not the
     // generic -0.5..1.5 default), matching vertexU_Vertex_Area()'s own
     // direct, non-negative-sandwiched mapping (shade.pde) - see that
-    // function's own comment for why.
+    // function's own comment for why. Face_PhaseRatio gets the same
+    // treatment, for the same reason: vertexU_Vertex_PhaseRatio's own "_u
+    // = multiplier * phaseRatio" is direct too (phaseRatio is clamped to
+    // [0, 1] on write, never negative), so it should span the palette's
+    // native 0..1 range the same 0-based way, not the generic -0.5..1.5
+    // default meant for signed data.
     if (this.shadingMode == SHADE.Face_Area) _u = 0.1 * q;
+    if (this.shadingMode == SHADE.Face_PhaseRatio) _u = 0.1 * q;
     _u = applyPalDirection(_u, PAL_direction);
 
     float[] COL = PAINT.getColorStyle(PAL_type, _u);
@@ -438,14 +444,16 @@ class WIN3D {
     }
 
     if (this.shadingMode == SHADE.Face_PhaseRatio) {
-      // Inverts vertexU_Vertex_PhaseRatio's own direct "_u = multiplier *
-      // phaseRatio" (no 0.5-centered sandwich, unlike Area/Elevation above -
-      // see that function's own comment) against this swatch's _u = 0.2*q
-      // - 0.5, so the legend's own numbers agree with what's actually
-      // rendered. *100 here (and the caption's own " %" suffix below) turns
-      // the underlying [0, 1] ratio into an actual percentage, rather than
-      // printing e.g. "0.75" next to a "%" sign as if it meant 0.75%.
-      text(nf(funcs.roundTo(100.0 * (0.2 * q - 0.5) / PAL_multiplier, 0.1), 1, 1), x, y);
+      // Inverts this swatch's own "_u = 0.1*q" against vertexU_Vertex_
+      // PhaseRatio's direct "_u = multiplier * phaseRatio" (shade.pde,
+      // no 0.5-centered sandwich - phaseRatio is clamped to [0, 1], never
+      // negative), so the legend's own numbers agree with what's
+      // actually rendered. *100 here (and the caption's own " %" suffix
+      // below) turns the underlying [0, 1] ratio into an actual
+      // percentage, rather than printing e.g. "0.75" next to a "%" sign
+      // as if it meant 0.75%. Starts at 0% (q=0), ends at 100% (q=10),
+      // not -50%..150% - same reasoning as Face_Area's own legend above.
+      text(nf(funcs.roundTo(10.0 * q / PAL_multiplier, 0.1), 1, 1), x, y);
     }
   }
 
