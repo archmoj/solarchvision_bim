@@ -5,7 +5,8 @@
 # For each .tar.gz file in ~/Downloads (processed oldest-saved to
 # newest-saved), extract it into the current directory (overwriting existing
 # files), then `git add .` and commit using the tar's filename (without
-# extension) as the commit message.
+# extension) as the commit message. On a successful commit, the tar.gz file
+# is deleted from ~/Downloads.
 #
 # Usage: run this from inside your git repository checkout.
 #   ./apply-tars.sh
@@ -56,10 +57,13 @@ for tar_path in "${TAR_FILES[@]}"; do
     git add -A
 
     if git diff --cached --quiet; then
-        echo "No changes to commit for $filename, skipping commit."
+        echo "No changes to commit for $filename, skipping commit (tar file kept)."
     else
         echo "Committing as: $commit_msg"
         git commit -m "$commit_msg"
+
+        echo "Commit succeeded, deleting $tar_path"
+        rm -f -- "$tar_path"
     fi
 
     echo
