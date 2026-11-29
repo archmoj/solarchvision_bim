@@ -1,0 +1,123 @@
+# set test time
+# Year is pinned (not left at TIME's own wall-clock default) so nothing
+# date/time-dependent (Sun3D, Moon3D - both still drawn every frame
+# regardless of shading mode, see primitives.svs's own comment) can
+# drift from one baseline regeneration to the next just because of
+# which real year/hour happens to be current when this runs. 2026
+# matches primitives.svs's/terrain.svs's own pinned year, for one
+# consistent year across this whole test suite.
+Year 2026
+Month 1
+Day 15
+Hour 10
+
+# clear default model
+Delete all
+
+# Twelve flat 8x8 squares (Faces, via MESH4 - not Box/Solids) laid out
+# in a 4x3 grid, each corner given CCW-from-above so the face normal
+# points +Z, toward the Top camera set up below. Eleven get a different
+# Tiling pattern (every TILING_* kind applyTiling_Selection() supports,
+# see modify3D.pde), the twelfth is left as one plain untiled quad - so
+# the model ends up with a wide spread of face sizes/shapes (a tiling
+# pattern's own tiles, clipped smaller wherever they cross the square's
+# boundary, down to the one huge untiled quad) for SHADE.Face_Area to
+# tell apart below.
+#
+# Each square is selected right after creation (model_added() already
+# calls Select3D.selectLast() - see create3D.pde's own add_Mesh4() - but
+# "Select faces last" is explicit here instead of relying on whatever
+# currentObjectCategory happened to be left at beforehand) and tiled
+# before moving to the next one, since every Tiling action works on the
+# current face/group selection.
+
+Tile Edge Size 1.2
+
+Mesh4 m:7 tes:0 lyr:0 x1:-25 y1:12 z1:0 x2:-17 y2:12 z2:0 x3:-17 y3:20 z3:0 x4:-25 y4:20 z4:0
+Select faces last
+Square Tiling
+
+Mesh4 m:7 tes:0 lyr:0 x1:-11 y1:12 z1:0 x2:-3 y2:12 z2:0 x3:-3 y3:20 z3:0 x4:-11 y4:20 z4:0
+Select faces last
+Hexagon Tiling
+
+Mesh4 m:7 tes:0 lyr:0 x1:3 y1:12 z1:0 x2:11 y2:12 z2:0 x3:11 y3:20 z3:0 x4:3 y4:20 z4:0
+Select faces last
+Cairo Tiling
+
+Mesh4 m:7 tes:0 lyr:0 x1:17 y1:12 z1:0 x2:25 y2:12 z2:0 x3:25 y3:20 z3:0 x4:17 y4:20 z4:0
+Select faces last
+Equilateral Tiling
+
+Mesh4 m:7 tes:0 lyr:0 x1:-25 y1:-4 z1:0 x2:-17 y2:-4 z2:0 x3:-17 y3:4 z3:0 x4:-25 y4:4 z4:0
+Select faces last
+Rhombille Tiling
+
+Mesh4 m:7 tes:0 lyr:0 x1:-11 y1:-4 z1:0 x2:-3 y2:-4 z2:0 x3:-3 y3:4 z3:0 x4:-11 y4:4 z4:0
+Select faces last
+Rhombitrihexagon Tiling
+
+Mesh4 m:7 tes:0 lyr:0 x1:3 y1:-4 z1:0 x2:11 y2:-4 z2:0 x3:11 y3:4 z3:0 x4:3 y4:4 z4:0
+Select faces last
+Truncated Hexagon Tiling
+
+Mesh4 m:7 tes:0 lyr:0 x1:17 y1:-4 z1:0 x2:25 y2:-4 z2:0 x3:25 y3:4 z3:0 x4:17 y4:4 z4:0
+Select faces last
+Trihexagon Tiling
+
+Mesh4 m:7 tes:0 lyr:0 x1:-25 y1:-20 z1:0 x2:-17 y2:-20 z2:0 x3:-17 y3:-12 z3:0 x4:-25 y4:-12 z4:0
+Select faces last
+Truncated Square Tiling
+
+Mesh4 m:7 tes:0 lyr:0 x1:-11 y1:-20 z1:0 x2:-3 y2:-20 z2:0 x3:-3 y3:-12 z3:0 x4:-11 y4:-12 z4:0
+Select faces last
+Truncated Trihexagon Tiling
+
+Mesh4 m:7 tes:0 lyr:0 x1:3 y1:-20 z1:0 x2:11 y2:-20 z2:0 x3:11 y3:-12 z3:0 x4:3 y4:-12 z4:0
+Select faces last
+Snub Square Tiling
+
+# left untiled on purpose - one big flat face, for contrast against the
+# eleven tiled ones above
+Mesh4 m:7 tes:0 lyr:0 x1:17 y1:-20 z1:0 x2:25 y2:-20 z2:0 x3:25 y3:-12 z3:0 x4:17 y4:-12 z4:0
+
+Select nothing
+
+# Hide every other viewable category (environmental overlays, Solids/
+# Polylines/Model1Ds/Model2Ds, analysis/selection helpers) so only the
+# tiled/untiled Faces above are left on screen - Edges are left alone,
+# since they're a Faces-own display option (allFaces.displayEdges), not
+# a separate overlay, and are useful here to see each tile's own
+# boundary against its neighbors.
+Hide Sun Path
+Hide Sun Grid
+Hide Sun Pattern
+Hide Sun Surface
+Hide Sky
+Hide Earth Surface
+Hide Terrain Mesh
+Hide Terrain Depth
+Hide Terrain Vertices
+Hide Terrain Texture
+Hide Moon Surface
+Hide Troposphere
+Hide Wind Flow
+Hide Solids
+Hide Polylines
+Hide Model1Ds
+Hide Model2Ds
+Hide Sections
+Hide Solar Section
+Hide Solid Section
+Hide Cameras
+Hide Vertices
+Hide Normals
+Hide Leaves
+
+# Looking straight down, framed to fit the whole 4x3 grid above
+Top
+3DModelSize
+
+Shade.Area
+
+REC.png tiling_area

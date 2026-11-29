@@ -20,7 +20,7 @@ class Faces {
   int passiveColorScaleDirection = 1;
   float passiveColorScaleFactor = 0.125; // 2.0*(10-5)/0.125 = 80 %kW°C/m2 at the palette's max swatch (was 0.16, giving 62.5)
 
-  // SHADE.Vertex_Area's own colorScale triple - same role as active/
+  // SHADE.Face_Area's own colorScale triple - same role as active/
   // passiveColorScaleIndex above, just for the (non-solar) Area shading
   // mode. Default factor is a starting guess for ordinary building-face
   // areas (a handful to a few hundred sq. units) landing somewhere
@@ -30,7 +30,7 @@ class Faces {
   int areaColorScaleDirection = 1;
   float areaColorScaleFactor = 0.02;
 
-  // SHADE.Vertex_PhaseRatio's own colorScale triple. Unlike Area, phaseRatio
+  // SHADE.Face_PhaseRatio's own colorScale triple. Unlike Area, phaseRatio
   // is already in [0, 1] (the field's own clamp-on-write), so the default
   // factor is 1 - a direct passthrough, see vertexU_Vertex_PhaseRatio's own
   // comment (shade.pde) for why.
@@ -1759,12 +1759,12 @@ class Faces {
                 COL = SHADE.vertexRender_Vertex_Elevation(subFace[s], PAL_type, PAL_direction, PAL_multiplier);
               }
 
-              if (WIN3D.shadingMode == SHADE.Vertex_Area) {
+              if (WIN3D.shadingMode == SHADE.Face_Area) {
 
                 COL = SHADE.vertexRender_Vertex_Area(faceArea, PAL_type, PAL_direction, PAL_multiplier);
               }
 
-              if (WIN3D.shadingMode == SHADE.Vertex_PhaseRatio) {
+              if (WIN3D.shadingMode == SHADE.Face_PhaseRatio) {
 
                 COL = SHADE.vertexRender_Vertex_PhaseRatio(facePhaseRatio, PAL_type, PAL_direction, PAL_multiplier);
               }

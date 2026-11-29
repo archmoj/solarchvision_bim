@@ -225,7 +225,7 @@ class SHADETest {
 
   @Test
   void getPALType_usesTheFacesAreaPaletteForVertexAreaShade () {
-    app.WIN3D.shadingMode = app.SHADE.Vertex_Area;
+    app.WIN3D.shadingMode = app.SHADE.Face_Area;
     app.allFaces.areaColorScaleIndex = 9;
 
     assertEquals(9, app.SHADE.get_PAL_type());
@@ -233,7 +233,7 @@ class SHADETest {
 
   @Test
   void getPALType_usesTheFacesPhaseRatioPaletteForVertexPhaseRatioShade () {
-    app.WIN3D.shadingMode = app.SHADE.Vertex_PhaseRatio;
+    app.WIN3D.shadingMode = app.SHADE.Face_PhaseRatio;
     app.allFaces.phaseRatioColorScaleIndex = 12;
 
     assertEquals(12, app.SHADE.get_PAL_type());
@@ -264,7 +264,7 @@ class SHADETest {
 
   @Test
   void getPALDirection_usesTheFacesAreaPaletteForVertexAreaShade () {
-    app.WIN3D.shadingMode = app.SHADE.Vertex_Area;
+    app.WIN3D.shadingMode = app.SHADE.Face_Area;
     app.allFaces.areaColorScaleDirection = -1;
 
     assertEquals(-1, app.SHADE.get_PAL_direction());
@@ -272,7 +272,7 @@ class SHADETest {
 
   @Test
   void getPALDirection_usesTheFacesPhaseRatioPaletteForVertexPhaseRatioShade () {
-    app.WIN3D.shadingMode = app.SHADE.Vertex_PhaseRatio;
+    app.WIN3D.shadingMode = app.SHADE.Face_PhaseRatio;
     app.allFaces.phaseRatioColorScaleDirection = -1;
 
     assertEquals(-1, app.SHADE.get_PAL_direction());
@@ -303,7 +303,7 @@ class SHADETest {
 
   @Test
   void getPALMultiplier_usesTheFacesAreaPaletteForVertexAreaShade () {
-    app.WIN3D.shadingMode = app.SHADE.Vertex_Area;
+    app.WIN3D.shadingMode = app.SHADE.Face_Area;
     app.allFaces.areaColorScaleFactor = 0.02f;
 
     assertEquals(0.02f, app.SHADE.get_PAL_multiplier(), 0.0001f);
@@ -311,7 +311,7 @@ class SHADETest {
 
   @Test
   void getPALMultiplier_usesTheFacesPhaseRatioPaletteForVertexPhaseRatioShade () {
-    app.WIN3D.shadingMode = app.SHADE.Vertex_PhaseRatio;
+    app.WIN3D.shadingMode = app.SHADE.Face_PhaseRatio;
     app.allFaces.phaseRatioColorScaleFactor = 1.5f;
 
     assertEquals(1.5f, app.SHADE.get_PAL_multiplier(), 0.0001f);

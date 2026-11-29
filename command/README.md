@@ -1866,7 +1866,7 @@ triggering a computation:
 -   `Shade Surface Wire`, `Shade Surface Base`, `Shade Surface White`,
     `Shade Surface Materials`
 -   `Shade Global Solar`, `Shade Vertex Solar`, `Shade Vertex Solid`,
-    `Shade Vertex Elevation`, `Shade Vertex Area`, `Shade Vertex Phase Ratio`
+    `Shade Vertex Elevation`, `Shade Face Area`, `Shade Face Phase Ratio`
 -   `Shade Viewport`, `Unshade Viewport`
 -   `Shade Next Hour`, `Shade Previous Hour`, `Shade Next Day`,
     `Shade Previous Day`

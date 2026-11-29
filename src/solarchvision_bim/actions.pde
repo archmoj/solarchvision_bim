@@ -1088,14 +1088,14 @@ void build_allActions() {
     view_changed();
   });
 
-  putAction("Shade Vertex Area", () -> {
-    WIN3D.shadingMode = SHADE.Vertex_Area;
+  putAction("Shade Face Area", () -> {
+    WIN3D.shadingMode = SHADE.Face_Area;
 
     view_changed();
   });
 
-  putAction("Shade Vertex Phase Ratio", () -> {
-    WIN3D.shadingMode = SHADE.Vertex_PhaseRatio;
+  putAction("Shade Face Phase Ratio", () -> {
+    WIN3D.shadingMode = SHADE.Face_PhaseRatio;
 
     view_changed();
   });

@@ -1669,7 +1669,7 @@ class ModifyGeometryTest {
   }
 
   // --- polygonArea3D -----------------------------------------------------
-  // SHADE.Vertex_Area (shade.pde) reuses this directly for its per-face
+  // SHADE.Face_Area (shade.pde) reuses this directly for its per-face
   // area, on the strength of it already being a Newell-style sum-over-
   // every-edge formula (same construction faceNormalUnit() above uses,
   // just dotted with the face's own normal and collapsed to a scalar) -

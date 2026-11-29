@@ -324,14 +324,14 @@ class WIN3D {
       draw_pal = true;
     }
 
-    if (this.shadingMode == SHADE.Vertex_Area) {
+    if (this.shadingMode == SHADE.Face_Area) {
       type = allFaces.areaColorScaleIndex;
       direction = allFaces.areaColorScaleDirection;
       multiplier = allFaces.areaColorScaleFactor;
       draw_pal = true;
     }
 
-    if (this.shadingMode == SHADE.Vertex_PhaseRatio) {
+    if (this.shadingMode == SHADE.Face_PhaseRatio) {
       type = allFaces.phaseRatioColorScaleIndex;
       direction = allFaces.phaseRatioColorScaleDirection;
       multiplier = allFaces.phaseRatioColorScaleFactor;
@@ -421,11 +421,11 @@ class WIN3D {
       text(nf(int(funcs.roundTo(0.4 * (q - 5) / PAL_multiplier, 1)), 1), x, y);
     }
 
-    if (this.shadingMode == SHADE.Vertex_Area) {
+    if (this.shadingMode == SHADE.Face_Area) {
       text(nf(funcs.roundTo(0.4 * (q - 5) / PAL_multiplier, 0.01), 1, 2), x, y);
     }
 
-    if (this.shadingMode == SHADE.Vertex_PhaseRatio) {
+    if (this.shadingMode == SHADE.Face_PhaseRatio) {
       // Inverts vertexU_Vertex_PhaseRatio's own direct "_u = multiplier *
       // phaseRatio" (no 0.5-centered sandwich, unlike Area/Elevation above -
       // see that function's own comment) against this swatch's _u = 0.2*q

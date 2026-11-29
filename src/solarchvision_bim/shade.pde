@@ -9,8 +9,8 @@ class SHADE {
   final static int Vertex_Solar       = 4;
   final static int Vertex_Solid       = 5;
   final static int Vertex_Elevation   = 6;
-  final static int Vertex_Area        = 7;
-  final static int Vertex_PhaseRatio    = 8;
+  final static int Face_Area          = 7;
+  final static int Face_PhaseRatio    = 8;
   final static int Options_num        = 9;
 
   float impactValueToU (float val, float PAL_multiplier) {
@@ -207,8 +207,8 @@ class SHADE {
     }
     if (WIN3D.shadingMode == SHADE.Vertex_Solid)     PAL_type = allSolids.colorScaleIndex;
     if (WIN3D.shadingMode == SHADE.Vertex_Elevation) PAL_type = Terrain.colorScaleIndex;
-    if (WIN3D.shadingMode == SHADE.Vertex_Area)      PAL_type = allFaces.areaColorScaleIndex;
-    if (WIN3D.shadingMode == SHADE.Vertex_PhaseRatio)  PAL_type = allFaces.phaseRatioColorScaleIndex;
+    if (WIN3D.shadingMode == SHADE.Face_Area)      PAL_type = allFaces.areaColorScaleIndex;
+    if (WIN3D.shadingMode == SHADE.Face_PhaseRatio)  PAL_type = allFaces.phaseRatioColorScaleIndex;
     return PAL_type;
   }
 
@@ -220,8 +220,8 @@ class SHADE {
     }
     if (WIN3D.shadingMode == SHADE.Vertex_Solid)     PAL_direction = allSolids.colorScaleDirection;
     if (WIN3D.shadingMode == SHADE.Vertex_Elevation) PAL_direction = Terrain.colorScaleDirection;
-    if (WIN3D.shadingMode == SHADE.Vertex_Area)      PAL_direction = allFaces.areaColorScaleDirection;
-    if (WIN3D.shadingMode == SHADE.Vertex_PhaseRatio)  PAL_direction = allFaces.phaseRatioColorScaleDirection;
+    if (WIN3D.shadingMode == SHADE.Face_Area)      PAL_direction = allFaces.areaColorScaleDirection;
+    if (WIN3D.shadingMode == SHADE.Face_PhaseRatio)  PAL_direction = allFaces.phaseRatioColorScaleDirection;
     return PAL_direction;
   }
 
@@ -234,8 +234,8 @@ class SHADE {
     }
     if (WIN3D.shadingMode == SHADE.Vertex_Solid)     PAL_multiplier = allSolids.colorScaleFactor;
     if (WIN3D.shadingMode == SHADE.Vertex_Elevation) PAL_multiplier = Terrain.colorScaleFactor;
-    if (WIN3D.shadingMode == SHADE.Vertex_Area)      PAL_multiplier = allFaces.areaColorScaleFactor;
-    if (WIN3D.shadingMode == SHADE.Vertex_PhaseRatio)  PAL_multiplier = allFaces.phaseRatioColorScaleFactor;
+    if (WIN3D.shadingMode == SHADE.Face_Area)      PAL_multiplier = allFaces.areaColorScaleFactor;
+    if (WIN3D.shadingMode == SHADE.Face_PhaseRatio)  PAL_multiplier = allFaces.phaseRatioColorScaleFactor;
     return PAL_multiplier;
   }
 

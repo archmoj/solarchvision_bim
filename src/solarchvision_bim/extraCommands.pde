@@ -3171,14 +3171,14 @@ String __SHADE_ELEVATION__ (String[] parts) {
 
 String __SHADE_AREA__ (String[] parts) {
     String hint = "";
-    WIN3D.shadingMode = SHADE.Vertex_Area;
+    WIN3D.shadingMode = SHADE.Face_Area;
     view_changed();
     return hint;
 }
 
 String __SHADE_PHASE_RATIO__ (String[] parts) {
     String hint = "";
-    WIN3D.shadingMode = SHADE.Vertex_PhaseRatio;
+    WIN3D.shadingMode = SHADE.Face_PhaseRatio;
     view_changed();
     return hint;
 }

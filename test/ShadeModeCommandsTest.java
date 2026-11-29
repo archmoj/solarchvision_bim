@@ -87,7 +87,7 @@ class ShadeModeCommandsTest {
 
     assertEquals("", app.runScriptLine("SHADE.AREA"));
 
-    assertEquals(app.SHADE.Vertex_Area, app.WIN3D.shadingMode);
+    assertEquals(app.SHADE.Face_Area, app.WIN3D.shadingMode);
   }
 
   @Test
@@ -96,6 +96,6 @@ class ShadeModeCommandsTest {
 
     assertEquals("", app.runScriptLine("SHADE.PHASERATIO"));
 
-    assertEquals(app.SHADE.Vertex_PhaseRatio, app.WIN3D.shadingMode);
+    assertEquals(app.SHADE.Face_PhaseRatio, app.WIN3D.shadingMode);
   }
 }

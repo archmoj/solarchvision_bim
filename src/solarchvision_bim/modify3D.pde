@@ -5268,7 +5268,7 @@ class Modify3D {
   // gets one single representative value to rank it against the rest of
   // the selection, the same spirit as every other face-level scalar
   // this app already carries (Material, Layer, Area - see SHADE.
-  // Vertex_Area). If every selected face sits at the same height
+  // Face_Area). If every selected face sits at the same height
   // (including the trivial case of a single flat/horizontal face, or a
   // selection of several faces that all happen to share one height),
   // there is no "bottom" to measure from, so every one of them gets 1
