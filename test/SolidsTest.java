@@ -475,4 +475,42 @@ class SolidsTest {
 
     assertEquals(1, fresh.getPhaseRatio(0), 0.0001f);
   }
+
+  // ================= phaseRatioScaledLinearFactor ========================
+  // draw()'s own per-axis scale multiplier - pulled out into its own
+  // pure method (see test/README.md's "Extending this" section) since
+  // draw() itself isn't unit-testable here, needing a real
+  // WIN3D.graphics context.
+
+  @Test
+  void phaseRatioScaledLinearFactor_atPhaseRatioOne_isOne () {
+    app.allSolids.makeEmpty(1);
+    assertEquals(1, app.allSolids.getPhaseRatio(0), 0.0001f); // default
+    assertEquals(1f, app.allSolids.phaseRatioScaledLinearFactor(0), 0.0001f);
+  }
+
+  @Test
+  void phaseRatioScaledLinearFactor_atZero_isZero () {
+    app.allSolids.makeEmpty(1);
+    app.allSolids.setPhaseRatio(0, 0f);
+    assertEquals(0f, app.allSolids.phaseRatioScaledLinearFactor(0), 0.0001f);
+  }
+
+  @Test
+  void phaseRatioScaledLinearFactor_cubedBackOut_reproducesPhaseRatio () {
+    // The whole point of the cube root: applying this factor on all 3
+    // axes scales volume by phaseRatio itself, not phaseRatio^3 - so
+    // cubing the factor back out should land on the original phaseRatio,
+    // for any value in 0..1, not just 0.5.
+    app.allSolids.makeEmpty(1);
+
+    app.allSolids.setPhaseRatio(0, 0.5f);
+    float factorHalf = app.allSolids.phaseRatioScaledLinearFactor(0);
+    assertEquals(0.5f, factorHalf * factorHalf * factorHalf, 0.0001f);
+
+    app.allSolids.setPhaseRatio(0, 0.125f);
+    float factorEighth = app.allSolids.phaseRatioScaledLinearFactor(0);
+    assertEquals(0.5f, factorEighth, 0.0001f); // cbrt(0.125) == 0.5 exactly
+    assertEquals(0.125f, factorEighth * factorEighth * factorEighth, 0.0001f);
+  }
 }

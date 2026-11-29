@@ -313,6 +313,29 @@ class Solids {
     this.phaseRatio = resized;
   }
 
+  // The linear scale factor draw() multiplies Solid_scaleX/Y/Z by, so
+  // the solid's volume (which is linear in each of scaleX/scaleY/scaleZ
+  // for a superquadric) scales by phaseRatio itself, not phaseRatio^3 -
+  // a cube root of phaseRatio linearly on all 3 axes means half phase
+  // ratio gives exactly half the volume, as asked for. getCorners()
+  // scales by Solid_scaleX/Y/Z first and adds Solid_posX/Y/Z (the
+  // center) last, so this naturally scales about the center with no
+  // other change needed - unlike allModel1Ds'/allModel2Ds' own "from the
+  // bottom" base anchor, a solid has no base of its own to anchor to.
+  // No export format ever reads allSolids (confirmed by inspection), so
+  // this is draw()'s (WIN3D wireframe) concern alone. Pulled out into
+  // its own small, pure method specifically so it's unit-testable
+  // without a real WIN3D.graphics context - see test/README.md's
+  // "Extending this" section. At phaseRatio 0 this is 0 - every vertex
+  // getCorners() builds collapses onto the solid's own center point
+  // (Solid_posX/Y/Z), since 0 * Solid_scaleX/Y/Z is 0 and the only
+  // division in getCorners() is by a normalization factor already
+  // guarded with "if (d != 0)" - so the solid disappears rather than
+  // throwing or producing NaNs.
+  float phaseRatioScaledLinearFactor (int n) {
+    return pow(this.getPhaseRatio(n), 1.0 / 3.0);
+  }
+
   // Convenience wrappers around extraParamsHelpers.pde's own shared
   // parse/stringify - nothing else in this file should call
   // JSONObject.parse()/extraParamsFromJSONObject() directly.
@@ -471,9 +494,13 @@ class Solids {
         float Solid_powX = this.get_powX(f);
         float Solid_powY = this.get_powY(f);
         float Solid_powZ = this.get_powZ(f);
-        float Solid_scaleX = this.get_scaleX(f);
-        float Solid_scaleY = this.get_scaleY(f);
-        float Solid_scaleZ = this.get_scaleZ(f);
+        // phaseRatioScaledLinearFactor() applied uniformly to all 3 axes -
+        // see that method's own comment for why cube root, and why this
+        // scales about the center with no extra bookkeeping.
+        float phaseRatioLinearFactor = this.phaseRatioScaledLinearFactor(f);
+        float Solid_scaleX = this.get_scaleX(f) * phaseRatioLinearFactor;
+        float Solid_scaleY = this.get_scaleY(f) * phaseRatioLinearFactor;
+        float Solid_scaleZ = this.get_scaleZ(f) * phaseRatioLinearFactor;
         float Solid_rotX = this.get_rotX(f);
         float Solid_rotY = this.get_rotY(f);
         float Solid_rotZ = this.get_rotZ(f);
