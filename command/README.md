@@ -784,33 +784,42 @@ SuperSphere m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? px=? py=? pz=? deg=? r=?
     horn descends below it rather than flaring upward; 18 is a Seashell - a direct
     generalization of the Torus's own tube-swept-around-a-ring
     mechanism, except the ring is a logarithmic spiral that grows
-    outward instead of closing back on itself, with its pointed spire/
-    apex held near z=0 on top and its wide body whorl descending below
+    outward instead of closing back on itself - both radii (and so the
+    tube itself) ramp down to 0 together at the spire, the same "closes
+    to a point" idea the Torus's own `rinner=0` gives its hole, bringing
+    the apex to an actual point rather than a small ring - with the
+    apex held near z=0 on top and the wide body whorl descending below
     it, the same resting orientation (point up, body down) a real
     shell sits in).
-    `k` is the Torus's own minor:major tube-thickness ratio (0-1) and is
-    ignored by every other `n`. `u`/`v` set the surface's own grid
-    resolution (segment counts along each parametric direction) and
-    apply to every `n`. The remaining args are each read by only the one
-    (or, for `hhyp`/`hcat` and `tmax`/`tmaxd`, two independently-valued)
-    shape(s) named: `hdome` is Paraboloid Dome's own depth scale; `hhyp`
-    is Hyperboloid of Revolution's own height scale; `turns` is
-    Helicoid's own turn count; `hcat` is Catenoid's own height scale
-    (kept independent of `hhyp` even though both used to share one
-    constant); `tmax` is Tractricoid's own t-max; `swidth` is Scherk's
-    Surface's own domain half-width; `tmaxd` is Dini's Surface's own
-    t-max (kept independent of `tmax` the same way); `twist` is Dini's
-    Surface's own twist pitch; `sturns`/`sgrowth`/`shs`/`stube` are
-    Seashell's own turns, growth ratio, height scale, and tube ratio;
-    `domefreq` is Dome Surface's own cosine frequency; `eggamp` is
-    Egg-Crate Surface's own bump amplitude; `monkeycoef` is Monkey
-    Saddle's own u\*v^2 coefficient; `conoidline`/`conoidarch` are
-    Conoid's own independent rail (south) and arch (north) y-positions
-    (kept independent of each other, rather than one fixed symmetric
-    pair)
+    `u`/`v` set the surface's own grid resolution (segment counts along
+    each parametric direction) and apply to every `n`. The remaining
+    args are each read by only the one (or, for `hhyp`/`hcat` and
+    `tmax`/`tmaxd`, two independently-valued) shape(s) named: `hdome` is
+    Paraboloid Dome's own depth scale; `hhyp` is Hyperboloid of
+    Revolution's own height scale; `turns` is Helicoid's own turn count;
+    `hcat` is Catenoid's own height scale (kept independent of `hhyp`
+    even though both used to share one constant); `tmax` is
+    Tractricoid's own t-max; `swidth` is Scherk's Surface's own domain
+    half-width; `tmaxd` is Dini's Surface's own t-max (kept independent
+    of `tmax` the same way); `twist` is Dini's Surface's own twist
+    pitch; `sturns`/`sgrowth`/`shs` are Seashell's own turns, log-spiral
+    growth curvature, and height scale; `domefreq` is Dome Surface's own
+    cosine frequency; `eggamp` is Egg-Crate Surface's own bump
+    amplitude; `monkeycoef` is Monkey Saddle's own u\*v^2 coefficient;
+    `conoidline`/`conoidarch` are Conoid's own independent rail (south)
+    and arch (north) y-positions (kept independent of each other, rather
+    than one fixed symmetric pair); `router`/`rinner` are the Torus's own
+    outer (farthest-from-center) and inner (hole-edge) ring radii - the
+    major/tube radii are recovered from these as their average and half
+    their difference, clamped so outer always exceeds inner and inner
+    never goes negative (0 is a valid "horn torus", the hole closed to a
+    point); `souter`/`sinner` are Seashell's own counterparts, describing
+    the ring at the spiral's own outermost coil (the opening/body
+    whorl) - ramped down to 0 together at the innermost coil (the apex)
+    the same way the Torus's own radii describe one fixed ring
 
 ```
-Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? k=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? stube=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=?
+Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=?
 ```
 
 -   `CUSHION`: Creates a cushion-like object
@@ -1217,8 +1226,11 @@ the user interface.
 | `Creator Superellipsoid Power Y` | Default Y-axis exponent for new superellipsoid-style objects | _(depends on loaded data)_ |
 | `Creator Superellipsoid Power Z` | Default Z-axis exponent for new superellipsoid-style objects | _(depends on loaded data)_ |
 | `Creator Model1D Type Index` | Default sub-type for the current creation tool | 0 to 0 |
-| `Creator Parametric Type Index` | Default parametric-object variant (1-7, 7 is Torus) used by the Parametric creation tools | 1 to 7 |
-| `Creator Torus Ratio` | Default minor:major tube-thickness ratio for new Torus parametric objects | 0.01 to 0.99 |
+| `Creator Parametric Type Index` | Default parametric-object variant (1-18, 7 is Torus, 18 is Seashell) used by the Parametric creation tools | 1 to 18 |
+| `Creator Parametric Steps U` | Default u-direction grid resolution (segment count), shared across every parametric-object variant | 3 to 120 |
+| `Creator Parametric Steps V` | Default v-direction grid resolution (segment count), shared across every parametric-object variant | 3 to 120 |
+| `Creator Torus Outer Radius` | Default ring outer (farthest-from-center) radius for new Torus parametric objects - replaces the old minor:major tube ratio | 0.01 to 10 |
+| `Creator Torus Inner Radius` | Default ring inner (hole-edge) radius for new Torus parametric objects - 0 is a valid "horn torus" (hole closed to a point) | 0 to 9.9 |
 | `Creator Paraboloid Dome Depth Scale` | Default apex-to-rim depth scale for new Paraboloid Dome parametric objects | 0.1 to 10 |
 | `Creator Hyperboloid Height Scale` | Default height scale for new Hyperboloid of Revolution parametric objects | 0.1 to 10 |
 | `Creator Helicoid Turns` | Default number of full turns for new Helicoid parametric objects | 0.5 to 10 |
@@ -1228,9 +1240,10 @@ the user interface.
 | `Creator Dini T Max` | Default t-max for new Dini's Surface parametric objects (independent of Creator Tractricoid T Max) | 0.1 to 10 |
 | `Creator Dini Twist Pitch` | Default twist pitch for new Dini's Surface parametric objects | 0 to 2 |
 | `Creator Seashell Turns` | Default spiral turn count for new Seashell parametric objects | 0.5 to 10 |
-| `Creator Seashell Growth` | Default outer:inner coil growth ratio for new Seashell parametric objects | 1.01 to 10 |
-| `Creator Seashell Height Scale` | Default height scale for new Seashell parametric objects | 0 to 5 |
-| `Creator Seashell Tube Ratio` | Default tube:centerline radius ratio for new Seashell parametric objects | 0.01 to 0.9 |
+| `Creator Seashell Growth` | Default log-spiral growth curvature for new Seashell parametric objects - no longer tied to final size (see the outer/inner radius pair below), purely how convex the ramp from the pointed apex up to the full-size opening is | 1.01 to 10 |
+| `Creator Seashell Height Scale` | Default height scale for new Seashell parametric objects, scaled by the same 0 (apex) .. 1 (opening) ramp as the radii below | 0 to 3 |
+| `Creator Seashell Outer Radius` | Default ring outer (farthest-from-center) radius at the spiral's own outermost coil (the opening) for new Seashell parametric objects - ramps down to 0 at the apex; replaces the old tube:centerline ratio | 0.01 to 10 |
+| `Creator Seashell Inner Radius` | Default ring inner (hole-edge) radius at the outermost coil for new Seashell parametric objects - ramps down to 0 at the apex together with Creator Seashell Outer Radius | 0 to 9.9 |
 | `Creator Dome Frequency` | Default cosine frequency for new Dome Surface parametric objects | 0.1 to 5 |
 | `Creator Egg Crate Amplitude` | Default bump/dip height amplitude for new Egg-Crate Surface parametric objects | 0 to 5 |
 | `Creator Monkey Saddle Coefficient` | Default u\*v^2 term coefficient for new Monkey Saddle parametric objects | 0 to 10 |
@@ -1504,8 +1517,16 @@ and the other [object creation](#object-creation) commands do.
 
 `Point`, `Polyline`, `Spline`, `Arc`, `Surface`, `Plane`, `Pyramid`,
 `Polygon`, `Extrude`, `Solid`, `Section`, `Camera`, `Tetrahedron`,
-`Dodecahedron`, `Parametric 1` through `Parametric 7` (`Parametric 7`
-is the Torus)
+`Dodecahedron`, and the 18 parametric-surface items, each named for the
+shape it produces rather than by its own `n` number: `Dome Surface`
+(n=1), `Egg-Crate Surface` (n=2), `Saddle Surface` (n=3), `Tetra Wave
+Surface` (n=4), `Tetra Sphere` (n=5), `Grid Sphere` (n=6), `Torus`
+(n=7), `Hyperbolic Disc` (n=8), `Paraboloid Dome` (n=9), `Hyperboloid
+of Revolution` (n=10), `Helicoid` (n=11), `Catenoid` (n=12), `Conoid`
+(n=13), `Tractricoid` (n=14), `Monkey Saddle` (n=15), `Scherk's
+Surface` (n=16), `Dini's Surface` (n=17), `Seashell` (n=18) - the `n`
+numbers themselves are unchanged, so existing saved scripts/files that
+reference `n` directly still work
 
 `Spline` behaves exactly like `Polyline` - click to add one point at a
 time - except the result is a smooth curve through those points instead
