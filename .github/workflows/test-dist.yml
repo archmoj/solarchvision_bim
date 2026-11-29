@@ -125,28 +125,20 @@ jobs:
       # amd64, lib/..., data/...), this one is built from the repo root
       # with "dist" itself (not "." via -C dist) as the sole file
       # argument, so every entry keeps its own dist/ prefix rather than
-      # landing flat in whatever directory it gets extracted into.
-      # --transform then renames that dist/ prefix to
-      # solarchvision-bim/dist/, so the archive's own entries already
-      # read solarchvision-bim/dist/** regardless of how it's
-      # downloaded and unpacked afterward. This is deliberately baked
-      # into the tar itself rather than left to the final artifact's
-      # own name (set on the "Upload dist" step in the upload-dist job
-      # below): GitHub's web UI wraps a downloaded artifact in a
-      # <name>.zip whose common extraction tools then create a <name>/
-      # folder, giving that outer level for free, but that behavior is
-      # UI/extraction-tool-specific - a consumer pulling the artifact
-      # via the API, `gh run download`, or actions/download-artifact in
-      # another job gets the raw dist.tar.gz with no such wrapper. By
-      # encoding solarchvision-bim/dist/** in the tar's own entries,
-      # the shape survives every download path. --exclude patterns are
-      # matched against each entry's real pre-transform path (tar's own
-      # behavior - see its info page on EXCLUDE), hence "dist/linux-
-      # amd64" etc. here rather than the bare "linux-amd64" the three
-      # platform-scoped tars above use. Passing "dist" alone (not a
-      # wider path, and not -C to the repo root) keeps this scoped to
-      # dist/'s own contents - nothing else in the checkout is read or
-      # archived.
+      # landing flat in whatever directory it gets extracted into. The
+      # --transform below is currently an identity rename (dist -> dist)
+      # - kept in place as a ready slot for reshaping that prefix later
+      # without having to reintroduce the flag and its --exclude
+      # interaction from scratch - but today it's a no-op, so this
+      # tar's own entries are plain dist/**, same as the three
+      # platform-scoped tars' own -C dist naming convention implies.
+      # --exclude patterns are matched against each entry's real
+      # pre-transform path (tar's own behavior - see its info page on
+      # EXCLUDE), hence "dist/linux-amd64" etc. here rather than the
+      # bare "linux-amd64" the three platform-scoped tars above use.
+      # Passing "dist" alone (not a wider path, and not -C to the repo
+      # root) keeps this scoped to dist/'s own contents - nothing else
+      # in the checkout is read or archived.
       - name: Package each OS's own files
         run: |
           tar -czf dist-linux-amd64.tar.gz -C dist solarchvision_bim_linux-amd64 lib data
@@ -157,7 +149,7 @@ jobs:
             --exclude='dist/windows-amd64' \
             --exclude='dist/macos-x86_64' \
             --exclude='dist/macos-aarch64' \
-            --transform 's,^dist,solarchvision-bim/dist,' \
+            --transform 's,^dist,dist,' \
             dist
 
       - name: Upload linux-amd64 package
