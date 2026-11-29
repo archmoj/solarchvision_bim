@@ -53,6 +53,9 @@ for tar_path in "${TAR_FILES[@]}"; do
     echo "Extracting into $REPO_ROOT (overwriting existing files)..."
     tar -xzf "$tar_path" -C "$REPO_ROOT" --overwrite
 
+    echo "Show status:"
+    git status
+
     echo "Staging changes..."
     git add -A
 
