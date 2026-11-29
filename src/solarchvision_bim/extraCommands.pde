@@ -1842,7 +1842,9 @@ String __PARAMETRIC__ (String[] parts) {
     float dy = getF(p, "dy", 6);
     float dz = getF(p, "dz", 6);
     float r = getF(p, "r", 0);
-    float k = getF(p, "k", 0.5); // only n==7 (Torus) reads this - matches User3D.creatorTorusRatio's own current field-declaration default, so a bare "Parametric n=7 ..." line with no k: gets the same tube ratio the Create menu would give today
+    float k = getF(p, "k", 0.5); // no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by router/rinner below instead
+    float router = getF(p, "router", 1.5); // only n==7 (Torus) reads this - the ring's own outer radius; matches User3D.creatorTorusOuterRadius's own current field-declaration default, so a bare "Parametric n=7 ..." line with no router: gets the same ring the Create menu would give today
+    float rinner = getF(p, "rinner", 0.5); // only n==7 (Torus) reads this - the ring's own inner (hole) radius; matches User3D.creatorTorusInnerRadius's own current field-declaration default
 
     // u/v grid-resolution defaults, chosen per-n to reproduce this
     // function's own former hardcoded step sizes exactly (0.1 for n=1,2,3;
@@ -1901,11 +1903,11 @@ String __PARAMETRIC__ (String[] parts) {
     if ((dx != 0) && (dy != 0) && (dz != 0)) {
         Create3D.add_ParametricSurface(m, tes, lyr, vsb, wgt, clz, x, y, z, 0.5 * dx, 0.5 * dy, 0.5 * dz, n, r, k, u, v,
                                         hdome, hhyp, turns, hcat, tmax, swidth, tmaxd, twist, sturns, sgrowth, shs, stube,
-                                        domefreq, eggamp, monkeycoef, conoidline, conoidarch);
+                                        domefreq, eggamp, monkeycoef, conoidline, conoidarch, router, rinner);
     }
     }
     else {
-    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? k=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? stube=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=?";
+    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? stube=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=?";
     UI_setTo_Create_Parametric(0);
     }
     return hint;

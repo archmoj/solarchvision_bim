@@ -1512,7 +1512,7 @@ void build_allActions() {
     UI_setTo_Create_Parametric(6);
   });
 
-  putAction("Torus", () -> { // n=7: standard torus parametrization, tube thickness set separately by User3D.creatorTorusRatio
+  putAction("Torus", () -> { // n=7: standard torus parametrization, ring sized separately by User3D.creatorTorusOuterRadius/creatorTorusInnerRadius
     UI_setTo_Create_Parametric(7);
   });
 

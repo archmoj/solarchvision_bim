@@ -1597,7 +1597,8 @@ class Create3D {
   void add_ParametricSurface (int m, int tes, int lyr, int vsb, int wgt, int clz, float cx, float cy, float cz, float rx, float ry, float rz, int n, float rot, float k, int stepsU, int stepsV,
                                float paraboloidDomeDepthScale, float hypHeightScale, float helicoidTurns, float catHeightScale, float tractricoidTMax, float scherkHalfWidth,
                                float diniTMax, float diniTwistPitch, float seashellTurns, float seashellGrowth, float seashellHeightScale, float seashellTubeRatio,
-                               float domeFrequency, float eggCrateAmplitude, float monkeySaddleCoefficient, float conoidLineY, float conoidArchY) {
+                               float domeFrequency, float eggCrateAmplitude, float monkeySaddleCoefficient, float conoidLineY, float conoidArchY,
+                               float torusOuterRadius, float torusInnerRadius) { // k (above) is no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by torusOuterRadius/torusInnerRadius instead (appended here rather than replacing k's own slot, so every existing caller's other positional arguments keep their same meaning and position)
     beginScene3DChange();
 
 
@@ -1630,6 +1631,8 @@ class Create3D {
     // value being baked into every shape of a given type. Names kept as
     // local aliases below so the per-branch formulas further down read
     // exactly as they did before.
+    float TORUS_OUTER_RADIUS = torusOuterRadius; // n==7 "Torus" only - the ring's own farthest reach from center
+    float TORUS_INNER_RADIUS = torusInnerRadius; // n==7 "Torus" only - the ring's own hole edge, the closest the tube ever comes to center
     float PARABOLOID_DOME_DEPTH_SCALE = paraboloidDomeDepthScale; // n==9 "Paraboloid Dome" only
     float PARABOLOID_DOME_APEX_HEIGHT = PARABOLOID_DOME_DEPTH_SCALE; // n==9 only - set equal to PARABOLOID_DOME_DEPTH_SCALE so the rim (PARABOLOID_DOME_APEX_HEIGHT - PARABOLOID_DOME_DEPTH_SCALE) lands at exactly raw z=0 - that's what sits the dome on the ground by default once rz scales it (0 * any rz is still 0), rather than floating above z=0 by an amount that depends on whatever rz the shape happened to be created with
     float REVOLUTION_HEIGHT_SCALE_10 = hypHeightScale; // n==10 "Hyperboloid of Revolution" only - stretches v's own -1..1 domain out before r(v) sees it, so the waist (still radius 1, unaffected) ends up a smaller fraction of the now-wider open ends - shrinking the "hole" without touching the waist itself
@@ -1804,18 +1807,35 @@ class Create3D {
             y = v;
             z = log(cos(angleY) / cos(angleX));
           } else if (n == 7) { // "Torus" - u is the ring's own angle (major
-                                // circle, radius 1 before rx/ry/rz), v is
-                                // the tube's own angle (minor circle,
-                                // radius k) - standard torus parametrization,
+                                // circle), v is the tube's own angle (minor
+                                // circle) - standard torus parametrization,
                                 // closing up in both directions for free the
                                 // same way n==5/n==6 already do, since u*PI
                                 // and v*PI both already span one full period
                                 // (-PI..PI) across this function's own fixed
-                                // u/v domain.
-            float kClamped = constrain(k, FLOAT_tiny, 1 - FLOAT_tiny);
-            x = (1 + kClamped * cos(v * PI)) * cos(u * PI);
-            y = (1 + kClamped * cos(v * PI)) * sin(u * PI);
-            z = kClamped * sin(v * PI);
+                                // u/v domain. Described directly by the
+                                // ring's own outer radius (TORUS_OUTER_RADIUS,
+                                // the farthest the tube ever reaches from the
+                                // center) and inner radius (TORUS_INNER_RADIUS,
+                                // the hole's own edge, the closest the tube
+                                // ever comes to the center) - replacing the
+                                // old single tube-ratio k (major radius fixed
+                                // at 1, tube radius k*major) this branch used
+                                // to read. majorRadius (the ring's own
+                                // centerline) and tubeRadius (the ring's own
+                                // half-thickness) are recovered from the two
+                                // radii: majorRadius = their average, tubeRadius
+                                // = half their difference - the same relationship
+                                // an "outer minus inner, over 2" annulus width
+                                // always has.
+            float outerR = max(TORUS_OUTER_RADIUS, TORUS_INNER_RADIUS + FLOAT_tiny);
+            float innerR = min(TORUS_INNER_RADIUS, outerR - FLOAT_tiny);
+            innerR = max(innerR, 0);
+            float majorRadius = (outerR + innerR) / 2.0;
+            float tubeRadius = (outerR - innerR) / 2.0;
+            x = (majorRadius + tubeRadius * cos(v * PI)) * cos(u * PI);
+            y = (majorRadius + tubeRadius * cos(v * PI)) * sin(u * PI);
+            z = tubeRadius * sin(v * PI);
           } else if (n == 18) { // "Seashell" - a direct generalization of
                                  // n==7 Torus's own "tube swept around a
                                  // ring" mechanism (same u=major angle/

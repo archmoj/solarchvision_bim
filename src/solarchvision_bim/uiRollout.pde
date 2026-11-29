@@ -329,7 +329,8 @@ class UI_rollout {
     vm.creatorConeDegree(0);
     vm.creatorPolygonDegree(0);
     vm.creatorParametricTypeIndex(0);
-    vm.creatorTorusRatio(0);
+    vm.creatorTorusOuterRadius(0);
+    vm.creatorTorusInnerRadius(0);
     vm.creatorParametricStepsU(0);
     vm.creatorParametricStepsV(0);
     vm.creatorPersonTypeIndex(0);
@@ -807,15 +808,17 @@ class UI_rollout {
         User3D.creatorConeDegree = vm.creatorConeDegree(1);
         User3D.creatorPolygonDegree = vm.creatorPolygonDegree(1);
         User3D.creatorParametricTypeIndex = vm.creatorParametricTypeIndex(1);
-        User3D.creatorTorusRatio = vm.creatorTorusRatio(1);
+        User3D.creatorTorusOuterRadius = vm.creatorTorusOuterRadius(1);
+        User3D.creatorTorusInnerRadius = vm.creatorTorusInnerRadius(1);
         User3D.creatorParametricStepsU = vm.creatorParametricStepsU(1);
         User3D.creatorParametricStepsV = vm.creatorParametricStepsV(1);
 
         // Each of these 8 shapes' own extra knob(s) only show up here
         // while that shape is the currently-selected parametric type -
-        // unlike TorusRatio above (always shown regardless of n), so
-        // this already-dense tab doesn't pile on 12 more spinners that
-        // are irrelevant to whatever shape is actually selected.
+        // unlike TorusOuterRadius/TorusInnerRadius above (always shown
+        // regardless of n), so this already-dense tab doesn't pile on
+        // 12 more spinners that are irrelevant to whatever shape is
+        // actually selected.
         if (User3D.creatorParametricTypeIndex == 9) { // Paraboloid Dome
           User3D.creatorParaboloidDomeDepthScale = vm.creatorParaboloidDomeDepthScale(1);
         } else if (User3D.creatorParametricTypeIndex == 10) { // Hyperboloid of Revolution
@@ -3875,14 +3878,15 @@ class UI_rollout {
     // what this tab shows (same reasoning as Octahedron/Sphere/
     // Cylinder/Cushion above used to need, back when they shared one
     // triple), so showing it would be misleading. "Torus" alone also
-    // gets TorusRatio: add_ParametricSurface()'s own comment states
-    // plainly that k only means anything to n==7 (Torus) - every other
-    // n ignores it outright - so offering it on the other 17 would
-    // show a field with no effect.
+    // gets TorusOuterRadius/TorusInnerRadius: add_ParametricSurface()'s
+    // own comment states plainly that these only mean anything to n==7
+    // (Torus) - every other n ignores them outright - so offering them
+    // on the other 17 would show fields with no effect.
     } else if (key.equals("torus")) {
       this.drawParametricStepsFields();
       this.drawCreatorSizeFields();
-      User3D.creatorTorusRatio = vm.creatorTorusRatio(1);
+      User3D.creatorTorusOuterRadius = vm.creatorTorusOuterRadius(1);
+      User3D.creatorTorusInnerRadius = vm.creatorTorusInnerRadius(1);
     } else if (key.equals("saddle surface") ||
                key.equals("tetra wave surface") ||
                key.equals("tetra sphere") || key.equals("grid sphere") ||

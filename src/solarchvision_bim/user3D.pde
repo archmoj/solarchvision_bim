@@ -56,14 +56,15 @@ class User3D {
   int creatorConeDegree = 24;
   int creatorPolygonDegree = 6;
   int creatorParametricTypeIndex = 1;
-  float creatorTorusRatio = 0.5; // minor:major radius ratio - only read by add_ParametricSurface's own n==7 (Torus) preset
+  float creatorTorusOuterRadius = 1.5; // the ring's own farthest reach from center - only read by add_ParametricSurface's own n==7 (Torus) preset. Replaces the old creatorTorusRatio (minor:major ratio, major fixed at 1) - together with creatorTorusInnerRadius below, 1.5/0.5 reproduces that old default's exact same ring (major radius 1, tube radius 0.5) by construction.
+  float creatorTorusInnerRadius = 0.5; // the ring's own hole edge, the closest the tube ever comes to center - only read by add_ParametricSurface's own n==7 (Torus) preset
   int creatorParametricStepsU = 36; // u/v grid resolution - shared across every add_ParametricSurface preset (n=0..7, Torus included), not per-shape
   int creatorParametricStepsV = 36;
 
   // --- add_ParametricSurface's own per-shape constants (create3D.pde),
   // promoted from hardcoded locals to editable creator defaults - each
   // one read by exactly the shape(s) named, same "lives as its own field
-  // regardless of which n is selected" idea as creatorTorusRatio above.
+  // regardless of which n is selected" idea as creatorTorusOuterRadius/creatorTorusInnerRadius above.
   // Hyperboloid of Revolution and Catenoid used to share ONE height-scale
   // constant, and Tractricoid and Dini's Surface used to share ONE
   // t-max constant - each pair is given its own independent field here
@@ -200,7 +201,8 @@ class User3D {
     XML_setInt(parent, "creatorConeDegree", this.creatorConeDegree);
     XML_setInt(parent, "creatorPolygonDegree", this.creatorPolygonDegree);
     XML_setInt(parent, "creatorParametricTypeIndex", this.creatorParametricTypeIndex);
-    XML_setFloat(parent, "creatorTorusRatio", this.creatorTorusRatio);
+    XML_setFloat(parent, "creatorTorusOuterRadius", this.creatorTorusOuterRadius);
+    XML_setFloat(parent, "creatorTorusInnerRadius", this.creatorTorusInnerRadius);
     XML_setInt(parent, "creatorParametricStepsU", this.creatorParametricStepsU);
     XML_setInt(parent, "creatorParametricStepsV", this.creatorParametricStepsV);
     XML_setFloat(parent, "creatorParaboloidDomeDepthScale", this.creatorParaboloidDomeDepthScale);
@@ -324,7 +326,8 @@ class User3D {
     this.creatorPolygonDegree = XML_getInt(parent, "creatorPolygonDegree");
 
     this.creatorParametricTypeIndex = XML_getInt(parent, "creatorParametricTypeIndex");
-    this.creatorTorusRatio = XML_getFloat(parent, "creatorTorusRatio", 0.5); // matches this class's own current field-declaration default (see above) - 0 would collapse the tube to nothing, not a useful fallback
+    this.creatorTorusOuterRadius = XML_getFloat(parent, "creatorTorusOuterRadius", 1.5); // matches this class's own current field-declaration default (see above)
+    this.creatorTorusInnerRadius = XML_getFloat(parent, "creatorTorusInnerRadius", 0.5); // matches this class's own current field-declaration default (see above) - 0 would collapse the tube to nothing, not a useful fallback
     this.creatorParametricStepsU = XML_getInt(parent, "creatorParametricStepsU", 36); // older save files never had this field - 0 would collapse the whole surface to nothing, not a useful fallback
     this.creatorParametricStepsV = XML_getInt(parent, "creatorParametricStepsV", 36);
     // Older save files never had any of these 12 fields - each default

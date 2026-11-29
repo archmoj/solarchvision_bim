@@ -1121,29 +1121,59 @@ class ValueModifier {
     }
     return out;
   }
-  float creatorTorusRatio (int created) {
+  float creatorTorusOuterRadius (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 0; // updateWIN3D
     int u3 = 0; // updateWORLD
 
     // Only n==7 (Torus) in add_ParametricSurface reads this at all -
-    // clamped again there, but kept inside (0, 1) here too so the
-    // spinner itself never shows a value that would silently get
-    // clamped out from under the person's feet.
+    // the ring's own farthest reach from center. Replaces the old
+    // creatorTorusRatio (minor:major ratio) with the two radii
+    // directly - clamped again there (outer kept above inner), but
+    // kept positive here too so the spinner itself never shows a
+    // value that would silently get clamped out from under the
+    // person's feet.
     float s1 = 0.01; //start
-    float s2 = 0.99; //stop
-    float s3 = 0.01; //step
+    float s2 = 10; //stop
+    float s3 = 0.05; //step
 
     float out = 0;
-    String command = "Creator Torus Ratio";
+    String command = "Creator Torus Outer Radius";
     if (created == 0) {
       putValueAction(command,
-        () -> User3D.creatorTorusRatio,
-        (v) -> { User3D.creatorTorusRatio = v; },
+        () -> User3D.creatorTorusOuterRadius,
+        (v) -> { User3D.creatorTorusOuterRadius = v; },
         s1, s2, s3,
         u1, u2, u3);
     } else {
-      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorTorusRatio, s1, s2, s3);
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorTorusOuterRadius, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorTorusInnerRadius (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==7 (Torus) in add_ParametricSurface reads this at all -
+    // the ring's own hole edge, the closest the tube ever comes to
+    // center. 0 is a valid, meaningful value here (a torus whose hole
+    // has shrunk to a point) - see creatorTorusOuterRadius above for
+    // the rest of this pair's own reasoning.
+    float s1 = 0; //start
+    float s2 = 9.9; //stop
+    float s3 = 0.05; //step
+
+    float out = 0;
+    String command = "Creator Torus Inner Radius";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorTorusInnerRadius,
+        (v) -> { User3D.creatorTorusInnerRadius = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorTorusInnerRadius, s1, s2, s3);
     }
     return out;
   }
@@ -1437,7 +1467,8 @@ class ValueModifier {
 
     // Only n==18 (Seashell) reads this - the tube's own radius as a
     // fraction of the local centerline radius, same "tube thickness"
-    // role as creatorTorusRatio above plays for n==7 Torus. Clamped
+    // role creatorTorusOuterRadius/creatorTorusInnerRadius above play
+    // for n==7 Torus. Clamped
     // well under 1 here too - at or past 1 the tube would be as wide as
     // (or wider than) the whorl it sits on.
     float s1 = 0.01; //start
@@ -1589,9 +1620,9 @@ class ValueModifier {
 
     // Shared across every add_ParametricSurface preset (n=0..7, Torus
     // included) - a generic u-direction grid-resolution control, not a
-    // per-shape one, same as creatorTorusRatio above being read only by
-    // n==7 but living as one single field regardless of which preset is
-    // selected.
+    // per-shape one, same as creatorTorusOuterRadius/creatorTorusInnerRadius
+    // above being read only by n==7 but living as their own fields
+    // regardless of which preset is selected.
     int s1 = 3; //start
     int s2 = 120; //stop
     int s3 = 1; //step
