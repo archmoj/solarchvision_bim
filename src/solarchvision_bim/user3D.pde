@@ -97,6 +97,20 @@ class User3D {
   float creatorConoidLineY = -1; // n==13 "Conoid" only - the straight rail's own y position
   float creatorConoidArchY = 1; // n==13 "Conoid" only - the vertical arch's own y position
 
+  // --- a third tier: 3 more parametric-surface presets (n==19/20/21),
+  // added after the 18 above - same "own field regardless of which n is
+  // selected" idea throughout.
+  float creatorTorusKnotP = 2; // n==19 "Torus Knot" only - how many times the knot winds around the main (toroidal) axis as its own parameter sweeps one full turn
+  float creatorTorusKnotQ = 3; // n==19 "Torus Knot" only - how many times the knot winds through the hole (poloidal) over that same turn - together with creatorTorusKnotP above, (p,q)=(2,3) is the classic trefoil knot; any coprime integer pair traces a single closed knot, a non-coprime pair traces a multi-strand link instead
+  float creatorTorusKnotOuterRadius = 1.2; // n==19 "Torus Knot" only - the knot's own centerline path farthest reach from the main axis, same "outer radius" idea as creatorTorusOuterRadius above, just describing the path the tube is swept along rather than the tube itself
+  float creatorTorusKnotInnerRadius = 0.6; // n==19 "Torus Knot" only - the knot's own centerline path closest approach to the main axis, same "inner radius" idea as creatorTorusInnerRadius above
+  float creatorTorusKnotTubeRadius = 0.18; // n==19 "Torus Knot" only - the actual solid thickness of the knotted strand itself, swept perpendicular to the path described by the two radii above - independent of them, the same way creatorSeashellHeightScale is independent of creatorSeashellOuterRadius/InnerRadius
+  float creatorSupertoroidOuterRadius = 1; // n==20 "Supertoroid" only - same meaning as creatorTorusOuterRadius above; at the default roundness values below (1/1) Supertoroid IS exactly Torus (same default 1/0 outer/inner pairing too) - the superellipse exponents below are what generalizes it away from a plain circular profile
+  float creatorSupertoroidInnerRadius = 0; // n==20 "Supertoroid" only - same meaning as creatorTorusInnerRadius above
+  float creatorSupertoroidTubeRoundness = 1; // n==20 "Supertoroid" only - the tube (minor/cross-section) profile's own superellipse exponent - 1 is a plain circle (ordinary Torus), below 1 squares the tube off, above 1 pinches it toward a 4-pointed star
+  float creatorSupertoroidRingRoundness = 1; // n==20 "Supertoroid" only - the ring (major/toroidal) profile's own superellipse exponent - same roles as creatorSupertoroidTubeRoundness above, applied to the ring's own footprint instead of the tube's cross-section
+  float creatorEnneperExtent = 1.8; // n==21 "Enneper Surface" only - how far the classic Enneper-Weierstrass parameters (themselves unbounded, growing cubically) are allowed to run before being remapped onto this shape's own -1..1 u/v domain - small values stay a gentle saddle, larger values (beyond roughly 1.5) fold into the self-intersecting ruffles the surface is known for
+
   int creatorPersonTypeIndex = 0;
   int creatorPlantTypeIndex = 0;
 
@@ -224,6 +238,16 @@ class User3D {
     XML_setFloat(parent, "creatorMonkeySaddleCoefficient", this.creatorMonkeySaddleCoefficient);
     XML_setFloat(parent, "creatorConoidLineY", this.creatorConoidLineY);
     XML_setFloat(parent, "creatorConoidArchY", this.creatorConoidArchY);
+    XML_setFloat(parent, "creatorTorusKnotP", this.creatorTorusKnotP);
+    XML_setFloat(parent, "creatorTorusKnotQ", this.creatorTorusKnotQ);
+    XML_setFloat(parent, "creatorTorusKnotOuterRadius", this.creatorTorusKnotOuterRadius);
+    XML_setFloat(parent, "creatorTorusKnotInnerRadius", this.creatorTorusKnotInnerRadius);
+    XML_setFloat(parent, "creatorTorusKnotTubeRadius", this.creatorTorusKnotTubeRadius);
+    XML_setFloat(parent, "creatorSupertoroidOuterRadius", this.creatorSupertoroidOuterRadius);
+    XML_setFloat(parent, "creatorSupertoroidInnerRadius", this.creatorSupertoroidInnerRadius);
+    XML_setFloat(parent, "creatorSupertoroidTubeRoundness", this.creatorSupertoroidTubeRoundness);
+    XML_setFloat(parent, "creatorSupertoroidRingRoundness", this.creatorSupertoroidRingRoundness);
+    XML_setFloat(parent, "creatorEnneperExtent", this.creatorEnneperExtent);
     XML_setInt(parent, "creatorPersonTypeIndex", this.creatorPersonTypeIndex);
     XML_setInt(parent, "creatorPlantTypeIndex", this.creatorPlantTypeIndex);
 
@@ -354,6 +378,21 @@ class User3D {
     this.creatorMonkeySaddleCoefficient = XML_getFloat(parent, "creatorMonkeySaddleCoefficient", 1);
     this.creatorConoidLineY = XML_getFloat(parent, "creatorConoidLineY", -1);
     this.creatorConoidArchY = XML_getFloat(parent, "creatorConoidArchY", 1);
+    // Older save files never had any of these 10 fields either - each
+    // default below matches this class's own current field-declaration
+    // default (see the declarations above), same "falls back to the
+    // same shape the Create menu would make today" reasoning as the 12
+    // fields above.
+    this.creatorTorusKnotP = XML_getFloat(parent, "creatorTorusKnotP", 2);
+    this.creatorTorusKnotQ = XML_getFloat(parent, "creatorTorusKnotQ", 3);
+    this.creatorTorusKnotOuterRadius = XML_getFloat(parent, "creatorTorusKnotOuterRadius", 1.2);
+    this.creatorTorusKnotInnerRadius = XML_getFloat(parent, "creatorTorusKnotInnerRadius", 0.6);
+    this.creatorTorusKnotTubeRadius = XML_getFloat(parent, "creatorTorusKnotTubeRadius", 0.18);
+    this.creatorSupertoroidOuterRadius = XML_getFloat(parent, "creatorSupertoroidOuterRadius", 1);
+    this.creatorSupertoroidInnerRadius = XML_getFloat(parent, "creatorSupertoroidInnerRadius", 0);
+    this.creatorSupertoroidTubeRoundness = XML_getFloat(parent, "creatorSupertoroidTubeRoundness", 1);
+    this.creatorSupertoroidRingRoundness = XML_getFloat(parent, "creatorSupertoroidRingRoundness", 1);
+    this.creatorEnneperExtent = XML_getFloat(parent, "creatorEnneperExtent", 1.8);
     this.creatorPersonTypeIndex = XML_getInt(parent, "creatorPersonTypeIndex");
     this.creatorPlantTypeIndex = XML_getInt(parent, "creatorPlantTypeIndex");
 

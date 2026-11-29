@@ -1598,7 +1598,10 @@ class Create3D {
                                float paraboloidDomeDepthScale, float hypHeightScale, float helicoidTurns, float catHeightScale, float tractricoidTMax, float scherkHalfWidth,
                                float diniTMax, float diniTwistPitch, float seashellTurns, float seashellGrowth, float seashellHeightScale, float seashellTubeRatio,
                                float domeFrequency, float eggCrateAmplitude, float monkeySaddleCoefficient, float conoidLineY, float conoidArchY,
-                               float torusOuterRadius, float torusInnerRadius, float seashellOuterRadius, float seashellInnerRadius) { // k (above) is no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by torusOuterRadius/torusInnerRadius instead (appended here rather than replacing k's own slot, so every existing caller's other positional arguments keep their same meaning and position). seashellTubeRatio (above) is no longer read either, for the same reason - n==18 Seashell now reads seashellOuterRadius/seashellInnerRadius instead, appended here at the very end rather than replacing seashellTubeRatio's own slot.
+                               float torusOuterRadius, float torusInnerRadius, float seashellOuterRadius, float seashellInnerRadius,
+                               float torusKnotP, float torusKnotQ, float torusKnotOuterRadius, float torusKnotInnerRadius, float torusKnotTubeRadius,
+                               float supertoroidOuterRadius, float supertoroidInnerRadius, float supertoroidTubeRoundness, float supertoroidRingRoundness,
+                               float enneperExtent) { // k (above) is no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by torusOuterRadius/torusInnerRadius instead (appended here rather than replacing k's own slot, so every existing caller's other positional arguments keep their same meaning and position). seashellTubeRatio (above) is no longer read either, for the same reason - n==18 Seashell now reads seashellOuterRadius/seashellInnerRadius instead, appended here at the very end rather than replacing seashellTubeRatio's own slot. torusKnotP..enneperExtent (n==19/20/21) are appended at the very end again, same "never renumber an existing positional argument" reasoning.
     beginScene3DChange();
 
 
@@ -1647,6 +1650,16 @@ class Create3D {
     float SEASHELL_HEIGHT_SCALE = seashellHeightScale; // n==18 only - how much the shell's own spiral climbs in z, scaled by the same growth ramp as the radii below, turning a flat spiral disk into a proper 3D conch/turban shape
     float SEASHELL_OUTER_RADIUS = seashellOuterRadius; // n==18 only - the ring's own farthest reach from center at the outermost coil (u=+1, the opening) - ramped down to 0 at the apex (u=-1), same role TORUS_OUTER_RADIUS plays for n==7 Torus
     float SEASHELL_INNER_RADIUS = seashellInnerRadius; // n==18 only - the ring's own hole edge at the outermost coil (u=+1) - ramped down to 0 at the apex together with SEASHELL_OUTER_RADIUS above, same role TORUS_INNER_RADIUS plays for n==7 Torus
+    float TORUS_KNOT_P = torusKnotP; // n==19 "Torus Knot" only - how many times the knot winds around the main (toroidal) axis
+    float TORUS_KNOT_Q = torusKnotQ; // n==19 only - how many times the knot winds through the hole (poloidal), over that same sweep
+    float TORUS_KNOT_OUTER_RADIUS = torusKnotOuterRadius; // n==19 only - the knot's own centerline path's farthest reach from the main axis, same role TORUS_OUTER_RADIUS plays for n==7 Torus's own ring, just describing the path the solid tube is later swept along rather than the tube itself
+    float TORUS_KNOT_INNER_RADIUS = torusKnotInnerRadius; // n==19 only - the knot's own centerline path's closest approach to the main axis, same role TORUS_INNER_RADIUS plays for n==7 Torus
+    float TORUS_KNOT_TUBE_RADIUS = torusKnotTubeRadius; // n==19 only - the actual solid thickness of the knotted strand, independent of the two radii above
+    float SUPERTOROID_OUTER_RADIUS = supertoroidOuterRadius; // n==20 "Supertoroid" only - same role TORUS_OUTER_RADIUS plays for n==7 Torus
+    float SUPERTOROID_INNER_RADIUS = supertoroidInnerRadius; // n==20 only - same role TORUS_INNER_RADIUS plays for n==7 Torus
+    float SUPERTOROID_TUBE_ROUNDNESS = supertoroidTubeRoundness; // n==20 only - the tube (minor) cross-section's own superellipse exponent; 1 reduces exactly to n==7 Torus's own circular tube
+    float SUPERTOROID_RING_ROUNDNESS = supertoroidRingRoundness; // n==20 only - the ring (major) footprint's own superellipse exponent; 1 reduces exactly to n==7 Torus's own circular ring
+    float ENNEPER_EXTENT = enneperExtent; // n==21 "Enneper Surface" only - how far u/v (-1..1) are stretched before the classic unbounded Enneper-Weierstrass parameters see them
 
     // U/V grid resolution - a shared, generic User3D.creatorParametricStepsU/
     // V pair feeding every preset here (n=0..7, Torus included), replacing
@@ -2138,6 +2151,146 @@ class Create3D {
             x = r * cos(theta);
             y = r * sin(theta);
             z = -((t - tanhT) + DINI_TWIST_PITCH * theta);
+          } else if (n == 19) { // "Torus Knot" - a solid tube swept
+                                 // around a (p,q) torus-knot centerline
+                                 // instead of n==7 Torus's own plain
+                                 // circle: u (one full -PI..PI sweep,
+                                 // same as every other closing-up
+                                 // surface here) is the centerline's own
+                                 // parameter theta, which winds
+                                 // TORUS_KNOT_P times around the main
+                                 // axis and TORUS_KNOT_Q times through
+                                 // the hole as it goes - same
+                                 // majorRadius+tubeRadius*cos(q*theta)
+                                 // ring-wobble idea n==7 Torus's own
+                                 // ring already uses, just multiplied by
+                                 // p/q instead of swept at a constant
+                                 // radius. v is the solid tube's own
+                                 // cross-section angle, same role it
+                                 // plays everywhere else - but unlike
+                                 // n==7 Torus (where "radial" and "z"
+                                 // are already two fixed, always-
+                                 // perpendicular directions), this
+                                 // centerline doesn't lie in one flat
+                                 // plane, so the tube's own cross-
+                                 // section needs an actual local frame:
+                                 // the tangent T (the centerline's own
+                                 // derivative, normalized), then a
+                                 // binormal B = normalize(cross(up, T))
+                                 // (using the world's own z-axis as a
+                                 // stable reference, since nothing about
+                                 // the centerline's own curvature
+                                 // supplies one), then a normal N =
+                                 // cross(T, B) completing a right-handed
+                                 // frame - cos(v*PI)*N + sin(v*PI)*B
+                                 // sweeps the solid tube's own circular
+                                 // cross-section around the centerline
+                                 // the same way cos(v*PI)/sin(v*PI)
+                                 // already sweep n==7 Torus's own tube,
+                                 // just in this locally-varying frame
+                                 // instead of a single fixed one.
+            float outerR = max(TORUS_KNOT_OUTER_RADIUS, TORUS_KNOT_INNER_RADIUS + FLOAT_tiny);
+            float innerR = min(TORUS_KNOT_INNER_RADIUS, outerR - FLOAT_tiny);
+            innerR = max(innerR, 0);
+            float pathMajorRadius = (outerR + innerR) / 2.0;
+            float pathWobbleRadius = (outerR - innerR) / 2.0;
+            float theta = u * PI;
+            float cosQT = cos(TORUS_KNOT_Q * theta);
+            float sinQT = sin(TORUS_KNOT_Q * theta);
+            float cosPT = cos(TORUS_KNOT_P * theta);
+            float sinPT = sin(TORUS_KNOT_P * theta);
+            float ringR = pathMajorRadius + pathWobbleRadius * cosQT;
+            float centerX = ringR * cosPT;
+            float centerY = ringR * sinPT;
+            float centerZ = pathWobbleRadius * sinQT;
+            // d(center)/d(theta) - the centerline's own tangent direction, unnormalized
+            float dX = -TORUS_KNOT_Q * pathWobbleRadius * sinQT * cosPT - TORUS_KNOT_P * ringR * sinPT;
+            float dY = -TORUS_KNOT_Q * pathWobbleRadius * sinQT * sinPT + TORUS_KNOT_P * ringR * cosPT;
+            float dZ = TORUS_KNOT_Q * pathWobbleRadius * cosQT;
+            float tLen = max(sqrt(dX * dX + dY * dY + dZ * dZ), FLOAT_tiny);
+            float tX = dX / tLen;
+            float tY = dY / tLen;
+            float tZ = dZ / tLen;
+            // B = normalize(cross((0,0,1), T)) = normalize((-tY, tX, 0)) - degenerates only where the tangent itself points straight up/down, which a (p,q) torus knot's own wobble never actually reaches
+            float bLen = max(sqrt(tY * tY + tX * tX), FLOAT_tiny);
+            float bX = -tY / bLen;
+            float bY = tX / bLen;
+            float bZ = 0;
+            // N = cross(T, B) - already unit length since T and B are unit and perpendicular
+            float nX = tY * bZ - tZ * bY;
+            float nY = tZ * bX - tX * bZ;
+            float nZ = tX * bY - tY * bX;
+            float vAng = v * PI;
+            x = centerX + TORUS_KNOT_TUBE_RADIUS * (cos(vAng) * nX + sin(vAng) * bX);
+            y = centerY + TORUS_KNOT_TUBE_RADIUS * (cos(vAng) * nY + sin(vAng) * bY);
+            z = centerZ + TORUS_KNOT_TUBE_RADIUS * (cos(vAng) * nZ + sin(vAng) * bZ);
+          } else if (n == 20) { // "Supertoroid" - n==7 Torus's own
+                                 // formula, generalized the way a
+                                 // superellipse generalizes a circle:
+                                 // every cos(u*PI)/sin(u*PI)/cos(v*PI)/
+                                 // sin(v*PI) term is replaced by its own
+                                 // "signed power" - sign(c)*|c|^e - so a
+                                 // roundness exponent e=1 (both
+                                 // SUPERTOROID_TUBE_ROUNDNESS and
+                                 // SUPERTOROID_RING_ROUNDNESS) reduces
+                                 // this exactly back to n==7 Torus's own
+                                 // plain circular profile (sign(c)*|c|^1
+                                 // == c), while e<1 squares a profile
+                                 // off and e>1 pinches it toward a
+                                 // 4-pointed star - SUPERTOROID_TUBE_
+                                 // ROUNDNESS reshapes the tube's own
+                                 // minor cross-section (the v terms),
+                                 // SUPERTOROID_RING_ROUNDNESS reshapes
+                                 // the ring's own major footprint (the u
+                                 // terms), independently of each other.
+                                 // Clamped well above 0 - at or below 0
+                                 // a zero base raised to a non-positive
+                                 // power is undefined/infinite, which a
+                                 // person dragging the spinner down
+                                 // could otherwise reach.
+            float outerR = max(SUPERTOROID_OUTER_RADIUS, SUPERTOROID_INNER_RADIUS + FLOAT_tiny);
+            float innerR = min(SUPERTOROID_INNER_RADIUS, outerR - FLOAT_tiny);
+            innerR = max(innerR, 0);
+            float majorRadius = (outerR + innerR) / 2.0;
+            float tubeRadius = (outerR - innerR) / 2.0;
+            float tubeRoundness = max(SUPERTOROID_TUBE_ROUNDNESS, 0.05);
+            float ringRoundness = max(SUPERTOROID_RING_ROUNDNESS, 0.05);
+            float cosU = cos(u * PI);
+            float sinU = sin(u * PI);
+            float cosV = cos(v * PI);
+            float sinV = sin(v * PI);
+            float signedPowCosV = ((cosV < 0) ? -1 : 1) * pow(abs(cosV), tubeRoundness);
+            float signedPowSinV = ((sinV < 0) ? -1 : 1) * pow(abs(sinV), tubeRoundness);
+            float signedPowCosU = ((cosU < 0) ? -1 : 1) * pow(abs(cosU), ringRoundness);
+            float signedPowSinU = ((sinU < 0) ? -1 : 1) * pow(abs(sinU), ringRoundness);
+            float ringR = majorRadius + tubeRadius * signedPowCosV;
+            x = ringR * signedPowCosU;
+            y = ringR * signedPowSinU;
+            z = tubeRadius * signedPowSinV;
+          } else if (n == 21) { // "Enneper Surface" - the classic
+                                 // Enneper-Weierstrass minimal surface
+                                 // (genuinely zero mean curvature, same
+                                 // family as n==12 Catenoid/n==16
+                                 // Scherk's Surface, but with no
+                                 // revolution or periodic tiling - a
+                                 // single self-intersecting ruffled
+                                 // square), x = s - s^3/3 + s*t^2, y = t
+                                 // - t^3/3 + t*s^2, z = s^2 - t^2, with
+                                 // u/v (-1..1) first stretched out to
+                                 // s/t (-ENNEPER_EXTENT..ENNEPER_EXTENT)
+                                 // before the formula sees them - the
+                                 // classic parameters are themselves
+                                 // unbounded and grow cubically, so this
+                                 // shape's own self-intersecting
+                                 // "ruffle" amount is entirely a
+                                 // function of how far out ENNEPER_
+                                 // EXTENT lets s/t run, not of u/v's own
+                                 // fixed -1..1 range.
+            float s = u * ENNEPER_EXTENT;
+            float t = v * ENNEPER_EXTENT;
+            x = s - (s * s * s) / 3.0 + s * t * t;
+            y = t - (t * t * t) / 3.0 + t * s * s;
+            z = s * s - t * t;
           }
 
 

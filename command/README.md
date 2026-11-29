@@ -790,7 +790,17 @@ SuperSphere m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? px=? py=? pz=? deg=? r=?
     the apex to an actual point rather than a small ring - with the
     apex held near z=0 on top and the wide body whorl descending below
     it, the same resting orientation (point up, body down) a real
-    shell sits in).
+    shell sits in); 19 is a Torus Knot - a solid tube swept (with an
+    actual local Frenet-style frame, not just a flat radial/z offset)
+    around a (p, q) torus-knot centerline instead of the Torus's own
+    plain circle; 20 is a Supertoroid - the Torus's own formula
+    generalized with an independent superellipse ("signed power")
+    exponent on the tube's minor profile and the ring's major profile,
+    both defaulting to 1 (a plain circle), which reduces exactly back to
+    an ordinary Torus; 21 is an Enneper Surface - the classic
+    Enneper-Weierstrass minimal surface (the same zero-mean-curvature
+    family as Scherk's Surface, but a single self-intersecting ruffled
+    square rather than a periodic tile).
     `u`/`v` set the surface's own grid resolution (segment counts along
     each parametric direction) and apply to every `n`. The remaining
     args are each read by only the one (or, for `hhyp`/`hcat` and
@@ -816,10 +826,21 @@ SuperSphere m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? px=? py=? pz=? deg=? r=?
     point); `souter`/`sinner` are Seashell's own counterparts, describing
     the ring at the spiral's own outermost coil (the opening/body
     whorl) - ramped down to 0 together at the innermost coil (the apex)
-    the same way the Torus's own radii describe one fixed ring
+    the same way the Torus's own radii describe one fixed ring;
+    `tkp`/`tkq` are Torus Knot's own main-axis/hole winding counts;
+    `tkouter`/`tkinner` are Torus Knot's own centerline-path outer/inner
+    radii (the path the solid tube is swept along, not the tube itself);
+    `tktube` is Torus Knot's own solid strand thickness, independent of
+    `tkouter`/`tkinner`; `stouter`/`stinner` are Supertoroid's own
+    outer/inner ring radii, the same role `router`/`rinner` play for the
+    Torus; `stvr`/`stur` are Supertoroid's own tube (minor) and ring
+    (major) superellipse roundness exponents, independent of each other;
+    `enex` is Enneper Surface's own parameter-domain extent, how far the
+    classic unbounded Enneper-Weierstrass parameters run before folding
+    into the surface's own self-intersecting ruffles
 
 ```
-Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=?
+Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=? tkp=? tkq=? tkouter=? tkinner=? tktube=? stouter=? stinner=? stvr=? stur=? enex=?
 ```
 
 -   `CUSHION`: Creates a cushion-like object
@@ -1226,7 +1247,7 @@ the user interface.
 | `Creator Superellipsoid Power Y` | Default Y-axis exponent for new superellipsoid-style objects | _(depends on loaded data)_ |
 | `Creator Superellipsoid Power Z` | Default Z-axis exponent for new superellipsoid-style objects | _(depends on loaded data)_ |
 | `Creator Model1D Type Index` | Default sub-type for the current creation tool | 0 to 0 |
-| `Creator Parametric Type Index` | Default parametric-object variant (1-18, 7 is Torus, 18 is Seashell) used by the Parametric creation tools | 1 to 18 |
+| `Creator Parametric Type Index` | Default parametric-object variant (1-21, 7 is Torus, 18 is Seashell, 19 is Torus Knot, 20 is Supertoroid, 21 is Enneper Surface) used by the Parametric creation tools | 1 to 21 |
 | `Creator Parametric Steps U` | Default u-direction grid resolution (segment count), shared across every parametric-object variant | 3 to 120 |
 | `Creator Parametric Steps V` | Default v-direction grid resolution (segment count), shared across every parametric-object variant | 3 to 120 |
 | `Creator Torus Outer Radius` | Default ring outer (farthest-from-center) radius for new Torus parametric objects - replaces the old minor:major tube ratio | 0.01 to 10 |
@@ -1249,6 +1270,16 @@ the user interface.
 | `Creator Monkey Saddle Coefficient` | Default u\*v^2 term coefficient for new Monkey Saddle parametric objects | 0 to 10 |
 | `Creator Conoid Line Y` | Default straight rail y-position for new Conoid parametric objects (independent of Creator Conoid Arch Y) | -10 to 10 |
 | `Creator Conoid Arch Y` | Default vertical arch y-position for new Conoid parametric objects (independent of Creator Conoid Line Y) | -10 to 10 |
+| `Creator Torus Knot P` | Default main-axis (toroidal) winding count for new Torus Knot parametric objects - (p, q)=(2, 3) is the classic trefoil knot | 1 to 12 |
+| `Creator Torus Knot Q` | Default hole (poloidal) winding count for new Torus Knot parametric objects | 1 to 12 |
+| `Creator Torus Knot Outer Radius` | Default centerline-path outer (farthest-from-center) radius for new Torus Knot parametric objects - same role as Creator Torus Outer Radius, applied to the knot's own path rather than the rendered tube | 0.01 to 10 |
+| `Creator Torus Knot Inner Radius` | Default centerline-path inner (closest-to-center) radius for new Torus Knot parametric objects | 0 to 9.9 |
+| `Creator Torus Knot Tube Radius` | Default solid strand thickness for new Torus Knot parametric objects, independent of the path's own outer/inner radius pair | 0.01 to 5 |
+| `Creator Supertoroid Outer Radius` | Default ring outer (farthest-from-center) radius for new Supertoroid parametric objects - same role as Creator Torus Outer Radius | 0.01 to 10 |
+| `Creator Supertoroid Inner Radius` | Default ring inner (hole-edge) radius for new Supertoroid parametric objects - same role as Creator Torus Inner Radius | 0 to 9.9 |
+| `Creator Supertoroid Tube Roundness` | Default superellipse roundness exponent for the tube (minor) cross-section of new Supertoroid parametric objects - 1 is a plain circle (ordinary Torus), below 1 squares the tube off, above 1 pinches it toward a 4-pointed star | 0.05 to 10 |
+| `Creator Supertoroid Ring Roundness` | Default superellipse roundness exponent for the ring (major) footprint of new Supertoroid parametric objects, independent of Creator Supertoroid Tube Roundness | 0.05 to 10 |
+| `Creator Enneper Extent` | Default parameter-domain extent for new Enneper Surface parametric objects - how far the classic unbounded Enneper-Weierstrass parameters run before folding into the surface's own self-intersecting ruffles | 0.01 to 5 |
 | `Creator Person Type Index` | Default person model variant used when adding people | _(depends on loaded data)_ |
 | `Creator Plant Type Index` | Default tree/plant model variant used when adding 1D-trees | _(depends on loaded data)_ |
 | `Creator Model1D Seed` | Default random seed for new fractal trees/materials (-1 = random each time) | -1 to 32767 |
@@ -1517,14 +1548,15 @@ and the other [object creation](#object-creation) commands do.
 
 `Point`, `Polyline`, `Spline`, `Arc`, `Surface`, `Plane`, `Pyramid`,
 `Polygon`, `Extrude`, `Solid`, `Section`, `Camera`, `Tetrahedron`,
-`Dodecahedron`, and the 18 parametric-surface items, each named for the
+`Dodecahedron`, and the 21 parametric-surface items, each named for the
 shape it produces rather than by its own `n` number: `Dome Surface`
 (n=1), `Egg-Crate Surface` (n=2), `Saddle Surface` (n=3), `Tetra Wave
 Surface` (n=4), `Tetra Sphere` (n=5), `Grid Sphere` (n=6), `Torus`
 (n=7), `Hyperbolic Disc` (n=8), `Paraboloid Dome` (n=9), `Hyperboloid
 of Revolution` (n=10), `Helicoid` (n=11), `Catenoid` (n=12), `Conoid`
 (n=13), `Tractricoid` (n=14), `Monkey Saddle` (n=15), `Scherk's
-Surface` (n=16), `Dini's Surface` (n=17), `Seashell` (n=18) - the `n`
+Surface` (n=16), `Dini's Surface` (n=17), `Seashell` (n=18), `Torus
+Knot` (n=19), `Supertoroid` (n=20), `Enneper Surface` (n=21) - the `n`
 numbers themselves are unchanged, so existing saved scripts/files that
 reference `n` directly still work
 

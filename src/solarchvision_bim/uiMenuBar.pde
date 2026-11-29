@@ -488,6 +488,7 @@ class UI_menuBar {
       "Saddle Surface",
       "Monkey Saddle",
       "Scherk's Surface",
+      "Enneper Surface",
       "Tetra Wave Surface",
       ___divider___,
       // Same two formulas as above, normalized onto a unit sphere.
@@ -496,6 +497,8 @@ class UI_menuBar {
       ___divider___,
       // Surfaces of revolution - a circular footprint swept around an axis.
       "Torus",
+      "Torus Knot",
+      "Supertoroid",
       "Seashell",
       "Hyperbolic Disc",
       "Paraboloid Dome",

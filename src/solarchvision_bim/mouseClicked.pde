@@ -2182,7 +2182,10 @@ void handleWin3DClickAt(float Image_X, float Image_Y) {
                           " sturns=" + User3D.creatorSeashellTurns + " sgrowth=" + User3D.creatorSeashellGrowth + " shs=" + User3D.creatorSeashellHeightScale + " souter=" + User3D.creatorSeashellOuterRadius + " sinner=" + User3D.creatorSeashellInnerRadius +
                           " domefreq=" + User3D.creatorDomeFrequency + " eggamp=" + User3D.creatorEggCrateAmplitude + " monkeycoef=" + User3D.creatorMonkeySaddleCoefficient +
                           " conoidline=" + User3D.creatorConoidLineY + " conoidarch=" + User3D.creatorConoidArchY +
-                          " router=" + User3D.creatorTorusOuterRadius + " rinner=" + User3D.creatorTorusInnerRadius);
+                          " router=" + User3D.creatorTorusOuterRadius + " rinner=" + User3D.creatorTorusInnerRadius +
+                          " tkp=" + User3D.creatorTorusKnotP + " tkq=" + User3D.creatorTorusKnotQ + " tkouter=" + User3D.creatorTorusKnotOuterRadius + " tkinner=" + User3D.creatorTorusKnotInnerRadius + " tktube=" + User3D.creatorTorusKnotTubeRadius +
+                          " stouter=" + User3D.creatorSupertoroidOuterRadius + " stinner=" + User3D.creatorSupertoroidInnerRadius + " stvr=" + User3D.creatorSupertoroidTubeRoundness + " stur=" + User3D.creatorSupertoroidRingRoundness +
+                          " enex=" + User3D.creatorEnneperExtent);
           }
         } else if (currentObjectCategory == ObjectCategory.MODEL2D) { // working with model2Ds
           if (CreateObject == CREATE.Person) {

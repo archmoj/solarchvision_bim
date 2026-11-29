@@ -849,6 +849,19 @@ class UI_rollout {
         } else if (User3D.creatorParametricTypeIndex == 13) { // Conoid
           User3D.creatorConoidLineY = vm.creatorConoidLineY(1);
           User3D.creatorConoidArchY = vm.creatorConoidArchY(1);
+        } else if (User3D.creatorParametricTypeIndex == 19) { // Torus Knot
+          User3D.creatorTorusKnotP = vm.creatorTorusKnotP(1);
+          User3D.creatorTorusKnotQ = vm.creatorTorusKnotQ(1);
+          User3D.creatorTorusKnotOuterRadius = vm.creatorTorusKnotOuterRadius(1);
+          User3D.creatorTorusKnotInnerRadius = vm.creatorTorusKnotInnerRadius(1);
+          User3D.creatorTorusKnotTubeRadius = vm.creatorTorusKnotTubeRadius(1);
+        } else if (User3D.creatorParametricTypeIndex == 20) { // Supertoroid
+          User3D.creatorSupertoroidOuterRadius = vm.creatorSupertoroidOuterRadius(1);
+          User3D.creatorSupertoroidInnerRadius = vm.creatorSupertoroidInnerRadius(1);
+          User3D.creatorSupertoroidTubeRoundness = vm.creatorSupertoroidTubeRoundness(1);
+          User3D.creatorSupertoroidRingRoundness = vm.creatorSupertoroidRingRoundness(1);
+        } else if (User3D.creatorParametricTypeIndex == 21) { // Enneper Surface
+          User3D.creatorEnneperExtent = vm.creatorEnneperExtent(1);
         }
       }
 
@@ -3868,7 +3881,7 @@ class UI_rollout {
       this.drawCreatorHeightOnlyField();
 
     // The "F(x,y)" parametric-surface family (PARENT_FX in
-    // uiMenuBar.pde) - all 18 menu items arm the same CreateObject.
+    // uiMenuBar.pde) - all 21 menu items arm the same CreateObject.
     // Parametric and share one generic U/V grid-resolution pair
     // (create3D.pde's add_ParametricSurface(): clampedStepsU/V feed
     // the same a/b loop regardless of n, confirmed by reading that
@@ -3882,12 +3895,31 @@ class UI_rollout {
     // gets TorusOuterRadius/TorusInnerRadius: add_ParametricSurface()'s
     // own comment states plainly that these only mean anything to n==7
     // (Torus) - every other n ignores them outright - so offering them
-    // on the other 17 would show fields with no effect.
+    // on the other 20 would show fields with no effect.
     } else if (key.equals("torus")) {
       this.drawParametricStepsFields();
       this.drawCreatorSizeFields();
       User3D.creatorTorusOuterRadius = vm.creatorTorusOuterRadius(1);
       User3D.creatorTorusInnerRadius = vm.creatorTorusInnerRadius(1);
+    } else if (key.equals("torus knot")) {
+      this.drawParametricStepsFields();
+      this.drawCreatorSizeFields();
+      User3D.creatorTorusKnotP = vm.creatorTorusKnotP(1);
+      User3D.creatorTorusKnotQ = vm.creatorTorusKnotQ(1);
+      User3D.creatorTorusKnotOuterRadius = vm.creatorTorusKnotOuterRadius(1);
+      User3D.creatorTorusKnotInnerRadius = vm.creatorTorusKnotInnerRadius(1);
+      User3D.creatorTorusKnotTubeRadius = vm.creatorTorusKnotTubeRadius(1);
+    } else if (key.equals("supertoroid")) {
+      this.drawParametricStepsFields();
+      this.drawCreatorSizeFields();
+      User3D.creatorSupertoroidOuterRadius = vm.creatorSupertoroidOuterRadius(1);
+      User3D.creatorSupertoroidInnerRadius = vm.creatorSupertoroidInnerRadius(1);
+      User3D.creatorSupertoroidTubeRoundness = vm.creatorSupertoroidTubeRoundness(1);
+      User3D.creatorSupertoroidRingRoundness = vm.creatorSupertoroidRingRoundness(1);
+    } else if (key.equals("enneper surface")) {
+      this.drawParametricStepsFields();
+      this.drawCreatorSizeFields();
+      User3D.creatorEnneperExtent = vm.creatorEnneperExtent(1);
     } else if (key.equals("saddle surface") ||
                key.equals("tetra wave surface") ||
                key.equals("tetra sphere") || key.equals("grid sphere") ||
@@ -4017,8 +4049,8 @@ class UI_rollout {
       "person", "2d-tree",
       "assign seed/material", "assign tessellation", "assign layer", "assign visibility",
       "assign degreemax", "assign trunksize", "assign leafsize",
-      "torus", "dome surface", "egg-crate surface", "saddle surface", "monkey saddle",
-      "scherk's surface", "tetra wave surface", "tetra sphere", "grid sphere",
+      "torus", "torus knot", "supertoroid", "dome surface", "egg-crate surface", "saddle surface", "monkey saddle",
+      "scherk's surface", "enneper surface", "tetra wave surface", "tetra sphere", "grid sphere",
       "seashell", "hyperbolic disc", "paraboloid dome", "hyperboloid of revolution",
       "catenoid", "tractricoid", "dini's surface", "helicoid", "conoid"
     };

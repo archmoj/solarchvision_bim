@@ -1500,6 +1500,10 @@ void build_allActions() {
     UI_setTo_Create_Parametric(16);
   });
 
+  putAction("Enneper Surface", () -> { // n=21: the classic Enneper-Weierstrass minimal surface (another genuine zero-mean-curvature surface, same family as n=16 Scherk's Surface, but a single self-intersecting ruffled square rather than a periodic tile) - User3D.creatorEnneperExtent controls how far out the classic unbounded parameters run before being remapped onto this shape's own -1..1 u/v domain, and so how pronounced the self-intersecting ruffles are
+    UI_setTo_Create_Parametric(21);
+  });
+
   putAction("Tetra Wave Surface", () -> { // n=4: z = cos((u+v)*pi) - renamed from "Diagonal Wave Surface" - its own diagonal ripples pass through 4 of a cube's alternating (tetrahedral) vertices, (+-1,+-1,+-1)
     UI_setTo_Create_Parametric(4);
   });
@@ -1514,6 +1518,14 @@ void build_allActions() {
 
   putAction("Torus", () -> { // n=7: standard torus parametrization, ring sized separately by User3D.creatorTorusOuterRadius/creatorTorusInnerRadius
     UI_setTo_Create_Parametric(7);
+  });
+
+  putAction("Torus Knot", () -> { // n=19: a solid tube swept (with an actual local Frenet-style frame, not just a flat radial/z offset) around a (p,q) torus-knot centerline - User3D.creatorTorusKnotP/Q pick the winding counts, creatorTorusKnotOuterRadius/InnerRadius size the knot's own centerline path (same "outer/inner radius" idea as Torus), creatorTorusKnotTubeRadius sizes the solid strand itself
+    UI_setTo_Create_Parametric(19);
+  });
+
+  putAction("Supertoroid", () -> { // n=20: n=7 Torus's own formula generalized with a signed-power ("superellipse") exponent on both the tube's minor profile (User3D.creatorSupertoroidTubeRoundness) and the ring's major profile (creatorSupertoroidRingRoundness) - both default to 1, which reduces exactly back to an ordinary Torus
+    UI_setTo_Create_Parametric(20);
   });
 
   putAction("Seashell", () -> { // n=18: a direct generalization of n=7 Torus's own tube-swept-around-a-ring mechanism, except the ring is a logarithmic spiral that grows outward from a true point (both radii ramp down to 0 at the apex, same "closes to a point" idea as Torus's own creatorTorusInnerRadius=0) instead of closing back on itself, with the apex held near z=0 on top and the wide body whorl (sized by User3D.creatorSeashellOuterRadius/creatorSeashellInnerRadius) descending below it

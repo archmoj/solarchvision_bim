@@ -1864,9 +1864,9 @@ String __PARAMETRIC__ (String[] parts) {
     // their own u only covers half the domain to begin with.
     int defaultStepsU = 24;
     int defaultStepsV = 24;
-    if ((n == 0) || (n == 4) || (n == 5) || (n == 6) || (n == 7) || (n == 8) || (n == 9) || (n == 10) || (n == 11) || (n == 12) || (n == 13) || (n == 14) || (n == 17) || (n == 18)) {
+    if ((n == 0) || (n == 4) || (n == 5) || (n == 6) || (n == 7) || (n == 8) || (n == 9) || (n == 10) || (n == 11) || (n == 12) || (n == 13) || (n == 14) || (n == 17) || (n == 18) || (n == 19) || (n == 20) || (n == 21)) {
       defaultStepsV = 36;
-      defaultStepsU = ((n == 0) || (n == 6) || (n == 8) || (n == 9)) ? 24 : 36;
+      defaultStepsU = ((n == 0) || (n == 6) || (n == 8) || (n == 9)) ? 24 : 36; // n==19/20/21 all use the full -1..1 u domain like n==7/18, not the half-width n==0/6/8/9 use, so they're bumped on both axes too
     }
     int u = getI(p, "u", defaultStepsU);
     int v = getI(p, "v", defaultStepsV);
@@ -1891,6 +1891,19 @@ String __PARAMETRIC__ (String[] parts) {
     float souter = getF(p, "souter", 1.2); // n==18 Seashell - the ring's own farthest reach from center at the outermost coil (opening); ramps down to 0 at the apex, same role router plays for n==7 Torus
     float sinner = getF(p, "sinner", 0.72); // n==18 Seashell - the ring's own hole edge at the outermost coil (opening); ramps down to 0 at the apex together with souter above, same role rinner plays for n==7 Torus
 
+    // 10 more knobs for n==19/20/21, added after the 31 above - same
+    // "own script parameter regardless of which n is selected" idea.
+    float tkp = getF(p, "tkp", 2); // n==19 Torus Knot - how many times the knot winds around the main axis
+    float tkq = getF(p, "tkq", 3); // n==19 Torus Knot - how many times the knot winds through the hole; (tkp,tkq)=(2,3) is the classic trefoil knot
+    float tkouter = getF(p, "tkouter", 1.2); // n==19 Torus Knot - the knot's own centerline path's farthest reach from the main axis, same role router plays for n==7 Torus's own ring
+    float tkinner = getF(p, "tkinner", 0.6); // n==19 Torus Knot - the knot's own centerline path's closest approach to the main axis, same role rinner plays for n==7 Torus
+    float tktube = getF(p, "tktube", 0.18); // n==19 Torus Knot - the actual solid thickness of the knotted strand, independent of tkouter/tkinner above
+    float stouter = getF(p, "stouter", 1); // n==20 Supertoroid - same role router plays for n==7 Torus
+    float stinner = getF(p, "stinner", 0); // n==20 Supertoroid - same role rinner plays for n==7 Torus
+    float stvr = getF(p, "stvr", 1); // n==20 Supertoroid - the tube (minor) cross-section's own superellipse roundness exponent; 1 reduces exactly to n==7 Torus's own circular tube
+    float stur = getF(p, "stur", 1); // n==20 Supertoroid - the ring (major) footprint's own superellipse roundness exponent; 1 reduces exactly to n==7 Torus's own circular ring
+    float enex = getF(p, "enex", 1.8); // n==21 Enneper Surface - how far u/v are stretched before the classic unbounded Enneper-Weierstrass parameters see them; larger values fold into more self-intersecting ruffles
+
     // A second tier of the same idea, for 4 shapes whose own constants
     // used to be bare, unnamed inline literals rather than named locals
     // - defaults here match add_ParametricSurface's own former hardcoded
@@ -1904,11 +1917,12 @@ String __PARAMETRIC__ (String[] parts) {
     if ((dx != 0) && (dy != 0) && (dz != 0)) {
         Create3D.add_ParametricSurface(m, tes, lyr, vsb, wgt, clz, x, y, z, 0.5 * dx, 0.5 * dy, 0.5 * dz, n, r, k, u, v,
                                         hdome, hhyp, turns, hcat, tmax, swidth, tmaxd, twist, sturns, sgrowth, shs, stube,
-                                        domefreq, eggamp, monkeycoef, conoidline, conoidarch, router, rinner, souter, sinner);
+                                        domefreq, eggamp, monkeycoef, conoidline, conoidarch, router, rinner, souter, sinner,
+                                        tkp, tkq, tkouter, tkinner, tktube, stouter, stinner, stvr, stur, enex);
     }
     }
     else {
-    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=?";
+    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=? tkp=? tkq=? tkouter=? tkinner=? tktube=? stouter=? stinner=? stvr=? stur=? enex=?";
     UI_setTo_Create_Parametric(0);
     }
     return hint;

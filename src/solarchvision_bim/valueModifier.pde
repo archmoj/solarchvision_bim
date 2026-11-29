@@ -1646,6 +1646,270 @@ class ValueModifier {
     }
     return out;
   }
+  float creatorTorusKnotP (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==19 (Torus Knot) reads this - how many times the knot
+    // winds around the main (toroidal) axis. Stored as a float (same
+    // "no separate int-only spinner type needed" treatment as every
+    // other knob here) but meant to be used as a whole number - non-
+    // integer values still produce a valid, if less recognizably
+    // "knot-like", open spiral instead of a closed knot.
+    float s1 = 1; //start
+    float s2 = 12; //stop
+    float s3 = 1; //step
+
+    float out = 0;
+    String command = "Creator Torus Knot P";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorTorusKnotP,
+        (v) -> { User3D.creatorTorusKnotP = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorTorusKnotP, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorTorusKnotQ (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==19 (Torus Knot) reads this - how many times the knot
+    // winds through the hole (poloidal), paired with creatorTorusKnotP
+    // above - (p,q)=(2,3) is the classic trefoil knot.
+    float s1 = 1; //start
+    float s2 = 12; //stop
+    float s3 = 1; //step
+
+    float out = 0;
+    String command = "Creator Torus Knot Q";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorTorusKnotQ,
+        (v) -> { User3D.creatorTorusKnotQ = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorTorusKnotQ, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorTorusKnotOuterRadius (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==19 (Torus Knot) reads this - the knot's own centerline
+    // path's farthest reach from the main axis, same role
+    // creatorTorusOuterRadius plays for n==7 Torus's own ring.
+    float s1 = 0.01; //start
+    float s2 = 10; //stop
+    float s3 = 0.05; //step
+
+    float out = 0;
+    String command = "Creator Torus Knot Outer Radius";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorTorusKnotOuterRadius,
+        (v) -> { User3D.creatorTorusKnotOuterRadius = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorTorusKnotOuterRadius, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorTorusKnotInnerRadius (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==19 (Torus Knot) reads this - the knot's own centerline
+    // path's closest approach to the main axis, same role
+    // creatorTorusInnerRadius plays for n==7 Torus. 0 is valid here too
+    // (the path's own wobble reaches all the way to the main axis).
+    float s1 = 0; //start
+    float s2 = 9.9; //stop
+    float s3 = 0.05; //step
+
+    float out = 0;
+    String command = "Creator Torus Knot Inner Radius";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorTorusKnotInnerRadius,
+        (v) -> { User3D.creatorTorusKnotInnerRadius = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorTorusKnotInnerRadius, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorTorusKnotTubeRadius (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==19 (Torus Knot) reads this - the actual solid thickness
+    // of the knotted strand itself, independent of
+    // creatorTorusKnotOuterRadius/InnerRadius above (those describe the
+    // path the tube is swept along, not the tube itself).
+    float s1 = 0.01; //start
+    float s2 = 5; //stop
+    float s3 = 0.01; //step
+
+    float out = 0;
+    String command = "Creator Torus Knot Tube Radius";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorTorusKnotTubeRadius,
+        (v) -> { User3D.creatorTorusKnotTubeRadius = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorTorusKnotTubeRadius, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorSupertoroidOuterRadius (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==20 (Supertoroid) reads this - same role
+    // creatorTorusOuterRadius plays for n==7 Torus.
+    float s1 = 0.01; //start
+    float s2 = 10; //stop
+    float s3 = 0.05; //step
+
+    float out = 0;
+    String command = "Creator Supertoroid Outer Radius";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorSupertoroidOuterRadius,
+        (v) -> { User3D.creatorSupertoroidOuterRadius = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorSupertoroidOuterRadius, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorSupertoroidInnerRadius (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==20 (Supertoroid) reads this - same role
+    // creatorTorusInnerRadius plays for n==7 Torus. 0 is a valid,
+    // meaningful value here too (a horn-shaped supertoroid).
+    float s1 = 0; //start
+    float s2 = 9.9; //stop
+    float s3 = 0.05; //step
+
+    float out = 0;
+    String command = "Creator Supertoroid Inner Radius";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorSupertoroidInnerRadius,
+        (v) -> { User3D.creatorSupertoroidInnerRadius = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorSupertoroidInnerRadius, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorSupertoroidTubeRoundness (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==20 (Supertoroid) reads this - the tube (minor/cross-
+    // section) profile's own superellipse exponent. 1 is a plain circle
+    // (reduces exactly to n==7 Torus's own tube), below 1 squares the
+    // tube off, above 1 pinches it toward a 4-pointed star. Kept well
+    // above 0 here too - create3D.pde's own branch clamps it again
+    // (0 or below is undefined for a zero base raised to a non-positive
+    // power), so this just keeps the spinner itself from ever showing a
+    // value that would silently get clamped out from under the
+    // person's feet.
+    float s1 = 0.05; //start
+    float s2 = 10; //stop
+    float s3 = 0.05; //step
+
+    float out = 0;
+    String command = "Creator Supertoroid Tube Roundness";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorSupertoroidTubeRoundness,
+        (v) -> { User3D.creatorSupertoroidTubeRoundness = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorSupertoroidTubeRoundness, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorSupertoroidRingRoundness (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==20 (Supertoroid) reads this - the ring (major/toroidal)
+    // profile's own superellipse exponent, same roles as
+    // creatorSupertoroidTubeRoundness above, applied to the ring's own
+    // footprint instead of the tube's cross-section.
+    float s1 = 0.05; //start
+    float s2 = 10; //stop
+    float s3 = 0.05; //step
+
+    float out = 0;
+    String command = "Creator Supertoroid Ring Roundness";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorSupertoroidRingRoundness,
+        (v) -> { User3D.creatorSupertoroidRingRoundness = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorSupertoroidRingRoundness, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorEnneperExtent (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==21 (Enneper Surface) reads this - how far the classic
+    // unbounded Enneper-Weierstrass parameters are allowed to run
+    // before being remapped onto this shape's own -1..1 u/v domain.
+    // Small values stay a gentle saddle, larger values (beyond roughly
+    // 1.5) fold into the self-intersecting ruffles the surface is known
+    // for.
+    float s1 = 0.01; //start
+    float s2 = 5; //stop
+    float s3 = 0.05; //step
+
+    float out = 0;
+    String command = "Creator Enneper Extent";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorEnneperExtent,
+        (v) -> { User3D.creatorEnneperExtent = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorEnneperExtent, s1, s2, s3);
+    }
+    return out;
+  }
   int creatorParametricStepsU (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 0; // updateWIN3D
