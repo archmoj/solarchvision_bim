@@ -2672,6 +2672,10 @@ void build_allActions() {
     Modify3D.autoNormalFaces_Selection();
   });
 
+  putAction("Auto Progress Selected Faces", () -> {
+    Modify3D.autoProgressFaces_Selection();
+  });
+
   putAction("Force Triangulate Selected Faces", () -> {
     Modify3D.forceTriangulateFaces_Selection();
   });

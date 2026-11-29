@@ -1081,6 +1081,147 @@ class ModifyGeometryTest {
     assertArrayEquals(new int[]{0, 1, 2}, app.allFaces.nodes[0]);
   }
 
+  // --- autoProgressFaces_Selection -------------------------------------
+  //
+  // Bottom-to-top progress: the lowest selected face(s) get progress 1
+  // (built first), the highest get 0, linear in between, using each
+  // face's AVERAGE vertex z as its height proxy (user's explicit choice,
+  // not min/max). A single/flat selection (span <= 0) is the degenerate
+  // case and always resolves to 1, avoiding a 0/0 division.
+
+  @Test
+  void autoProgressFaces_aSingleHorizontalFaceGetsProgressOne () {
+    // One flat (horizontal) square: zMax == zMin, so span <= 0 and the
+    // degenerate-case branch applies, same as any single selected face.
+    app.allVertices = new float[][]{{0, 0, 5}, {1, 0, 5}, {1, 1, 5}, {0, 1, 5}};
+    app.allFaces.nodes = new int[][]{{0, 1, 2, 3}};
+
+    app.Select3D.faceSelection = new int[]{0};
+    app.currentObjectCategory = app.ObjectCategory.FACE;
+
+    app.Modify3D.autoProgressFaces_Selection();
+
+    assertEquals(1, app.allFaces.getProgress(0), 0.0001f);
+  }
+
+  @Test
+  void autoProgressFaces_rankTheLowestFaceHighestAndTheHighestFaceZero () {
+    // Three flat faces at z=0, z=5, z=10: lowest (z=0) -> 1, middle
+    // (z=5) -> 0.5, highest (z=10) -> 0, linear in the average-z range.
+    app.allVertices = new float[][]{
+      {0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0},     // face 0: z=0 (lowest)
+      {0, 0, 10}, {1, 0, 10}, {1, 1, 10}, {0, 1, 10}, // face 1: z=10 (highest)
+      {0, 0, 5}, {1, 0, 5}, {1, 1, 5}, {0, 1, 5}      // face 2: z=5 (middle)
+    };
+    app.allFaces.nodes = new int[][]{
+      {0, 1, 2, 3},
+      {4, 5, 6, 7},
+      {8, 9, 10, 11}
+    };
+
+    app.Select3D.faceSelection = new int[]{0, 1, 2};
+    app.currentObjectCategory = app.ObjectCategory.FACE;
+
+    app.Modify3D.autoProgressFaces_Selection();
+
+    assertEquals(1,   app.allFaces.getProgress(0), 0.0001f); // lowest -> built first -> 1
+    assertEquals(0,   app.allFaces.getProgress(1), 0.0001f); // highest -> 0
+    assertEquals(0.5f, app.allFaces.getProgress(2), 0.0001f); // midpoint -> 0.5
+  }
+
+  @Test
+  void autoProgressFaces_multipleFacesAtTheSameHeightAllGetProgressOne () {
+    // The degenerate (span <= 0) case isn't just the single-face case:
+    // several faces that all happen to share the same average z also
+    // collapse zMax==zMin, and ALL of them should get 1, not a 0/0 NaN.
+    app.allVertices = new float[][]{
+      {0, 0, 3}, {1, 0, 3}, {1, 1, 3}, {0, 1, 3},
+      {2, 0, 3}, {3, 0, 3}, {3, 1, 3}, {2, 1, 3}
+    };
+    app.allFaces.nodes = new int[][]{
+      {0, 1, 2, 3},
+      {4, 5, 6, 7}
+    };
+
+    app.Select3D.faceSelection = new int[]{0, 1};
+    app.currentObjectCategory = app.ObjectCategory.FACE;
+
+    app.Modify3D.autoProgressFaces_Selection();
+
+    assertEquals(1, app.allFaces.getProgress(0), 0.0001f);
+    assertEquals(1, app.allFaces.getProgress(1), 0.0001f);
+  }
+
+  @Test
+  void autoProgressFaces_aSlopedFaceIsRankedByTheAverageOfItsVerticesNotMinOrMax () {
+    // Face 0 is flat at z=0. Face 1 is a sloped quad whose vertices are
+    // 0,0,10,10 (min=0, max=10, average=5). If min/max of face 1 were
+    // used instead of the average, the ranking (and thus the resulting
+    // progress split) would differ from what the average produces here.
+    app.allVertices = new float[][]{
+      {0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0},       // face 0: avg z = 0
+      {0, 0, 0}, {1, 0, 0}, {1, 1, 10}, {0, 1, 10}      // face 1: avg z = (0+0+10+10)/4 = 5
+    };
+    app.allFaces.nodes = new int[][]{
+      {0, 1, 2, 3},
+      {4, 5, 6, 7}
+    };
+
+    app.Select3D.faceSelection = new int[]{0, 1};
+    app.currentObjectCategory = app.ObjectCategory.FACE;
+
+    app.Modify3D.autoProgressFaces_Selection();
+
+    // span = 5 - 0 = 5; face 0 (avg 0, the min) -> 1; face 1 (avg 5, the max) -> 0.
+    assertEquals(1, app.allFaces.getProgress(0), 0.0001f);
+    assertEquals(0, app.allFaces.getProgress(1), 0.0001f);
+  }
+
+  @Test
+  void autoProgressFaces_aGroupLevelSelectionIsExpandedToItsMemberFaces () {
+    // Select at the GROUP category (not FACE directly): selectFacesAndGroups_fromCurrentSelection()
+    // must expand this into Select3D.faceSelection before the per-face
+    // height ranking runs, exactly as autoNormalFaces_Selection relies
+    // on the same helper for its own group-level selections.
+    app.allVertices = new float[][]{
+      {0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0},     // face 0: z=0
+      {0, 0, 8}, {1, 0, 8}, {1, 1, 8}, {0, 1, 8}      // face 1: z=8
+    };
+    app.allFaces.nodes = new int[][]{
+      {0, 1, 2, 3},
+      {4, 5, 6, 7}
+    };
+
+    app.allGroups.makeEmpty(1);
+    app.allGroups.Faces[0] = new int[]{0, 1};
+
+    app.Select3D.groupSelection = new int[]{0};
+    app.currentObjectCategory = app.ObjectCategory.GROUP;
+
+    app.Modify3D.autoProgressFaces_Selection();
+
+    assertEquals(1, app.allFaces.getProgress(0), 0.0001f); // lowest
+    assertEquals(0, app.allFaces.getProgress(1), 0.0001f); // highest
+  }
+
+  @Test
+  void autoProgressFaces_isANoOpWhenNoGroupOrFaceCategoryIsSelected () {
+    // isGroupOrFaceCategorySelected() guard: a VERTEX-category selection
+    // (or any non-Group/Face category) must short-circuit before any
+    // progress is written.
+    app.allVertices = new float[][]{{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}};
+    app.allFaces.nodes = new int[][]{{0, 1, 2, 3}};
+
+    app.Select3D.vertexSelection = new int[]{0, 1, 2, 3};
+    app.currentObjectCategory = app.ObjectCategory.VERTEX;
+
+    app.Modify3D.autoProgressFaces_Selection();
+
+    // progress was never even sized/allocated, since ensureProgressLength()
+    // sits after the guard - getProgress() stays defensively 0 either way.
+    assertEquals(0, app.allFaces.getProgress(0), 0.0001f);
+  }
+
   // --- insertCornerOpenings_Selection (a full integration test) ------
   //
   // Inset a single new corner point per side, forming n new quads

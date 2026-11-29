@@ -5257,6 +5257,64 @@ class Modify3D {
     endScene3DChange();
   }
 
+  // Assigns each selected face a construction-progress value (allFaces.
+  // progress, see faces.pde) from its own height alone: the lowest
+  // selected face(s) get 1 (fully built, on the idea that a real build
+  // goes bottom-up so the lowest faces would normally be finished
+  // first), the highest get 0 (not yet started), and everything else
+  // scales linearly between those two extremes by height. A face's own
+  // "height" is the average z of its vertices - not just its lowest or
+  // highest point - so a sloped or vertical face (a roof, a wall) still
+  // gets one single representative value to rank it against the rest of
+  // the selection, the same spirit as every other face-level scalar
+  // this app already carries (Material, Layer, Area - see SHADE.
+  // Vertex_Area). If every selected face sits at the same height
+  // (including the trivial case of a single flat/horizontal face, or a
+  // selection of several faces that all happen to share one height),
+  // there is no "bottom" to measure from, so every one of them gets 1
+  // outright, rather than the 0/0 that the linear formula would
+  // otherwise produce.
+  void autoProgressFaces_Selection () {
+    if (!isGroupOrFaceCategorySelected()) return;
+
+    beginScene3DChange();
+
+    allFaces.ensureProgressLength(); // see its own comment - setProgress() itself does not self-heal
+
+    this.selectFacesAndGroups_fromCurrentSelection();
+
+    int selCount = Select3D.faceSelection.length;
+    float[] faceZ = new float[selCount];
+    float zMin = Float.MAX_VALUE;
+    float zMax = -Float.MAX_VALUE;
+
+    for (int o = 0; o < selCount; o++) {
+      int f = Select3D.faceSelection[o];
+      int nv = allFaces.nodes[f].length;
+
+      float sumZ = 0;
+      for (int j = 0; j < nv; j++) {
+        sumZ += allPoints.getZ(allFaces.nodes[f][j]);
+      }
+      float avgZ = (nv > 0) ? (sumZ / nv) : 0;
+
+      faceZ[o] = avgZ;
+      if (avgZ < zMin) zMin = avgZ;
+      if (avgZ > zMax) zMax = avgZ;
+    }
+
+    float span = zMax - zMin;
+
+    for (int o = 0; o < selCount; o++) {
+      int f = Select3D.faceSelection[o];
+      float p = (span <= 0) ? 1 : ((zMax - faceZ[o]) / span);
+      allFaces.setProgress(f, p);
+    }
+
+    switch_category(ObjectCategory.FACE);
+    endScene3DChange();
+  }
+
   void flattenTerrainVertices () {
     beginScene3DChange();
 

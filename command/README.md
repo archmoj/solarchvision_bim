@@ -1948,6 +1948,17 @@ under [Shading and rendering](#shading-and-rendering) above)
     leave it.
 -   `Flip Normal`, `Set-In Normal`, `Set-Out Normal`,
     `Auto-Normal Selected Faces`
+-   `Auto Progress Selected Faces`: sets each selected face's own
+    `Progress` (see the main
+    [README.md](../README.md#properties-editing-an-objects-own-typed-fields))
+    from its height alone - the lowest selected face(s) become `1` (built
+    first, on a bottom-up construction reading), the highest become `0`
+    (not yet started), and everything else scales linearly between the
+    two by each face's own average vertex height. If every selected
+    face sits at the same height (including a single flat/horizontal
+    face on its own), there is no "bottom" to measure from, so they all
+    become `1` instead of the undefined 0/0 the linear scale would
+    otherwise give.
 -   `Force Triangulate Selected Faces`, `Optimize Faces`,
     `Reverse Visibility of All Faces`
 -   `Quad Tessellate`, `Triangle Tessellate`,
