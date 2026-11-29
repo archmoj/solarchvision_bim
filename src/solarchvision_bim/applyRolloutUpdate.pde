@@ -148,8 +148,8 @@ void applyRolloutUpdate() {
   // one, using that same mechanism: set update back to true so next
   // frame's applyRolloutUpdate() call runs normally again, with nothing
   // about THIS frame skipped or duplicated.
-  if (!UI_rollout_hasDrawnOnceSinceInit) {
-    UI_rollout_hasDrawnOnceSinceInit = true;
+  if (!UI_rollout_hasDrawnOnceSinceSurfaceCreated) {
+    UI_rollout_hasDrawnOnceSinceSurfaceCreated = true;
     UI_rollout.revise();
   }
 
@@ -432,10 +432,14 @@ PImage pre_screen;
 
 // See applyRolloutUpdate()'s own use of this, right after its main
 // UI_rollout.draw() call, for why it exists - forces exactly one
-// automatic extra redraw right after the panel's very first one, which
-// otherwise reliably renders blank/gray for a reason that isn't a logic
-// bug reachable from this sketch's own code (see that comment for what
-// was actually ruled out). Stays true for the rest of the session once
-// set - this only needs to happen once, immediately after
-// initialization, not on every later tab switch or edit.
-boolean UI_rollout_hasDrawnOnceSinceInit = false;
+// automatic extra redraw right after the panel's very first draw() call
+// against a given WIN3D/WORLD/STUDY PGraphics surface, which otherwise
+// reliably renders blank/gray for a reason that isn't a logic bug
+// reachable from this sketch's own code (see that comment for what was
+// actually ruled out). Not just a once-per-session flag: the same
+// freshly-created-surface quirk resurfaces every time
+// update_frame_layout() calls createGraphics(...) again (e.g. "Enlarge
+// 3D/Time/Map Viewport", "Display All Viewports"), so update_frame_layout()
+// sets this back to false to re-arm the extra redraw for the new
+// surface, rather than only firing it once ever at startup.
+boolean UI_rollout_hasDrawnOnceSinceSurfaceCreated = false;

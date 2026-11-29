@@ -135,4 +135,18 @@ void update_frame_layout () {
   WIN3D.revise();
   STUDY.revise();
   UI_rollout.revise(); // same "stale cached rendering until something else happens to revise() it" bug the comment above (winCache_dataGeneration) already found for Sun3D's own path/pattern cache - without this, the rollout panel renders gray (its own cached graphics never redrawn against the new layout) until some unrelated action calls UI_rollout.revise() as a side effect
+
+  // The createGraphics(...) calls above (for whichever of WIN3D/WORLD/
+  // STUDY are included in the new viewLayout) hand UI_rollout's own
+  // panel a freshly created rendering surface, same as session startup
+  // does - and that's the specific condition applyRolloutUpdate()'s
+  // JOGL/P2D "fresh surface" comment documents as reliably rendering
+  // blank/gray on its very first draw(). A plain UI_rollout.revise()
+  // above only schedules one ordinary redraw, which isn't enough - the
+  // documented fix needs a SECOND draw() call right after the first,
+  // via UI_rollout_hasDrawnOnceSinceSurfaceCreated. That flag only ever
+  // fires once per whole session by default, so re-arm it here every
+  // time this function runs (i.e. on every viewport enlarge/restore),
+  // not just once at startup.
+  UI_rollout_hasDrawnOnceSinceSurfaceCreated = false;
 }
