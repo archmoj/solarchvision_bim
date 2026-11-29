@@ -130,10 +130,10 @@ The initial layout can vary. Use the `Setup` menu to switch among available 3D m
 - Import existing BIM or CAD geometry and use it as a basis for environmental design studies.
 
 <p align="center">
-  <img src="test/image/baseline/tiling_area.png" width="700" alt="A 4x3 grid of flat panels, each covered in a different tiling pattern—square, hexagon, Cairo, rhombille, trihexagon, snub square, and more—colored by resulting tile area">
+  <img src="test/image/baseline/skin-active.png" width="700" alt="A stepped building with trees and figures, pixel-exact shaded by Active Potential in kW per square meter, with a month-by-month thumbnail strip and the matching Skin Potential graph below it">
 </p>
 
-<p align="center"><sub>Every supported surface-tiling pattern, colored by each resulting tile's own area—useful for screening, shading-device, or panel-layout studies (<code>command/test/tiling_area.svs</code>).</sub></p>
+<p align="center"><sub>A building's own skin, shaded pixel-by-pixel by Active Potential across the year (<code>command/test/skin.svs</code>).</sub></p>
 
 ### Urban planning and public space
 
@@ -259,6 +259,12 @@ Use the selection and editing tools to work with objects and their components:
 - **Group and organize:** Work with groups, layers, visibility, and materials.
 - **Inspect and navigate:** Use cameras and viewport controls to examine the model from different perspectives.
 
+<p align="center">
+  <img src="test/image/baseline/tiling_area.png" width="700" alt="A 4x3 grid of flat panels, each covered in a different tiling pattern—square, hexagon, Cairo, rhombille, trihexagon, snub square, and more—colored by resulting tile area">
+</p>
+
+<p align="center"><sub>Every supported surface-tiling pattern, colored by each resulting tile's own area—useful for screening, shading-device, or panel-layout studies (<code>command/test/tiling_area.svs</code>).</sub></p>
+
 ### Undo and redo
 
 Undo and redo are available across several parts of the application, so changes can be reversed in the context where they were made. The supported histories cover:
@@ -318,6 +324,12 @@ The same reading/writing is available from the command bar as `EXTRAPARAMS.SET`/
 ### Visualization
 
 The 3D environment supports perspective and orthographic views, surface and edge display, materials, layers, and analytical overlays. Switch between available shading and impact views to inspect geometry, solar exposure, and environmental results.
+
+<p align="center">
+  <img src="test/image/baseline/south-west-shade.png" width="700" alt="A house with trees viewed from the south-west under Shade.Viewport mode, its own cast shadows baked directly onto the ground, next to a world map of available weather stations">
+</p>
+
+<p align="center"><sub><code>Shade.Viewport</code>—the pre-baked per-pixel render applied back as the model's own shading, cast shadows included (<code>command/test/views.svs</code>).</sub></p>
 
 ### Calibrated shading at multiple levels
 
@@ -693,6 +705,31 @@ This means the displayed statistic and the weather member(s) used to drive a tim
 
 Minimum and Maximum use the single real member closest to the corresponding extreme. The 25th, 50th, and 75th percentiles each select up to two nearest members; the closest receives twice the weight of the second (**2:1**). This keeps the resulting hourly values closer to the requested percentile while using a second nearby member to reduce noise from relying on only one ensemble member.
 
+<table align="center">
+<tr>
+<td width="50%">
+  <img src="test/image/baseline/study-layout-1-median.png" width="100%" alt="A dual half-year sun-path diagram (June 21 to December 21, and December 21 to June 21), each hemisphere colored by direct solar effect in kWh degrees Celsius per square meter, median scenario">
+  <p align="center"><sub>Direct solar <em>effect</em> across both half-years, median scenario (<code>study-layout-1-median</code>).</sub></p>
+</td>
+<td width="50%">
+  <img src="test/image/baseline/study-layout-2-median.png" width="100%" alt="The same dual half-year sun-path diagram layout, this time colored by direct solar radiation in kWh per square meter instead of solar effect">
+  <p align="center"><sub>The same layout, colored by direct solar <em>radiation</em> instead (<code>study-layout-2-median</code>).</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%">
+  <img src="test/image/baseline/study-layout4-median.png" width="100%" alt="25th and 75th percentile sun-path rows stacked above two Surface Air Temperature graphs, one plain and one annotated with numeric values">
+  <p align="center"><sub>25th/75th percentile rows stacked for direct comparison (<code>study-layout4-median</code>).</sub></p>
+</td>
+<td width="50%">
+  <img src="test/image/baseline/study-pose-potential-active-median.png" width="100%" alt="75th, 50th, and 25th percentile sun-path rows stacked above a Direct Normal Radiation graph, for an active-strategy study">
+  <p align="center"><sub>75th/50th/25th percentile rows for an active-strategy study (<code>study-pose-potential-active-median</code>).</sub></p>
+</td>
+</tr>
+</table>
+
+<p align="center"><sub>A few of the Case Bar's other layout options, all driven from the same underlying statistics (<code>command/test/studies.svs</code>).</sub></p>
+
 The implementation also handles missing or filtered data at the hourly level. A sample contributes only when the required values are defined and it passes the applicable member filter. If a sample cannot contribute for a particular hour, its weight is not reassigned to another sample. If no selected sample has usable data, the result remains undefined rather than silently treating missing data as zero.
 
 ### Leaning Low, Well-tempered, and Leaning High: scenarios unique to SOLARCHVISION
@@ -706,6 +743,12 @@ These three options are **not percentiles**. They are rank-weighted means—stat
 Unlike a percentile, which reads a value at one position in the sorted distribution, each of these three estimators is influenced by the entire distribution. The resulting target is then matched to one or more real ensemble members for the time-dependent simulation.
 
 For Average and the three SOLARCHVISION rank-weighted scenarios, up to three nearest representative members are selected and their usable hourly samples are combined with **equal weights**. These statistics describe the distribution as a whole rather than a single rank, so equal weighting helps reduce single-member noise without biasing the result toward one selected member. The number of members is therefore statistic-specific: one for Minimum/Maximum, two for the three percentiles, and three for Average and the SOLARCHVISION scenarios. For passive-impact studies, directional statistics are remapped during member selection so that high/low scenario labels remain intuitive for the passive-impact interpretation.
+
+<p align="center">
+  <img src="test/image/baseline/study-layout2-median.png" width="700" alt="A Case Bar layout titled Analysis of Passive Potentials, with a cross-section skyline thumbnail strip, sun-path hemispheres, a Direct Normal Effect graph, and a Surface Air Temperature graph below it, median scenario">
+</p>
+
+<p align="center"><sub>The Case Bar's "Analysis of Passive Potentials" layout, for a passive-impact study (<code>command/test/studies.svs</code>).</sub></p>
 
 The implementation is documented in the source files [`normal.pde`](src/solarchvision_bim/normal.pde), which calculates the nine representative statistics, and [`averagedScenarioValues.pde`](src/solarchvision_bim/averagedScenarioValues.pde), which combines hourly values from the selected representative members. The scenario-selection logic is also handled by the related `findScenarioCloseToDailyStatistic` workflow.
 
