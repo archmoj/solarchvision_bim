@@ -239,9 +239,9 @@ class FacesTest {
     solarchvision_bim.Faces fresh = app.new Faces();
     fresh.from_XML(root);
 
-    assertEquals(15, fresh.areaColorScaleIndex);
-    assertEquals(1, fresh.areaColorScaleDirection);
-    assertEquals(0.02f, fresh.areaColorScaleFactor, 0.0001f);
+    assertEquals(9, fresh.areaColorScaleIndex);
+    assertEquals(0, fresh.areaColorScaleDirection);
+    assertEquals(1f, fresh.areaColorScaleFactor, 0.0001f);
   }
 
   @Test

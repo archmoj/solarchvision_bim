@@ -22,17 +22,15 @@ class Faces {
 
   // SHADE.Face_Area's own colorScale triple - same role as active/
   // passiveColorScaleIndex above, just for the (non-solar) Area shading
-  // mode. Default factor is a starting guess for ordinary building-face
-  // areas (a handful to a few hundred sq. units) landing somewhere
-  // legible on the palette - same as every other mode's factor, it's
-  // meant to be tuned from the rollout/command bar for the model at hand.
-  // Style 15 (PAINT.DRYW - dark/red/yellow/white) is a plain monotonic
-  // "more area = brighter" ramp, a better fit than style 17's diverging
-  // red/white/blue scheme (meant for signed data straddling a meaningful
-  // zero, like Elevation) for a quantity that's never negative.
-  int areaColorScaleIndex = 15;
-  int areaColorScaleDirection = 1;
-  float areaColorScaleFactor = 0.02;
+  // mode - same as every other mode's triple, it's meant to be tuned from
+  // the rollout/command bar for the model at hand. Style 9 (PAINT.WBGRW)
+  // at factor 1 is the project's own chosen starting point; with
+  // vertexU_Vertex_Area's direct (non-negative-sandwiched) mapping
+  // (shade.pde), factor 1 puts the palette's top swatch at area = 2 (see
+  // drawPaletteSegment's own "0.2*q/multiplier" legend, viewport3D.pde).
+  int areaColorScaleIndex = 9;
+  int areaColorScaleDirection = 0;
+  float areaColorScaleFactor = 1;
 
   // SHADE.Face_PhaseRatio's own colorScale triple. Unlike Area, phaseRatio
   // is already in [0, 1] (the field's own clamp-on-write), so the default
@@ -2299,9 +2297,9 @@ class Faces {
     // Fall back to this field's own defaults (not to_XML()'s raw-get 0/0/0)
     // for a save file written before Area shading existed at all - same
     // fallback convention as extraParams/phaseRatio above.
-    this.areaColorScaleIndex = XML_getInt(parent, "areaColorScaleIndex", 15);
-    this.areaColorScaleDirection = XML_getInt(parent, "areaColorScaleDirection", 1);
-    this.areaColorScaleFactor = XML_getFloat(parent, "areaColorScaleFactor", 0.02);
+    this.areaColorScaleIndex = XML_getInt(parent, "areaColorScaleIndex", 9);
+    this.areaColorScaleDirection = XML_getInt(parent, "areaColorScaleDirection", 0);
+    this.areaColorScaleFactor = XML_getFloat(parent, "areaColorScaleFactor", 1);
     this.phaseRatioColorScaleIndex = XML_getInt(parent, "phaseRatioColorScaleIndex", 16);
     this.phaseRatioColorScaleDirection = XML_getInt(parent, "phaseRatioColorScaleDirection", 1);
     this.phaseRatioColorScaleFactor = XML_getFloat(parent, "phaseRatioColorScaleFactor", 1);
