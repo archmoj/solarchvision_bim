@@ -430,8 +430,10 @@ class WIN3D {
       // phaseRatio" (no 0.5-centered sandwich, unlike Area/Elevation above -
       // see that function's own comment) against this swatch's _u = 0.2*q
       // - 0.5, so the legend's own numbers agree with what's actually
-      // rendered.
-      text(nf(funcs.roundTo((0.2 * q - 0.5) / PAL_multiplier, 0.01), 1, 2), x, y);
+      // rendered. *100 here (and the caption's own " %" suffix below) turns
+      // the underlying [0, 1] ratio into an actual percentage, rather than
+      // printing e.g. "0.75" next to a "%" sign as if it meant 0.75%.
+      text(nf(funcs.roundTo(100.0 * (0.2 * q - 0.5) / PAL_multiplier, 0.1), 1, 1), x, y);
     }
   }
 
@@ -465,6 +467,19 @@ class WIN3D {
         txt += TIME.getDayText((STUDY.endDay - 1) * STUDY.dayIncrement + 286 + TIME.beginDay);
       }
     }
+
+    // Non-solar modes with their own plain real-world unit - just the
+    // suffix next to the swatch row, no SOLARCHVISION/date caption below
+    // (that part, above, is solar-impact-specific). Vertex_Solid has no
+    // entry here: vertexU_Vertex_Solid() colors by allSolidImpacts' own
+    // composite metaball-style potential (every solid's distance, raised
+    // to its own per-axis exponents, combined via Power and an Nth
+    // root - see SolidImpacts.calculate_Impact_atXYZ_simple()), which is
+    // neither a real-world length, a [0, 1] ratio nor a percentage, so no
+    // unit is claimed for it.
+    if (this.shadingMode == SHADE.Vertex_Elevation) text(" m", pal_ox + pal_length, y);
+    if (this.shadingMode == SHADE.Face_Area) text(" m²", pal_ox + pal_length, y);
+    if (this.shadingMode == SHADE.Face_PhaseRatio) text(" %", pal_ox + pal_length, y);
 
     textAlign(CENTER, CENTER);
     text(txt, pal_ox + 0.5 * pal_length, pal_oy - txtSize);
