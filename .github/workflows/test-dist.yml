@@ -119,17 +119,36 @@ jobs:
       # macOS Contents/Java/* symlink (jars and data/) came through
       # intact, each still resolving to the exact same bytes as the
       # shared lib//data/ they point at.
+      #
+      # Unlike the three platform-scoped tars above (each -C dist, so
+      # their own entries are already bare - solarchvision_bim_linux-
+      # amd64, lib/..., data/...), this one is built from the repo root
+      # with "dist" itself (not "." via -C dist) as the sole file
+      # argument, so every entry keeps its own dist/ prefix rather than
+      # landing flat in whatever directory it gets extracted into - the
+      # --transform below then adds one more upload-dist/ level on top
+      # of that (entries end up upload-dist/dist/lib/..., not just
+      # dist/lib/...), matching the two-level folder shape this
+      # artifact is meant to extract into. --exclude patterns are
+      # matched against each entry's real pre-transform path (tar's own
+      # behavior - see its info page on EXCLUDE), hence "dist/linux-
+      # amd64" etc. here rather than the bare "linux-amd64" the three
+      # platform-scoped tars above use. Passing "dist" alone (not a
+      # wider path, and not -C to the repo root) keeps this scoped to
+      # dist/'s own contents - nothing else in the checkout is read or
+      # archived.
       - name: Package each OS's own files
         run: |
           tar -czf dist-linux-amd64.tar.gz -C dist solarchvision_bim_linux-amd64 lib data
           tar -czf dist-windows-amd64.tar.gz -C dist solarchvision_bim_windows-amd64.exe lib data
           tar -czf dist-macos-aarch64.tar.gz -C dist solarchvision_bim_macos-aarch64.app lib data
-          tar -czf dist.tar.gz -C dist \
-            --exclude='linux-amd64' \
-            --exclude='windows-amd64' \
-            --exclude='macos-x86_64' \
-            --exclude='macos-aarch64' \
-            .
+          tar -czf dist.tar.gz \
+            --exclude='dist/linux-amd64' \
+            --exclude='dist/windows-amd64' \
+            --exclude='dist/macos-x86_64' \
+            --exclude='dist/macos-aarch64' \
+            --transform 's,^dist,upload-dist/dist,' \
+            dist
 
       - name: Upload linux-amd64 package
         uses: actions/upload-artifact@v4
