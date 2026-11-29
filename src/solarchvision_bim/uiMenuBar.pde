@@ -342,7 +342,10 @@ class UI_menuBar {
       "Shade Vertex Solar",
       ___divider___,
       "Shade Vertex Solid",
-      "Shade Vertex Elevation"
+      "Shade Vertex Elevation",
+      ___divider___,
+      "Shade Face Area",
+      "Shade Face Phase Ratio"
     },
     {
       PARENT_VIEW,
