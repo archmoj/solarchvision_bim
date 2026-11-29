@@ -3663,6 +3663,14 @@ class UI_rollout {
     User3D.creatorClosed = vm.creatorClosed(1);
   }
 
+  // Shared by every "F(x,y)" parametric-surface menu item (Torus
+  // included) - see drawPropertiesDefaultsTab()'s own comment on that
+  // family for why ParametricTypeIndex itself is never staged here.
+  void drawParametricStepsFields () {
+    User3D.creatorParametricStepsU = vm.creatorParametricStepsU(1);
+    User3D.creatorParametricStepsV = vm.creatorParametricStepsV(1);
+  }
+
   void drawPropertiesDefaultsTab () {
 
     if (this.stagedOperationLabel == null) {
@@ -3730,6 +3738,35 @@ class UI_rollout {
     } else if (key.equals("2d-tree")) {
       User3D.creatorPlantTypeIndex = vm.creatorPlantTypeIndex(1);
 
+    // The "F(x,y)" parametric-surface family (PARENT_FX in
+    // uiMenuBar.pde) - all 18 menu items arm the same CreateObject.
+    // Parametric and share one generic U/V grid-resolution pair
+    // (create3D.pde's add_ParametricSurface(): clampedStepsU/V feed
+    // the same a/b loop regardless of n, confirmed by reading that
+    // loop directly, not assumed from the n=0..7 range an older
+    // comment there still names). ParametricTypeIndex itself is NOT
+    // staged here - each menu item's own UI_setTo_Create_Parametric(n)
+    // call stamps its own fixed n right back over it on arm (same
+    // clobbering reasoning as Octahedron/Sphere/Cylinder/Cushion
+    // above), so showing it would be misleading. "Torus" alone also
+    // gets TorusRatio: add_ParametricSurface()'s own comment states
+    // plainly that k only means anything to n==7 (Torus) - every other
+    // n ignores it outright - so offering it on the other 17 would
+    // stage a field with no effect.
+    } else if (key.equals("torus")) {
+      this.drawParametricStepsFields();
+      User3D.creatorTorusRatio = vm.creatorTorusRatio(1);
+    } else if (key.equals("dome surface") || key.equals("egg-crate surface") ||
+               key.equals("saddle surface") || key.equals("monkey saddle") ||
+               key.equals("scherk's surface") || key.equals("tetra wave surface") ||
+               key.equals("tetra sphere") || key.equals("grid sphere") ||
+               key.equals("seashell") || key.equals("hyperbolic disc") ||
+               key.equals("paraboloid dome") || key.equals("hyperboloid of revolution") ||
+               key.equals("catenoid") || key.equals("tractricoid") ||
+               key.equals("dini's surface") || key.equals("helicoid") ||
+               key.equals("conoid")) {
+      this.drawParametricStepsFields();
+
     // Modify's own "Assign *" menu items (pickOrAssignFaceProperty(),
     // mouseClicked.pde) - each one, on a clicked Face/Polyline/Group,
     // writes exactly one of these same 5 User3D.creatorXxx fields back
@@ -3779,7 +3816,11 @@ class UI_rollout {
       "cone", "polygon", "crown", "extrude", "arc",
       "person", "2d-tree",
       "assign seed/material", "assign tessellation", "assign layer", "assign visibility",
-      "assign degreemax", "assign trunksize", "assign leafsize"
+      "assign degreemax", "assign trunksize", "assign leafsize",
+      "torus", "dome surface", "egg-crate surface", "saddle surface", "monkey saddle",
+      "scherk's surface", "tetra wave surface", "tetra sphere", "grid sphere",
+      "seashell", "hyperbolic disc", "paraboloid dome", "hyperboloid of revolution",
+      "catenoid", "tractricoid", "dini's surface", "helicoid", "conoid"
     };
     for (String key : keys) {
       if (key.equals(actionKey)) return true;

@@ -1082,11 +1082,25 @@ class UI_rolloutTest {
       "cone", "polygon", "crown", "extrude", "arc",
       "person", "2d-tree",
       "assign seed/material", "assign tessellation", "assign layer", "assign visibility",
-      "assign degreemax", "assign trunksize", "assign leafsize"
+      "assign degreemax", "assign trunksize", "assign leafsize",
+      "torus", "dome surface", "egg-crate surface", "saddle surface", "monkey saddle",
+      "scherk's surface", "tetra wave surface", "tetra sphere", "grid sphere",
+      "seashell", "hyperbolic disc", "paraboloid dome", "hyperboloid of revolution",
+      "catenoid", "tractricoid", "dini's surface", "helicoid", "conoid"
     };
     for (String key : keys) {
       assertTrue(app.UI_rollout.isStageableOperation(key), key + " should be stageable");
     }
+  }
+
+  @Test
+  void isStageableOperation_falseForParametricTypeIndexItself () {
+    // Sanity check against the one wrong turn this family invites: the
+    // menu ITEMS ("Torus", "Dome Surface", ...) are stageable, but a
+    // bare parametric type index is not itself a menu item or action
+    // key, so it must never accidentally match.
+    assertFalse(app.UI_rollout.isStageableOperation("parametric"));
+    assertFalse(app.UI_rollout.isStageableOperation("f(x,y)"));
   }
 
   @Test
