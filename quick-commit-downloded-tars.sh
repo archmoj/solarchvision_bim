@@ -24,6 +24,15 @@ fi
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 
+# Refuse to start if the working tree already has uncommitted changes —
+# otherwise they'd get swept into the first tar's commit by `git add -A`.
+if [ -n "$(git status --porcelain)" ]; then
+    echo "Error: working tree is not clean. Commit, stash, or discard" >&2
+    echo "existing changes before running this script:" >&2
+    git status --short >&2
+    exit 1
+fi
+
 # Collect tar.gz files from ~/Downloads, ordered by modification time
 # (oldest first = order they were saved). Uses NUL-separated output to be
 # safe with spaces/special characters in filenames.
