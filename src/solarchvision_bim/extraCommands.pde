@@ -1842,7 +1842,7 @@ String __PARAMETRIC__ (String[] parts) {
     float dy = getF(p, "dy", 6);
     float dz = getF(p, "dz", 6);
     float r = getF(p, "r", 0);
-    float k = getF(p, "k", 0.3); // only n==7 (Torus) reads this - the default (0.3) keeps every older "Parametric n=1..6 ..." script line, saved before k existed, behaving exactly as it always did
+    float k = getF(p, "k", 0.5); // only n==7 (Torus) reads this - matches User3D.creatorTorusRatio's own current field-declaration default, so a bare "Parametric n=7 ..." line with no k: gets the same tube ratio the Create menu would give today
 
     // u/v grid-resolution defaults, chosen per-n to reproduce this
     // function's own former hardcoded step sizes exactly (0.1 for n=1,2,3;
@@ -1876,15 +1876,15 @@ String __PARAMETRIC__ (String[] parts) {
     // so any older "Parametric n=... ..." script line, saved before
     // these existed, keeps behaving exactly as it always did.
     float hdome = getF(p, "hdome", 2); // n==9 Paraboloid Dome
-    float hhyp = getF(p, "hhyp", 1); // n==10 Hyperboloid of Revolution - halved from 2, which made the shape render unexpectedly large (r reached sqrt(5)=2.236x the nominal half-extent) next to other Parametric surfaces at the same dx/dy/dz.
+    float hhyp = getF(p, "hhyp", 0.5); // n==10 Hyperboloid of Revolution - brought down from 2 (and an intermediate 1) so its width/depth (r reaches sqrt(1.25)=1.118x the nominal half-extent at this value) sit much closer to the nominal dx/dy box, at the cost of a shorter shape (height now 1.118's own counterpart, v*hhyp, instead of the original's much taller reach).
     float turns = getF(p, "turns", 2); // n==11 Helicoid
-    float hcat = getF(p, "hcat", 1); // n==12 Catenoid - halved from 2, which made the shape render unexpectedly large (r=cosh(2)=3.76x the nominal half-extent) next to other Parametric surfaces at the same dx/dy/dz.
+    float hcat = getF(p, "hcat", 0.5); // n==12 Catenoid - brought down from 2 (and an intermediate 1) so its width/depth (r=cosh(0.5)=1.128x the nominal half-extent at this value) sit much closer to the nominal dx/dy box, at the cost of a shorter shape.
     float tmax = getF(p, "tmax", 2); // n==14 Tractricoid
     float swidth = getF(p, "swidth", 0.45 * PI); // n==16 Scherk's Surface
     float tmaxd = getF(p, "tmaxd", 2); // n==17 Dini's Surface
     float twist = getF(p, "twist", 0.2); // n==17 Dini's Surface
     float sturns = getF(p, "sturns", 2.5); // n==18 Seashell
-    float sgrowth = getF(p, "sgrowth", 1.25); // n==18 Seashell - halved from 2.5 (outermost coil radius ratio), which made the shape render unexpectedly large (outer radius reached ~3.1x the nominal half-extent) next to other Parametric surfaces at the same dx/dy/dz.
+    float sgrowth = getF(p, "sgrowth", 1.1); // n==18 Seashell - brought down from 2.5 (and an intermediate 1.25) so its width/depth sit closer to the nominal dx/dy box; can't reach exactly 1x since the tube itself (stube, SEASHELL_TUBE_RATIO) already pushes the innermost coil's own outer edge past the nominal radius even at sgrowth's own practical floor just above 1.
     float shs = getF(p, "shs", 0.6); // n==18 Seashell
     float stube = getF(p, "stube", 0.25); // n==18 Seashell
 

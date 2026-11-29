@@ -315,7 +315,7 @@ class ParametricSurfaceExtraKnobsTest {
   @Test
   void allTwelveNewFields_fallBackToTheirOwnCurrentFieldDeclarationDefault_forASaveFileMissingThem () {
     // Same "bare child, no attributes" simulation of an older save file as
-    // TorusTest.java's own creatorTorusRatio_fallsBackToPointThree... test.
+    // TorusTest.java's own creatorTorusRatio_fallsBackToItsOwnCurrentFieldDeclarationDefault... test.
     processing.data.XML root = new processing.data.XML("root");
     root.addChild(app.User3D.CLASS_STAMP);
 
@@ -323,15 +323,15 @@ class ParametricSurfaceExtraKnobsTest {
     fresh.from_XML(root);
 
     assertEquals(2, fresh.creatorParaboloidDomeDepthScale, 0.0001f);
-    assertEquals(1, fresh.creatorHyperboloidHeightScale, 0.0001f);
+    assertEquals(0.5f, fresh.creatorHyperboloidHeightScale, 0.0001f);
     assertEquals(2, fresh.creatorHelicoidTurns, 0.0001f);
-    assertEquals(1, fresh.creatorCatenoidHeightScale, 0.0001f);
+    assertEquals(0.5f, fresh.creatorCatenoidHeightScale, 0.0001f);
     assertEquals(2, fresh.creatorTractricoidTMax, 0.0001f);
     assertEquals((float) (0.45 * Math.PI), fresh.creatorScherkHalfWidth, 0.0001f);
     assertEquals(2, fresh.creatorDiniTMax, 0.0001f);
     assertEquals(0.2f, fresh.creatorDiniTwistPitch, 0.0001f);
     assertEquals(2.5f, fresh.creatorSeashellTurns, 0.0001f);
-    assertEquals(1.25f, fresh.creatorSeashellGrowth, 0.0001f);
+    assertEquals(1.1f, fresh.creatorSeashellGrowth, 0.0001f);
     assertEquals(0.6f, fresh.creatorSeashellHeightScale, 0.0001f);
     assertEquals(0.25f, fresh.creatorSeashellTubeRatio, 0.0001f);
   }

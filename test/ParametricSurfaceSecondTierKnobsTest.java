@@ -172,7 +172,7 @@ class ParametricSurfaceSecondTierKnobsTest {
   @Test
   void allFiveNewFields_fallBackToTheirOwnOldHardcodedLiteral_forAnOlderSaveFileMissingThem () {
     // Same "bare child, no attributes" simulation of an older save file as
-    // TorusTest.java's own creatorTorusRatio_fallsBackToPointThree... test.
+    // TorusTest.java's own creatorTorusRatio_fallsBackToItsOwnCurrentFieldDeclarationDefault... test.
     processing.data.XML root = new processing.data.XML("root");
     root.addChild(app.User3D.CLASS_STAMP);
 

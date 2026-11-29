@@ -70,15 +70,15 @@ class User3D {
   // instead, so editing one shape's spinner never silently changes the
   // other's.
   float creatorParaboloidDomeDepthScale = 2; // n==9 "Paraboloid Dome" only
-  float creatorHyperboloidHeightScale = 1; // n==10 "Hyperboloid of Revolution" only - halved from the shape's original default of 2, which made it render unexpectedly large (r reached sqrt(5)=2.236x the nominal half-extent) next to other Parametric surfaces at the same dx/dy/dz.
+  float creatorHyperboloidHeightScale = 0.5; // n==10 "Hyperboloid of Revolution" only - brought down from the shape's original default of 2 (and an intermediate 1) so its width/depth (r reaches sqrt(1.25)=1.118x the nominal half-extent at this value, down from sqrt(5)=2.236x) sit much closer to the nominal dx/dy box, trading away some of its former height to get there.
   float creatorHelicoidTurns = 2; // n==11 "Helicoid" only
-  float creatorCatenoidHeightScale = 1; // n==12 "Catenoid" only - halved from the shape's original default of 2, which made it render unexpectedly large (r=cosh(2)=3.76x the nominal half-extent) next to other Parametric surfaces at the same dx/dy/dz.
+  float creatorCatenoidHeightScale = 0.5; // n==12 "Catenoid" only - brought down from the shape's original default of 2 (and an intermediate 1) so its width/depth (r=cosh(0.5)=1.128x the nominal half-extent at this value, down from cosh(2)=3.76x) sit much closer to the nominal dx/dy box, trading away some of its former height to get there.
   float creatorTractricoidTMax = 2; // n==14 "Tractricoid" only
   float creatorScherkHalfWidth = 0.45 * PI; // n==16 "Scherk's Surface" only
   float creatorDiniTMax = 2; // n==17 "Dini's Surface" only
   float creatorDiniTwistPitch = 0.2; // n==17 "Dini's Surface" only
   float creatorSeashellTurns = 2.5; // n==18 "Seashell" only
-  float creatorSeashellGrowth = 1.25; // n==18 "Seashell" only - halved from the shape's original default of 2.5 (the outermost coil's radius ratio over the innermost), which made it render unexpectedly large (outer radius reached ~3.1x the nominal half-extent) next to other Parametric surfaces at the same dx/dy/dz.
+  float creatorSeashellGrowth = 1.1; // n==18 "Seashell" only - brought down from the shape's original default of 2.5 (and an intermediate 1.25, the outermost coil's radius ratio over the innermost) so its width/depth sit closer to the nominal dx/dy box; the tube itself (creatorSeashellTubeRatio) keeps it from ever reaching exactly 1x even at this value's own practical floor just above 1.
   float creatorSeashellHeightScale = 0.6; // n==18 "Seashell" only
   float creatorSeashellTubeRatio = 0.25; // n==18 "Seashell" only
 
@@ -324,7 +324,7 @@ class User3D {
     this.creatorPolygonDegree = XML_getInt(parent, "creatorPolygonDegree");
 
     this.creatorParametricTypeIndex = XML_getInt(parent, "creatorParametricTypeIndex");
-    this.creatorTorusRatio = XML_getFloat(parent, "creatorTorusRatio", 0.3); // older save files never had this field - 0 would collapse the tube to nothing, not a useful fallback
+    this.creatorTorusRatio = XML_getFloat(parent, "creatorTorusRatio", 0.5); // matches this class's own current field-declaration default (see above) - 0 would collapse the tube to nothing, not a useful fallback
     this.creatorParametricStepsU = XML_getInt(parent, "creatorParametricStepsU", 36); // older save files never had this field - 0 would collapse the whole surface to nothing, not a useful fallback
     this.creatorParametricStepsV = XML_getInt(parent, "creatorParametricStepsV", 36);
     // Older save files never had any of these 12 fields - each default
@@ -332,15 +332,15 @@ class User3D {
     // (see the declarations above), so a save file missing one of these
     // falls back to the same shape the Create menu would make today.
     this.creatorParaboloidDomeDepthScale = XML_getFloat(parent, "creatorParaboloidDomeDepthScale", 2);
-    this.creatorHyperboloidHeightScale = XML_getFloat(parent, "creatorHyperboloidHeightScale", 1);
+    this.creatorHyperboloidHeightScale = XML_getFloat(parent, "creatorHyperboloidHeightScale", 0.5);
     this.creatorHelicoidTurns = XML_getFloat(parent, "creatorHelicoidTurns", 2);
-    this.creatorCatenoidHeightScale = XML_getFloat(parent, "creatorCatenoidHeightScale", 1);
+    this.creatorCatenoidHeightScale = XML_getFloat(parent, "creatorCatenoidHeightScale", 0.5);
     this.creatorTractricoidTMax = XML_getFloat(parent, "creatorTractricoidTMax", 2);
     this.creatorScherkHalfWidth = XML_getFloat(parent, "creatorScherkHalfWidth", 0.45 * PI);
     this.creatorDiniTMax = XML_getFloat(parent, "creatorDiniTMax", 2);
     this.creatorDiniTwistPitch = XML_getFloat(parent, "creatorDiniTwistPitch", 0.2);
     this.creatorSeashellTurns = XML_getFloat(parent, "creatorSeashellTurns", 2.5);
-    this.creatorSeashellGrowth = XML_getFloat(parent, "creatorSeashellGrowth", 1.25);
+    this.creatorSeashellGrowth = XML_getFloat(parent, "creatorSeashellGrowth", 1.1);
     this.creatorSeashellHeightScale = XML_getFloat(parent, "creatorSeashellHeightScale", 0.6);
     this.creatorSeashellTubeRatio = XML_getFloat(parent, "creatorSeashellTubeRatio", 0.25);
     this.creatorDomeFrequency = XML_getFloat(parent, "creatorDomeFrequency", 0.5);
@@ -364,17 +364,7 @@ class User3D {
     this.modifierTessellateColumns = XML_getInt(parent, "modifierTessellateColumns");
     this.tileEdgeSize = XML_getFloat(parent, "tileEdgeSize", 1.0); // older save files never had this field - 0 would mean every tile collapses to a point, not a useful fallback
     this.tileRotation = XML_getFloat(parent, "tileRotation", 0);
-    float loadedTileStarSpikeAngle = XML_getFloat(parent, "tileStarSpikeAngle", 0); // older save files (from before this field existed at all) never had it - 0 is the current disabled sentinel, same as the in-code default
-    // -1 was the OLD disabled sentinel, back when this field could only
-    // ever be 0..170 (enabled) or its own spinner's hard minimum, -1
-    // (disabled) - never any other negative value. A save file from
-    // that era which explicitly stored -1 would, read by TODAY's signed
-    // convention, silently turn into "edge mode, 1 degree" instead of
-    // staying disabled - so that one legacy value is migrated to today's
-    // sentinel here, and nothing else needs to be (every other value
-    // such a file could contain, 0..170, already means the same thing
-    // under both conventions).
-    this.tileStarSpikeAngle = (loadedTileStarSpikeAngle == -1) ? 0 : loadedTileStarSpikeAngle;
+    this.tileStarSpikeAngle = XML_getFloat(parent, "tileStarSpikeAngle", 0); // 0 is the current disabled sentinel, same as the in-code default
     this.modifierOpeningDepth = XML_getFloat(parent, "modifierOpeningDepth");
     this.modifierOpeningArea = XML_getFloat(parent, "modifierOpeningArea");
     this.modifierOpeningDeviation = XML_getFloat(parent, "modifierOpeningDeviation");

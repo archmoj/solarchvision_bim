@@ -78,7 +78,7 @@ class ParametricSurfaceStepsTest {
   @Test
   void creatorParametricStepsUAndV_fallBackToThirtySixForAnOlderSaveFileMissingTheFields () {
     // Same "bare child, no attributes" simulation of an older save file
-    // as TorusTest.java's own creatorTorusRatio_fallsBackToPointThree...
+    // as TorusTest.java's own creatorTorusRatio_fallsBackToItsOwnCurrentFieldDeclarationDefault...
     processing.data.XML root = new processing.data.XML("root");
     root.addChild(app.User3D.CLASS_STAMP);
 

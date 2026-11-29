@@ -128,7 +128,7 @@ class TorusTest {
   }
 
   @Test
-  void creatorTorusRatio_fallsBackToPointThreeForAnOlderSaveFileMissingTheField () {
+  void creatorTorusRatio_fallsBackToItsOwnCurrentFieldDeclarationDefault_forASaveFileMissingTheField () {
     // Same "bare child, no attributes" simulation of an older save file
     // as User3DTest.java's own fromXML_missingSkewAndTwistFields_...
     processing.data.XML root = new processing.data.XML("root");
@@ -137,6 +137,6 @@ class TorusTest {
     solarchvision_bim.User3D fresh = app.new User3D();
     fresh.from_XML(root);
 
-    assertEquals(0.3f, fresh.creatorTorusRatio, 0.0001f);
+    assertEquals(0.5f, fresh.creatorTorusRatio, 0.0001f);
   }
 }
