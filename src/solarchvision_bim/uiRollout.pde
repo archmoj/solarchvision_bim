@@ -3404,6 +3404,15 @@ class UI_rollout {
     this.modifySelectedIntField(indices, "Weight", -20, 20, 1,
       (idx) -> allFaces.getWeight(idx), (idx, v) -> allFaces.setWeight(idx, v));
 
+    // A per-face completion fraction, 0..1 (faces.pde's own getProgress()/
+    // setProgress() comment explains why this is a dedicated typed field
+    // rather than extraParams) - exposed here the same way Material/
+    // Tessellation/Layer/Weight already are, not excluded the way
+    // Visibility/Close are above, since unlike Visibility this has no
+    // existing cross-category editor anywhere else yet.
+    this.modifySelectedFloatField(indices, "Progress", 0, 1, 0.01, 0.01,
+      (idx) -> allFaces.getProgress(idx), (idx, v) -> allFaces.setProgress(idx, v));
+
     } else if (category.equals("polyline")) {
 
     // Polylines are Faces' own sibling class (polylines.pde mirrors
@@ -3443,6 +3452,11 @@ class UI_rollout {
       (idx) -> allPolylines.getLayer(idx), (idx, v) -> allPolylines.setLayer(idx, v));
     this.modifySelectedIntField(indices, "Weight", -20, 20, 1,
       (idx) -> allPolylines.getWeight(idx), (idx, v) -> allPolylines.setWeight(idx, v));
+
+    // Polylines' own mirror of Faces' Progress field just above - same
+    // reasoning (polylines.pde's own getProgress()/setProgress() comment).
+    this.modifySelectedFloatField(indices, "Progress", 0, 1, 0.01, 0.01,
+      (idx) -> allPolylines.getProgress(idx), (idx, v) -> allPolylines.setProgress(idx, v));
 
     } else if (category.equals("model1d")) {
 
@@ -4174,6 +4188,19 @@ class UI_rollout {
       putSelectedIntValueAction("Reassign Weight", g, s, -20, 20, 1, null);
     }
 
+    { // Progress (face/polyline) - command-bar counterpart of the
+      // "Progress" Spinner added to drawPropertiesModifySelectedTab()'s
+      // own "face"/"polyline" branches (uiRollout.pde's own comment
+      // there), same HashMap-of-categories shape as Material/Weight above.
+      HashMap<String, FloatFieldGetter> g = new HashMap<String, FloatFieldGetter>();
+      g.put("face", (idx) -> allFaces.getProgress(idx));
+      g.put("polyline", (idx) -> allPolylines.getProgress(idx));
+      HashMap<String, FloatFieldSetter> s = new HashMap<String, FloatFieldSetter>();
+      s.put("face", (idx, v) -> allFaces.setProgress(idx, v));
+      s.put("polyline", (idx, v) -> allPolylines.setProgress(idx, v));
+      putSelectedFloatValueAction("Reassign Progress", g, s, 0, 1, 0.01, null);
+    }
+
     // Model1D
     putSelectedIntValueAction("Reassign Type Index", "model1d",
       (idx) -> allModel1Ds.getType(idx), (idx, v) -> allModel1Ds.setType(idx, v), 0, 0, 1);
@@ -4319,6 +4346,18 @@ class UI_rollout {
   // returns, it never touches any entity's actual visibility.
   boolean sceneExplorerShowOnlyVisible = false;
 
+  // "filter by progress range" state - sceneExplorer.pde's own
+  // sceneExplorerFilterProgressRange(), same persists-across-frames/
+  // purely-this-tab's-own-UI-state treatment as sceneExplorerShowOnlyVisible
+  // just above. sceneExplorerFilterByProgress gates whether the range is
+  // even applied (unchecked = every row shows, same as the min/max
+  // defaulting to the full 0..1 range would); min/max persist their own
+  // last-set values independent of the checkbox so re-checking it
+  // doesn't lose them.
+  boolean sceneExplorerFilterByProgress = false;
+  float sceneExplorerProgressMin = 0;
+  float sceneExplorerProgressMax = 1;
+
   // CHILD_SCENE_EXPLORER_SELECT/_ISOLATE/_LOOK_AT share this one tree
   // view - same rows, same expand/filter state (sceneExplorerExpandedKeys/
   // sceneExplorerShowOnlyVisible just above are deliberately NOT
@@ -4332,8 +4371,12 @@ class UI_rollout {
   void drawSceneExplorerTreeTab (java.util.function.Consumer<ArrayList<ExtraParamsSelectionTarget>> onRowClicked) {
 
     this.drawSceneExplorerShowOnlyVisibleToggle(this.cX + 10 * this.view_S, Y_control);
+    this.drawSceneExplorerProgressRangeFilter(this.cX + 10 * this.view_S, Y_control);
 
-    ArrayList<SceneExplorerRow> rows = buildSceneExplorerRows(this.sceneExplorerExpandedKeys, this.sceneExplorerShowOnlyVisible);
+    ArrayList<SceneExplorerRow> rows = buildSceneExplorerRows(
+      this.sceneExplorerExpandedKeys, this.sceneExplorerShowOnlyVisible,
+      this.sceneExplorerFilterByProgress, this.sceneExplorerProgressMin, this.sceneExplorerProgressMax
+    );
 
     if (rows.size() == 0) {
       fill(127);
@@ -4434,6 +4477,58 @@ class UI_rollout {
       X_clicked = -1;
       Y_clicked = -1;
       UI_rollout.revise();
+    }
+  }
+
+  // Same checkbox shape as drawSceneExplorerShowOnlyVisibleToggle() just
+  // above, flipping this.sceneExplorerFilterByProgress instead - plus,
+  // only while checked, a Min/Max Spinner pair (sceneExplorerProgressMin/
+  // Max) feeding sceneExplorerFilterProgressRange() (sceneExplorer.pde).
+  // Unchecked, the tree shows every row regardless of progress, same as
+  // "Show only visible" unchecked does for visibility.
+  void drawSceneExplorerProgressRangeFilter (float x, float y) {
+    float boxW = 14 * this.view_S;
+    float h = 18 * this.view_S;
+
+    Y_control += h;
+
+    float boxX0 = x;
+    float boxY0 = Y_control - h + (h - boxW) / 2.0;
+
+    strokeWeight(1);
+    stroke(0);
+    fill(this.sceneExplorerFilterByProgress ? 150 : 255);
+    rect(boxX0, boxY0, boxW, boxW);
+
+    if (this.sceneExplorerFilterByProgress) {
+      fill(0);
+      textAlign(CENTER, CENTER);
+      textSize(11 * this.view_S);
+      text("✓", boxX0 + boxW / 2.0, boxY0 + boxW / 2.0 + 1);
+    }
+
+    fill(0);
+    textAlign(LEFT, CENTER);
+    textSize(12 * this.view_S);
+    text("Filter by progress", boxX0 + boxW + 6 * this.view_S, Y_control - h / 2.0);
+
+    float rowX1 = x + (this.dX - 20 * this.view_S);
+    if (isInside(X_clicked, Y_clicked, boxX0, Y_control - h, rowX1, Y_control)) {
+      this.sceneExplorerFilterByProgress = !this.sceneExplorerFilterByProgress;
+      X_clicked = -1;
+      Y_clicked = -1;
+      UI_rollout.revise();
+    }
+
+    if (this.sceneExplorerFilterByProgress) {
+      this.sceneExplorerProgressMin = this.Spinner(X_control, Y_control, 0, 0, 0, "Min", this.sceneExplorerProgressMin, 0, 1, 0.01, 0.01);
+      this.sceneExplorerProgressMax = this.Spinner(X_control, Y_control, 0, 0, 0, "Max", this.sceneExplorerProgressMax, 0, 1, 0.01, 0.01);
+      // Keep Min<=Max well-formed regardless of which Spinner the user
+      // just dragged past the other - same "simplest thing that keeps
+      // the range valid" spirit as setProgress()'s own clamp.
+      if (this.sceneExplorerProgressMin > this.sceneExplorerProgressMax) {
+        this.sceneExplorerProgressMax = this.sceneExplorerProgressMin;
+      }
     }
   }
 

@@ -43,6 +43,7 @@ class ReassignActionsTest {
   void registersOneCommandPerField_underTheNormalizedKey () {
     assertTrue(app.allActions.containsKey("reassign_material"));
     assertTrue(app.allActions.containsKey("reassign_weight"));
+    assertTrue(app.allActions.containsKey("reassign_progress"));
     assertTrue(app.allActions.containsKey("reassign_degree_max"));
     assertTrue(app.allActions.containsKey("reassign_seed"));
     assertTrue(app.allActions.containsKey("reassign_file_index"));
@@ -174,6 +175,33 @@ class ReassignActionsTest {
     run("Reassign Material", "5");
 
     assertEquals(5, app.allPolylines.getMaterial(line));
+  }
+
+  // ================= Progress (face/polyline, float, 0..1) ================
+
+  @Test
+  void reassignProgress_appliesToAFaceSelection () {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    int f = app.allFaces.create(new int[]{ p0, p1, p2 });
+    app.Select3D.faceSelection = new int[]{ f };
+
+    run("Reassign Progress", "0.75");
+
+    assertEquals(0.75f, app.allFaces.getProgress(f), 0.0001f);
+  }
+
+  @Test
+  void reassignProgress_appliesToAPolylineSelection_theSameWay () {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int line = app.allPolylines.create(new int[]{ p0, p1 });
+    app.Select3D.polylineSelection = new int[]{ line };
+
+    run("Reassign Progress", "0.5");
+
+    assertEquals(0.5f, app.allPolylines.getProgress(line), 0.0001f);
   }
 
   // ================= single-category float field with afterAllWrites ======

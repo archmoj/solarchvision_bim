@@ -216,6 +216,18 @@ class Faces {
   // at all.
   String[] extraParams;
 
+  // A per-face completion fraction, 0..1, independent of (and NOT
+  // folded into) extraParams - see the design discussion this
+  // implements: a typed, bounded, directly-editable field (mirroring
+  // Material/Layer/Weight's own getter/setter + Modify-Selected-Spinner
+  // treatment) rather than freeform JSON, since it's meant to be
+  // readable/settable/filterable the same reliable way those are.
+  // Parallel array, same "one entry per face, same length as nodes/
+  // options" contract and same defensive-read/ensureProgressLength()
+  // self-heal as extraParams above - see getProgress()'s/
+  // ensureProgressLength()'s own comments.
+  float[] progress;
+
   void makeEmpty (int n) {
     beginScene3DChange();
 
@@ -223,6 +235,7 @@ class Faces {
     this.options = new int [n][6];
     this.extraParams = new String [n];
     java.util.Arrays.fill(this.extraParams, "");
+    this.progress = new float [n];
 
     if (allGroups != null) {
       for (int q = 0; q < allGroups.num; q++) {
@@ -325,6 +338,33 @@ class Faces {
     this.extraParams = resized;
   }
 
+  // Defensive the same way getExtraParams() is - null/out-of-range
+  // reads back as 0 (an unstarted face's own default), never throws.
+  float getProgress (int n) {
+    if (this.progress == null || n < 0 || n >= this.progress.length) return 0;
+    return this.progress[n];
+  }
+
+  // Clamped to 0..1 here, at the one write path, rather than trusting
+  // every caller (a Spinner already bounds its own input, but a script
+  // command or an importer might not) - same spirit as adjustFaceProperties()
+  // (edit3D.pde) clamping Material/Layer/etc. to their own valid ranges.
+  void setProgress (int n, float p) {
+    this.progress[n] = constrain(p, 0, 1);
+  }
+
+  // ensureExtraParamsLength()'s own counterpart for progress - see its
+  // comment above for why this can legitimately be needed at all (a
+  // call site that replaces this.nodes/this.options wholesale without
+  // extending every parallel array in lockstep).
+  void ensureProgressLength () {
+    if (this.progress != null && this.progress.length == this.nodes.length) return;
+    float[] resized = new float[this.nodes.length];
+    int copyLen = (this.progress == null) ? 0 : min(this.progress.length, resized.length);
+    for (int i = 0; i < copyLen; i++) resized[i] = this.progress[i];
+    this.progress = resized;
+  }
+
   // Convenience wrappers around extraParamsHelpers.pde's own shared
   // parse/stringify - see its own comment for what "never null, never
   // throws" and "collapses back to """ actually mean here. Nothing else
@@ -398,6 +438,13 @@ class Faces {
     // set it to immediately before this call.
     this.extraParams = (String[]) concat(this.extraParams, new String[]{ current_ExtraParams });
 
+    // A brand-new face always starts unstarted - no creator-default to
+    // mirror here (nothing yet sets current_Progress the way current_
+    // Material/current_ExtraParams are set), consistent with "progress
+    // is something you update after the fact", not a creation-time
+    // choice.
+    this.progress = (float[]) concat(this.progress, new float[]{ 0 });
+
     if (allGroups.num > 0) allGroups.Faces[allGroups.num - 1][1] = this.nodes.length - 1;
 
     return(this.nodes.length - 1);
@@ -437,6 +484,10 @@ class Faces {
     String[] newExtraParams = new String[n];
     java.util.Arrays.fill(newExtraParams, current_ExtraParams);
     this.extraParams = (String[]) concat(this.extraParams, newExtraParams);
+
+    // Same "always starts unstarted" default as create() above, for the
+    // whole batch at once.
+    this.progress = (float[]) concat(this.progress, new float[n]);
 
     if (allGroups.num > 0) allGroups.Faces[allGroups.num - 1][1] = this.nodes.length - 1;
 
@@ -2044,6 +2095,7 @@ class Faces {
       XML_setInt(child, "weight", this.getWeight(i));
       XML_setInt(child, "close", this.getClose(i));
       XML_setString(child, "extraParams", this.getExtraParams(i));
+      XML_setFloat(child, "progress", this.getProgress(i));
     }
 
     XML_setBoolean(parent, "displayAll", this.displayAll);
@@ -2094,6 +2146,10 @@ class Faces {
       // save file written before extraParams existed at all - see the
       // 3-arg XML_getString() overload's own comment (xmlHelpers.pde).
       this.setExtraParams(i, XML_getString(children[i], "extraParams", ""));
+      // Falls back to 0 (unstarted, this field's own "nothing here"
+      // default) for a save file written before progress existed at
+      // all - same fallback convention as extraParams/visibility above.
+      this.setProgress(i, XML_getFloat(children[i], "progress", 0));
     }
 
     this.displayAll = XML_getBoolean(parent, "displayAll");

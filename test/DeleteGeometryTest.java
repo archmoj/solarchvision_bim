@@ -69,6 +69,15 @@ class DeleteGeometryTest {
     assertArrayEquals(new float[]{2, 2, 2}, result[1], 0.0001f);
   }
 
+  @Test
+  void removeIndices_worksOnTheFloat1DOverloadToo () {
+    // Added for progress (faces.pde's/polylines.pde's own getProgress()
+    // comment) - same dedupe/out-of-range/early-return behavior as every
+    // other overload above, just for a plain float[].
+    float[] result = app.Delete3D.removeIndices(new float[]{0.1f, 0.2f, 0.3f, 0.4f}, new int[]{1, 3});
+    assertArrayEquals(new float[]{0.1f, 0.3f}, result, 0.0001f);
+  }
+
   // --- isolatedVertices_Scene ---------------------------------------
 
   @Test
@@ -168,6 +177,29 @@ class DeleteGeometryTest {
     assertEquals("{\"i\":3}", app.allFaces.getExtraParams(2));
   }
 
+  @Test
+  void selectedFaces_compactsProgressInLockstepWithNodesAndOptions () {
+    // Same shape as selectedFaces_compactsExtraParamsInLockstepWithNodesAndOptions()
+    // just above, for the other per-item parallel array (faces.pde's own
+    // getProgress()/ensureProgressLength() comment).
+    app.allVertices = new float[4][3];
+    app.allFaces.nodes = new int[][]{{0}, {1}, {2}, {3}};
+    app.allFaces.options = new int[][]{{0}, {1}, {2}, {3}};
+    app.allFaces.progress = new float[]{0.1f, 0.2f, 0.3f, 0.4f};
+
+    app.allGroups.makeEmpty(1);
+    app.allGroups.Faces[0] = new int[]{0, 3};
+
+    app.Select3D.faceSelection = new int[]{1};
+
+    app.Delete3D.faceSelection();
+
+    assertEquals(3, app.allFaces.progress.length);
+    assertEquals(0.1f, app.allFaces.getProgress(0), 0.0001f);
+    assertEquals(0.3f, app.allFaces.getProgress(1), 0.0001f);
+    assertEquals(0.4f, app.allFaces.getProgress(2), 0.0001f);
+  }
+
   // --- polylineSelection ---------------------------------------------
   //
   // Structurally identical to faceSelection above, just against
@@ -215,6 +247,26 @@ class DeleteGeometryTest {
     assertEquals("{\"i\":0}", app.allPolylines.getExtraParams(0));
     assertEquals("{\"i\":2}", app.allPolylines.getExtraParams(1));
     assertEquals("{\"i\":3}", app.allPolylines.getExtraParams(2));
+  }
+
+  @Test
+  void selectedPolylines_compactsProgressInLockstepWithNodesAndOptions () {
+    app.allVertices = new float[4][3];
+    app.allPolylines.nodes = new int[][]{{0}, {1}, {2}, {3}};
+    app.allPolylines.options = new int[][]{{0}, {1}, {2}, {3}};
+    app.allPolylines.progress = new float[]{0.1f, 0.2f, 0.3f, 0.4f};
+
+    app.allGroups.makeEmpty(1);
+    app.allGroups.Polylines[0] = new int[]{0, 3};
+
+    app.Select3D.polylineSelection = new int[]{1};
+
+    app.Delete3D.polylineSelection();
+
+    assertEquals(3, app.allPolylines.progress.length);
+    assertEquals(0.1f, app.allPolylines.getProgress(0), 0.0001f);
+    assertEquals(0.3f, app.allPolylines.getProgress(1), 0.0001f);
+    assertEquals(0.4f, app.allPolylines.getProgress(2), 0.0001f);
   }
 
   // --- groupSelection (a full integration test) -----------------------

@@ -162,6 +162,30 @@ class Delete3D {
     return result;
   }
 
+  // Added for progress (one float per item - faces.pde's/polylines.pde's
+  // own comment on it): same reasoning as the String[] overload just
+  // above, for the one other per-item parallel array (besides
+  // extraParams) nodes/options' own compaction here needs to stay in
+  // lockstep with.
+  float[] removeIndices(float[] arr, int[] ids) {
+    if (ids.length == 0) return arr;
+    boolean[] remove = new boolean[arr.length];
+    int removedCount = 0;
+    for (int id : ids) {
+      if (id >= 0 && id < arr.length && !remove[id]) {
+        remove[id] = true;
+        removedCount++;
+      }
+    }
+    if (removedCount == 0) return arr;
+    float[] result = new float[arr.length - removedCount];
+    int k = 0;
+    for (int i = 0; i < arr.length; i++) {
+      if (!remove[i]) result[k++] = arr[i];
+    }
+    return result;
+  }
+
   // This composite didn't call model_changed() itself before - only its
   // several sub-methods below did, independently - which is exactly why
   // it needs its OWN beginScene3DChange()/endScene3DChange() pair now, not
@@ -379,10 +403,12 @@ class Delete3D {
     }
 
     allFaces.ensureExtraParamsLength(); // see its own comment
+    allFaces.ensureProgressLength(); // see its own comment
 
     allFaces.nodes = removeIndices(allFaces.nodes, ids);
     allFaces.options = removeIndices(allFaces.options, ids);
     allFaces.extraParams = removeIndices(allFaces.extraParams, ids);
+    allFaces.progress = removeIndices(allFaces.progress, ids);
 
     endScene3DChange();
   }
@@ -408,10 +434,12 @@ class Delete3D {
     }
 
     allPolylines.ensureExtraParamsLength(); // see its own comment (polylines.pde) - guarantees the removeIndices() call below is safe even if nodes/options were ever set up directly without extraParams kept in lockstep
+    allPolylines.ensureProgressLength(); // see its own comment (polylines.pde)
 
     allPolylines.nodes = removeIndices(allPolylines.nodes, ids);
     allPolylines.options = removeIndices(allPolylines.options, ids);
     allPolylines.extraParams = removeIndices(allPolylines.extraParams, ids);
+    allPolylines.progress = removeIndices(allPolylines.progress, ids);
 
     endScene3DChange();
   }
@@ -447,6 +475,7 @@ class Delete3D {
           }
         }
         allFaces.ensureExtraParamsLength(); // see its own comment - guarantees the subset() calls below are safe even if nodes/options were replaced directly somewhere without extraParams kept in lockstep
+        allFaces.ensureProgressLength(); // see its own comment
 
         int[][] startList = (int[][]) subset(allFaces.nodes, 0, startFace);
         int[][] endList = (int[][]) subset(allFaces.nodes, endFace + 1);
@@ -464,6 +493,12 @@ class Delete3D {
         String[] startListE = (String[]) subset(allFaces.extraParams, 0, startFace);
         String[] endListE = (String[]) subset(allFaces.extraParams, endFace + 1);
         allFaces.extraParams = (String[]) concat(startListE, endListE);
+
+        // progress has to be spliced the same way too, for the same
+        // reason as extraParams just above.
+        float[] startListP = (float[]) subset(allFaces.progress, 0, startFace);
+        float[] endListP = (float[]) subset(allFaces.progress, endFace + 1);
+        allFaces.progress = (float[]) concat(startListP, endListP);
       }
 
       int startPolyline = allGroups.getStart_Polyline(OBJ_ID);
@@ -475,6 +510,7 @@ class Delete3D {
           }
         }
         allPolylines.ensureExtraParamsLength(); // see its own comment (polylines.pde) - guarantees the subset() calls below are safe even if nodes/options were replaced directly somewhere without extraParams kept in lockstep
+        allPolylines.ensureProgressLength(); // see its own comment (polylines.pde)
 
         int[][] startList = (int[][]) subset(allPolylines.nodes, 0, startPolyline);
         int[][] endList = (int[][]) subset(allPolylines.nodes, endPolyline + 1);
@@ -492,6 +528,12 @@ class Delete3D {
         String[] startListE = (String[]) subset(allPolylines.extraParams, 0, startPolyline);
         String[] endListE = (String[]) subset(allPolylines.extraParams, endPolyline + 1);
         allPolylines.extraParams = (String[]) concat(startListE, endListE);
+
+        // progress has to be spliced the same way too, for the same
+        // reason as extraParams just above.
+        float[] startListP = (float[]) subset(allPolylines.progress, 0, startPolyline);
+        float[] endListP = (float[]) subset(allPolylines.progress, endPolyline + 1);
+        allPolylines.progress = (float[]) concat(startListP, endListP);
       }
 
       int startModel1Ds = allGroups.getStart_Model1D(OBJ_ID);
