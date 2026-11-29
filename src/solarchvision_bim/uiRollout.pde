@@ -3688,6 +3688,43 @@ class UI_rollout {
     User3D.creatorParametricStepsV = vm.creatorParametricStepsV(1);
   }
 
+  // The five size-field groupings below all pull from the very same
+  // three User3D.creatorLength/Width/Height fields (computeCreateParams(),
+  // mouseClicded.pde - the "Creator Length"/"Creator Width"/"Creator
+  // Height" spinner captions never change caption per shape), just in
+  // the subset each shape's own click-time code actually reads: some
+  // shapes read all 3, some read only 1 or 2, and a few read none at
+  // all (Person, Surface/Face, Polyline/Spline, every Modify "Assign *"/
+  // "Pick *" item never call computeCreateParams() in the first place).
+  // Named for which fields they show, not what a given shape uses them
+  // for (e.g. not "Diameter" for the length-only group), since the same
+  // field means different things in different branches below (a
+  // diameter for Icosahedron/Tetrahedron/Dodecahedron/Polygon, a radius
+  // for Arc) and the spinner itself is always just "Creator Length".
+  void drawCreatorSizeFields () {
+    User3D.creatorLength = vm.creatorLength(1);
+    User3D.creatorWidth = vm.creatorWidth(1);
+    User3D.creatorHeight = vm.creatorHeight(1);
+  }
+
+  void drawCreatorLengthOnlyField () {
+    User3D.creatorLength = vm.creatorLength(1);
+  }
+
+  void drawCreatorLengthWidthFields () {
+    User3D.creatorLength = vm.creatorLength(1);
+    User3D.creatorWidth = vm.creatorWidth(1);
+  }
+
+  void drawCreatorLengthHeightFields () {
+    User3D.creatorLength = vm.creatorLength(1);
+    User3D.creatorHeight = vm.creatorHeight(1);
+  }
+
+  void drawCreatorHeightOnlyField () {
+    User3D.creatorHeight = vm.creatorHeight(1);
+  }
+
   void drawPropertiesDefaultsTab () {
 
     if (this.trackedPickActionKey != null) {
@@ -3719,16 +3756,35 @@ class UI_rollout {
       User3D.creatorModel1DBranchTwist = vm.creatorModel1DBranchTwist(1);
       User3D.creatorModel1DBranchRatio = vm.creatorModel1DBranchRatio(1);
       User3D.creatorModel1DTreeBase = vm.creatorModel1DTreeBase(1);
+      // Tree1's own h= parameter (mouseClicked.pde) reads
+      // User3D.creatorHeight same as "2D-Tree" above - missing until
+      // now, since this branch otherwise only ever showed Model1D's own
+      // fields.
+      this.drawCreatorHeightOnlyField();
 
-    // Plain creatorCommandArgs()-only Create tools: the two platonic
-    // solids with no superquadric power, the two houses sharing
-    // House1's own branch, the two curve-building tools, and "Surface"
-    // (confirmed in actions.pde to be a bare alias for
-    // UI_setTo_Create_Face()).
-    } else if (key.equals("pyramid") || key.equals("plane") ||
-               key.equals("surface") || key.equals("icosahedron") ||
-               key.equals("tetrahedron") || key.equals("dodecahedron") ||
-               key.equals("house1") || key.equals("house2") || key.equals("house3") ||
+    // Plain creatorCommandArgs()-only Create tools, split by which
+    // subset of Length/Width/Height each one's own mouseClicked.pde
+    // branch actually reads (computeCreateParams()): Pyramid reads all
+    // 3 (a full box-like extent, same as the SuperOBJ presets below);
+    // Plane and the three houses read Length+Width only (Plane's own
+    // Mesh4 footprint, and each House's rx/ry footprint - ry doubling
+    // as height too, but that reuse has no field of its own to show);
+    // Icosahedron/Tetrahedron/Dodecahedron read Length alone as a
+    // diameter; Surface (confirmed in actions.pde to be a bare alias
+    // for UI_setTo_Create_Face()) and Polyline/Spline read none of the
+    // three at all - they only ever get the shared 6-field prefix.
+    } else if (key.equals("pyramid")) {
+      this.drawCreatorCommonFields();
+      this.drawCreatorSizeFields();
+    } else if (key.equals("plane") ||
+               key.equals("house1") || key.equals("house2") || key.equals("house3")) {
+      this.drawCreatorCommonFields();
+      this.drawCreatorLengthWidthFields();
+    } else if (key.equals("icosahedron") ||
+               key.equals("tetrahedron") || key.equals("dodecahedron")) {
+      this.drawCreatorCommonFields();
+      this.drawCreatorLengthOnlyField();
+    } else if (key.equals("surface") ||
                key.equals("polyline") || key.equals("spline")) {
       this.drawCreatorCommonFields();
 
@@ -3746,41 +3802,55 @@ class UI_rollout {
     // either one's own edit.
     } else if (key.equals("box")) {
       this.drawCreatorCommonFields();
+      this.drawCreatorSizeFields();
       User3D.creatorBoxPowerX = vm.creatorBoxPowerX(1);
       User3D.creatorBoxPowerY = vm.creatorBoxPowerY(1);
       User3D.creatorBoxPowerZ = vm.creatorBoxPowerZ(1);
     } else if (key.equals("octahedron")) {
       this.drawCreatorCommonFields();
+      this.drawCreatorSizeFields();
       User3D.creatorOctahedronPowerX = vm.creatorOctahedronPowerX(1);
       User3D.creatorOctahedronPowerY = vm.creatorOctahedronPowerY(1);
       User3D.creatorOctahedronPowerZ = vm.creatorOctahedronPowerZ(1);
     } else if (key.equals("sphere")) {
       this.drawCreatorCommonFields();
+      this.drawCreatorSizeFields();
       User3D.creatorSpherePowerX = vm.creatorSpherePowerX(1);
       User3D.creatorSpherePowerY = vm.creatorSpherePowerY(1);
       User3D.creatorSpherePowerZ = vm.creatorSpherePowerZ(1);
     } else if (key.equals("cylinder")) {
       this.drawCreatorCommonFields();
+      this.drawCreatorSizeFields();
       User3D.creatorCylinderPowerX = vm.creatorCylinderPowerX(1);
       User3D.creatorCylinderPowerY = vm.creatorCylinderPowerY(1);
       User3D.creatorCylinderPowerZ = vm.creatorCylinderPowerZ(1);
     } else if (key.equals("cushion")) {
       this.drawCreatorCommonFields();
+      this.drawCreatorSizeFields();
       User3D.creatorCushionPowerX = vm.creatorCushionPowerX(1);
       User3D.creatorCushionPowerY = vm.creatorCushionPowerY(1);
       User3D.creatorCushionPowerZ = vm.creatorCushionPowerZ(1);
 
     // creatorCommandArgs()'s 6 fields plus one extra degree field -
-    // Cone's own creatorConeDegree, or Polygon/Crown/Extrude/Arc's
-    // shared creatorPolygonDegree (confirmed in mouseClicked.pde: Arc
-    // reuses the Polygon family's own degree field, not a separate
-    // one of its own).
+    // Cone's own creatorConeDegree (plus all 3 size fields, same as
+    // Pyramid/the 5 SuperOBJ presets above), or Polygon/Crown/Extrude/
+    // Arc's shared creatorPolygonDegree (confirmed in mouseClicked.pde:
+    // Arc reuses the Polygon family's own degree field, not a separate
+    // one of its own) - Polygon/Arc read Length alone as a diameter/
+    // radius, while Crown/Extrude read Length+Height (an extrude
+    // height), so this group splits the same way the Pyramid/Plane/
+    // Icosahedron group above does.
     } else if (key.equals("cone")) {
       this.drawCreatorCommonFields();
+      this.drawCreatorSizeFields();
       User3D.creatorConeDegree = vm.creatorConeDegree(1);
-    } else if (key.equals("polygon") || key.equals("crown") || key.equals("extrude") ||
-               key.equals("arc")) {
+    } else if (key.equals("polygon") || key.equals("arc")) {
       this.drawCreatorCommonFields();
+      this.drawCreatorLengthOnlyField();
+      User3D.creatorPolygonDegree = vm.creatorPolygonDegree(1);
+    } else if (key.equals("crown") || key.equals("extrude")) {
+      this.drawCreatorCommonFields();
+      this.drawCreatorLengthHeightFields();
       User3D.creatorPolygonDegree = vm.creatorPolygonDegree(1);
 
     // Person/"2D-Tree" (CREATE.Person/CREATE.Plant) - MODEL2D billboard
@@ -3791,6 +3861,7 @@ class UI_rollout {
       User3D.creatorPersonTypeIndex = vm.creatorPersonTypeIndex(1);
     } else if (key.equals("2d-tree")) {
       User3D.creatorPlantTypeIndex = vm.creatorPlantTypeIndex(1);
+      this.drawCreatorHeightOnlyField();
 
     // The "F(x,y)" parametric-surface family (PARENT_FX in
     // uiMenuBar.pde) - all 18 menu items arm the same CreateObject.
@@ -3810,12 +3881,14 @@ class UI_rollout {
     // show a field with no effect.
     } else if (key.equals("torus")) {
       this.drawParametricStepsFields();
+      this.drawCreatorSizeFields();
       User3D.creatorTorusRatio = vm.creatorTorusRatio(1);
     } else if (key.equals("saddle surface") ||
                key.equals("tetra wave surface") ||
                key.equals("tetra sphere") || key.equals("grid sphere") ||
                key.equals("hyperbolic disc")) {
       this.drawParametricStepsFields();
+      this.drawCreatorSizeFields();
 
     // These 4 F(x,y) items get their own extra field(s) too - a second
     // tier of the same idea, promoted from bare unnamed inline literals
@@ -3826,15 +3899,19 @@ class UI_rollout {
     // fixed -1/+1 pair.
     } else if (key.equals("dome surface")) {
       this.drawParametricStepsFields();
+      this.drawCreatorSizeFields();
       User3D.creatorDomeFrequency = vm.creatorDomeFrequency(1);
     } else if (key.equals("egg-crate surface")) {
       this.drawParametricStepsFields();
+      this.drawCreatorSizeFields();
       User3D.creatorEggCrateAmplitude = vm.creatorEggCrateAmplitude(1);
     } else if (key.equals("monkey saddle")) {
       this.drawParametricStepsFields();
+      this.drawCreatorSizeFields();
       User3D.creatorMonkeySaddleCoefficient = vm.creatorMonkeySaddleCoefficient(1);
     } else if (key.equals("conoid")) {
       this.drawParametricStepsFields();
+      this.drawCreatorSizeFields();
       User3D.creatorConoidLineY = vm.creatorConoidLineY(1);
       User3D.creatorConoidArchY = vm.creatorConoidArchY(1);
 
@@ -3847,28 +3924,36 @@ class UI_rollout {
     // other's default too).
     } else if (key.equals("paraboloid dome")) {
       this.drawParametricStepsFields();
+      this.drawCreatorSizeFields();
       User3D.creatorParaboloidDomeDepthScale = vm.creatorParaboloidDomeDepthScale(1);
     } else if (key.equals("hyperboloid of revolution")) {
       this.drawParametricStepsFields();
+      this.drawCreatorSizeFields();
       User3D.creatorHyperboloidHeightScale = vm.creatorHyperboloidHeightScale(1);
     } else if (key.equals("helicoid")) {
       this.drawParametricStepsFields();
+      this.drawCreatorSizeFields();
       User3D.creatorHelicoidTurns = vm.creatorHelicoidTurns(1);
     } else if (key.equals("catenoid")) {
       this.drawParametricStepsFields();
+      this.drawCreatorSizeFields();
       User3D.creatorCatenoidHeightScale = vm.creatorCatenoidHeightScale(1);
     } else if (key.equals("tractricoid")) {
       this.drawParametricStepsFields();
+      this.drawCreatorSizeFields();
       User3D.creatorTractricoidTMax = vm.creatorTractricoidTMax(1);
     } else if (key.equals("scherk's surface")) {
       this.drawParametricStepsFields();
+      this.drawCreatorSizeFields();
       User3D.creatorScherkHalfWidth = vm.creatorScherkHalfWidth(1);
     } else if (key.equals("dini's surface")) {
       this.drawParametricStepsFields();
+      this.drawCreatorSizeFields();
       User3D.creatorDiniTMax = vm.creatorDiniTMax(1);
       User3D.creatorDiniTwistPitch = vm.creatorDiniTwistPitch(1);
     } else if (key.equals("seashell")) {
       this.drawParametricStepsFields();
+      this.drawCreatorSizeFields();
       User3D.creatorSeashellTurns = vm.creatorSeashellTurns(1);
       User3D.creatorSeashellGrowth = vm.creatorSeashellGrowth(1);
       User3D.creatorSeashellHeightScale = vm.creatorSeashellHeightScale(1);
