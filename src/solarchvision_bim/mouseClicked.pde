@@ -2179,7 +2179,7 @@ void handleWin3DClickAt(float Image_X, float Image_Y) {
             runScriptLine("Parametric" + boxLikeCommandArgs(x, y, z, rx, ry, rz, rot) + " n=" + User3D.creatorParametricTypeIndex + " u=" + User3D.creatorParametricStepsU + " v=" + User3D.creatorParametricStepsV +
                           " hdome=" + User3D.creatorParaboloidDomeDepthScale + " hhyp=" + User3D.creatorHyperboloidHeightScale + " turns=" + User3D.creatorHelicoidTurns + " hcat=" + User3D.creatorCatenoidHeightScale +
                           " tmax=" + User3D.creatorTractricoidTMax + " swidth=" + User3D.creatorScherkHalfWidth + " tmaxd=" + User3D.creatorDiniTMax + " twist=" + User3D.creatorDiniTwistPitch +
-                          " sturns=" + User3D.creatorSeashellTurns + " sgrowth=" + User3D.creatorSeashellGrowth + " shs=" + User3D.creatorSeashellHeightScale + " stube=" + User3D.creatorSeashellTubeRatio +
+                          " sturns=" + User3D.creatorSeashellTurns + " sgrowth=" + User3D.creatorSeashellGrowth + " shs=" + User3D.creatorSeashellHeightScale + " souter=" + User3D.creatorSeashellOuterRadius + " sinner=" + User3D.creatorSeashellInnerRadius +
                           " domefreq=" + User3D.creatorDomeFrequency + " eggamp=" + User3D.creatorEggCrateAmplitude + " monkeycoef=" + User3D.creatorMonkeySaddleCoefficient +
                           " conoidline=" + User3D.creatorConoidLineY + " conoidarch=" + User3D.creatorConoidArchY +
                           " router=" + User3D.creatorTorusOuterRadius + " rinner=" + User3D.creatorTorusInnerRadius);

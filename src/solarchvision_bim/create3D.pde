@@ -1598,7 +1598,7 @@ class Create3D {
                                float paraboloidDomeDepthScale, float hypHeightScale, float helicoidTurns, float catHeightScale, float tractricoidTMax, float scherkHalfWidth,
                                float diniTMax, float diniTwistPitch, float seashellTurns, float seashellGrowth, float seashellHeightScale, float seashellTubeRatio,
                                float domeFrequency, float eggCrateAmplitude, float monkeySaddleCoefficient, float conoidLineY, float conoidArchY,
-                               float torusOuterRadius, float torusInnerRadius) { // k (above) is no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by torusOuterRadius/torusInnerRadius instead (appended here rather than replacing k's own slot, so every existing caller's other positional arguments keep their same meaning and position)
+                               float torusOuterRadius, float torusInnerRadius, float seashellOuterRadius, float seashellInnerRadius) { // k (above) is no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by torusOuterRadius/torusInnerRadius instead (appended here rather than replacing k's own slot, so every existing caller's other positional arguments keep their same meaning and position). seashellTubeRatio (above) is no longer read either, for the same reason - n==18 Seashell now reads seashellOuterRadius/seashellInnerRadius instead, appended here at the very end rather than replacing seashellTubeRatio's own slot.
     beginScene3DChange();
 
 
@@ -1643,9 +1643,10 @@ class Create3D {
     float TRACTRICOID_T_MAX_17 = diniTMax; // n==17 "Dini's Surface" only - same role as TRACTRICOID_T_MAX_14 above, kept as its own independent field
     float DINI_TWIST_PITCH = diniTwistPitch; // n==17 "Dini's Surface" only - how much z rises per radian of theta (u*PI)
     float SEASHELL_TURNS = seashellTurns; // n==18 "Seashell" only - how many full turns the spiral winds through across its own -1..1 domain
-    float SEASHELL_GROWTH = seashellGrowth; // n==18 only - the ratio between the shell's own outermost coil radius (u=+1) and its innermost coil radius (u=-1, fixed at 1)
-    float SEASHELL_HEIGHT_SCALE = seashellHeightScale; // n==18 only - how much the shell's own spiral climbs in z for every unit its centerline radius R grows, turning a flat spiral disk into a proper 3D conch/turban shape
-    float SEASHELL_TUBE_RATIO = seashellTubeRatio; // n==18 only - the tube's own radius as a fraction of the local centerline radius R, so the tube (and the shell's own "aperture") widens right along with the whorl it sits on, same as a real shell's growth
+    float SEASHELL_GROWTH = seashellGrowth; // n==18 only - the log-spiral's own curvature: how convex the 0 (apex) .. 1 (opening) growth ramp is, no longer tied to the shell's own final size (that's SEASHELL_OUTER_RADIUS/SEASHELL_INNER_RADIUS below now)
+    float SEASHELL_HEIGHT_SCALE = seashellHeightScale; // n==18 only - how much the shell's own spiral climbs in z, scaled by the same growth ramp as the radii below, turning a flat spiral disk into a proper 3D conch/turban shape
+    float SEASHELL_OUTER_RADIUS = seashellOuterRadius; // n==18 only - the ring's own farthest reach from center at the outermost coil (u=+1, the opening) - ramped down to 0 at the apex (u=-1), same role TORUS_OUTER_RADIUS plays for n==7 Torus
+    float SEASHELL_INNER_RADIUS = seashellInnerRadius; // n==18 only - the ring's own hole edge at the outermost coil (u=+1) - ramped down to 0 at the apex together with SEASHELL_OUTER_RADIUS above, same role TORUS_INNER_RADIUS plays for n==7 Torus
 
     // U/V grid resolution - a shared, generic User3D.creatorParametricStepsU/
     // V pair feeding every preset here (n=0..7, Torus included), replacing
@@ -1839,35 +1840,53 @@ class Create3D {
           } else if (n == 18) { // "Seashell" - a direct generalization of
                                  // n==7 Torus's own "tube swept around a
                                  // ring" mechanism (same u=major angle/
-                                 // v=tube angle layout, same ring+tube
-                                 // formula shape), except the ring never
-                                 // closes back on itself: instead of a
+                                 // v=tube angle layout, same
+                                 // majorRadius+tubeRadius*cos(v*PI) ring
+                                 // formula), except the ring never closes
+                                 // back on itself: instead of a
                                  // fixed-radius circle, u sweeps a
                                  // logarithmic spiral (SEASHELL_TURNS full
-                                 // turns) whose own radius R grows from 1
-                                 // (u=-1, the shell's own innermost coil,
-                                 // the pointed spire/apex) up to
-                                 // SEASHELL_GROWTH (u=+1, the outermost
-                                 // coil/opening, the body whorl), with
-                                 // the apex held near z=0 and the body
-                                 // whorl descending BELOW it as R grows
-                                 // (centerZ = -SEASHELL_HEIGHT_SCALE *
-                                 // (R-1), negated so the narrow spire
-                                 // sits on top and the wide opening hangs
-                                 // down below it - a real shell's own
-                                 // resting orientation, point up, body
-                                 // down - rather than the other way
-                                 // around) - the tube's own radius
-                                 // (SEASHELL_TUBE_RATIO * R) grows
-                                 // proportionally too, same as a real
-                                 // shell's aperture widening along with
-                                 // the whorl it sits on.
+                                 // turns) whose own majorRadius/tubeRadius
+                                 // both ramp from 0 (u=-1, the shell's own
+                                 // apex - a true point, the spire's own
+                                 // tip) up to the values
+                                 // SEASHELL_OUTER_RADIUS/SEASHELL_INNER_
+                                 // RADIUS describe (u=+1, the outermost
+                                 // coil/opening, the body whorl) - same
+                                 // "ramps down to a point" idea as Torus's
+                                 // own TORUS_INNER_RADIUS=0 horn case,
+                                 // just applied to both radii together
+                                 // and swept along the spiral rather than
+                                 // held at one fixed pair. The ramp itself
+                                 // (scale, 0..1) follows SEASHELL_GROWTH's
+                                 // own log-spiral curvature - growth>1
+                                 // bows it so the radius stays small for
+                                 // longer near the apex before swelling
+                                 // toward the opening, the same look a
+                                 // real shell's own early, tightly-wound
+                                 // coils have next to its final, much
+                                 // bigger body whorl. The apex is held
+                                 // near z=0 and the body whorl descends
+                                 // BELOW it as the ramp grows (centerZ =
+                                 // -SEASHELL_HEIGHT_SCALE * scale, negated
+                                 // so the point sits on top and the wide
+                                 // opening hangs down below it - a real
+                                 // shell's own resting orientation, point
+                                 // up, body down - rather than the other
+                                 // way around).
+            float outerR = max(SEASHELL_OUTER_RADIUS, SEASHELL_INNER_RADIUS + FLOAT_tiny);
+            float innerR = min(SEASHELL_INNER_RADIUS, outerR - FLOAT_tiny);
+            innerR = max(innerR, 0);
+            float majorRadiusMax = (outerR + innerR) / 2.0;
+            float tubeRadiusMax = (outerR - innerR) / 2.0;
             float spiralAngle = u * SEASHELL_TURNS * PI;
-            float growthFraction = (u + 1) / 2.0; // 0 at the innermost coil (u=-1), 1 at the outermost (u=+1)
-            float R = pow(SEASHELL_GROWTH, growthFraction);
-            float tubeRadius = SEASHELL_TUBE_RATIO * R;
-            float centerZ = -SEASHELL_HEIGHT_SCALE * (R - 1); // negated - see this branch's own comment above for why
-            float ringR = R + tubeRadius * cos(v * PI);
+            float growthFraction = (u + 1) / 2.0; // 0 at the apex (u=-1), 1 at the opening (u=+1)
+            float scale = (abs(SEASHELL_GROWTH - 1) < FLOAT_tiny) ? growthFraction // degenerate case: growth==1 has no curvature left to normalize by (the usual formula below divides by zero there), so fall back to a plain linear ramp instead
+                                                                    : (pow(SEASHELL_GROWTH, growthFraction) - 1) / (SEASHELL_GROWTH - 1); // normalized so scale(0)=0, scale(1)=1 regardless of SEASHELL_GROWTH's own value - this is what decouples the curvature knob from the final size
+            float majorRadius = majorRadiusMax * scale;
+            float tubeRadius = tubeRadiusMax * scale;
+            float centerZ = -SEASHELL_HEIGHT_SCALE * scale; // negated - see this branch's own comment above for why
+            float ringR = majorRadius + tubeRadius * cos(v * PI);
             x = ringR * cos(spiralAngle);
             y = ringR * sin(spiralAngle);
             z = centerZ + tubeRadius * sin(v * PI);

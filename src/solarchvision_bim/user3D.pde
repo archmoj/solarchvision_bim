@@ -79,9 +79,10 @@ class User3D {
   float creatorDiniTMax = 1.9612; // n==17 "Dini's Surface" only - same corrected value as creatorTractricoidTMax above (its own independent field, same t-tanh(t) term), bringing its base height contribution down to the same 1.0 raw range; the twist term on top of it (creatorDiniTwistPitch) is untouched, so this shape still ends up taller than a plain Tractricoid - that's its own signature climb, not something to flatten away.
   float creatorDiniTwistPitch = 0.2; // n==17 "Dini's Surface" only
   float creatorSeashellTurns = 2.5; // n==18 "Seashell" only
-  float creatorSeashellGrowth = 1.1; // n==18 "Seashell" only - brought down from the shape's original default of 2.5 (and an intermediate 1.25, the outermost coil's radius ratio over the innermost) so its width/depth sit closer to the nominal dx/dy box; the tube itself (creatorSeashellTubeRatio) keeps it from ever reaching exactly 1x even at this value's own practical floor just above 1.
-  float creatorSeashellHeightScale = 4.75; // n==18 "Seashell" only - raised from 0.6 to bring height back up to the nominal dz box, now that creatorSeashellGrowth's own much smaller value (1.1, down from 2.5) leaves this term little (R-1) to work with on its own.
-  float creatorSeashellTubeRatio = 0.25; // n==18 "Seashell" only
+  float creatorSeashellGrowth = 4; // n==18 "Seashell" only - no longer tied to the shell's own final size (creatorSeashellOuterRadius/creatorSeashellInnerRadius below now set that directly, the same way Torus's own radii do) - purely the log-spiral's own curvature knob now: how convex the ramp from the pointed apex (u=-1) up to the full-size opening (u=+1) is. Still needs to stay above 1 - at exactly 1 the ramp degenerates to a plain linear growth (handled as its own special case below, not a crash), and below 1 the spiral would shrink back down on its way out instead of growing.
+  float creatorSeashellHeightScale = 0.76; // n==18 "Seashell" only - how much the spiral climbs in z, scaled by the same 0 (apex) .. 1 (opening) ramp as the radii below, rather than the old (R-1) term (whose own range topped out at just creatorSeashellGrowth-1, a tiny number) - this value is accordingly much smaller than the old default (4.75) for the same ~3.0 nominal height.
+  float creatorSeashellOuterRadius = 1.2; // n==18 "Seashell" only - the ring's own farthest reach from center, reached at the outermost coil (u=+1, the body whorl's own opening) - ramped down to 0 at the innermost coil (u=-1, the pointed spire/apex), same "majorRadius+tubeRadius" idea as creatorTorusOuterRadius above, just scaled by the growth ramp along the way instead of being constant. Replaces the old creatorSeashellTubeRatio (a fraction of a centerline radius that itself never reached 0, so the apex was a small ring, not a true point).
+  float creatorSeashellInnerRadius = 0.72; // n==18 "Seashell" only - the ring's own hole edge at the outermost coil (u=+1) - together with creatorSeashellOuterRadius above (1.2/0.72, majorRadius=0.96, tubeRadius=0.24 at the opening), both radii - and so the tube itself - shrink to 0 together at the apex (u=-1), bringing the shell to an actual point there the way Torus's own creatorTorusInnerRadius=0 brings its hole to one.
 
   // --- a second tier of the same promotion above, for 4 shapes whose own
   // constants used to be bare, unnamed inline literals rather than
@@ -216,7 +217,8 @@ class User3D {
     XML_setFloat(parent, "creatorSeashellTurns", this.creatorSeashellTurns);
     XML_setFloat(parent, "creatorSeashellGrowth", this.creatorSeashellGrowth);
     XML_setFloat(parent, "creatorSeashellHeightScale", this.creatorSeashellHeightScale);
-    XML_setFloat(parent, "creatorSeashellTubeRatio", this.creatorSeashellTubeRatio);
+    XML_setFloat(parent, "creatorSeashellOuterRadius", this.creatorSeashellOuterRadius);
+    XML_setFloat(parent, "creatorSeashellInnerRadius", this.creatorSeashellInnerRadius);
     XML_setFloat(parent, "creatorDomeFrequency", this.creatorDomeFrequency);
     XML_setFloat(parent, "creatorEggCrateAmplitude", this.creatorEggCrateAmplitude);
     XML_setFloat(parent, "creatorMonkeySaddleCoefficient", this.creatorMonkeySaddleCoefficient);
@@ -343,9 +345,10 @@ class User3D {
     this.creatorDiniTMax = XML_getFloat(parent, "creatorDiniTMax", 1.9612);
     this.creatorDiniTwistPitch = XML_getFloat(parent, "creatorDiniTwistPitch", 0.2);
     this.creatorSeashellTurns = XML_getFloat(parent, "creatorSeashellTurns", 2.5);
-    this.creatorSeashellGrowth = XML_getFloat(parent, "creatorSeashellGrowth", 1.1);
-    this.creatorSeashellHeightScale = XML_getFloat(parent, "creatorSeashellHeightScale", 4.75);
-    this.creatorSeashellTubeRatio = XML_getFloat(parent, "creatorSeashellTubeRatio", 0.25);
+    this.creatorSeashellGrowth = XML_getFloat(parent, "creatorSeashellGrowth", 4);
+    this.creatorSeashellHeightScale = XML_getFloat(parent, "creatorSeashellHeightScale", 0.76);
+    this.creatorSeashellOuterRadius = XML_getFloat(parent, "creatorSeashellOuterRadius", 1.2);
+    this.creatorSeashellInnerRadius = XML_getFloat(parent, "creatorSeashellInnerRadius", 0.72);
     this.creatorDomeFrequency = XML_getFloat(parent, "creatorDomeFrequency", 0.5);
     this.creatorEggCrateAmplitude = XML_getFloat(parent, "creatorEggCrateAmplitude", 0.5);
     this.creatorMonkeySaddleCoefficient = XML_getFloat(parent, "creatorMonkeySaddleCoefficient", 1);

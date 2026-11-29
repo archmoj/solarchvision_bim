@@ -1410,10 +1410,14 @@ class ValueModifier {
     int u2 = 0; // updateWIN3D
     int u3 = 0; // updateWORLD
 
-    // Only n==18 (Seashell) reads this - the ratio between the shell's
-    // own outermost coil radius and its innermost coil radius (fixed at
-    // 1). Kept comfortably above 1 - at exactly 1 the spiral stops
-    // growing and collapses to a plain n==7 Torus-like ring.
+    // Only n==18 (Seashell) reads this - the log-spiral's own curvature:
+    // how convex the ramp from the pointed apex (u=-1, where the ring
+    // and tube both shrink to 0) up to the full-size opening (u=+1,
+    // creatorSeashellOuterRadius/InnerRadius below) is. No longer tied
+    // to the shell's own final size - that's the two radii's job now.
+    // Kept comfortably above 1 - at exactly 1 the ramp is a plain linear
+    // one (its own special case below, not a crash), and below 1 the
+    // spiral would shrink on its way out instead of growing.
     float s1 = 1.01; //start
     float s2 = 10; //stop
     float s3 = 0.1; //step
@@ -1437,15 +1441,15 @@ class ValueModifier {
     int u3 = 0; // updateWORLD
 
     // Only n==18 (Seashell) reads this - how much the spiral climbs in
-    // z for every unit its centerline radius grows. 0 flattens the
-    // shell back into a flat spiral disk. Stop raised from 5 to 8 -
-    // this field's own default (4.75) now sits much higher than it used
-    // to (0.6), since creatorSeashellGrowth's own much smaller default
-    // leaves this one less (R-1) to work with, so it needs more headroom
-    // on both sides of its own default than the old 0..5 range left it.
+    // z, scaled by the same 0 (apex) .. 1 (opening) ramp as the radii
+    // below. 0 flattens the shell back into a flat spiral disk. Range
+    // brought back down from 0..8 - this field's own default (0.76) is
+    // much smaller now that it's scaled by the ramp's full 0..1 range
+    // instead of the old (R-1) term's own tiny range (growth-1), so the
+    // same headroom around the default needs a finer step to match.
     float s1 = 0; //start
-    float s2 = 8; //stop
-    float s3 = 0.1; //step
+    float s2 = 3; //stop
+    float s3 = 0.02; //step
 
     float out = 0;
     String command = "Creator Seashell Height Scale";
@@ -1460,31 +1464,60 @@ class ValueModifier {
     }
     return out;
   }
-  float creatorSeashellTubeRatio (int created) {
+  float creatorSeashellOuterRadius (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 0; // updateWIN3D
     int u3 = 0; // updateWORLD
 
-    // Only n==18 (Seashell) reads this - the tube's own radius as a
-    // fraction of the local centerline radius, same "tube thickness"
-    // role creatorTorusOuterRadius/creatorTorusInnerRadius above play
-    // for n==7 Torus. Clamped
-    // well under 1 here too - at or past 1 the tube would be as wide as
-    // (or wider than) the whorl it sits on.
+    // Only n==18 (Seashell) reads this - the ring's own farthest reach
+    // from center, reached at the outermost coil (u=+1, the opening);
+    // ramped down to 0 at the apex (u=-1). Same role
+    // creatorTorusOuterRadius plays for n==7 Torus, just evaluated at
+    // the spiral's own far end rather than held constant. Replaces the
+    // old creatorSeashellTubeRatio (a centerline-radius fraction that
+    // never reached 0, so the apex was a small ring, not a point).
     float s1 = 0.01; //start
-    float s2 = 0.9; //stop
-    float s3 = 0.01; //step
+    float s2 = 10; //stop
+    float s3 = 0.05; //step
 
     float out = 0;
-    String command = "Creator Seashell Tube Ratio";
+    String command = "Creator Seashell Outer Radius";
     if (created == 0) {
       putValueAction(command,
-        () -> User3D.creatorSeashellTubeRatio,
-        (v) -> { User3D.creatorSeashellTubeRatio = v; },
+        () -> User3D.creatorSeashellOuterRadius,
+        (v) -> { User3D.creatorSeashellOuterRadius = v; },
         s1, s2, s3,
         u1, u2, u3);
     } else {
-      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorSeashellTubeRatio, s1, s2, s3);
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorSeashellOuterRadius, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorSeashellInnerRadius (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==18 (Seashell) reads this - the ring's own hole edge at
+    // the outermost coil (u=+1); ramped down to 0 at the apex (u=-1)
+    // together with creatorSeashellOuterRadius above, the same way
+    // creatorTorusInnerRadius pairs with creatorTorusOuterRadius for
+    // n==7 Torus. 0 is a valid, meaningful value here too (the opening
+    // itself closing to a point, same "horn" case as Torus's own).
+    float s1 = 0; //start
+    float s2 = 9.9; //stop
+    float s3 = 0.05; //step
+
+    float out = 0;
+    String command = "Creator Seashell Inner Radius";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorSeashellInnerRadius,
+        (v) -> { User3D.creatorSeashellInnerRadius = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorSeashellInnerRadius, s1, s2, s3);
     }
     return out;
   }

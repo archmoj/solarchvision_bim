@@ -35,7 +35,7 @@ class ParametricSurfaceSecondTierKnobsTest {
     float freq = 1;
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 2, 2,
       2, 2, 2, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f,
-      freq, 0.5f, 3, -1, 1, 1.5f, 0.5f);
+      freq, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f);
 
     float cosTerm = (float) Math.cos(freq * Math.PI);
     float expectedZ = cosTerm * cosTerm;
@@ -53,7 +53,7 @@ class ParametricSurfaceSecondTierKnobsTest {
     float amplitude = 2;
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 2, 0, 0, 4, 4,
       2, 2, 2, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f,
-      0.5f, amplitude, 3, -1, 1, 1.5f, 0.5f);
+      0.5f, amplitude, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f);
 
     assertArrayEquals(new float[]{-0.5f, -0.5f, amplitude}, app.allVertices[20], 0.01f);
   }
@@ -67,7 +67,7 @@ class ParametricSurfaceSecondTierKnobsTest {
     float coefficient = 5;
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 15, 0, 0, 2, 2,
       2, 2, 2, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f,
-      0.5f, 0.5f, coefficient, -1, 1, 1.5f, 0.5f);
+      0.5f, 0.5f, coefficient, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f);
 
     assertArrayEquals(new float[]{-1, -1, coefficient - 1}, app.allVertices[0], 0.01f);
   }
@@ -80,7 +80,7 @@ class ParametricSurfaceSecondTierKnobsTest {
     float archY = 5;
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 13, 0, 0, 2, 2,
       2, 2, 2, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f,
-      0.5f, 0.5f, 3, lineY, archY, 1.5f, 0.5f);
+      0.5f, 0.5f, 3, lineY, archY, 1.5f, 0.5f, 1.2f, 0.72f);
 
     // index 9 = (u=1, v=-1): t=(v+1)/2=0, so y=lineY+t*(archY-lineY)=
     // lineY exactly - archY has no effect here at all.
@@ -104,14 +104,14 @@ class ParametricSurfaceSecondTierKnobsTest {
     float freq = 1.5f;
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 2, 2,
       2, 2, 2, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f,
-      freq, 0.5f, 3, -1, 1, 1.5f, 0.5f);
+      freq, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f);
     float[] withDefaults = app.allVertices[0].clone();
 
     app.allVertices = new float[0][];
     app.allFaces.nodes = new int[0][];
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 2, 2,
       2, 2, 2, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f,
-      freq, 99, 99, 99, 99, 1.5f, 0.5f);
+      freq, 99, 99, 99, 99, 1.5f, 0.5f, 1.2f, 0.72f);
     float[] withStrayValues = app.allVertices[0];
 
     assertArrayEquals(withDefaults, withStrayValues, 0.0001f);

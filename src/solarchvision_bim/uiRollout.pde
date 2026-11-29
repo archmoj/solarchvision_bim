@@ -838,7 +838,8 @@ class UI_rollout {
           User3D.creatorSeashellTurns = vm.creatorSeashellTurns(1);
           User3D.creatorSeashellGrowth = vm.creatorSeashellGrowth(1);
           User3D.creatorSeashellHeightScale = vm.creatorSeashellHeightScale(1);
-          User3D.creatorSeashellTubeRatio = vm.creatorSeashellTubeRatio(1);
+          User3D.creatorSeashellOuterRadius = vm.creatorSeashellOuterRadius(1);
+          User3D.creatorSeashellInnerRadius = vm.creatorSeashellInnerRadius(1);
         } else if (User3D.creatorParametricTypeIndex == 1) { // Dome Surface
           User3D.creatorDomeFrequency = vm.creatorDomeFrequency(1);
         } else if (User3D.creatorParametricTypeIndex == 2) { // Egg-Crate Surface
@@ -3961,7 +3962,8 @@ class UI_rollout {
       User3D.creatorSeashellTurns = vm.creatorSeashellTurns(1);
       User3D.creatorSeashellGrowth = vm.creatorSeashellGrowth(1);
       User3D.creatorSeashellHeightScale = vm.creatorSeashellHeightScale(1);
-      User3D.creatorSeashellTubeRatio = vm.creatorSeashellTubeRatio(1);
+      User3D.creatorSeashellOuterRadius = vm.creatorSeashellOuterRadius(1);
+      User3D.creatorSeashellInnerRadius = vm.creatorSeashellInnerRadius(1);
 
     // Modify's own "Assign *" menu items (pickOrAssignFaceProperty(),
     // mouseClicked.pde) - each one, on a clicked Face/Polyline/Group,

@@ -1886,9 +1886,11 @@ String __PARAMETRIC__ (String[] parts) {
     float tmaxd = getF(p, "tmaxd", 1.9612); // n==17 Dini's Surface - same corrected value as n==14's own tmax above (its own independent field), so its base height contribution matches; the twist term on top is unchanged, so this shape still climbs higher than a plain Tractricoid.
     float twist = getF(p, "twist", 0.2); // n==17 Dini's Surface
     float sturns = getF(p, "sturns", 2.5); // n==18 Seashell
-    float sgrowth = getF(p, "sgrowth", 1.1); // n==18 Seashell - brought down from 2.5 (and an intermediate 1.25) so its width/depth sit closer to the nominal dx/dy box; can't reach exactly 1x since the tube itself (stube, SEASHELL_TUBE_RATIO) already pushes the innermost coil's own outer edge past the nominal radius even at sgrowth's own practical floor just above 1.
-    float shs = getF(p, "shs", 4.75); // n==18 Seashell - raised from 0.6 to bring height back up to the nominal dz box now that sgrowth's own much smaller default leaves this term little (R-1) to work with on its own.
-    float stube = getF(p, "stube", 0.25); // n==18 Seashell
+    float sgrowth = getF(p, "sgrowth", 4); // n==18 Seashell - the log-spiral's own curvature now, no longer tied to final size (souter/sinner below set that directly, the same way router/rinner do for n==7 Torus); stube is no longer read (see below)
+    float shs = getF(p, "shs", 0.76); // n==18 Seashell - scaled by the same 0..1 growth ramp as souter/sinner below rather than the old (R-1) term's own tiny range, so this default is much smaller than the old one (4.75) for the same ~3.0 nominal height
+    float stube = getF(p, "stube", 0.25); // n==18 Seashell - no longer read by any branch, same "kept for position, replaced by explicit radii" treatment as k above; souter/sinner below describe the shell's own tube directly instead
+    float souter = getF(p, "souter", 1.2); // n==18 Seashell - the ring's own farthest reach from center at the outermost coil (opening); ramps down to 0 at the apex, same role router plays for n==7 Torus
+    float sinner = getF(p, "sinner", 0.72); // n==18 Seashell - the ring's own hole edge at the outermost coil (opening); ramps down to 0 at the apex together with souter above, same role rinner plays for n==7 Torus
 
     // A second tier of the same idea, for 4 shapes whose own constants
     // used to be bare, unnamed inline literals rather than named locals
@@ -1903,11 +1905,11 @@ String __PARAMETRIC__ (String[] parts) {
     if ((dx != 0) && (dy != 0) && (dz != 0)) {
         Create3D.add_ParametricSurface(m, tes, lyr, vsb, wgt, clz, x, y, z, 0.5 * dx, 0.5 * dy, 0.5 * dz, n, r, k, u, v,
                                         hdome, hhyp, turns, hcat, tmax, swidth, tmaxd, twist, sturns, sgrowth, shs, stube,
-                                        domefreq, eggamp, monkeycoef, conoidline, conoidarch, router, rinner);
+                                        domefreq, eggamp, monkeycoef, conoidline, conoidarch, router, rinner, souter, sinner);
     }
     }
     else {
-    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? stube=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=?";
+    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=?";
     UI_setTo_Create_Parametric(0);
     }
     return hint;

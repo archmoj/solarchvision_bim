@@ -1516,7 +1516,7 @@ void build_allActions() {
     UI_setTo_Create_Parametric(7);
   });
 
-  putAction("Seashell", () -> { // n=18: a direct generalization of n=7 Torus's own tube-swept-around-a-ring mechanism, except the ring is a logarithmic spiral that grows outward instead of closing back on itself, with the pointed spire/apex held near z=0 on top and the wide body whorl descending below it
+  putAction("Seashell", () -> { // n=18: a direct generalization of n=7 Torus's own tube-swept-around-a-ring mechanism, except the ring is a logarithmic spiral that grows outward from a true point (both radii ramp down to 0 at the apex, same "closes to a point" idea as Torus's own creatorTorusInnerRadius=0) instead of closing back on itself, with the apex held near z=0 on top and the wide body whorl (sized by User3D.creatorSeashellOuterRadius/creatorSeashellInnerRadius) descending below it
     UI_setTo_Create_Parametric(18);
   });
 

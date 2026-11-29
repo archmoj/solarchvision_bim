@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 // create3D.pde's add_ParametricSurface() own former hardcoded locals
 // (HELICOID_TURNS, REVOLUTION_HEIGHT_SCALE x2, PARABOLOID_DOME_DEPTH_SCALE,
 // TRACTRICOID_T_MAX x2, SCHERK_DOMAIN_HALF_WIDTH, DINI_TWIST_PITCH,
-// SEASHELL_TURNS/GROWTH/HEIGHT_SCALE/TUBE_RATIO - see that function's own
+// SEASHELL_TURNS/GROWTH/HEIGHT_SCALE/OUTER_RADIUS/INNER_RADIUS - see that function's own
 // comment) - same "promote a hardcoded local to its own User3D.creatorXxx
 // field, threaded through as a parameter" idea TorusTest.java's own k
 // already covers for n==7. Hyperboloid of Revolution/Catenoid and
@@ -44,7 +44,7 @@ class ParametricSurfaceExtraKnobsTest {
     // not re-derived here, just the apex height this field actually
     // controls.
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 9, 0, 0.3f, 2, 2,
-      5, 2, 2, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f);
+      5, 2, 2, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f);
 
     assertArrayEquals(new float[]{0, 0, 5}, app.allVertices[0], 0.01f);
   }
@@ -60,7 +60,7 @@ class ParametricSurfaceExtraKnobsTest {
     // comment (user3D.pde) describes.
     float heightScale = 3;
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 10, 0, 0.3f, 2, 2,
-      2, heightScale, 2, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f);
+      2, heightScale, 2, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f);
 
     float expectedR = (float) Math.sqrt(1 + heightScale * heightScale);
     float[] last = app.allVertices[app.allVertices.length - 1];
@@ -78,7 +78,7 @@ class ParametricSurfaceExtraKnobsTest {
     // n==11 comment describes.
     float turns = 1.5f;
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 11, 0, 0.3f, 2, 2,
-      2, 2, turns, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f);
+      2, 2, turns, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f);
 
     float theta = turns * (float) Math.PI;
     float[] expected = {(float) Math.cos(theta), (float) Math.sin(theta), 1};
@@ -88,13 +88,13 @@ class ParametricSurfaceExtraKnobsTest {
   @Test
   void n11_helicoid_turns_actuallyChangesTheRampComparedToItsOldHardcodedDefaultOfTwo () {
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 11, 0, 0.3f, 2, 2,
-      2, 2, 2, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f);
+      2, 2, 2, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f);
     float[] atOldDefault = app.allVertices[14].clone();
 
     app.allVertices = new float[0][];
     app.allFaces.nodes = new int[0][];
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 11, 0, 0.3f, 2, 2,
-      2, 2, 5, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f);
+      2, 2, 5, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f);
     float[] atFive = app.allVertices[14];
 
     assertFalse(java.util.Arrays.equals(atOldDefault, atFive),
@@ -110,7 +110,7 @@ class ParametricSurfaceExtraKnobsTest {
     // n==10's.
     float heightScale = 3;
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 12, 0, 0.3f, 2, 2,
-      2, 2, 2, heightScale, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f);
+      2, 2, 2, heightScale, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f);
 
     float expectedR = (float) Math.cosh(heightScale);
     float[] last = app.allVertices[app.allVertices.length - 1];
@@ -126,7 +126,7 @@ class ParametricSurfaceExtraKnobsTest {
     float hypHeightScaleMeantForTheOtherShape = 9;
     float catHeightScale = 3;
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 12, 0, 0.3f, 2, 2,
-      2, hypHeightScaleMeantForTheOtherShape, 2, catHeightScale, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f);
+      2, hypHeightScaleMeantForTheOtherShape, 2, catHeightScale, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f);
 
     float expectedR = (float) Math.cosh(catHeightScale);
     float[] last = app.allVertices[app.allVertices.length - 1];
@@ -142,7 +142,7 @@ class ParametricSurfaceExtraKnobsTest {
     // r=sech(tMax)=1/cosh(tMax), z=t-tanh(t)=tMax-tanh(tMax).
     float tMax = 1;
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 14, 0, 0.3f, 2, 2,
-      2, 2, 2, 2, tMax, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f);
+      2, 2, 2, 2, tMax, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f);
 
     float expectedR = (float) (1.0 / Math.cosh(tMax));
     float expectedZ = (float) (tMax - Math.tanh(tMax));
@@ -158,7 +158,7 @@ class ParametricSurfaceExtraKnobsTest {
     // z=ln(cos(angleY)/cos(angleX))=ln(cos(halfWidth)).
     float halfWidth = 1;
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 16, 0, 0.3f, 2, 2,
-      2, 2, 2, 2, 2, halfWidth, 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f);
+      2, 2, 2, 2, 2, halfWidth, 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f);
 
     float expectedZ = (float) Math.log(Math.cos(halfWidth));
     float[] last = app.allVertices[app.allVertices.length - 1];
@@ -172,7 +172,7 @@ class ParametricSurfaceExtraKnobsTest {
     float tMax = 3;
     float twistPitch = 0.5f;
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 17, 0, 0.3f, 2, 2,
-      2, 2, 2, 2, 2, (float) (0.45 * Math.PI), tMax, twistPitch, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f);
+      2, 2, 2, 2, 2, (float) (0.45 * Math.PI), tMax, twistPitch, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f);
 
     // index 9 = (u=1, v=-1): t=(v+1)/2*tMax=0 regardless of tMax, so
     // z=-((0-0)+twistPitch*theta)=-twistPitch*PI isolates twistPitch
@@ -195,7 +195,7 @@ class ParametricSurfaceExtraKnobsTest {
     float tractricoidTMax = 1;
     float diniTMaxMeantForTheOtherShape = 9;
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 14, 0, 0.3f, 2, 2,
-      2, 2, 2, 2, tractricoidTMax, (float) (0.45 * Math.PI), diniTMaxMeantForTheOtherShape, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f);
+      2, 2, 2, 2, tractricoidTMax, (float) (0.45 * Math.PI), diniTMaxMeantForTheOtherShape, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f);
 
     float expectedR = (float) (1.0 / Math.cosh(tractricoidTMax));
     float expectedZ = (float) (tractricoidTMax - Math.tanh(tractricoidTMax));
@@ -204,31 +204,54 @@ class ParametricSurfaceExtraKnobsTest {
       "n==14 Tractricoid should use its own tractricoidTMax, not the diniTMax value meant for n==17");
   }
 
-  // --- n==18 Seashell: creatorSeashellTurns/Growth/HeightScale/TubeRatio -
+  // --- n==18 Seashell: creatorSeashellTurns/Growth/HeightScale and the
+  // outer/inner radius pair that replaced creatorSeashellTubeRatio -
 
   @Test
-  void n18_seashell_allFourOwnFieldsTogetherMatchTheFullSpiralTubeFormula () {
+  void n18_seashell_allFieldsTogetherMatchTheFullSpiralTubeFormula () {
     float turns = 1.5f;
     float growth = 3;
     float heightScale = 1;
-    float tubeRatio = 0.2f;
+    float outerR = 2;
+    float innerR = 0.8f;
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 18, 0, 0.3f, 2, 2,
-      2, 2, 2, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, turns, growth, heightScale, tubeRatio, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f);
+      2, 2, 2, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, turns, growth, heightScale, 0.2f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, outerR, innerR);
 
-    // index 14 = (u=1, v=1): growthFraction=1, R=growth, tubeRadius=
-    // tubeRatio*growth, centerZ=-heightScale*(growth-1),
-    // ringR=R+tubeRadius*cos(PI)=growth*(1-tubeRatio),
+    // index 14 = (u=1, v=1): growthFraction=1, scale=(growth^1-1)/
+    // (growth-1)=1 regardless of growth's own value, so majorRadius=
+    // majorRadiusMax=(outerR+innerR)/2 and tubeRadius=tubeRadiusMax=
+    // (outerR-innerR)/2 exactly - centerZ=-heightScale*1,
+    // ringR=majorRadius+tubeRadius*cos(PI)=majorRadius-tubeRadius=innerR,
     // spiralAngle=turns*PI.
+    float majorRadiusMax = (outerR + innerR) / 2;
+    float tubeRadiusMax = (outerR - innerR) / 2;
     float spiralAngle = turns * (float) Math.PI;
-    float R = (float) Math.pow(growth, 1);
-    float tubeRadius = tubeRatio * R;
-    float centerZ = -heightScale * (R - 1);
-    float ringR = R + tubeRadius * (float) Math.cos(Math.PI);
+    float centerZ = -heightScale;
+    float ringR = majorRadiusMax + tubeRadiusMax * (float) Math.cos(Math.PI);
     float expectedX = ringR * (float) Math.cos(spiralAngle);
     float expectedY = ringR * (float) Math.sin(spiralAngle);
-    float expectedZ = centerZ + tubeRadius * (float) Math.sin(Math.PI);
+    float expectedZ = centerZ + tubeRadiusMax * (float) Math.sin(Math.PI);
 
     assertArrayEquals(new float[]{expectedX, expectedY, expectedZ}, app.allVertices[14], 0.01f);
+  }
+
+  @Test
+  void n18_seashell_growthCurvatureAloneDoesNotChangeTheOpeningsOwnFinalSize () {
+    // At the opening (u=1, growthFraction=1), scale always normalizes to
+    // exactly 1 regardless of creatorSeashellGrowth's own value - that's
+    // the whole point of decoupling the curvature knob from final size,
+    // the same cross-check idea as TorusTest.java's own k test.
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 18, 0, 0, 2, 2,
+      2, 2, 2, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 1.5f, 2, 1, 0.2f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 2, 0.8f);
+    float[] withGrowth2 = app.allVertices[14].clone();
+
+    app.allVertices = new float[0][];
+    app.allFaces.nodes = new int[0][];
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 18, 0, 0, 2, 2,
+      2, 2, 2, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 1.5f, 9, 1, 0.2f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 2, 0.8f);
+    float[] withGrowth9 = app.allVertices[14];
+
+    assertArrayEquals(withGrowth2, withGrowth9, 0.001f, "the opening's own size must not depend on the curvature knob");
   }
 
   // --- wiring: every other new field survives being passed a stray value
@@ -240,13 +263,13 @@ class ParametricSurfaceExtraKnobsTest {
     // 12 new trailing parameters at once, using an ordinary n==1 Dome
     // Surface (none of these 12 mean anything to it).
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 2, 2,
-      2, 2, 2, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f);
+      2, 2, 2, 2, 2, (float) (0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f);
     float[] withDefaults = app.allVertices[0].clone();
 
     app.allVertices = new float[0][];
     app.allFaces.nodes = new int[0][];
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 2, 2,
-      99, 99, 99, 99, 99, 1.5f, 99, 1.5f, 9, 9, 9, 0.8f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f);
+      99, 99, 99, 99, 99, 1.5f, 99, 1.5f, 9, 9, 9, 0.8f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 9, 9);
     float[] withStrayValues = app.allVertices[0];
 
     assertArrayEquals(withDefaults, withStrayValues, 0.0001f);
@@ -313,7 +336,10 @@ class ParametricSurfaceExtraKnobsTest {
   }
 
   @Test
-  void allTwelveNewFields_fallBackToTheirOwnCurrentFieldDeclarationDefault_forASaveFileMissingThem () {
+  void allThirteenNewFields_fallBackToTheirOwnCurrentFieldDeclarationDefault_forASaveFileMissingThem () {
+    // 13, not 12 - creatorSeashellTubeRatio (one field) was replaced by
+    // creatorSeashellOuterRadius/creatorSeashellInnerRadius (two fields),
+    // same net +1 as n==7 Torus's own creatorTorusRatio -> creatorTorusOuterRadius/creatorTorusInnerRadius swap.
     // Same "bare child, no attributes" simulation of an older save file as
     // TorusTest.java's own creatorTorusRatio_fallsBackToItsOwnCurrentFieldDeclarationDefault... test.
     processing.data.XML root = new processing.data.XML("root");
@@ -331,8 +357,9 @@ class ParametricSurfaceExtraKnobsTest {
     assertEquals(1.9612f, fresh.creatorDiniTMax, 0.0001f);
     assertEquals(0.2f, fresh.creatorDiniTwistPitch, 0.0001f);
     assertEquals(2.5f, fresh.creatorSeashellTurns, 0.0001f);
-    assertEquals(1.1f, fresh.creatorSeashellGrowth, 0.0001f);
-    assertEquals(4.75f, fresh.creatorSeashellHeightScale, 0.0001f);
-    assertEquals(0.25f, fresh.creatorSeashellTubeRatio, 0.0001f);
+    assertEquals(4, fresh.creatorSeashellGrowth, 0.0001f);
+    assertEquals(0.76f, fresh.creatorSeashellHeightScale, 0.0001f);
+    assertEquals(1.2f, fresh.creatorSeashellOuterRadius, 0.0001f);
+    assertEquals(0.72f, fresh.creatorSeashellInnerRadius, 0.0001f);
   }
 }
