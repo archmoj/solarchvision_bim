@@ -400,4 +400,61 @@ class ExportObjectsIFCTest {
     assertTrue(text.contains("IFCPOSITIVERATIOMEASURE(0.6"));
     assertFalse(text.contains("IFCPOSITIVERATIOMEASURE(0.1"));
   }
+
+  // ================= PhaseRatio: re-import round trip ==================
+
+  @Test
+  void exportIfc_incompleteFace_phaseRatioRoundTripsThroughReimport () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    int f = app.allFaces.create(new int[]{ p0, p1, p2 });
+    app.allFaces.setPhaseRatio(f, 0.25f);
+
+    solarchvision_bim reader = exportAndReimport();
+
+    assertEquals(1, reader.allFaces.nodes.length);
+    assertEquals(0.25f, reader.allFaces.getPhaseRatio(0), 0.001f, "ifcBuildProductPhaseRatios() -> ifcCurrentProductPhaseRatio -> allFaces.phaseRatio, not just inert JSON text");
+  }
+
+  @Test
+  void exportIfc_defaultCompletePhaseRatio_reimportsAsComplete () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    app.allFaces.create(new int[]{ p0, p1, p2 }); // default phaseRatio is 1 (complete) - no PhaseRatio property written at all
+
+    solarchvision_bim reader = exportAndReimport();
+
+    assertEquals(1, reader.allFaces.nodes.length);
+    assertEquals(1f, reader.allFaces.getPhaseRatio(0), 0.001f, "no PhaseRatio property in the file - falls back to the same default a face with nothing more specific to inherit already gets");
+  }
+
+  @Test
+  void exportIfc_chunkedFaces_applyTheSameReimportedPhaseRatioToEveryFaceOfTheProduct () throws IOException {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+
+    app.current_ExtraParams = "{\"name\":\"Wall A\"}";
+    int f0 = app.allFaces.create(new int[]{ p0, p1, p2 });
+    int f1 = app.allFaces.create(new int[]{ p0, p1, p2 }); // same extraParams - merged into f0's chunk
+    app.current_ExtraParams = "";
+    app.allFaces.setPhaseRatio(f0, 0.6f);
+    app.allFaces.setPhaseRatio(f1, 0.1f); // ignored on export (chunk reads only its own start face) - see exportIfc_chunkedFaces_readsPhaseRatioFromTheChunksOwnStartFace
+
+    solarchvision_bim reader = exportAndReimport();
+
+    // One chunk -> one IFC product -> one PhaseRatio property -> applied
+    // ambiently to every Face THIS product's own flat-mesh shape produces
+    // on reimport (ifcQueueFace()'s own ambient-read comment) - both of
+    // the chunk's own Faces still round-trip back as separate geometry
+    // (exportIfc_twoFacesWithIdenticalExtraParams_becomeOneElement's own
+    // comment), but BOTH come back at 0.6, the chunk's own start-face
+    // value, not 0.1 - the importer has no way to recover a per-face
+    // split IFC itself never recorded.
+    assertEquals(2, reader.allFaces.nodes.length);
+    assertEquals(0.6f, reader.allFaces.getPhaseRatio(0), 0.001f);
+    assertEquals(0.6f, reader.allFaces.getPhaseRatio(1), 0.001f);
+  }
 }

@@ -1478,6 +1478,14 @@ ArrayList<int[]> ifcPendingFaceOptions = new ArrayList<int[]>();
 // ifcFlushPendingGeometry()'s own comment for where this finally lands
 // in allFaces.extraParams.
 ArrayList<String> ifcPendingFaceExtraParams = new ArrayList<String>();
+// Parallel to ifcPendingFaceExtraParams above, same per-product-not-
+// per-face shape - see ifcCurrentProductPhaseRatio's own comment for
+// where this actually comes from (this exporter's own
+// "Pset_SolarchvisionPhase"/"PhaseRatio" property, resolved once per
+// product via ifcBuildProductPhaseRatios() below) and
+// ifcFlushPendingGeometry()'s own comment for where it finally lands in
+// allFaces.phaseRatio.
+ArrayList<Float> ifcPendingFacePhaseRatio = new ArrayList<Float>();
 int ifcBasePointCount = 0;
 int ifcBaseFaceCount = 0;
 // How many allModel2Ds entries (trees, people - see ifcLooksLikeATree()/
@@ -1551,6 +1559,9 @@ ArrayList<int[]> ifcProductPendingFaceOptions = new ArrayList<int[]>();
 // see ifcPendingFaceExtraParams' own comment above for what this holds
 // and why it's product-level, not per-face.
 ArrayList<String> ifcProductPendingFaceExtraParams = new ArrayList<String>();
+// Parallel to ifcProductPendingFaceExtraParams - see
+// ifcPendingFacePhaseRatio's own comment above.
+ArrayList<Float> ifcProductPendingFacePhaseRatio = new ArrayList<Float>();
 float ifcProductBBoxMinX, ifcProductBBoxMinY, ifcProductBBoxMinZ;
 float ifcProductBBoxMaxX, ifcProductBBoxMaxY, ifcProductBBoxMaxZ;
 
@@ -1570,11 +1581,25 @@ float ifcProductBBoxMaxX, ifcProductBBoxMaxY, ifcProductBBoxMaxZ;
 // in import_objects_IFC()'s own per-product loop.
 String ifcCurrentProductExtraParams = "";
 
+// The CURRENT product's own phaseRatio - same ambient-per-product shape
+// as ifcCurrentProductExtraParams directly above (set once per product
+// from ifcBuildProductPhaseRatios()' own lookup, read ambiently by every
+// ifcQueueFace() call that product's Representation goes on to make,
+// reset after). Unlike extraParams this is never absent: a product with
+// no "PhaseRatio" property at all (the overwhelming majority - this
+// exporter only ever writes one for an incomplete, sub-1.0 chunk, see
+// exportIfc.pde's own "PhaseRatio property set" comment) falls back to
+// 1 (complete) - the same default allFaces.phaseRatio's own declaration
+// comment (faces.pde) already gives any face with nothing more specific
+// to inherit.
+float ifcCurrentProductPhaseRatio = 1;
+
 void ifcBeginProductStaging () {
   ifcProductPendingPoints.clear();
   ifcProductPendingFaceNodes.clear();
   ifcProductPendingFaceOptions.clear();
   ifcProductPendingFaceExtraParams.clear();
+  ifcProductPendingFacePhaseRatio.clear();
   ifcProductBBoxMinX = ifcProductBBoxMinY = ifcProductBBoxMinZ = Float.MAX_VALUE;
   ifcProductBBoxMaxX = ifcProductBBoxMaxY = ifcProductBBoxMaxZ = -Float.MAX_VALUE;
 }
@@ -1595,6 +1620,7 @@ void ifcDiscardProductStaging () {
   ifcProductPendingFaceNodes.clear();
   ifcProductPendingFaceOptions.clear();
   ifcProductPendingFaceExtraParams.clear();
+  ifcProductPendingFacePhaseRatio.clear();
 }
 
 // Appends this product's own staged points/faces onto the real pending
@@ -1619,6 +1645,7 @@ void ifcPromoteProductStaging () {
     ifcPendingFaceNodes.add(globalNodes);
     ifcPendingFaceOptions.add(ifcProductPendingFaceOptions.get(i));
     ifcPendingFaceExtraParams.add(ifcProductPendingFaceExtraParams.get(i));
+    ifcPendingFacePhaseRatio.add(ifcProductPendingFacePhaseRatio.get(i));
     if (allGroups.num > 0) {
       allGroups.Faces[allGroups.num - 1][1] = ifcBaseFaceCount + ifcPendingFaceNodes.size() - 1;
     }
@@ -1627,6 +1654,7 @@ void ifcPromoteProductStaging () {
   ifcProductPendingFaceNodes.clear();
   ifcProductPendingFaceOptions.clear();
   ifcProductPendingFaceExtraParams.clear();
+  ifcProductPendingFacePhaseRatio.clear();
 }
 
 int ifcQueuePoint (float x, float y, float z) {
@@ -1648,6 +1676,9 @@ void ifcQueueFace (int[] nodes, int m, int tes, int lyr, int vsb, int wgt, int c
   // is read as an ambient value here rather than threaded through as a
   // parameter.
   ifcProductPendingFaceExtraParams.add(ifcCurrentProductExtraParams);
+  // Same ambient-read shape as the line above - see
+  // ifcCurrentProductPhaseRatio's own comment.
+  ifcProductPendingFacePhaseRatio.add(ifcCurrentProductPhaseRatio);
 }
 
 // Called right after allGroups.beginNewGroup(): that call itself stamps
@@ -1696,13 +1727,18 @@ void ifcFlushPendingGeometry () {
     // product had none of GlobalId/Name/Description/ObjectType set
     // (ifcProductToExtraParams()'s own comment).
     String[] newExtraParams = new String[ifcBaseFaceCount + ifcPendingFaceNodes.size()];
-    // A freshly-imported face has no phase ratio to inherit from anywhere
-    // in the IFC file (IFC has no construction-phase-ratio concept this
-    // importer reads) - 1 (this field's own default), same default as
-    // faces.pde's own create()/createBatch() give a face with no
-    // particular source.
+    // A freshly-imported face inherits its own owning product's
+    // phaseRatio - resolved once per product from this exporter's own
+    // "Pset_SolarchvisionPhase"/"PhaseRatio" property
+    // (ifcBuildProductPhaseRatios() below), queued alongside it in
+    // ifcPendingFacePhaseRatio (ifcQueueFace()'s own comment) exactly the
+    // same product-level-not-per-face shape as extraParams above - or 1
+    // (this field's own default, same as faces.pde's own
+    // create()/createBatch() give a face with no particular source) for
+    // any product that had no "PhaseRatio" property to begin with (the
+    // overwhelming majority of IFC files, including ones this app's own
+    // exporter wrote before this feature existed).
     float[] newPhaseRatio = new float[ifcBaseFaceCount + ifcPendingFaceNodes.size()];
-    java.util.Arrays.fill(newPhaseRatio, 1);
     System.arraycopy(allFaces.nodes, 0, newNodes, 0, ifcBaseFaceCount);
     System.arraycopy(allFaces.options, 0, newOptions, 0, ifcBaseFaceCount);
     System.arraycopy(allFaces.extraParams, 0, newExtraParams, 0, ifcBaseFaceCount);
@@ -1711,8 +1747,7 @@ void ifcFlushPendingGeometry () {
       newNodes[ifcBaseFaceCount + i] = ifcPendingFaceNodes.get(i);
       newOptions[ifcBaseFaceCount + i] = ifcPendingFaceOptions.get(i);
       newExtraParams[ifcBaseFaceCount + i] = ifcPendingFaceExtraParams.get(i);
-      // newPhaseRatio[ifcBaseFaceCount + i] was already filled with 1
-      // (this field's own default) above - nothing to assign per-face here.
+      newPhaseRatio[ifcBaseFaceCount + i] = ifcPendingFacePhaseRatio.get(i);
     }
     allFaces.nodes = newNodes;
     allFaces.options = newOptions;
@@ -1724,6 +1759,7 @@ void ifcFlushPendingGeometry () {
   ifcPendingFaceNodes.clear();
   ifcPendingFaceOptions.clear();
   ifcPendingFaceExtraParams.clear();
+  ifcPendingFacePhaseRatio.clear();
 }
 
 ArrayList<PVector> ifcPolyLoopPoints (HashMap<Integer, StepEntity> ents, StepEntity loopEntity) {
@@ -3038,6 +3074,95 @@ HashMap<Integer, String> ifcBuildProductMaterialNames (HashMap<Integer, StepEnti
   return result;
 }
 
+// Pulls the bare numeric value out of a select/defined-type-wrapped STEP
+// attribute like "IFCPOSITIVERATIOMEASURE(0.25)" - IfcPropertySingle
+// Value.NominalValue is written as exactly this (the wrapper type name
+// plus its one value in parens), never a bare number on its own, so a
+// generic "first parenthesized number" extraction is both sufficient and
+// correct here. Returns null - not a guess - when the attribute is
+// absent/null or isn't shaped that way (e.g. "$" for an unset optional
+// property), so callers can tell "no value" from "value of 0".
+Float ifcSelectTypeRealValue (String rawAttr) {
+  if (rawAttr == null) return null;
+  // Named openParen/closeParen, not open/close - "open" alone trips a
+  // Processing 4.5.x PDE-preprocessor regression that misparses it as a
+  // reserved/contextual keyword wherever it appears as a plain
+  // identifier (variable or method name alike - see
+  // https://github.com/processing/processing4/issues/1326, filed
+  // against a method named open()), even though it's an entirely
+  // ordinary Java identifier to javac itself - this file's own other
+  // indexOf('(')/lastIndexOf(')') call sites (ifcMaterialName() and
+  // friends) dodge it only because none of them happened to name the
+  // result "open".
+  int openParen = rawAttr.indexOf('(');
+  int closeParen = rawAttr.lastIndexOf(')');
+  if (openParen < 0 || closeParen <= openParen) return null;
+  try {
+    return Float.parseFloat(rawAttr.substring(openParen + 1, closeParen).trim());
+  }
+  catch (Exception ex) {
+    return null;
+  }
+}
+
+// One pass over every IFCPROPERTYSET in the file, building a
+// propertySetId -> PhaseRatio-value lookup - this exporter's own
+// "Pset_SolarchvisionPhase" property set (exportIfc.pde's own
+// "PhaseRatio property set" comment), identified purely by its one
+// IfcPropertySingleValue being named "PhaseRatio" (NOT by the property
+// set's own Name - this app's own importer, like ifcAttrString()'s own
+// comment already notes elsewhere, treats GlobalId/Name/etc. as opaque
+// strings and never requires an exact match on this exporter's own
+// chosen Pset name, so a PhaseRatio property under any differently-named
+// property set - hand-authored, or from a future version of this
+// exporter - is still read back correctly). IfcPropertySet's own
+// attribute order: GlobalId(0), OwnerHistory(1), Name(2), Description(3),
+// HasProperties(4). IfcPropertySingleValue's own: Name(0), Description(1),
+// NominalValue(2), Unit(3).
+HashMap<Integer, Float> ifcBuildPropertySetPhaseRatios (HashMap<Integer, StepEntity> ents) {
+  HashMap<Integer, Float> result = new HashMap<Integer, Float>();
+  for (StepEntity e : ents.values()) {
+    if (!e.type.equals("IFCPROPERTYSET") || e.attrs.length < 5) continue;
+    for (String ref : ifcListTokens(e.attrs[4])) {
+      StepEntity prop = ifcResolve(ents, ref);
+      if (prop == null || !prop.type.equals("IFCPROPERTYSINGLEVALUE") || prop.attrs.length < 3) continue;
+      if (!"PhaseRatio".equals(ifcAttrString(prop, 0))) continue;
+      Float value = ifcSelectTypeRealValue(prop.attrs[2]);
+      if (value != null) result.put(e.id, value);
+      break; // this property set's own PhaseRatio found - no need to keep scanning its other properties
+    }
+  }
+  return result;
+}
+
+// One pass over every IFCRELDEFINESBYPROPERTIES in the file, building a
+// productId -> PhaseRatio lookup - the same two-step, productId-keyed
+// shape ifcBuildProductMaterialNames() above already uses for
+// IFCRELASSOCIATESMATERIAL/IfcMaterial, just via IfcPropertySet instead
+// of IfcMaterial as the thing actually carrying the value
+// (ifcBuildPropertySetPhaseRatios() above resolves that half).
+// IfcRelDefinesByProperties' own attribute order: GlobalId(0),
+// OwnerHistory(1), Name(2), Description(3), RelatedObjects(4) (inherited
+// from IfcRelDefines - same position IfcRelAssociates' own RelatedObjects
+// sits at, this file's own established convention), RelatingProperty
+// Definition(5). Consulted once per product in import_objects_IFC()'s
+// own per-product loop, the same productMaterialNames.get(id) call site
+// - see ifcCurrentProductPhaseRatio's own comment.
+HashMap<Integer, Float> ifcBuildProductPhaseRatios (HashMap<Integer, StepEntity> ents) {
+  HashMap<Integer, Float> propertySetRatios = ifcBuildPropertySetPhaseRatios(ents);
+  HashMap<Integer, Float> result = new HashMap<Integer, Float>();
+  for (StepEntity e : ents.values()) {
+    if (!e.type.equals("IFCRELDEFINESBYPROPERTIES") || e.attrs.length < 6) continue;
+    Float ratio = propertySetRatios.get(ifcRefId(e.attrs[5]));
+    if (ratio == null) continue;
+    for (String ref : ifcListTokens(e.attrs[4])) {
+      int productId = ifcRefId(ref);
+      if (productId >= 0) result.put(productId, ratio);
+    }
+  }
+  return result;
+}
+
 // Keyword match against a resolved material name, ordered so a name
 // that happens to match more than one group (e.g. "Steel stud with batt
 // insulation") resolves to its first/most specific hit rather than its
@@ -3608,6 +3733,7 @@ void import_objects_IFC (String FileName, int m, int tes, int lyr, int vsb, int 
   // One pass up front, rather than re-walking the relationship graph
   // per product.
   HashMap<Integer, String> productMaterialNames = ifcBuildProductMaterialNames(ents);
+  HashMap<Integer, Float> productPhaseRatios = ifcBuildProductPhaseRatios(ents);
   HashSet<Integer> personLayerItemIds = ifcBuildPersonLayerItemIds(ents);
 
   // Processed in ascending entity-id order (which almost always matches
@@ -3906,10 +4032,18 @@ void import_objects_IFC (String FileName, int m, int tes, int lyr, int vsb, int 
     // same ambient-global discipline current_ExtraParams's own comment
     // (globalVariables.pde) already requires.
     ifcCurrentProductExtraParams = ifcProductToExtraParams(e);
+    // Same ambient-per-product set/reset shape as the extraParams line
+    // right above - see ifcCurrentProductPhaseRatio's own comment. 1
+    // (complete) for any product productPhaseRatios has no entry for -
+    // the overwhelming majority, since this exporter only ever writes a
+    // "PhaseRatio" property for a sub-1.0 chunk.
+    Float phaseRatio = productPhaseRatios.get(id);
+    ifcCurrentProductPhaseRatio = (phaseRatio != null) ? phaseRatio : 1;
     ifcBeginProductStaging();
     ifcProcessProductRepresentation(ents, repId, productFrame, cx, cy, cz, sx, sy, sz,
       materialForThisProduct, tes, lyr, vsb, wgt, clz);
     ifcCurrentProductExtraParams = "";
+    ifcCurrentProductPhaseRatio = 1;
 
     // Small-object exclusion (see IFC_SMALL_OBJECT_MAX_DIMENSION's own
     // comment): only for IfcBuildingElementProxy, IFC's and most

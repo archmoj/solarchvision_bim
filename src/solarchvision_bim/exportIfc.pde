@@ -288,16 +288,25 @@ int ifcWriteElement (IfcStepWriter w, int geomContext, int startFace, int endFac
   // the same type IFC's own IfcTaskTime.Completion uses for task percent-
   // complete, IFC's closest native concept for this - see this app's own
   // discussion of IfcTaskTime), related to the element via
-  // IfcRelDefinesByProperties. This is intentionally export-only for now:
-  // importIfc.pde never reads IFCPROPERTYSET/IFCRELDEFINESBYPROPERTIES for
-  // anything (globalId/name/description/objectType are all read straight
-  // off the element's own attribute positions instead - ifcProductToExtra
-  // Params()'s own comment), so re-importing a file this exporter wrote
-  // does not yet recover PhaseRatio; it is preserved for any other IFC
-  // tooling that reads standard property sets.
+  // IfcRelDefinesByProperties. Folded into the SAME metadata object (obj)
+  // globalId/name/description/objectType above already came from - not
+  // because it was ever actually present in the face's own stored
+  // extraParams JSON (phaseRatio is live per-face runtime state, not
+  // captured-on-import metadata), but so obj is the one place "everything
+  // this element's own Pset/attributes get built from" lives, matching
+  // how this app's own IFC import side (ifcBuildProductPhaseRatios(),
+  // importIfc.pde) reads a re-imported element's PhaseRatio back into the
+  // reconstructed extraParams JSON the exact same way (see that file's
+  // own ifcProductToExtraParams()). Round-trips both ways now:
+  // importIfc.pde's own ifcCurrentProductPhaseRatio/
+  // ifcBuildProductPhaseRatios() apply this property straight onto every
+  // re-imported Face's own allFaces.phaseRatio, not just into inert JSON
+  // text, so Shade Face Phase Ratio immediately shows the right
+  // color/shrink again after a re-import.
   float phaseRatio = allFaces.getPhaseRatio(startFace);
   if (phaseRatio < 1) {
-    int propValue = w.emit("IFCPROPERTYSINGLEVALUE", "'PhaseRatio',$,IFCPOSITIVERATIOMEASURE(" + ifcReal(phaseRatio) + "),$");
+    obj.setFloat("phaseRatio", phaseRatio);
+    int propValue = w.emit("IFCPROPERTYSINGLEVALUE", "'PhaseRatio',$,IFCPOSITIVERATIOMEASURE(" + ifcReal(obj.getFloat("phaseRatio")) + "),$");
     int propSet = w.emit("IFCPROPERTYSET", ifcStr(ifcGenerateGlobalId()) + ",$,'Pset_SolarchvisionPhase',$,(" + w.ref(propValue) + ")");
     w.emit("IFCRELDEFINESBYPROPERTIES", ifcStr(ifcGenerateGlobalId()) + ",$,$,$,(" + w.ref(elementId) + ")," + w.ref(propSet));
   }
