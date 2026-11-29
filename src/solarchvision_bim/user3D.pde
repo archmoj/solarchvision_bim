@@ -73,9 +73,9 @@ class User3D {
   float creatorHyperboloidHeightScale = 0.5; // n==10 "Hyperboloid of Revolution" only - brought down from the shape's original default of 2 (and an intermediate 1) so its width/depth (r reaches sqrt(1.25)=1.118x the nominal half-extent at this value, down from sqrt(5)=2.236x) sit much closer to the nominal dx/dy box, trading away some of its former height to get there.
   float creatorHelicoidTurns = 2; // n==11 "Helicoid" only
   float creatorCatenoidHeightScale = 0.5; // n==12 "Catenoid" only - brought down from the shape's original default of 2 (and an intermediate 1) so its width/depth (r=cosh(0.5)=1.128x the nominal half-extent at this value, down from cosh(2)=3.76x) sit much closer to the nominal dx/dy box, trading away some of its former height to get there.
-  float creatorTractricoidTMax = 2; // n==14 "Tractricoid" only
+  float creatorTractricoidTMax = 1.9612; // n==14 "Tractricoid" only - brought down from 2, which left the raw z range at t-tanh(t)=1.036 (height 3.108) instead of the usual 1.0 (height 3.0) every other shape in this height class reaches exactly; this value is the root of t-tanh(t)=1.
   float creatorScherkHalfWidth = 0.38 * PI; // n==16 "Scherk's Surface" only - brought down from 0.45*PI (closer to the true pole, where z blows up), which made the shape's own height reach nearly double the nominal dz box; this value keeps height right at the nominal box instead.
-  float creatorDiniTMax = 2; // n==17 "Dini's Surface" only
+  float creatorDiniTMax = 1.9612; // n==17 "Dini's Surface" only - same corrected value as creatorTractricoidTMax above (its own independent field, same t-tanh(t) term), bringing its base height contribution down to the same 1.0 raw range; the twist term on top of it (creatorDiniTwistPitch) is untouched, so this shape still ends up taller than a plain Tractricoid - that's its own signature climb, not something to flatten away.
   float creatorDiniTwistPitch = 0.2; // n==17 "Dini's Surface" only
   float creatorSeashellTurns = 2.5; // n==18 "Seashell" only
   float creatorSeashellGrowth = 1.1; // n==18 "Seashell" only - brought down from the shape's original default of 2.5 (and an intermediate 1.25, the outermost coil's radius ratio over the innermost) so its width/depth sit closer to the nominal dx/dy box; the tube itself (creatorSeashellTubeRatio) keeps it from ever reaching exactly 1x even at this value's own practical floor just above 1.
@@ -335,9 +335,9 @@ class User3D {
     this.creatorHyperboloidHeightScale = XML_getFloat(parent, "creatorHyperboloidHeightScale", 0.5);
     this.creatorHelicoidTurns = XML_getFloat(parent, "creatorHelicoidTurns", 2);
     this.creatorCatenoidHeightScale = XML_getFloat(parent, "creatorCatenoidHeightScale", 0.5);
-    this.creatorTractricoidTMax = XML_getFloat(parent, "creatorTractricoidTMax", 2);
+    this.creatorTractricoidTMax = XML_getFloat(parent, "creatorTractricoidTMax", 1.9612);
     this.creatorScherkHalfWidth = XML_getFloat(parent, "creatorScherkHalfWidth", 0.38 * PI);
-    this.creatorDiniTMax = XML_getFloat(parent, "creatorDiniTMax", 2);
+    this.creatorDiniTMax = XML_getFloat(parent, "creatorDiniTMax", 1.9612);
     this.creatorDiniTwistPitch = XML_getFloat(parent, "creatorDiniTwistPitch", 0.2);
     this.creatorSeashellTurns = XML_getFloat(parent, "creatorSeashellTurns", 2.5);
     this.creatorSeashellGrowth = XML_getFloat(parent, "creatorSeashellGrowth", 1.1);

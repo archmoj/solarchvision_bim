@@ -326,9 +326,9 @@ class ParametricSurfaceExtraKnobsTest {
     assertEquals(0.5f, fresh.creatorHyperboloidHeightScale, 0.0001f);
     assertEquals(2, fresh.creatorHelicoidTurns, 0.0001f);
     assertEquals(0.5f, fresh.creatorCatenoidHeightScale, 0.0001f);
-    assertEquals(2, fresh.creatorTractricoidTMax, 0.0001f);
+    assertEquals(1.9612f, fresh.creatorTractricoidTMax, 0.0001f);
     assertEquals((float) (0.38 * Math.PI), fresh.creatorScherkHalfWidth, 0.0001f);
-    assertEquals(2, fresh.creatorDiniTMax, 0.0001f);
+    assertEquals(1.9612f, fresh.creatorDiniTMax, 0.0001f);
     assertEquals(0.2f, fresh.creatorDiniTwistPitch, 0.0001f);
     assertEquals(2.5f, fresh.creatorSeashellTurns, 0.0001f);
     assertEquals(1.1f, fresh.creatorSeashellGrowth, 0.0001f);

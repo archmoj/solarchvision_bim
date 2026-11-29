@@ -1879,9 +1879,9 @@ String __PARAMETRIC__ (String[] parts) {
     float hhyp = getF(p, "hhyp", 0.5); // n==10 Hyperboloid of Revolution - brought down from 2 (and an intermediate 1) so its width/depth (r reaches sqrt(1.25)=1.118x the nominal half-extent at this value) sit much closer to the nominal dx/dy box, at the cost of a shorter shape (height now 1.118's own counterpart, v*hhyp, instead of the original's much taller reach).
     float turns = getF(p, "turns", 2); // n==11 Helicoid
     float hcat = getF(p, "hcat", 0.5); // n==12 Catenoid - brought down from 2 (and an intermediate 1) so its width/depth (r=cosh(0.5)=1.128x the nominal half-extent at this value) sit much closer to the nominal dx/dy box, at the cost of a shorter shape.
-    float tmax = getF(p, "tmax", 2); // n==14 Tractricoid
+    float tmax = getF(p, "tmax", 1.9612); // n==14 Tractricoid - the root of t-tanh(t)=1, so the raw z range lands at exactly 1.0 (height 3.0) instead of 2's own 1.036 (height 3.108).
     float swidth = getF(p, "swidth", 0.38 * PI); // n==16 Scherk's Surface - brought down from 0.45*PI so the shape's own height sits right at the nominal dz box instead of nearly double it.
-    float tmaxd = getF(p, "tmaxd", 2); // n==17 Dini's Surface
+    float tmaxd = getF(p, "tmaxd", 1.9612); // n==17 Dini's Surface - same corrected value as n==14's own tmax above (its own independent field), so its base height contribution matches; the twist term on top is unchanged, so this shape still climbs higher than a plain Tractricoid.
     float twist = getF(p, "twist", 0.2); // n==17 Dini's Surface
     float sturns = getF(p, "sturns", 2.5); // n==18 Seashell
     float sgrowth = getF(p, "sgrowth", 1.1); // n==18 Seashell - brought down from 2.5 (and an intermediate 1.25) so its width/depth sit closer to the nominal dx/dy box; can't reach exactly 1x since the tube itself (stube, SEASHELL_TUBE_RATIO) already pushes the innermost coil's own outer edge past the nominal radius even at sgrowth's own practical floor just above 1.
