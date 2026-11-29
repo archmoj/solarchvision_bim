@@ -1064,12 +1064,104 @@ class UI_rolloutTest {
     assertFalse(app.UI_rollout.isStageableOperation("camera")); // no creator defaults at all
     assertFalse(app.UI_rollout.isStageableOperation("solid")); // no creator defaults at all
     assertFalse(app.UI_rollout.isStageableOperation("section")); // no creator defaults at all
-    assertFalse(app.UI_rollout.isStageableOperation("octahedron")); // its own UI_setTo_Create_Octahedron() stamps fixed superellipsoid powers on arm, clobbering anything staged
-    assertFalse(app.UI_rollout.isStageableOperation("sphere")); // same clobbering as Octahedron
-    assertFalse(app.UI_rollout.isStageableOperation("cylinder")); // same clobbering as Octahedron
-    assertFalse(app.UI_rollout.isStageableOperation("cushion")); // same clobbering as Octahedron
     assertFalse(app.UI_rollout.isStageableOperation("assign pivot")); // reads from the current selection's pivot at click time, not a stored creator default
     assertFalse(app.UI_rollout.isStageableOperation(""));
+  }
+
+  @Test
+  void isStageableOperation_trueForTheSuperOBJPresets () {
+    // Octahedron/Sphere/Cylinder/Cushion (plus Box, already covered by
+    // the broader-batch test above) used to be excluded here because
+    // their own UI_setTo_Create_*() functions stamp fixed
+    // superellipsoid powers on arm, clobbering anything staged -
+    // stageOperation()/handleStagedOperationButtonClick() now seed and
+    // preserve those edits instead (see uiSetTo.pde's
+    // armCreateSuperOBJ()), so all 4 are genuinely stageable.
+    assertTrue(app.UI_rollout.isStageableOperation("octahedron"));
+    assertTrue(app.UI_rollout.isStageableOperation("sphere"));
+    assertTrue(app.UI_rollout.isStageableOperation("cylinder"));
+    assertTrue(app.UI_rollout.isStageableOperation("cushion"));
+  }
+
+  @Test
+  void stageOperation_seedsSuperellipsoidPowers_toEachPresetsOwnStartingShape () {
+    // Mirrors UiSetToCreateTest's own assertions for the real
+    // UI_setTo_Create_Octahedron()/Sphere()/Cylinder()/Cushion()/Box()
+    // functions - stageOperation() seeds the same values WITHOUT
+    // arming the tool (CreateObject is left alone here), since arming
+    // only happens on confirm.
+    app.User3D.creatorSuperellipsoidPowerX = -999;
+    app.User3D.creatorSuperellipsoidPowerY = -999;
+    app.User3D.creatorSuperellipsoidPowerZ = -999;
+    app.UI_rollout.stageOperation("octahedron", "Octahedron");
+    assertEquals(1f, app.User3D.creatorSuperellipsoidPowerX, 0.0001f);
+    assertEquals(1f, app.User3D.creatorSuperellipsoidPowerY, 0.0001f);
+    assertEquals(1f, app.User3D.creatorSuperellipsoidPowerZ, 0.0001f);
+
+    app.UI_rollout.stageOperation("sphere", "Sphere");
+    assertEquals(2f, app.User3D.creatorSuperellipsoidPowerX, 0.0001f);
+    assertEquals(2f, app.User3D.creatorSuperellipsoidPowerY, 0.0001f);
+    assertEquals(2f, app.User3D.creatorSuperellipsoidPowerZ, 0.0001f);
+
+    app.UI_rollout.stageOperation("cylinder", "Cylinder");
+    assertEquals(2f, app.User3D.creatorSuperellipsoidPowerX, 0.0001f);
+    assertEquals(2f, app.User3D.creatorSuperellipsoidPowerY, 0.0001f);
+    assertEquals(app.CubePower, app.User3D.creatorSuperellipsoidPowerZ, 0.0001f);
+
+    app.UI_rollout.stageOperation("cushion", "Cushion");
+    assertEquals(app.CubePower, app.User3D.creatorSuperellipsoidPowerX, 0.0001f);
+    assertEquals(app.CubePower, app.User3D.creatorSuperellipsoidPowerY, 0.0001f);
+    assertEquals(2f, app.User3D.creatorSuperellipsoidPowerZ, 0.0001f);
+
+    app.UI_rollout.stageOperation("box", "Box");
+    assertEquals(app.CubePower, app.User3D.creatorSuperellipsoidPowerX, 0.0001f);
+    assertEquals(app.CubePower, app.User3D.creatorSuperellipsoidPowerY, 0.0001f);
+    assertEquals(app.CubePower, app.User3D.creatorSuperellipsoidPowerZ, 0.0001f);
+  }
+
+  @Test
+  void stageOperation_forANonSuperOBJKey_leavesSuperellipsoidPowersAlone () {
+    app.User3D.creatorSuperellipsoidPowerX = 42;
+    app.UI_rollout.stageOperation("1d-tree", "1D-Tree");
+    assertEquals(42f, app.User3D.creatorSuperellipsoidPowerX, 0.0001f);
+  }
+
+  @Test
+  void handleStagedOperationButtonClick_forOctahedron_armsWithoutReStampingEditedPowers () {
+    // The whole point of this batch: stage Octahedron, edit the powers
+    // away from its (1,1,1) preset, confirm, and see those edits
+    // survive instead of being clobbered by a re-run of the full
+    // UI_setTo_Create_Octahedron() action.
+    app.allActions = new java.util.HashMap<>();
+    boolean[] ranFullAction = {false};
+    app.allActions.put("octahedron", (args) -> {
+      ranFullAction[0] = true;
+      app.UI_setTo_Create_Octahedron(); // would re-stamp (1,1,1) if this ran
+    });
+
+    app.UI_rollout.stageOperation("octahedron", "Octahedron");
+
+    // Simulate the user editing the staged fields away from the
+    // freshly-seeded (1,1,1) preset.
+    app.User3D.creatorSuperellipsoidPowerX = 1.7f;
+    app.User3D.creatorSuperellipsoidPowerY = 1.3f;
+    app.User3D.creatorSuperellipsoidPowerZ = 0.9f;
+
+    setExplicitRolloutBounds();
+    float[] b = app.UI_rollout.stagedOperationButtonBounds();
+    app.X_clicked = (int) (0.5f * (b[0] + b[1]));
+    app.Y_clicked = (int) (0.5f * (b[2] + b[3]));
+    app.UI_rollout.editActive = false;
+
+    app.UI_rollout.handleStagedOperationButtonClick();
+
+    assertFalse(ranFullAction[0]); // the registered action itself never ran
+    assertEquals(app.CREATE.SuperOBJ, app.CreateObject); // but the tool is armed all the same
+    assertEquals(1.7f, app.User3D.creatorSuperellipsoidPowerX, 0.0001f);
+    assertEquals(1.3f, app.User3D.creatorSuperellipsoidPowerY, 0.0001f);
+    assertEquals(0.9f, app.User3D.creatorSuperellipsoidPowerZ, 0.0001f);
+    assertNull(app.UI_rollout.stagedOperationLabel);
+    assertNull(app.UI_rollout.stagedOperationActionKey);
   }
 
   @Test

@@ -1380,12 +1380,35 @@ class UI_rollout {
     float[] b = stagedOperationButtonBounds();
     if (!isInside(X_clicked, Y_clicked, b[0], b[2], b[1], b[3])) return;
 
-    // Runs the exact same action UI_menuBar.runSelectedItem() would
-    // have run immediately, had this tab not intercepted it - same
-    // key, just deferred until now, with whatever the staged fields
-    // above were just adjusted to.
-    Action action = allActions.get(this.stagedOperationActionKey);
-    if (action != null) action.run(new String[0]);
+    String key = this.stagedOperationActionKey;
+
+    if (key.equals("box") || key.equals("octahedron") || key.equals("sphere") ||
+        key.equals("cylinder") || key.equals("cushion")) {
+
+      // Arms CREATE.SuperOBJ directly via armCreateSuperOBJ()
+      // (uiSetTo.pde) instead of running the full menu action -
+      // running the full UI_setTo_Create_Octahedron()/Sphere()/
+      // Cylinder()/Cushion()/Box() action here would re-stamp its own
+      // fixed superellipsoid powers right back over whatever
+      // drawPropertiesDefaultsTab() just let the user edit, undoing
+      // the whole point of staging these 5. UI_setTo_Create_Nothing()
+      // is still called first, matching every one of those functions'
+      // own first line, so currentTool/CreateObject end up in the
+      // same state either way - only the power stamp itself is
+      // skipped. echoAction(key) keeps the same console feedback the
+      // full action would otherwise have logged.
+      echoAction(key);
+      UI_setTo_Create_Nothing();
+      armCreateSuperOBJ();
+    } else {
+
+      // Runs the exact same action UI_menuBar.runSelectedItem() would
+      // have run immediately, had this tab not intercepted it - same
+      // key, just deferred until now, with whatever the staged fields
+      // above were just adjusted to.
+      Action action = allActions.get(key);
+      if (action != null) action.run(new String[0]);
+    }
 
     this.stagedOperationLabel = null;
     this.stagedOperationActionKey = null;
@@ -3698,23 +3721,40 @@ class UI_rollout {
       User3D.creatorModel1DBranchRatio = vm.creatorModel1DBranchRatio(1);
       User3D.creatorModel1DTreeBase = vm.creatorModel1DTreeBase(1);
 
-    // Plain creatorCommandArgs()-only Create tools (box-like shapes,
-    // the two platonic solids with no superquadric power, the two
-    // houses sharing House1's own branch, the two curve-building
-    // tools, and "Surface" - confirmed in actions.pde to be a bare
-    // alias for UI_setTo_Create_Face()). Box/Octahedron/Sphere/
-    // Cylinder/Cushion are deliberately NOT included here - each of
-    // their own UI_setTo_Create_*() functions stamps fixed
-    // creatorSuperellipsoidPowerX/Y/Z values on arming
-    // (CREATE.SuperOBJ's shared path), which would silently overwrite
-    // whatever this tab staged, so only their shared 6-field prefix
-    // (still genuinely honored) is offered, same as here.
-    } else if (key.equals("box") || key.equals("pyramid") || key.equals("plane") ||
+    // Plain creatorCommandArgs()-only Create tools: the two platonic
+    // solids with no superquadric power, the two houses sharing
+    // House1's own branch, the two curve-building tools, and "Surface"
+    // (confirmed in actions.pde to be a bare alias for
+    // UI_setTo_Create_Face()).
+    } else if (key.equals("pyramid") || key.equals("plane") ||
                key.equals("surface") || key.equals("icosahedron") ||
                key.equals("tetrahedron") || key.equals("dodecahedron") ||
                key.equals("house1") || key.equals("house2") || key.equals("house3") ||
                key.equals("polyline") || key.equals("spline")) {
       this.drawCreatorCommonFields();
+
+    // Box/Octahedron/Sphere/Cylinder/Cushion - the 5 CREATE.SuperOBJ
+    // presets (boxLikeCommandArgs()'s shared 6-field prefix, same as
+    // above, plus the superellipsoid powers that actually distinguish
+    // one preset from another). Each one's own UI_setTo_Create_*()
+    // still stamps its preset's own X/Y/Z powers the moment it's
+    // staged (stageOperation(), below), seeding these fields with the
+    // familiar starting shape; editing them here is no longer
+    // pointless the way it used to be, because
+    // handleStagedOperationButtonClick() now arms via
+    // armCreateSuperOBJ() directly on confirm (uiSetTo.pde) instead of
+    // re-running the full UI_setTo_Create_*() action, which would
+    // otherwise re-stamp the preset right back over any edit. This
+    // means picking "Sphere" and nudging Z down, say, places a
+    // flattened lens shape instead of a perfect sphere - a deliberate
+    // widening of what these 5 menu items can do, not just a staging
+    // nicety.
+    } else if (key.equals("box") || key.equals("octahedron") || key.equals("sphere") ||
+               key.equals("cylinder") || key.equals("cushion")) {
+      this.drawCreatorCommonFields();
+      User3D.creatorSuperellipsoidPowerX = vm.creatorSuperellipsoidPowerX(1);
+      User3D.creatorSuperellipsoidPowerY = vm.creatorSuperellipsoidPowerY(1);
+      User3D.creatorSuperellipsoidPowerZ = vm.creatorSuperellipsoidPowerZ(1);
 
     // creatorCommandArgs()'s 6 fields plus one extra degree field -
     // Cone's own creatorConeDegree, or Polygon/Crown/Extrude/Arc's
@@ -3809,7 +3849,8 @@ class UI_rollout {
   boolean isStageableOperation (String actionKey) {
     String[] keys = {
       "assign model1dsprops", "1d-tree",
-      "box", "pyramid", "plane", "surface",
+      "box", "octahedron", "sphere", "cylinder", "cushion",
+      "pyramid", "plane", "surface",
       "icosahedron", "tetrahedron", "dodecahedron",
       "house1", "house2", "house3",
       "polyline", "spline",
@@ -3837,6 +3878,40 @@ class UI_rollout {
   void stageOperation (String actionKey, String label) {
     this.stagedOperationActionKey = actionKey;
     this.stagedOperationLabel = label;
+
+    // Seeds the superellipsoid powers to this preset's own familiar
+    // starting shape - the same values UI_setTo_Create_Octahedron()/
+    // Sphere()/Cylinder()/Cushion()/Box() themselves stamp
+    // (uiSetTo.pde) - WITHOUT arming the tool; arming only happens on
+    // confirm (handleStagedOperationButtonClick(), below). Calling the
+    // real UI_setTo_Create_*() function here instead would arm
+    // CREATE.SuperOBJ immediately, letting a click in the 3D view
+    // create something before the user ever presses the confirm
+    // button - exactly the staging-bypass this whole mechanism exists
+    // to prevent. If these values ever drift from uiSetTo.pde's own
+    // presets, that's the other place to update alongside this one.
+    if (actionKey.equals("octahedron")) {
+      User3D.creatorSuperellipsoidPowerX = 1;
+      User3D.creatorSuperellipsoidPowerY = 1;
+      User3D.creatorSuperellipsoidPowerZ = 1;
+    } else if (actionKey.equals("sphere")) {
+      User3D.creatorSuperellipsoidPowerX = 2;
+      User3D.creatorSuperellipsoidPowerY = 2;
+      User3D.creatorSuperellipsoidPowerZ = 2;
+    } else if (actionKey.equals("cylinder")) {
+      User3D.creatorSuperellipsoidPowerX = 2;
+      User3D.creatorSuperellipsoidPowerY = 2;
+      User3D.creatorSuperellipsoidPowerZ = CubePower;
+    } else if (actionKey.equals("cushion")) {
+      User3D.creatorSuperellipsoidPowerX = CubePower;
+      User3D.creatorSuperellipsoidPowerY = CubePower;
+      User3D.creatorSuperellipsoidPowerZ = 2;
+    } else if (actionKey.equals("box")) {
+      User3D.creatorSuperellipsoidPowerX = CubePower;
+      User3D.creatorSuperellipsoidPowerY = CubePower;
+      User3D.creatorSuperellipsoidPowerZ = CubePower;
+    }
+
     this.revise();
   }
 
