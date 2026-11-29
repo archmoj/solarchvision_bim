@@ -809,4 +809,43 @@ class FacesTest {
     assertEquals(1f, app.allPoints.getX(2), 0.0001f);
     assertEquals(1f, app.allPoints.getY(2), 0.0001f);
   }
+
+  // ================= getRawVertices ======================================
+  // build_win3DCache()'s own SHADE.Face_PhaseRatioOverlay branch reads
+  // this directly instead of getPhaseRatioScaledVertices() above, so that
+  // one interactive-viewport-only shading mode can show the original
+  // (un-shrunk) polygon, still colored by phase ratio, while every other
+  // mode and every exporter keeps showing the true as-built (scaled) one.
+
+  @Test
+  void getRawVertices_ignoresPhaseRatioEntirely_evenWellBelowOne () {
+    buildOneSquareFace();
+    app.allFaces.setPhaseRatio(0, 0.25f); // would shrink getPhaseRatioScaledVertices() down hard
+
+    float[][] verts = app.allFaces.getRawVertices(0);
+
+    assertEquals(4, verts.length);
+    assertEquals(-1f, verts[0][0], 0.0001f);
+    assertEquals(-1f, verts[0][1], 0.0001f);
+    assertEquals(1f, verts[2][0], 0.0001f);
+    assertEquals(1f, verts[2][1], 0.0001f);
+
+    float faceArea = app.Modify3D.polygonArea3D(verts, app.Modify3D.faceNormalUnit(verts));
+    assertEquals(4f, faceArea, 0.0001f); // full original area, not the phase-ratio-scaled 0.25 of it
+  }
+
+  @Test
+  void getRawVertices_neverWritesBackIntoTheSharedAllPointsPool () {
+    // Same guarantee as getPhaseRatioScaledVertices()'s own counterpart
+    // test above - this returns a private copy, never touches allPoints.
+    buildOneSquareFace();
+    app.allFaces.setPhaseRatio(0, 0.5f);
+
+    app.allFaces.getRawVertices(0);
+
+    assertEquals(-1f, app.allPoints.getX(0), 0.0001f);
+    assertEquals(-1f, app.allPoints.getY(0), 0.0001f);
+    assertEquals(1f, app.allPoints.getX(2), 0.0001f);
+    assertEquals(1f, app.allPoints.getY(2), 0.0001f);
+  }
 }

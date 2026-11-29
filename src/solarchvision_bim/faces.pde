@@ -433,28 +433,16 @@ class Faces {
     return sqrt(this.getPhaseRatio(n));
   }
 
-  // The one place a face's actual vertex coordinates should be read from
-  // for rendering or export - this.draw() (WIN3D/OBJ3D/HTML/RAD3D) and
-  // every export*.pde file that emits face geometry (DXF, CityGML,
-  // GeoJSON, KML, IFC, Shapefile, PLY, TopoJSON, STL) all call this
-  // instead of indexing allPoints via this.nodes[f] directly, so every
-  // one of them renders/exports the exact same phase-ratio-scaled
-  // polygon - nothing shows one shrunk face differently from another.
-  //
-  // Early-returns the raw, unscaled vertex array at phaseRatio 1 (the
-  // overwhelmingly common case - most faces are already "complete")
-  // before computing a center at all, so a fully-built scene pays
-  // nothing beyond the same allPoints reads every caller already did
-  // before this method existed. Only an actually-incomplete face
-  // (phaseRatio < 1) pays for getFaceCenter()'s own extra pass and the
-  // scaling loop below.
-  //
   // A face's vertices are points shared with other faces (this.nodes[f]
   // is indices into the shared allPoints pool, not this face's own
   // private coordinates - two faces can share an edge's two points), so
   // this never writes back into allPoints - the array returned here is
-  // this face's own private, scaled copy, built fresh every call.
-  float[][] getPhaseRatioScaledVertices (int f) {
+  // this face's own private copy, built fresh every call. Shared by
+  // getPhaseRatioScaledVertices() below (every renderer/exporter's own
+  // entry point) and build_win3DCache()'s own SHADE.Face_PhaseRatioOverlay
+  // branch, which reads this directly instead - see that branch's own
+  // comment for why.
+  float[][] getRawVertices (int f) {
     int len = this.nodes[f].length;
     float[][] verts = new float [len][3];
     for (int j = 0; j < len; j++) {
@@ -463,12 +451,39 @@ class Faces {
       verts[j][1] = allPoints.getY(vNo);
       verts[j][2] = allPoints.getZ(vNo);
     }
+    return verts;
+  }
+
+  // The one place a face's actual vertex coordinates should be read from
+  // for rendering or export - this.draw() (WIN3D/OBJ3D/HTML/RAD3D) and
+  // every export*.pde file that emits face geometry (DXF, CityGML,
+  // GeoJSON, KML, IFC, Shapefile, PLY, TopoJSON, STL) all call this
+  // instead of indexing allPoints via this.nodes[f] directly, so every
+  // one of them renders/exports the exact same phase-ratio-scaled
+  // polygon - nothing shows one shrunk face differently from another.
+  // The one deliberate exception is build_win3DCache()'s own
+  // SHADE.Face_PhaseRatioOverlay branch (an interactive-viewport-only
+  // shading mode, never consulted by any exporter), which calls
+  // getRawVertices() above directly instead, so that mode alone can show
+  // the original, un-shrunk polygon while every other mode and every
+  // export keeps showing the true as-built (phase-ratio-scaled) one.
+  //
+  // Early-returns the raw, unscaled vertex array at phaseRatio 1 (the
+  // overwhelmingly common case - most faces are already "complete")
+  // before computing a center at all, so a fully-built scene pays
+  // nothing beyond the same allPoints reads every caller already did
+  // before this method existed. Only an actually-incomplete face
+  // (phaseRatio < 1) pays for getFaceCenter()'s own extra pass and the
+  // scaling loop below.
+  float[][] getPhaseRatioScaledVertices (int f) {
+    float[][] verts = this.getRawVertices(f);
 
     if (this.getPhaseRatio(f) == 1) return verts;
 
     float[] center = this.getFaceCenter(f);
     float factor = this.phaseRatioScaledLinearFactor(f);
 
+    int len = verts.length;
     for (int j = 0; j < len; j++) {
       verts[j][0] = center[0] + (verts[j][0] - center[0]) * factor;
       verts[j][1] = center[1] + (verts[j][1] - center[1]) * factor;
@@ -636,7 +651,12 @@ class Faces {
 
             if (vsb > 0) {
 
-              float[][] base_Vertices = this.getPhaseRatioScaledVertices(f);
+              // Same SHADE.Face_PhaseRatioOverlay exception as
+              // build_win3DCache()'s own base_Vertices line (its own
+              // comment) - keeps this normal-line overlay lined up with
+              // whichever polygon (shrunk or original) that mode is
+              // actually drawing, rather than always the shrunk one.
+              float[][] base_Vertices = (WIN3D.shadingMode == SHADE.Face_PhaseRatioOverlay) ? this.getRawVertices(f) : this.getPhaseRatioScaledVertices(f);
 
               float G_x0 = 0;
               float G_y0 = 0;
@@ -1757,8 +1777,12 @@ class Faces {
         // - this is a parallel port of that geometry (build_win3DCache()'s
         // own leading comment), so it has to stay in lockstep or the
         // cached WIN3D mesh would drift out of sync with what draw()
-        // itself would have rendered.
-        float[][] base_Vertices = this.getPhaseRatioScaledVertices(f);
+        // itself would have rendered. The one exception is
+        // SHADE.Face_PhaseRatioOverlay (shade.pde's own comment on why) -
+        // this interactive-only mode reads getRawVertices() instead, so
+        // it draws the original, un-shrunk polygon rather than the true
+        // as-built one every other mode (and every exporter) shows.
+        float[][] base_Vertices = (WIN3D.shadingMode == SHADE.Face_PhaseRatioOverlay) ? this.getRawVertices(f) : this.getPhaseRatioScaledVertices(f);
 
         // Resolved once per face, like mt above, not once per vertex -
         // Area is a face-level scalar (SHADE.vertexRender_Vertex_Area's
@@ -1820,6 +1844,14 @@ class Faces {
 
               if (WIN3D.shadingMode == SHADE.Face_PhaseRatio) {
 
+                COL = SHADE.vertexRender_Vertex_PhaseRatio(facePhaseRatio, PAL_type, PAL_direction, PAL_multiplier);
+              }
+
+              if (WIN3D.shadingMode == SHADE.Face_PhaseRatioOverlay) {
+
+                // Same color call as Face_PhaseRatio above, just painted
+                // onto the original (un-shrunk) base_Vertices this
+                // branch's own geometry line above already picked.
                 COL = SHADE.vertexRender_Vertex_PhaseRatio(facePhaseRatio, PAL_type, PAL_direction, PAL_multiplier);
               }
 

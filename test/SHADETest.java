@@ -242,6 +242,18 @@ class SHADETest {
     assertEquals(12, app.SHADE.get_PAL_type());
   }
 
+  // Face_PhaseRatioOverlay shares the exact same colorScale triple as
+  // Face_PhaseRatio above (shade.pde's own comment on why) - only the
+  // geometry it's painted onto differs (build_win3DCache(), faces.pde),
+  // nothing this class is responsible for.
+  @Test
+  void getPALType_usesTheFacesPhaseRatioPaletteForPhaseRatioOverlayShadeToo () {
+    app.WIN3D.shadingMode = app.SHADE.Face_PhaseRatioOverlay;
+    app.allFaces.phaseRatioColorScaleIndex = 12;
+
+    assertEquals(12, app.SHADE.get_PAL_type());
+  }
+
   @Test
   void getPALType_isZeroForAPlainSurfaceShadeMode () {
     app.WIN3D.shadingMode = app.SHADE.Surface_White;
@@ -282,6 +294,14 @@ class SHADETest {
   }
 
   @Test
+  void getPALDirection_usesTheFacesPhaseRatioPaletteForPhaseRatioOverlayShadeToo () {
+    app.WIN3D.shadingMode = app.SHADE.Face_PhaseRatioOverlay;
+    app.allFaces.phaseRatioColorScaleDirection = -1;
+
+    assertEquals(-1, app.SHADE.get_PAL_direction());
+  }
+
+  @Test
   void getPALDirection_defaultsToOneForAPlainSurfaceShadeMode () {
     app.WIN3D.shadingMode = app.SHADE.Surface_White;
     assertEquals(1, app.SHADE.get_PAL_direction());
@@ -315,6 +335,14 @@ class SHADETest {
   @Test
   void getPALMultiplier_usesTheFacesPhaseRatioPaletteForVertexPhaseRatioShade () {
     app.WIN3D.shadingMode = app.SHADE.Face_PhaseRatio;
+    app.allFaces.phaseRatioColorScaleFactor = 1.5f;
+
+    assertEquals(1.5f, app.SHADE.get_PAL_multiplier(), 0.0001f);
+  }
+
+  @Test
+  void getPALMultiplier_usesTheFacesPhaseRatioPaletteForPhaseRatioOverlayShadeToo () {
+    app.WIN3D.shadingMode = app.SHADE.Face_PhaseRatioOverlay;
     app.allFaces.phaseRatioColorScaleFactor = 1.5f;
 
     assertEquals(1.5f, app.SHADE.get_PAL_multiplier(), 0.0001f);

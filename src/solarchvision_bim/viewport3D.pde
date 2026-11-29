@@ -331,7 +331,7 @@ class WIN3D {
       draw_pal = true;
     }
 
-    if (this.shadingMode == SHADE.Face_PhaseRatio) {
+    if ((this.shadingMode == SHADE.Face_PhaseRatio) || (this.shadingMode == SHADE.Face_PhaseRatioOverlay)) {
       type = allFaces.phaseRatioColorScaleIndex;
       direction = allFaces.phaseRatioColorScaleDirection;
       multiplier = allFaces.phaseRatioColorScaleFactor;
@@ -395,7 +395,7 @@ class WIN3D {
     // native 0..1 range the same 0-based way, not the generic -0.5..1.5
     // default meant for signed data.
     if (this.shadingMode == SHADE.Face_Area) _u = 0.1 * q;
-    if (this.shadingMode == SHADE.Face_PhaseRatio) _u = 0.1 * q;
+    if ((this.shadingMode == SHADE.Face_PhaseRatio) || (this.shadingMode == SHADE.Face_PhaseRatioOverlay)) _u = 0.1 * q;
     _u = applyPalDirection(_u, PAL_direction);
 
     float[] COL = PAINT.getColorStyle(PAL_type, _u);
@@ -443,7 +443,7 @@ class WIN3D {
       text(nf(funcs.roundTo(0.2 * q / PAL_multiplier, 0.01), 1, 2), x, y);
     }
 
-    if (this.shadingMode == SHADE.Face_PhaseRatio) {
+    if ((this.shadingMode == SHADE.Face_PhaseRatio) || (this.shadingMode == SHADE.Face_PhaseRatioOverlay)) {
       // Inverts this swatch's own "_u = 0.1*q" against vertexU_Vertex_
       // PhaseRatio's direct "_u = multiplier * phaseRatio" (shade.pde,
       // no 0.5-centered sandwich - phaseRatio is clamped to [0, 1], never
@@ -453,6 +453,10 @@ class WIN3D {
       // percentage, rather than printing e.g. "0.75" next to a "%" sign
       // as if it meant 0.75%. Starts at 0% (q=0), ends at 100% (q=10),
       // not -50%..150% - same reasoning as Face_Area's own legend above.
+      // Face_PhaseRatioOverlay shares this exact legend too - same
+      // underlying phaseRatio value and color scale, just painted onto
+      // the original, un-shrunk polygon instead (shade.pde's own
+      // SHADE.Face_PhaseRatioOverlay comment).
       text(nf(funcs.roundTo(10.0 * q / PAL_multiplier, 0.1), 1, 1), x, y);
     }
   }
@@ -499,7 +503,7 @@ class WIN3D {
     // unit is claimed for it.
     if (this.shadingMode == SHADE.Vertex_Elevation) text(" m", pal_ox + pal_length, y);
     if (this.shadingMode == SHADE.Face_Area) text(" m²", pal_ox + pal_length, y);
-    if (this.shadingMode == SHADE.Face_PhaseRatio) text(" %", pal_ox + pal_length, y);
+    if ((this.shadingMode == SHADE.Face_PhaseRatio) || (this.shadingMode == SHADE.Face_PhaseRatioOverlay)) text(" %", pal_ox + pal_length, y);
 
     textAlign(CENTER, CENTER);
     text(txt, pal_ox + 0.5 * pal_length, pal_oy - txtSize);

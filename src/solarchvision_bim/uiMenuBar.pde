@@ -345,7 +345,8 @@ class UI_menuBar {
       "Shade Vertex Elevation",
       ___divider___,
       "Shade Face Area",
-      "Shade Face Phase Ratio"
+      "Shade Face Phase Ratio",
+      "Shade Face Phase Ratio Overlay"
     },
     {
       PARENT_VIEW,

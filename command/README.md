@@ -1074,7 +1074,14 @@ Includes commands such as:
 -   `SHADE.SOLID`: Solid parameter shading
 -   `SHADE.ELEVATION`: Elevation shading
 -   `SHADE.AREA`: Face-area shading
--   `SHADE.PHASERATIO`: Face-phase-ratio shading
+-   `SHADE.PHASERATIO`: Face-phase-ratio shading - shows the true
+    as-built (phase-ratio-scaled, shrunk toward each face's own center)
+    polygon, colored by phase ratio
+-   `SHADE.PHASERATIOOVERLAY`: Same per-face phase-ratio coloring as
+    `SHADE.PHASERATIO` above, but painted onto the original, un-shrunk
+    polygon instead - so the color alone, not also the shrunk size,
+    carries the phase-ratio information; interactive-viewport-only, has
+    no effect on exported geometry
 -   `SHADE.VIEWPORT`: Shades the viewport
 -   `UNSHADE.VIEWPORT`: Turns off the shaded viewport preview (also
     reachable as `Unshade Viewport`)

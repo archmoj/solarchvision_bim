@@ -334,6 +334,7 @@ String ___executeScriptLine___ (String lineSTR) {
     case "SHADE.ELEVATION": return  __SHADE_ELEVATION__(parts);
     case "SHADE.AREA": return  __SHADE_AREA__(parts);
     case "SHADE.PHASERATIO": return  __SHADE_PHASE_RATIO__(parts);
+    case "SHADE.PHASERATIOOVERLAY": return  __SHADE_PHASE_RATIO_OVERLAY__(parts);
     case "SHADE.MATERIALS": return  __SHADE_MATERIALS__(parts);
     case "VERTEX>POLYLINE": return  __VERTEX$POLYLINE__(parts);
     case "+ORBITSELECTIONZ": return  __$ORBITSELECTIONZ__(parts);

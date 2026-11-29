@@ -11,7 +11,8 @@ class SHADE {
   final static int Vertex_Elevation   = 6;
   final static int Face_Area          = 7;
   final static int Face_PhaseRatio    = 8;
-  final static int Options_num        = 9;
+  final static int Face_PhaseRatioOverlay = 9; // same per-face coloring as Face_PhaseRatio above (same vertexRender_Vertex_PhaseRatio() call, same phaseRatioColorScale* triple) - the only difference is which geometry build_win3DCache() draws it on: Face_PhaseRatio shows the true as-built (phase-ratio-scaled) polygon, this mode shows the original, un-shrunk one instead, so the color alone - not also the shrunk size - carries the phase-ratio information. Interactive-viewport-only; no exporter ever reads WIN3D.shadingMode, so this has no effect on exported geometry (see getRawVertices()'s own comment, faces.pde)
+  final static int Options_num        = 10;
 
   float impactValueToU (float val, float PAL_multiplier) {
     float _u = FLOAT_undefined;
@@ -211,7 +212,7 @@ class SHADE {
     if (WIN3D.shadingMode == SHADE.Vertex_Solid)     PAL_type = allSolids.colorScaleIndex;
     if (WIN3D.shadingMode == SHADE.Vertex_Elevation) PAL_type = Terrain.colorScaleIndex;
     if (WIN3D.shadingMode == SHADE.Face_Area)      PAL_type = allFaces.areaColorScaleIndex;
-    if (WIN3D.shadingMode == SHADE.Face_PhaseRatio)  PAL_type = allFaces.phaseRatioColorScaleIndex;
+    if ((WIN3D.shadingMode == SHADE.Face_PhaseRatio) || (WIN3D.shadingMode == SHADE.Face_PhaseRatioOverlay))  PAL_type = allFaces.phaseRatioColorScaleIndex;
     return PAL_type;
   }
 
@@ -224,7 +225,7 @@ class SHADE {
     if (WIN3D.shadingMode == SHADE.Vertex_Solid)     PAL_direction = allSolids.colorScaleDirection;
     if (WIN3D.shadingMode == SHADE.Vertex_Elevation) PAL_direction = Terrain.colorScaleDirection;
     if (WIN3D.shadingMode == SHADE.Face_Area)      PAL_direction = allFaces.areaColorScaleDirection;
-    if (WIN3D.shadingMode == SHADE.Face_PhaseRatio)  PAL_direction = allFaces.phaseRatioColorScaleDirection;
+    if ((WIN3D.shadingMode == SHADE.Face_PhaseRatio) || (WIN3D.shadingMode == SHADE.Face_PhaseRatioOverlay))  PAL_direction = allFaces.phaseRatioColorScaleDirection;
     return PAL_direction;
   }
 
@@ -238,7 +239,7 @@ class SHADE {
     if (WIN3D.shadingMode == SHADE.Vertex_Solid)     PAL_multiplier = allSolids.colorScaleFactor;
     if (WIN3D.shadingMode == SHADE.Vertex_Elevation) PAL_multiplier = Terrain.colorScaleFactor;
     if (WIN3D.shadingMode == SHADE.Face_Area)      PAL_multiplier = allFaces.areaColorScaleFactor;
-    if (WIN3D.shadingMode == SHADE.Face_PhaseRatio)  PAL_multiplier = allFaces.phaseRatioColorScaleFactor;
+    if ((WIN3D.shadingMode == SHADE.Face_PhaseRatio) || (WIN3D.shadingMode == SHADE.Face_PhaseRatioOverlay))  PAL_multiplier = allFaces.phaseRatioColorScaleFactor;
     return PAL_multiplier;
   }
 

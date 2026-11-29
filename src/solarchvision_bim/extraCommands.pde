@@ -3200,6 +3200,13 @@ String __SHADE_PHASE_RATIO__ (String[] parts) {
     return hint;
 }
 
+String __SHADE_PHASE_RATIO_OVERLAY__ (String[] parts) { // same per-face coloring as SHADE.PHASERATIO above, just painted onto the original, un-shrunk polygon instead of the true as-built one - shade.pde's own SHADE.Face_PhaseRatioOverlay comment
+    String hint = "";
+    WIN3D.shadingMode = SHADE.Face_PhaseRatioOverlay;
+    view_changed();
+    return hint;
+}
+
 String __SHADE_VIEWPORT__ (String[] parts) {
     String hint = "";
     ShadeViewport();

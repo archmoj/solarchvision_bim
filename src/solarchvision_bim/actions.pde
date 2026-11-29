@@ -1100,6 +1100,12 @@ void build_allActions() {
     view_changed();
   });
 
+  putAction("Shade Face Phase Ratio Overlay", () -> { // same per-face coloring as "Shade Face Phase Ratio" above, just painted onto the original, un-shrunk polygon instead of the true as-built (phase-ratio-scaled) one - shade.pde's own SHADE.Face_PhaseRatioOverlay comment
+    WIN3D.shadingMode = SHADE.Face_PhaseRatioOverlay;
+
+    view_changed();
+  });
+
   putAction("Shade Viewport", () -> {
     ShadeViewport();
   });
