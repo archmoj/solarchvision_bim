@@ -127,10 +127,13 @@ ENLARGE3D
 # this reason, so 3DModelSize's own re-framed position stays close to
 # (0,0,0) too, keeping the final view close to the literal "look at the
 # origin" this section started from.
+3DModelSize
 Front
 +RotationX -9
 Orthographic
-3DModelSize
+Zoom out
+Zoom out
+Zoom out
 
 Shade.PhaseRatio
 
