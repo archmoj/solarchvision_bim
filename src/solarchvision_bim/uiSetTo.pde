@@ -206,16 +206,21 @@ void UI_setTo_Create_House1 () {
   switch_category(ObjectCategory.GROUP);
 }
 
-// Arms CREATE.SuperOBJ on its own, with no superellipsoid-power stamp -
-// factored out of Box/Octahedron/Sphere/Cylinder/Cushion below so
-// Properties > Defaults staging (uiRollout.pde's
-// drawPropertiesDefaultsTab()/handleStagedOperationButtonClick()) can
-// arm the tool without re-stamping over whatever powers the user just
-// edited there. Every one of those 5 functions still stamps its own
-// preset first for the ordinary (non-staged) menu-click path, exactly
-// as before - this only gives staging a way to skip that one step,
-// not a behavior change to clicking the menu item directly.
-void armCreateSuperOBJ () {
+// Arms CREATE.SuperOBJ, stamping the shared creatorSuperellipsoidPowerX/Y/Z
+// triple (the one the actual click-time creation code in create3D.pde
+// reads) from (px, py, pz) - the caller's own shape-specific preset
+// fields (User3D.creatorBoxPowerX/Y/Z etc., user3D.pde), not a literal.
+// Box/Octahedron/Sphere/Cylinder/Cushion below each keep their own
+// persistent copy of this triple precisely so that editing one shape's
+// powers (Properties > Defaults, or Geometry > Solids) never gets
+// overwritten by another shape's own preset, or wiped out the next
+// time this same shape's menu item runs - only this one shape's own
+// fields feed this call, and nothing here ever hardcodes a number.
+void armCreateSuperOBJ (float px, float py, float pz) {
+  User3D.creatorSuperellipsoidPowerX = px;
+  User3D.creatorSuperellipsoidPowerY = py;
+  User3D.creatorSuperellipsoidPowerZ = pz;
+
   CreateObject = CREATE.SuperOBJ;
   switch_category(ObjectCategory.GROUP);
 }
@@ -223,11 +228,7 @@ void armCreateSuperOBJ () {
 void UI_setTo_Create_Box () {
   UI_setTo_Create_Nothing();
 
-  User3D.creatorSuperellipsoidPowerX = CubePower;
-  User3D.creatorSuperellipsoidPowerY = CubePower;
-  User3D.creatorSuperellipsoidPowerZ = CubePower;
-
-  armCreateSuperOBJ();
+  armCreateSuperOBJ(User3D.creatorBoxPowerX, User3D.creatorBoxPowerY, User3D.creatorBoxPowerZ);
 }
 
 
@@ -274,31 +275,19 @@ void UI_setTo_Create_Dodecahedron () {
 void UI_setTo_Create_Octahedron () {
   UI_setTo_Create_Nothing();
 
-  User3D.creatorSuperellipsoidPowerX = 1;
-  User3D.creatorSuperellipsoidPowerY = 1;
-  User3D.creatorSuperellipsoidPowerZ = 1;
-
-  armCreateSuperOBJ();
+  armCreateSuperOBJ(User3D.creatorOctahedronPowerX, User3D.creatorOctahedronPowerY, User3D.creatorOctahedronPowerZ);
 }
 
 void UI_setTo_Create_Sphere () {
   UI_setTo_Create_Nothing();
 
-  User3D.creatorSuperellipsoidPowerX = 2;
-  User3D.creatorSuperellipsoidPowerY = 2;
-  User3D.creatorSuperellipsoidPowerZ = 2;
-
-  armCreateSuperOBJ();
+  armCreateSuperOBJ(User3D.creatorSpherePowerX, User3D.creatorSpherePowerY, User3D.creatorSpherePowerZ);
 }
 
 void UI_setTo_Create_Cylinder () {
   UI_setTo_Create_Nothing();
 
-  User3D.creatorSuperellipsoidPowerX = 2;
-  User3D.creatorSuperellipsoidPowerY = 2;
-  User3D.creatorSuperellipsoidPowerZ = CubePower;
-
-  armCreateSuperOBJ();
+  armCreateSuperOBJ(User3D.creatorCylinderPowerX, User3D.creatorCylinderPowerY, User3D.creatorCylinderPowerZ);
 }
 
 void UI_setTo_Create_Cone () {
@@ -311,11 +300,7 @@ void UI_setTo_Create_Cone () {
 void UI_setTo_Create_Cushion () {
   UI_setTo_Create_Nothing();
 
-  User3D.creatorSuperellipsoidPowerX = CubePower;
-  User3D.creatorSuperellipsoidPowerY = CubePower;
-  User3D.creatorSuperellipsoidPowerZ = 2;
-
-  armCreateSuperOBJ();
+  armCreateSuperOBJ(User3D.creatorCushionPowerX, User3D.creatorCushionPowerY, User3D.creatorCushionPowerZ);
 }
 
 

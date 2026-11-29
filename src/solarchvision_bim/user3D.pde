@@ -19,6 +19,38 @@ class User3D {
   float creatorSuperellipsoidPowerZ = CubePower;
   float creatorUniformSuperellipsoidPower = 8;
   int creatorRandomSuperellipsoidPower = 0;
+
+  // Each of Create's own Box/Octahedron/Sphere/Cylinder/Cushion menu
+  // items used to stamp a fixed power triple straight over the 3 shared
+  // fields just above on every click - fine for the ordinary case, but
+  // it meant any hand edit to one shape's own powers (via Properties >
+  // Defaults, or via Geometry > Solids' own generic creatorSuperellipsoidPower*
+  // fields just before arming) got silently overwritten the moment that
+  // shape's menu item ran again, and switching shapes back and forth
+  // lost each one's own edit entirely - there was nowhere for a
+  // per-shape customization to persist. These 5 fields are that
+  // per-shape memory: each starts at that shape's own classic preset
+  // (matching the literals UI_setTo_Create_Box()/Octahedron()/Sphere()/
+  // Cylinder()/Cushion() - uiSetTo.pde - used to hardcode), stays
+  // user-editable independently of the other 4, and is what those
+  // functions now copy into the shared creatorSuperellipsoidPowerX/Y/Z
+  // triple (via armCreateSuperOBJ(px, py, pz)) when arming the tool,
+  // instead of a hardcoded literal.
+  float creatorBoxPowerX = CubePower;
+  float creatorBoxPowerY = CubePower;
+  float creatorBoxPowerZ = CubePower;
+  float creatorOctahedronPowerX = 1;
+  float creatorOctahedronPowerY = 1;
+  float creatorOctahedronPowerZ = 1;
+  float creatorSpherePowerX = 2;
+  float creatorSpherePowerY = 2;
+  float creatorSpherePowerZ = 2;
+  float creatorCylinderPowerX = 2;
+  float creatorCylinderPowerY = 2;
+  float creatorCylinderPowerZ = CubePower;
+  float creatorCushionPowerX = CubePower;
+  float creatorCushionPowerY = CubePower;
+  float creatorCushionPowerZ = 2;
   int creatorSphereDegree = 4;
   int creatorCylinderDegree = 24;
   int creatorConeDegree = 24;
@@ -148,6 +180,21 @@ class User3D {
     XML_setFloat(parent, "creatorSuperellipsoidPowerZ", this.creatorSuperellipsoidPowerZ);
     XML_setFloat(parent, "creatorUniformSuperellipsoidPower", this.creatorUniformSuperellipsoidPower);
     XML_setInt(parent, "creatorRandomSuperellipsoidPower", this.creatorRandomSuperellipsoidPower);
+    XML_setFloat(parent, "creatorBoxPowerX", this.creatorBoxPowerX);
+    XML_setFloat(parent, "creatorBoxPowerY", this.creatorBoxPowerY);
+    XML_setFloat(parent, "creatorBoxPowerZ", this.creatorBoxPowerZ);
+    XML_setFloat(parent, "creatorOctahedronPowerX", this.creatorOctahedronPowerX);
+    XML_setFloat(parent, "creatorOctahedronPowerY", this.creatorOctahedronPowerY);
+    XML_setFloat(parent, "creatorOctahedronPowerZ", this.creatorOctahedronPowerZ);
+    XML_setFloat(parent, "creatorSpherePowerX", this.creatorSpherePowerX);
+    XML_setFloat(parent, "creatorSpherePowerY", this.creatorSpherePowerY);
+    XML_setFloat(parent, "creatorSpherePowerZ", this.creatorSpherePowerZ);
+    XML_setFloat(parent, "creatorCylinderPowerX", this.creatorCylinderPowerX);
+    XML_setFloat(parent, "creatorCylinderPowerY", this.creatorCylinderPowerY);
+    XML_setFloat(parent, "creatorCylinderPowerZ", this.creatorCylinderPowerZ);
+    XML_setFloat(parent, "creatorCushionPowerX", this.creatorCushionPowerX);
+    XML_setFloat(parent, "creatorCushionPowerY", this.creatorCushionPowerY);
+    XML_setFloat(parent, "creatorCushionPowerZ", this.creatorCushionPowerZ);
     XML_setInt(parent, "creatorSphereDegree", this.creatorSphereDegree);
     XML_setInt(parent, "creatorCylinderDegree", this.creatorCylinderDegree);
     XML_setInt(parent, "creatorConeDegree", this.creatorConeDegree);
@@ -250,6 +297,26 @@ class User3D {
     this.creatorSuperellipsoidPowerZ = XML_getFloat(parent, "creatorSuperellipsoidPowerZ");
     this.creatorUniformSuperellipsoidPower = XML_getFloat(parent, "creatorUniformSuperellipsoidPower");
     this.creatorRandomSuperellipsoidPower = XML_getInt(parent, "creatorRandomSuperellipsoidPower");
+    // Explicit, per-shape fallback defaults (not the bare XML_getFloat()
+    // overload's own silent 0) for a save file written before these 5
+    // fields existed - 0 is not a sane superquadric power for any of
+    // them, so each falls back to that shape's own classic preset,
+    // matching this field's own constructor default above.
+    this.creatorBoxPowerX = XML_getFloat(parent, "creatorBoxPowerX", CubePower);
+    this.creatorBoxPowerY = XML_getFloat(parent, "creatorBoxPowerY", CubePower);
+    this.creatorBoxPowerZ = XML_getFloat(parent, "creatorBoxPowerZ", CubePower);
+    this.creatorOctahedronPowerX = XML_getFloat(parent, "creatorOctahedronPowerX", 1);
+    this.creatorOctahedronPowerY = XML_getFloat(parent, "creatorOctahedronPowerY", 1);
+    this.creatorOctahedronPowerZ = XML_getFloat(parent, "creatorOctahedronPowerZ", 1);
+    this.creatorSpherePowerX = XML_getFloat(parent, "creatorSpherePowerX", 2);
+    this.creatorSpherePowerY = XML_getFloat(parent, "creatorSpherePowerY", 2);
+    this.creatorSpherePowerZ = XML_getFloat(parent, "creatorSpherePowerZ", 2);
+    this.creatorCylinderPowerX = XML_getFloat(parent, "creatorCylinderPowerX", 2);
+    this.creatorCylinderPowerY = XML_getFloat(parent, "creatorCylinderPowerY", 2);
+    this.creatorCylinderPowerZ = XML_getFloat(parent, "creatorCylinderPowerZ", CubePower);
+    this.creatorCushionPowerX = XML_getFloat(parent, "creatorCushionPowerX", CubePower);
+    this.creatorCushionPowerY = XML_getFloat(parent, "creatorCushionPowerY", CubePower);
+    this.creatorCushionPowerZ = XML_getFloat(parent, "creatorCushionPowerZ", 2);
 
     this.creatorSphereDegree = XML_getInt(parent, "creatorSphereDegree");
     this.creatorCylinderDegree = XML_getInt(parent, "creatorCylinderDegree");

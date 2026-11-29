@@ -2576,6 +2576,282 @@ class ValueModifier {
     }
     return out;
   }
+  // The 15 functions below are the per-shape counterparts of
+  // creatorSuperellipsoidPowerX/Y/Z above: each one exposes one of
+  // Box/Octahedron/Sphere/Cylinder/Cushion's own persistent power fields
+  // (user3D.pde) as an editable spinner/script-command, instead of the
+  // single shared creatorSuperellipsoidPowerX/Y/Z triple those 5 shapes
+  // used to stamp a literal into on every click.
+  float creatorBoxPowerX (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    float out = 0;
+    String command = "Creator Box Power X";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorBoxPowerX,
+        (v) -> { User3D.creatorBoxPowerX = v; },
+        () -> (float) (0.5), () -> (float) (CubePower), 0.001,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorBoxPowerX, 0.5, CubePower, -2, 0.001);
+    }
+    return out;
+  }
+  float creatorBoxPowerY (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    float out = 0;
+    String command = "Creator Box Power Y";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorBoxPowerY,
+        (v) -> { User3D.creatorBoxPowerY = v; },
+        () -> (float) (0.5), () -> (float) (CubePower), 0.001,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorBoxPowerY, 0.5, CubePower, -2, 0.001);
+    }
+    return out;
+  }
+  float creatorBoxPowerZ (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    float out = 0;
+    String command = "Creator Box Power Z";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorBoxPowerZ,
+        (v) -> { User3D.creatorBoxPowerZ = v; },
+        () -> (float) (0.5), () -> (float) (CubePower), 0.001,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorBoxPowerZ, 0.5, CubePower, -2, 0.001);
+    }
+    return out;
+  }
+  float creatorOctahedronPowerX (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    float out = 0;
+    String command = "Creator Octahedron Power X";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorOctahedronPowerX,
+        (v) -> { User3D.creatorOctahedronPowerX = v; },
+        () -> (float) (0.5), () -> (float) (CubePower), 0.001,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorOctahedronPowerX, 0.5, CubePower, -2, 0.001);
+    }
+    return out;
+  }
+  float creatorOctahedronPowerY (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    float out = 0;
+    String command = "Creator Octahedron Power Y";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorOctahedronPowerY,
+        (v) -> { User3D.creatorOctahedronPowerY = v; },
+        () -> (float) (0.5), () -> (float) (CubePower), 0.001,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorOctahedronPowerY, 0.5, CubePower, -2, 0.001);
+    }
+    return out;
+  }
+  float creatorOctahedronPowerZ (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    float out = 0;
+    String command = "Creator Octahedron Power Z";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorOctahedronPowerZ,
+        (v) -> { User3D.creatorOctahedronPowerZ = v; },
+        () -> (float) (0.5), () -> (float) (CubePower), 0.001,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorOctahedronPowerZ, 0.5, CubePower, -2, 0.001);
+    }
+    return out;
+  }
+  float creatorSpherePowerX (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    float out = 0;
+    String command = "Creator Sphere Power X";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorSpherePowerX,
+        (v) -> { User3D.creatorSpherePowerX = v; },
+        () -> (float) (0.5), () -> (float) (CubePower), 0.001,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorSpherePowerX, 0.5, CubePower, -2, 0.001);
+    }
+    return out;
+  }
+  float creatorSpherePowerY (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    float out = 0;
+    String command = "Creator Sphere Power Y";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorSpherePowerY,
+        (v) -> { User3D.creatorSpherePowerY = v; },
+        () -> (float) (0.5), () -> (float) (CubePower), 0.001,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorSpherePowerY, 0.5, CubePower, -2, 0.001);
+    }
+    return out;
+  }
+  float creatorSpherePowerZ (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    float out = 0;
+    String command = "Creator Sphere Power Z";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorSpherePowerZ,
+        (v) -> { User3D.creatorSpherePowerZ = v; },
+        () -> (float) (0.5), () -> (float) (CubePower), 0.001,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorSpherePowerZ, 0.5, CubePower, -2, 0.001);
+    }
+    return out;
+  }
+  float creatorCylinderPowerX (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    float out = 0;
+    String command = "Creator Cylinder Power X";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorCylinderPowerX,
+        (v) -> { User3D.creatorCylinderPowerX = v; },
+        () -> (float) (0.5), () -> (float) (CubePower), 0.001,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorCylinderPowerX, 0.5, CubePower, -2, 0.001);
+    }
+    return out;
+  }
+  float creatorCylinderPowerY (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    float out = 0;
+    String command = "Creator Cylinder Power Y";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorCylinderPowerY,
+        (v) -> { User3D.creatorCylinderPowerY = v; },
+        () -> (float) (0.5), () -> (float) (CubePower), 0.001,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorCylinderPowerY, 0.5, CubePower, -2, 0.001);
+    }
+    return out;
+  }
+  float creatorCylinderPowerZ (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    float out = 0;
+    String command = "Creator Cylinder Power Z";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorCylinderPowerZ,
+        (v) -> { User3D.creatorCylinderPowerZ = v; },
+        () -> (float) (0.5), () -> (float) (CubePower), 0.001,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorCylinderPowerZ, 0.5, CubePower, -2, 0.001);
+    }
+    return out;
+  }
+  float creatorCushionPowerX (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    float out = 0;
+    String command = "Creator Cushion Power X";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorCushionPowerX,
+        (v) -> { User3D.creatorCushionPowerX = v; },
+        () -> (float) (0.5), () -> (float) (CubePower), 0.001,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorCushionPowerX, 0.5, CubePower, -2, 0.001);
+    }
+    return out;
+  }
+  float creatorCushionPowerY (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    float out = 0;
+    String command = "Creator Cushion Power Y";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorCushionPowerY,
+        (v) -> { User3D.creatorCushionPowerY = v; },
+        () -> (float) (0.5), () -> (float) (CubePower), 0.001,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorCushionPowerY, 0.5, CubePower, -2, 0.001);
+    }
+    return out;
+  }
+  float creatorCushionPowerZ (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    float out = 0;
+    String command = "Creator Cushion Power Z";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorCushionPowerZ,
+        (v) -> { User3D.creatorCushionPowerZ = v; },
+        () -> (float) (0.5), () -> (float) (CubePower), 0.001,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorCushionPowerZ, 0.5, CubePower, -2, 0.001);
+    }
+    return out;
+  }
   int creatorModel1DTypeIndex (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 0; // updateWIN3D

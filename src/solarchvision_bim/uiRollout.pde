@@ -88,24 +88,9 @@ class UI_rollout {
   float rolloutScrollDrag_startMouseY = 0;
   float rolloutScrollDrag_startScrollY = 0;
 
-  // --- Properties > Defaults: staged Create/Modify operations -------------
-  // See drawPropertiesDefaultsTab()'s own comment for the whole design.
-  // null stagedOperationLabel means nothing is staged - the idle state,
-  // and the only state every tab other than CHILD_PROPERTIES_DEFAULTS
-  // ever sees, since nothing but UI_menuBar.runSelectedItem()'s own
-  // interception (gated on this tab being the one showing) ever sets
-  // these. stagedOperationLabel is the menu item's own original-case
-  // label (e.g. "Assign Model1DsProps") - used as the confirm button's
-  // own caption; stagedOperationActionKey is the lowercase allActions
-  // key runSelectedItem() would otherwise have run immediately - the
-  // same key, just deferred until that button is clicked.
-  String stagedOperationLabel = null;
-  String stagedOperationActionKey = null;
-
   // --- Properties > Defaults: tracked Pick operations ----------------------
   // A "Pick *" menu item (UI_menuBar.runSelectedItem()'s own separate
-  // interception, gated the same way as isStageableOperation() above)
-  // has nothing of its own to stage before running - it arms
+  // interception) has nothing of its own to stage before running - it arms
   // immediately, same as always, and the actual read happens on
   // whatever the user clicks next in the viewport
   // (mouseClicked.pde's pickOrAssignFaceProperty()/
@@ -118,6 +103,13 @@ class UI_rollout {
   // happened, only after.
   String trackedPickActionKey = null;
   boolean trackedPickHasHappened = false;
+
+  // --- Properties > Defaults: last-selected Create/Modify operation --------
+  // null until the first Create/Modify menu item with its own curated
+  // field set (hasOwnDefaultsFields(), below) is selected; from then on,
+  // the lowercase allActions key of whichever one ran most recently -
+  // see drawPropertiesDefaultsTab()'s own comment for the whole design.
+  String lastSelectedOperationActionKey = null;
 
   void buildAllRollouts () {
 
@@ -383,6 +375,21 @@ class UI_rollout {
     vm.creatorSuperellipsoidPowerX(0);
     vm.creatorSuperellipsoidPowerY(0);
     vm.creatorSuperellipsoidPowerZ(0);
+    vm.creatorBoxPowerX(0);
+    vm.creatorBoxPowerY(0);
+    vm.creatorBoxPowerZ(0);
+    vm.creatorOctahedronPowerX(0);
+    vm.creatorOctahedronPowerY(0);
+    vm.creatorOctahedronPowerZ(0);
+    vm.creatorSpherePowerX(0);
+    vm.creatorSpherePowerY(0);
+    vm.creatorSpherePowerZ(0);
+    vm.creatorCylinderPowerX(0);
+    vm.creatorCylinderPowerY(0);
+    vm.creatorCylinderPowerZ(0);
+    vm.creatorCushionPowerX(0);
+    vm.creatorCushionPowerY(0);
+    vm.creatorCushionPowerZ(0);
     vm.creatorModel1DTypeIndex(0);
     vm.creatorModel1DDegreeMax(0);
     vm.creatorModel1DSeed(0);
@@ -719,17 +726,6 @@ class UI_rollout {
     // appears, and the thumb's own proportions - is unchanged.
     this.rolloutContentTopY = Y_control - this.rolloutScrollbarWidth();
     this.rolloutContentBottomY = this.renderSectionsButtonBounds()[2] - 3 * this.view_S;
-
-    // Carves the staged-operation confirm button's own strip off the
-    // bottom of the scrollable area - only while Defaults is the tab
-    // showing AND something is actually staged (stagedOperationButtonBounds()'s
-    // own comment has the rest: it reads this same, already-shrunk
-    // rolloutContentBottomY to place that strip right below it). Every
-    // other tab's own rolloutContentBottomY, and this tab's own when
-    // idle, is completely unaffected.
-    if ((this.parent == PARENT_PROPERTIES) && (this.child == CHILD_PROPERTIES_DEFAULTS) && (this.stagedOperationLabel != null)) {
-      this.rolloutContentBottomY -= this.stagedOperationButtonHeight();
-    }
 
     Y_control -= this.rolloutScrollY;
 
@@ -1259,14 +1255,6 @@ class UI_rollout {
 
     this.drawRolloutScrollbar();
 
-    // Unclipped, same reasoning as drawRolloutScrollbar() just above -
-    // this strip was carved out of rolloutContentBottomY itself (see
-    // where that was set, above), so it's already clear of the
-    // scrollable content however far that's scrolled.
-    if ((this.parent == PARENT_PROPERTIES) && (this.child == CHILD_PROPERTIES_DEFAULTS) && (this.stagedOperationLabel != null)) {
-      this.drawStagedOperationButton();
-    }
-
     Y_control += this.rolloutScrollY; // put back to the unoffset value, for whatever (if anything) runs after this
 
     if (this.include) {
@@ -1414,101 +1402,6 @@ class UI_rollout {
     textAlign(CENTER, CENTER);
     textSize(14 * this.view_S);
     text("SOLARCHVISION all sections", 0.5 * (b[0] + b[1]), 0.5 * (b[2] + b[3]));
-  }
-
-  // --- Properties > Defaults' own confirm button ---------------------------
-  // Pinned to the bottom of the Defaults tab's own content area, same
-  // "bounds function + handle-click + draw" shape as
-  // renderSectionsButtonBounds()/handleRenderSectionsButtonClick()/
-  // drawRenderSectionsButton() just above, except this one only exists
-  // (and is only ever drawn) while Defaults is the tab showing and
-  // something is actually staged - see draw()'s own two call sites,
-  // gated on exactly that, and rolloutContentBottomY's own comment
-  // where this height is carved out of the scrollable area.
-  float stagedOperationButtonHeight () {
-    return 30 * this.view_S;
-  }
-
-  float[] stagedOperationButtonBounds () {
-    float stripBottom = this.rolloutContentBottomY + this.stagedOperationButtonHeight();
-    float x1 = this.cX + 5 * this.view_S;
-    float x2 = this.cX + this.dX - 5 * this.view_S;
-    float y1 = this.rolloutContentBottomY + 3 * this.view_S;
-    float y2 = stripBottom - 3 * this.view_S;
-    return new float[]{x1, x2, y1, y2};
-  }
-
-  void handleStagedOperationButtonClick () {
-    if (this.editActive) return;
-    if (this.stagedOperationLabel == null) return;
-
-    float[] b = stagedOperationButtonBounds();
-    if (!isInside(X_clicked, Y_clicked, b[0], b[2], b[1], b[3])) return;
-
-    String key = this.stagedOperationActionKey;
-
-    if (key.equals("box") || key.equals("octahedron") || key.equals("sphere") ||
-        key.equals("cylinder") || key.equals("cushion")) {
-
-      // Arms CREATE.SuperOBJ directly via armCreateSuperOBJ()
-      // (uiSetTo.pde) instead of running the full menu action -
-      // running the full UI_setTo_Create_Octahedron()/Sphere()/
-      // Cylinder()/Cushion()/Box() action here would re-stamp its own
-      // fixed superellipsoid powers right back over whatever
-      // drawPropertiesDefaultsTab() just let the user edit, undoing
-      // the whole point of staging these 5. UI_setTo_Create_Nothing()
-      // is still called first, matching every one of those functions'
-      // own first line, so currentTool/CreateObject end up in the
-      // same state either way - only the power stamp itself is
-      // skipped. echoAction(key) keeps the same console feedback the
-      // full action would otherwise have logged.
-      echoAction(key);
-      UI_setTo_Create_Nothing();
-      armCreateSuperOBJ();
-    } else {
-
-      // Runs the exact same action UI_menuBar.runSelectedItem() would
-      // have run immediately, had this tab not intercepted it - same
-      // key, just deferred until now, with whatever the staged fields
-      // above were just adjusted to.
-      Action action = allActions.get(key);
-      if (action != null) action.run(new String[0]);
-    }
-
-    this.stagedOperationLabel = null;
-    this.stagedOperationActionKey = null;
-
-    // Consumes its own click, same reasoning as handleRenderSectionsButtonClick()'s
-    // own identical lines.
-    X_clicked = -1;
-    Y_clicked = -1;
-
-    this.revise();
-  }
-
-  void drawStagedOperationButton () {
-    this.handleStagedOperationButtonClick();
-
-    // handleStagedOperationButtonClick() may have just cleared the
-    // staged state (the confirm click it was checking for) - nothing
-    // left to draw this frame if so; draw()'s own gate already skipped
-    // calling this when stagedOperationLabel was null BEFORE this
-    // click, but a click during THIS call is the one case that only
-    // shows up here.
-    if (this.stagedOperationLabel == null) return;
-
-    float[] b = stagedOperationButtonBounds();
-
-    strokeWeight(2);
-    stroke(0);
-    fill(255, 204, 0); // same bold amber/gold as drawRenderViewportButton()'s own button, deliberately standing out the same way
-    rect(b[0], b[2], b[1] - b[0], b[3] - b[2]);
-    strokeWeight(0);
-
-    fill(0);
-    textAlign(CENTER, CENTER);
-    textSize(14 * this.view_S);
-    text(this.stagedOperationLabel, 0.5 * (b[0] + b[1]), 0.5 * (b[2] + b[3]));
   }
 
   // --- Side scroll for the current tab's own content -----------------------
@@ -3718,58 +3611,55 @@ class UI_rollout {
   // same-Kind guard directly.
 
   // --- Properties > Defaults ------------------------------------------
-  // Phase 1 of a mechanism for staging a Create/Modify menu item's own
-  // defaults before it arms its tool: normally, selecting one of those
-  // menu items runs its action immediately (UI_menuBar.runSelectedItem()),
-  // arming a click-to-place tool (Create) or a drag/wheel tool (Modify)
-  // right away, using whatever User3D.creatorXxx/current_Xxx defaults
-  // already happen to be set - adjusting them means going somewhere
-  // else (e.g. Geometry > Entourage) first, then coming back to select
-  // the menu item. While THIS tab is the one showing, runSelectedItem()
-  // intercepts a curated subset of menu items instead (isStageableOperation(),
-  // below) and stages them here via stageOperation() rather than
-  // running them - this tab then shows just that operation's own
-  // relevant fields, editable, plus a confirm button
-  // (stagedOperationLabel/drawStagedOperationButton(), above) that runs
-  // the actual action (arming the tool exactly as it always did) once
-  // clicked. Every other tab, and every other menu item even while
-  // this one IS showing, is completely unaffected.
+  // Shows just the one Create/Modify menu item last selected (any tab,
+  // not only this one) its own relevant User3D.creatorXxx default(s),
+  // editable directly - no staging, no confirm button. Every menu item
+  // still arms/runs immediately the moment it's clicked, exactly as
+  // clicking it in the menu always has; this tab is purely a read/write
+  // window onto whichever one ran most recently, so the fields can be
+  // dialed in afterwards (or before the next click of the same item)
+  // without a detour through Geometry > Entourage (where most of these
+  // same fields also live, for the ones that have a natural home
+  // there) and back. There used to be a two-stage "select a menu item,
+  // stage its fields here, press a confirm button to actually arm it"
+  // mechanism; it added a click for the ~44 menu items where the
+  // button did nothing the direct click wouldn't already have done,
+  // and the one real problem it was covering for -
+  // Box/Octahedron/Sphere/Cylinder/Cushion clobbering each other's
+  // superellipsoid powers on every click - is now fixed at its actual
+  // source (each of those 5 has its own persistent
+  // creatorXxxPowerX/Y/Z fields, user3D.pde, rather than all 5 sharing
+  // one mutable triple), so nothing is left for staging to buy; and a
+  // persistent "show every field for every operation at once" panel
+  // (an earlier version of this comment/tab) turned out to be too much
+  // all at once, hence dispatching on just the last-selected key below
+  // instead.
   //
-  // Idle (stagedOperationLabel == null, the only state every other tab
-  // ever sees this field in): just a placeholder message, same shape
-  // as drawPropertiesModifySelectedTab()'s own empty-selection message.
+  // lastSelectedOperationActionKey (set by noteOperationSelected(),
+  // called from UI_menuBar.runSelectedItem() right alongside running
+  // the action for real - never instead of it) is the lowercase
+  // allActions key of whichever Create/Modify menu item with its own
+  // curated field set (hasOwnDefaultsFields(), below) ran most
+  // recently; null means nothing has been selected yet this session, or
+  // the last item selected had nothing of its own to show (a "Copy", a
+  // camera command, ...).
   //
-  // Staged: dispatches on stagedOperationActionKey.
+  // "Assign *" menu items (Modify's own, pickOrAssignFaceProperty()/
+  // pickOrAssignModel1DProperty(), mouseClicked.pde) read back exactly
+  // the same User3D.creatorXxx fields their own dispatch branch, below,
+  // already shows - "Assign Pivot" is the one exception: its value
+  // comes from the current selection's own pivot at click time
+  // (Select3D.getPivot()), not from a stored creator default, so there
+  // has never been anything of its own to show here, and it has no
+  // branch below.
   //
-  // "assign model1dsprops" (UI_setTo_Modify_Model1DsProps(2), armed via
-  // "Assign Model1DsProps" in Modify's own menu) - its three fields
-  // (DegreeMax/TrunkSize/LeafSize) are drawn with the exact same
-  // vm.creatorModel1D*() Spinner calls CHILD_GEOMETRY_ENTOURAGE's own
-  // fields already use - no new get/set logic, and the same
-  // User3D.creatorModel1D* fields either way, since
-  // pickOrAssignModel1DProperty() (mouseClicked.pde) reads those same
-  // three fields back off when the armed tool's own click lands on a
-  // Model1D.
+  // A tracked "Pick *" result (trackPickOperation()/notePickCompleted(),
+  // below - a separate, older mechanism, never part of the removed
+  // staging: picking has always armed immediately, this only ever
+  // controlled when its result got echoed back up here) still shows at
+  // the very top, same as before, ahead of whatever the dispatch below
+  // shows.
   //
-  // "1d-tree" (UI_setTo_Create_allModel1Ds(), armed via "1D-Tree" in
-  // Create's own menu - the procedural branching tree, not "2D-Tree"'s
-  // billboard image) - the one Create tool phase 1 covers, confirming
-  // this mechanism works for a click-to-place tool too, not just
-  // Modify's assign-to-existing one. Draws every one of Model1D's own
-  // creator fields (Type Index/Degree Max/Seed/Trunk Size/Leaf Size/
-  // Branch Tilt/Branch Twist/Branch Ratio/Tree Base) - the full set
-  // CHILD_GEOMETRY_ENTOURAGE's own block already draws, same
-  // vm.creatorModel1D*() calls, same User3D.creatorModel1D* fields,
-  // since create3D.pde's own allModel1Ds.create(...) call reads every
-  // one of them at the moment the armed tool's own click lands in
-  // WIN3D.
-  //
-  // Extend this if/else chain, in lockstep with isStageableOperation()'s
-  // own set, as more menu items get their own curated list - each one
-  // is its own small, deliberate addition rather than a generic "show
-  // every field this action might touch" mechanism, the same reasoning
-  // drawPropertiesModifySelectedTab()'s own per-category dispatch
-  // already follows.
   // Shared by every Create menu item whose click-time command takes
   // creatorCommandArgs()'s own 6-field prefix (mouseClicked.pde) -
   // Box/Pyramid/Plane/Surface/Icosahedron/Tetrahedron/Dodecahedron/
@@ -3787,8 +3677,12 @@ class UI_rollout {
   }
 
   // Shared by every "F(x,y)" parametric-surface menu item (Torus
-  // included) - see drawPropertiesDefaultsTab()'s own comment on that
-  // family for why ParametricTypeIndex itself is never staged here.
+  // included) - ParametricTypeIndex itself has no field here since each
+  // menu item's own UI_setTo_Create_Parametric(n) call always stamps
+  // its own fixed n at arm time regardless of what this tab shows, same
+  // as every other Create preset's own fixed choice (e.g. "Box" always
+  // arming CREATE.SuperOBJ); a field for it here would just be
+  // misleading.
   void drawParametricStepsFields () {
     User3D.creatorParametricStepsU = vm.creatorParametricStepsU(1);
     User3D.creatorParametricStepsV = vm.creatorParametricStepsV(1);
@@ -3796,21 +3690,20 @@ class UI_rollout {
 
   void drawPropertiesDefaultsTab () {
 
-    if (this.stagedOperationLabel == null) {
+    if (this.trackedPickActionKey != null) {
+      this.drawTrackedPickField();
+      return;
+    }
 
-      if (this.trackedPickActionKey != null) {
-        this.drawTrackedPickField();
-        return;
-      }
-
+    if (this.lastSelectedOperationActionKey == null) {
       this.modifySelectedMessage(
-        "Select a Create or Modify menu item\nto configure and arm it here.",
+        "Select a Create or Modify menu item\nto see its own defaults here.",
         50 * this.view_S
       );
       return;
     }
 
-    String key = this.stagedOperationActionKey;
+    String key = this.lastSelectedOperationActionKey;
 
     if (key.equals("assign model1dsprops")) {
       User3D.creatorModel1DDegreeMax = vm.creatorModel1DDegreeMax(1);
@@ -3842,25 +3735,40 @@ class UI_rollout {
     // Box/Octahedron/Sphere/Cylinder/Cushion - the 5 CREATE.SuperOBJ
     // presets (boxLikeCommandArgs()'s shared 6-field prefix, same as
     // above, plus the superellipsoid powers that actually distinguish
-    // one preset from another). Each one's own UI_setTo_Create_*()
-    // still stamps its preset's own X/Y/Z powers the moment it's
-    // staged (stageOperation(), below), seeding these fields with the
-    // familiar starting shape; editing them here is no longer
-    // pointless the way it used to be, because
-    // handleStagedOperationButtonClick() now arms via
-    // armCreateSuperOBJ() directly on confirm (uiSetTo.pde) instead of
-    // re-running the full UI_setTo_Create_*() action, which would
-    // otherwise re-stamp the preset right back over any edit. This
-    // means picking "Sphere" and nudging Z down, say, places a
-    // flattened lens shape instead of a perfect sphere - a deliberate
-    // widening of what these 5 menu items can do, not just a staging
-    // nicety.
-    } else if (key.equals("box") || key.equals("octahedron") || key.equals("sphere") ||
-               key.equals("cylinder") || key.equals("cushion")) {
+    // one preset from another). Each of the 5 now owns its own
+    // persistent creatorXxxPowerX/Y/Z fields (user3D.pde) rather than
+    // all 5 sharing one mutable triple that used to get stamped with a
+    // fixed literal - and re-stamped right back over any edit - every
+    // time its own menu item ran (UI_setTo_Create_Box()/Octahedron()/
+    // Sphere()/Cylinder()/Cushion(), uiSetTo.pde), so editing one of
+    // the 5 below is exactly as durable as editing any other creator
+    // default on this tab, and switching between shapes never loses
+    // either one's own edit.
+    } else if (key.equals("box")) {
       this.drawCreatorCommonFields();
-      User3D.creatorSuperellipsoidPowerX = vm.creatorSuperellipsoidPowerX(1);
-      User3D.creatorSuperellipsoidPowerY = vm.creatorSuperellipsoidPowerY(1);
-      User3D.creatorSuperellipsoidPowerZ = vm.creatorSuperellipsoidPowerZ(1);
+      User3D.creatorBoxPowerX = vm.creatorBoxPowerX(1);
+      User3D.creatorBoxPowerY = vm.creatorBoxPowerY(1);
+      User3D.creatorBoxPowerZ = vm.creatorBoxPowerZ(1);
+    } else if (key.equals("octahedron")) {
+      this.drawCreatorCommonFields();
+      User3D.creatorOctahedronPowerX = vm.creatorOctahedronPowerX(1);
+      User3D.creatorOctahedronPowerY = vm.creatorOctahedronPowerY(1);
+      User3D.creatorOctahedronPowerZ = vm.creatorOctahedronPowerZ(1);
+    } else if (key.equals("sphere")) {
+      this.drawCreatorCommonFields();
+      User3D.creatorSpherePowerX = vm.creatorSpherePowerX(1);
+      User3D.creatorSpherePowerY = vm.creatorSpherePowerY(1);
+      User3D.creatorSpherePowerZ = vm.creatorSpherePowerZ(1);
+    } else if (key.equals("cylinder")) {
+      this.drawCreatorCommonFields();
+      User3D.creatorCylinderPowerX = vm.creatorCylinderPowerX(1);
+      User3D.creatorCylinderPowerY = vm.creatorCylinderPowerY(1);
+      User3D.creatorCylinderPowerZ = vm.creatorCylinderPowerZ(1);
+    } else if (key.equals("cushion")) {
+      this.drawCreatorCommonFields();
+      User3D.creatorCushionPowerX = vm.creatorCushionPowerX(1);
+      User3D.creatorCushionPowerY = vm.creatorCushionPowerY(1);
+      User3D.creatorCushionPowerZ = vm.creatorCushionPowerZ(1);
 
     // creatorCommandArgs()'s 6 fields plus one extra degree field -
     // Cone's own creatorConeDegree, or Polygon/Crown/Extrude/Arc's
@@ -3891,14 +3799,15 @@ class UI_rollout {
     // the same a/b loop regardless of n, confirmed by reading that
     // loop directly, not assumed from the n=0..7 range an older
     // comment there still names). ParametricTypeIndex itself is NOT
-    // staged here - each menu item's own UI_setTo_Create_Parametric(n)
-    // call stamps its own fixed n right back over it on arm (same
-    // clobbering reasoning as Octahedron/Sphere/Cylinder/Cushion
-    // above), so showing it would be misleading. "Torus" alone also
+    // shown here - each menu item's own UI_setTo_Create_Parametric(n)
+    // call always stamps its own fixed n at arm time regardless of
+    // what this tab shows (same reasoning as Octahedron/Sphere/
+    // Cylinder/Cushion above used to need, back when they shared one
+    // triple), so showing it would be misleading. "Torus" alone also
     // gets TorusRatio: add_ParametricSurface()'s own comment states
     // plainly that k only means anything to n==7 (Torus) - every other
     // n ignores it outright - so offering it on the other 17 would
-    // stage a field with no effect.
+    // show a field with no effect.
     } else if (key.equals("torus")) {
       this.drawParametricStepsFields();
       User3D.creatorTorusRatio = vm.creatorTorusRatio(1);
@@ -3934,7 +3843,7 @@ class UI_rollout {
     // read by exactly this one item's own add_ParametricSurface branch
     // (Hyperboloid of Revolution/Catenoid and Tractricoid/Dini's Surface
     // used to share one constant apiece; each pair now has its own
-    // independent field, so staging one never silently edits the
+    // independent field, so showing one never silently edits the
     // other's default too).
     } else if (key.equals("paraboloid dome")) {
       this.drawParametricStepsFields();
@@ -3971,7 +3880,7 @@ class UI_rollout {
     // onto the clicked object; "Assign Pivot" isn't included since its
     // own value comes from the current selection's pivot at click time
     // (Select3D.getPivot()), not from a stored creator default - there
-    // is nothing of its own to stage.
+    // is nothing of its own to show.
     } else if (key.equals("assign seed/material")) {
       User3D.creatorMaterial = vm.creatorMaterial(1);
     } else if (key.equals("assign tessellation")) {
@@ -3983,7 +3892,7 @@ class UI_rollout {
 
     // Modify's single-field "Assign *" items for Model1D
     // (pickOrAssignModel1DProperty(), mouseClicked.pde) - the same
-    // three fields "Assign Model1DsProps" stages all at once, above,
+    // three fields "Assign Model1DsProps" shows all at once, above,
     // each offered on its own here too since each has its own menu
     // item.
     } else if (key.equals("assign degreemax")) {
@@ -3996,15 +3905,16 @@ class UI_rollout {
   }
 
   // The curated set of menu items (allActions' own lowercase keys)
-  // UI_menuBar.runSelectedItem() defers to stageOperation() instead of
-  // running immediately, while this tab is the one showing -
-  // drawPropertiesDefaultsTab()'s own if/else chain, above, must have a
-  // matching branch for every key listed here (and vice versa), or a
-  // staged operation would show no fields at all to adjust. Kept as a
-  // local array + linear search (not a field) since a non-static inner
-  // class can't hold a static final array - this runs once per menu
-  // click, not per frame, so it costs nothing worth avoiding.
-  boolean isStageableOperation (String actionKey) {
+  // UI_menuBar.runSelectedItem() also hands to noteOperationSelected()
+  // (below), right alongside running the action for real, so
+  // drawPropertiesDefaultsTab()'s own if/else chain above has a
+  // matching branch for every key listed here (and vice versa) - a
+  // selected operation with no matching branch would show nothing to
+  // adjust at all. Kept as a local array + linear search (not a field)
+  // since a non-static inner class can't hold a static final array -
+  // this runs once per menu click, not per frame, so it costs nothing
+  // worth avoiding.
+  boolean hasOwnDefaultsFields (String actionKey) {
     String[] keys = {
       "assign model1dsprops", "1d-tree",
       "box", "octahedron", "sphere", "cylinder", "cushion",
@@ -4027,67 +3937,32 @@ class UI_rollout {
     return false;
   }
 
-  // Called only from UI_menuBar.runSelectedItem(), only when
-  // isStageableOperation() above already said yes - actionKey is the
-  // lowercase allActions key that would otherwise have run immediately
-  // (stagedOperationButtonBounds()'s own confirm click runs it for
-  // real, deferred); label is that same menu item's own original-case
-  // text, kept only for the confirm button's own caption.
-  void stageOperation (String actionKey, String label) {
-    this.stagedOperationActionKey = actionKey;
-    this.stagedOperationLabel = label;
+  // Called only from UI_menuBar.runSelectedItem(), right alongside
+  // running the action for real (never instead of it, unlike the
+  // removed staging mechanism) - only when hasOwnDefaultsFields()
+  // above already said yes. actionKey is that same lowercase key;
+  // drawPropertiesDefaultsTab()'s own if/else chain, above, dispatches
+  // on it the next time this tab draws.
+  void noteOperationSelected (String actionKey) {
+    this.lastSelectedOperationActionKey = actionKey;
 
-    // Staging a Create/Modify operation re-arms the tool to something
+    // Selecting a Create/Modify operation re-arms the tool to something
     // else entirely, so any Pick this tab was tracking from before no
     // longer applies - same "silently replace it" reasoning as
-    // re-staging a second Create/Modify item already follows.
+    // selecting a second Create/Modify item already follows.
     this.trackedPickActionKey = null;
     this.trackedPickHasHappened = false;
-
-    // Seeds the superellipsoid powers to this preset's own familiar
-    // starting shape - the same values UI_setTo_Create_Octahedron()/
-    // Sphere()/Cylinder()/Cushion()/Box() themselves stamp
-    // (uiSetTo.pde) - WITHOUT arming the tool; arming only happens on
-    // confirm (handleStagedOperationButtonClick(), below). Calling the
-    // real UI_setTo_Create_*() function here instead would arm
-    // CREATE.SuperOBJ immediately, letting a click in the 3D view
-    // create something before the user ever presses the confirm
-    // button - exactly the staging-bypass this whole mechanism exists
-    // to prevent. If these values ever drift from uiSetTo.pde's own
-    // presets, that's the other place to update alongside this one.
-    if (actionKey.equals("octahedron")) {
-      User3D.creatorSuperellipsoidPowerX = 1;
-      User3D.creatorSuperellipsoidPowerY = 1;
-      User3D.creatorSuperellipsoidPowerZ = 1;
-    } else if (actionKey.equals("sphere")) {
-      User3D.creatorSuperellipsoidPowerX = 2;
-      User3D.creatorSuperellipsoidPowerY = 2;
-      User3D.creatorSuperellipsoidPowerZ = 2;
-    } else if (actionKey.equals("cylinder")) {
-      User3D.creatorSuperellipsoidPowerX = 2;
-      User3D.creatorSuperellipsoidPowerY = 2;
-      User3D.creatorSuperellipsoidPowerZ = CubePower;
-    } else if (actionKey.equals("cushion")) {
-      User3D.creatorSuperellipsoidPowerX = CubePower;
-      User3D.creatorSuperellipsoidPowerY = CubePower;
-      User3D.creatorSuperellipsoidPowerZ = 2;
-    } else if (actionKey.equals("box")) {
-      User3D.creatorSuperellipsoidPowerX = CubePower;
-      User3D.creatorSuperellipsoidPowerY = CubePower;
-      User3D.creatorSuperellipsoidPowerZ = CubePower;
-    }
 
     this.revise();
   }
 
   // The curated set of "Pick *" menu items UI_menuBar.runSelectedItem()
-  // runs immediately (unlike isStageableOperation()'s set, there is
-  // nothing to defer - picking reads from whatever the user clicks
-  // next, not from a confirm button) but also hands to
+  // runs immediately - picking reads from whatever the user clicks next,
+  // there has never been anything to defer - but also hands to
   // trackPickOperation() so this tab can show the result once it
-  // lands. Deliberately the same 8 fields isStageableOperation()'s own
-  // "Assign *" half already covers (Seed/Material, Tessellation,
-  // Layer, Visibility, DegreeMax, TrunkSize, LeafSize, Model1DsProps) -
+  // lands. Deliberately the same fields the "Assign *"/Create groups
+  // above already cover (Seed/Material, Tessellation, Layer,
+  // Visibility, DegreeMax, TrunkSize, LeafSize, Model1DsProps) -
   // confirmed in uiMenuBar.pde to be the only "Pick *" items the menu
   // actually exposes; "Pick Weight"/"Pick BranchTilt"/"Pick
   // BranchTwist"/"Pick BranchRatio"/"Pick TreeBase" have no menu items
@@ -4113,12 +3988,10 @@ class UI_rollout {
     this.trackedPickActionKey = actionKey;
     this.trackedPickHasHappened = false;
 
-    // Arming a Pick tool re-arms away from whatever Create/Modify
-    // operation this tab might have had staged - same "silently
-    // replace it" reasoning as stageOperation()'s own symmetric clear,
-    // above.
-    this.stagedOperationLabel = null;
-    this.stagedOperationActionKey = null;
+    // Tracking a Pick re-arms away from whatever Create/Modify operation
+    // this tab was last showing - same "silently replace it" reasoning
+    // as noteOperationSelected()'s own symmetric clear, above.
+    this.lastSelectedOperationActionKey = null;
 
     this.revise();
   }
@@ -4137,11 +4010,11 @@ class UI_rollout {
     this.revise();
   }
 
-  // Dispatches on trackedPickActionKey the same way
-  // drawPropertiesDefaultsTab()'s own staged-operation chain dispatches
-  // on stagedOperationActionKey - only reached once nothing is staged
-  // (that chain takes priority) and a Pick is being tracked. Shows
-  // nothing of the field itself until trackedPickHasHappened is true,
+  // Dispatches on trackedPickActionKey - drawn (and returned from)
+  // right at the top of drawPropertiesDefaultsTab() whenever a Pick is
+  // being tracked, ahead of (and instead of) its own last-selected
+  // Create/Modify dispatch. Shows nothing of the field itself until
+  // trackedPickHasHappened is true,
   // per this whole mechanism's own point: a picked value is shown
   // after picking it, never before (a leftover value from whatever was
   // last picked, or never picked at all, would misrepresent what this

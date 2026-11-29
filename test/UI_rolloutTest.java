@@ -1036,224 +1036,55 @@ class UI_rolloutTest {
     assertFalse(app.UI_rollout.isUniformFloatField(indices, (idx) -> (idx == 1) ? 9.9f : 2.5f));
   }
 
-  // ================= Properties > Defaults staging ===========================
-  // drawPropertiesDefaultsTab() itself calls this.modifySelectedMessage()/
-  // vm.creatorXxx(1), which draw, so it's not covered here (same
-  // reasoning as this file's own header comment) - what's covered
-  // instead: isStageableOperation()'s own curated set, stageOperation()'s
-  // plain field assignment, and the button's own rect math
-  // (stagedOperationButtonHeight()/stagedOperationButtonBounds()), the
-  // same split drawRolloutScrollbar()'s own rect helpers already get.
+  // ================= Properties > Defaults: last-selected operation =======
+  // drawPropertiesDefaultsTab() dispatches on whichever Create/Modify
+  // menu item - of hasOwnDefaultsFields()'s own curated set - was last
+  // run, showing just that one's own relevant fields; there is no
+  // confirm button and the action itself always ran immediately,
+  // noteOperationSelected() only records which key to show.
 
   @Test
-  void isStageableOperation_trueForAssignModel1dsprops () {
-    assertTrue(app.UI_rollout.isStageableOperation("assign model1dsprops"));
+  void hasOwnDefaultsFields_trueForAssignModel1dsprops () {
+    assertTrue(app.UI_rollout.hasOwnDefaultsFields("assign model1dsprops"));
   }
 
   @Test
-  void isStageableOperation_trueFor1dTree () {
+  void hasOwnDefaultsFields_trueFor1dTree () {
     // "1D-Tree" (Create's own menu) - UI_setTo_Create_allModel1Ds(), the
     // procedural branching tree, not "2D-Tree"'s billboard image.
-    assertTrue(app.UI_rollout.isStageableOperation("1d-tree"));
+    assertTrue(app.UI_rollout.hasOwnDefaultsFields("1d-tree"));
   }
 
   @Test
-  void isStageableOperation_falseForAnythingElse () {
-    assertFalse(app.UI_rollout.isStageableOperation("copy"));
-    assertFalse(app.UI_rollout.isStageableOperation("vertex")); // no creator defaults at all
-    assertFalse(app.UI_rollout.isStageableOperation("camera")); // no creator defaults at all
-    assertFalse(app.UI_rollout.isStageableOperation("solid")); // no creator defaults at all
-    assertFalse(app.UI_rollout.isStageableOperation("section")); // no creator defaults at all
-    assertFalse(app.UI_rollout.isStageableOperation("assign pivot")); // reads from the current selection's pivot at click time, not a stored creator default
-    assertFalse(app.UI_rollout.isStageableOperation(""));
-    // Disjoint from isPickOperation()'s own set - a "Pick *" key is
-    // never also stageable, since staging and tracking are two
-    // different, mutually-exclusive interceptions in runSelectedItem().
-    assertFalse(app.UI_rollout.isStageableOperation("pick degreemax"));
-    assertFalse(app.UI_rollout.isStageableOperation("pick seed/material"));
+  void hasOwnDefaultsFields_falseForAnythingElse () {
+    assertFalse(app.UI_rollout.hasOwnDefaultsFields("copy"));
+    assertFalse(app.UI_rollout.hasOwnDefaultsFields("vertex")); // no creator defaults at all
+    assertFalse(app.UI_rollout.hasOwnDefaultsFields("camera")); // no creator defaults at all
+    assertFalse(app.UI_rollout.hasOwnDefaultsFields("solid")); // no creator defaults at all
+    assertFalse(app.UI_rollout.hasOwnDefaultsFields("section")); // no creator defaults at all
+    assertFalse(app.UI_rollout.hasOwnDefaultsFields("assign pivot")); // reads from the current selection's pivot at click time, not a stored creator default
+    assertFalse(app.UI_rollout.hasOwnDefaultsFields(""));
+    // Disjoint from isPickOperation()'s own set - a "Pick *" key never
+    // has its own Defaults-dispatch fields of its own either, since
+    // picking and selecting are two different, mutually-exclusive
+    // interceptions in runSelectedItem().
+    assertFalse(app.UI_rollout.hasOwnDefaultsFields("pick degreemax"));
+    assertFalse(app.UI_rollout.hasOwnDefaultsFields("pick seed/material"));
   }
 
   @Test
-  void isStageableOperation_trueForTheSuperOBJPresets () {
-    // Octahedron/Sphere/Cylinder/Cushion (plus Box, already covered by
-    // the broader-batch test above) used to be excluded here because
-    // their own UI_setTo_Create_*() functions stamp fixed
-    // superellipsoid powers on arm, clobbering anything staged -
-    // stageOperation()/handleStagedOperationButtonClick() now seed and
-    // preserve those edits instead (see uiSetTo.pde's
-    // armCreateSuperOBJ()), so all 4 are genuinely stageable.
-    assertTrue(app.UI_rollout.isStageableOperation("octahedron"));
-    assertTrue(app.UI_rollout.isStageableOperation("sphere"));
-    assertTrue(app.UI_rollout.isStageableOperation("cylinder"));
-    assertTrue(app.UI_rollout.isStageableOperation("cushion"));
+  void hasOwnDefaultsFields_trueForTheSuperOBJPresets () {
+    assertTrue(app.UI_rollout.hasOwnDefaultsFields("box"));
+    assertTrue(app.UI_rollout.hasOwnDefaultsFields("octahedron"));
+    assertTrue(app.UI_rollout.hasOwnDefaultsFields("sphere"));
+    assertTrue(app.UI_rollout.hasOwnDefaultsFields("cylinder"));
+    assertTrue(app.UI_rollout.hasOwnDefaultsFields("cushion"));
   }
 
   @Test
-  void stageOperation_seedsSuperellipsoidPowers_toEachPresetsOwnStartingShape () {
-    // Mirrors UiSetToCreateTest's own assertions for the real
-    // UI_setTo_Create_Octahedron()/Sphere()/Cylinder()/Cushion()/Box()
-    // functions - stageOperation() seeds the same values WITHOUT
-    // arming the tool (CreateObject is left alone here), since arming
-    // only happens on confirm.
-    app.User3D.creatorSuperellipsoidPowerX = -999;
-    app.User3D.creatorSuperellipsoidPowerY = -999;
-    app.User3D.creatorSuperellipsoidPowerZ = -999;
-    app.UI_rollout.stageOperation("octahedron", "Octahedron");
-    assertEquals(1f, app.User3D.creatorSuperellipsoidPowerX, 0.0001f);
-    assertEquals(1f, app.User3D.creatorSuperellipsoidPowerY, 0.0001f);
-    assertEquals(1f, app.User3D.creatorSuperellipsoidPowerZ, 0.0001f);
-
-    app.UI_rollout.stageOperation("sphere", "Sphere");
-    assertEquals(2f, app.User3D.creatorSuperellipsoidPowerX, 0.0001f);
-    assertEquals(2f, app.User3D.creatorSuperellipsoidPowerY, 0.0001f);
-    assertEquals(2f, app.User3D.creatorSuperellipsoidPowerZ, 0.0001f);
-
-    app.UI_rollout.stageOperation("cylinder", "Cylinder");
-    assertEquals(2f, app.User3D.creatorSuperellipsoidPowerX, 0.0001f);
-    assertEquals(2f, app.User3D.creatorSuperellipsoidPowerY, 0.0001f);
-    assertEquals(app.CubePower, app.User3D.creatorSuperellipsoidPowerZ, 0.0001f);
-
-    app.UI_rollout.stageOperation("cushion", "Cushion");
-    assertEquals(app.CubePower, app.User3D.creatorSuperellipsoidPowerX, 0.0001f);
-    assertEquals(app.CubePower, app.User3D.creatorSuperellipsoidPowerY, 0.0001f);
-    assertEquals(2f, app.User3D.creatorSuperellipsoidPowerZ, 0.0001f);
-
-    app.UI_rollout.stageOperation("box", "Box");
-    assertEquals(app.CubePower, app.User3D.creatorSuperellipsoidPowerX, 0.0001f);
-    assertEquals(app.CubePower, app.User3D.creatorSuperellipsoidPowerY, 0.0001f);
-    assertEquals(app.CubePower, app.User3D.creatorSuperellipsoidPowerZ, 0.0001f);
-  }
-
-  @Test
-  void stageOperation_forANonSuperOBJKey_leavesSuperellipsoidPowersAlone () {
-    app.User3D.creatorSuperellipsoidPowerX = 42;
-    app.UI_rollout.stageOperation("1d-tree", "1D-Tree");
-    assertEquals(42f, app.User3D.creatorSuperellipsoidPowerX, 0.0001f);
-  }
-
-  @Test
-  void handleStagedOperationButtonClick_forOctahedron_armsWithoutReStampingEditedPowers () {
-    // The whole point of this batch: stage Octahedron, edit the powers
-    // away from its (1,1,1) preset, confirm, and see those edits
-    // survive instead of being clobbered by a re-run of the full
-    // UI_setTo_Create_Octahedron() action.
-    app.allActions = new java.util.HashMap<>();
-    boolean[] ranFullAction = {false};
-    app.allActions.put("octahedron", (args) -> {
-      ranFullAction[0] = true;
-      app.UI_setTo_Create_Octahedron(); // would re-stamp (1,1,1) if this ran
-    });
-
-    app.UI_rollout.stageOperation("octahedron", "Octahedron");
-
-    // Simulate the user editing the staged fields away from the
-    // freshly-seeded (1,1,1) preset.
-    app.User3D.creatorSuperellipsoidPowerX = 1.7f;
-    app.User3D.creatorSuperellipsoidPowerY = 1.3f;
-    app.User3D.creatorSuperellipsoidPowerZ = 0.9f;
-
-    setExplicitRolloutBounds();
-    float[] b = app.UI_rollout.stagedOperationButtonBounds();
-    app.X_clicked = (int) (0.5f * (b[0] + b[1]));
-    app.Y_clicked = (int) (0.5f * (b[2] + b[3]));
-    app.UI_rollout.editActive = false;
-
-    app.UI_rollout.handleStagedOperationButtonClick();
-
-    assertFalse(ranFullAction[0]); // the registered action itself never ran
-    assertEquals(app.CREATE.SuperOBJ, app.CreateObject); // but the tool is armed all the same
-    assertEquals(1.7f, app.User3D.creatorSuperellipsoidPowerX, 0.0001f);
-    assertEquals(1.3f, app.User3D.creatorSuperellipsoidPowerY, 0.0001f);
-    assertEquals(0.9f, app.User3D.creatorSuperellipsoidPowerZ, 0.0001f);
-    assertNull(app.UI_rollout.stagedOperationLabel);
-    assertNull(app.UI_rollout.stagedOperationActionKey);
-  }
-
-  @Test
-  void handleStagedOperationButtonClick_forARegularStagedOperation_runsTheRegisteredAction () {
-    // The "else" branch of the SuperOBJ special-case above - everything
-    // staged that ISN'T one of the 5 SuperOBJ presets still goes
-    // through the registered action itself, same as it always did
-    // before that special case existed.
-    boolean[] ran = {false};
-    app.allActions = new java.util.HashMap<>();
-    app.allActions.put("assign model1dsprops", (args) -> ran[0] = true);
-
-    app.UI_rollout.stageOperation("assign model1dsprops", "Assign Model1DsProps");
-
-    setExplicitRolloutBounds();
-    float[] b = app.UI_rollout.stagedOperationButtonBounds();
-    app.X_clicked = (int) (0.5f * (b[0] + b[1]));
-    app.Y_clicked = (int) (0.5f * (b[2] + b[3]));
-    app.UI_rollout.editActive = false;
-
-    app.UI_rollout.handleStagedOperationButtonClick();
-
-    assertTrue(ran[0]);
-    assertNull(app.UI_rollout.stagedOperationLabel);
-    assertNull(app.UI_rollout.stagedOperationActionKey);
-    assertEquals(-1, app.X_clicked); // click consumed
-    assertEquals(-1, app.Y_clicked);
-  }
-
-  @Test
-  void handleStagedOperationButtonClick_outsideTheButton_doesNothing () {
-    boolean[] ran = {false};
-    app.allActions = new java.util.HashMap<>();
-    app.allActions.put("assign model1dsprops", (args) -> ran[0] = true);
-
-    app.UI_rollout.stageOperation("assign model1dsprops", "Assign Model1DsProps");
-
-    setExplicitRolloutBounds();
-    float[] b = app.UI_rollout.stagedOperationButtonBounds();
-    int clickedX = (int) (b[0] - 100); // well to the left of the button
-    app.X_clicked = clickedX;
-    app.Y_clicked = (int) b[2];
-    app.UI_rollout.editActive = false;
-
-    app.UI_rollout.handleStagedOperationButtonClick();
-
-    assertFalse(ran[0]);
-    assertEquals("Assign Model1DsProps", app.UI_rollout.stagedOperationLabel); // still staged
-    assertEquals(clickedX, app.X_clicked); // click NOT consumed
-  }
-
-  @Test
-  void handleStagedOperationButtonClick_whileEditingASpinner_doesNothing () {
-    boolean[] ran = {false};
-    app.allActions = new java.util.HashMap<>();
-    app.allActions.put("assign model1dsprops", (args) -> ran[0] = true);
-
-    app.UI_rollout.stageOperation("assign model1dsprops", "Assign Model1DsProps");
-    app.UI_rollout.editActive = true;
-
-    setExplicitRolloutBounds();
-    float[] b = app.UI_rollout.stagedOperationButtonBounds();
-    app.X_clicked = (int) (0.5f * (b[0] + b[1]));
-    app.Y_clicked = (int) (0.5f * (b[2] + b[3]));
-
-    app.UI_rollout.handleStagedOperationButtonClick();
-
-    assertFalse(ran[0]);
-    assertEquals("Assign Model1DsProps", app.UI_rollout.stagedOperationLabel); // still staged
-  }
-
-  @Test
-  void handleStagedOperationButtonClick_whenNothingIsStaged_doesNothing () {
-    app.UI_rollout.stagedOperationLabel = null;
-    app.UI_rollout.stagedOperationActionKey = null;
-    app.UI_rollout.editActive = false;
-
-    // No exception, no button-bounds math run against a null key.
-    app.UI_rollout.handleStagedOperationButtonClick();
-
-    assertNull(app.UI_rollout.stagedOperationLabel);
-  }
-
-  @Test
-  void isStageableOperation_trueForTheBroaderCreateAndModifyBatch () {
+  void hasOwnDefaultsFields_trueForTheBroaderCreateAndModifyBatch () {
     String[] keys = {
-      "box", "pyramid", "plane", "surface",
+      "pyramid", "plane", "surface",
       "icosahedron", "tetrahedron", "dodecahedron",
       "house1", "house2", "house3",
       "polyline", "spline",
@@ -1267,53 +1098,46 @@ class UI_rolloutTest {
       "catenoid", "tractricoid", "dini's surface", "helicoid", "conoid"
     };
     for (String key : keys) {
-      assertTrue(app.UI_rollout.isStageableOperation(key), key + " should be stageable");
+      assertTrue(app.UI_rollout.hasOwnDefaultsFields(key), key + " should have its own defaults fields");
     }
   }
 
   @Test
-  void isStageableOperation_falseForParametricTypeIndexItself () {
+  void hasOwnDefaultsFields_falseForParametricTypeIndexItself () {
     // Sanity check against the one wrong turn this family invites: the
-    // menu ITEMS ("Torus", "Dome Surface", ...) are stageable, but a
-    // bare parametric type index is not itself a menu item or action
-    // key, so it must never accidentally match.
-    assertFalse(app.UI_rollout.isStageableOperation("parametric"));
-    assertFalse(app.UI_rollout.isStageableOperation("f(x,y)"));
+    // menu ITEMS ("Torus", "Dome Surface", ...) each have their own
+    // fields, but a bare parametric type index is not itself a menu
+    // item or action key, so it must never accidentally match.
+    assertFalse(app.UI_rollout.hasOwnDefaultsFields("parametric"));
+    assertFalse(app.UI_rollout.hasOwnDefaultsFields("f(x,y)"));
   }
 
   @Test
-  void stageOperation_setsBothFieldsAndRevises () {
+  void noteOperationSelected_setsTheKeyAndRevises () {
     app.UI_rollout.update = false;
-    app.UI_rollout.stageOperation("assign model1dsprops", "Assign Model1DsProps");
+    app.UI_rollout.noteOperationSelected("assign model1dsprops");
 
-    assertEquals("assign model1dsprops", app.UI_rollout.stagedOperationActionKey);
-    assertEquals("Assign Model1DsProps", app.UI_rollout.stagedOperationLabel);
+    assertEquals("assign model1dsprops", app.UI_rollout.lastSelectedOperationActionKey);
     assertTrue(app.UI_rollout.update);
   }
 
   @Test
-  void stagedOperationButtonBounds_sitsRightBelowTheShrunkContentArea () {
-    app.UI_rollout.view_S = 1;
-    app.UI_rollout.cX = 100;
-    app.UI_rollout.dX = 300;
-    app.UI_rollout.rolloutContentBottomY = 200; // already shrunk, same as draw()'s own gate does before this is ever read
+  void noteOperationSelected_clearsAnyTrackedPickOperation () {
+    app.UI_rollout.trackPickOperation("pick degreemax", "Pick DegreeMax");
 
-    float[] b = app.UI_rollout.stagedOperationButtonBounds();
+    app.UI_rollout.noteOperationSelected("box");
 
-    assertEquals(105f, b[0], 0.01f); // x1: cX + 5*view_S
-    assertEquals(395f, b[1], 0.01f); // x2: cX + dX - 5*view_S
-    assertEquals(203f, b[2], 0.01f); // y1: rolloutContentBottomY + 3*view_S
-    assertEquals(227f, b[3], 0.01f); // y2: stripBottom (230) - 3*view_S
+    assertNull(app.UI_rollout.trackedPickActionKey);
+    assertFalse(app.UI_rollout.trackedPickHasHappened);
   }
 
   // ================= Properties > Defaults: tracked Pick operations =======
-  // "Pick *" has nothing to stage before running (unlike
-  // isStageableOperation()'s set) - UI_menuBar.runSelectedItem() runs
-  // the real action immediately and only additionally calls
-  // trackPickOperation() so this tab knows to watch for the result.
-  // The one rule under test throughout this section: the picked field
-  // is shown only AFTER notePickCompleted() reports a matching pick,
-  // never before.
+  // "Pick *" has always armed immediately - there has never been
+  // anything of its own to stage - and UI_menuBar.runSelectedItem()
+  // also calls trackPickOperation() so this tab knows to watch for the
+  // result. The one rule under test throughout this section: the
+  // picked field is shown only AFTER notePickCompleted() reports a
+  // matching pick, never before.
 
   @Test
   void isPickOperation_trueForExactlyTheEightMenuItems () {
@@ -1328,8 +1152,7 @@ class UI_rolloutTest {
 
   @Test
   void isPickOperation_falseForItemsWithNoMenuEntryOfTheirOwn () {
-    // Same reasoning as isStageableOperation()'s own equivalent check:
-    // these exist as actions (actions.pde) but aren't reachable from
+    // These exist as actions (actions.pde) but aren't reachable from
     // any menu item, so there's nothing for runSelectedItem() to ever
     // intercept under these keys.
     assertFalse(app.UI_rollout.isPickOperation("pick weight"));
@@ -1338,37 +1161,28 @@ class UI_rolloutTest {
     assertFalse(app.UI_rollout.isPickOperation("pick branchratio"));
     assertFalse(app.UI_rollout.isPickOperation("pick treebase"));
     assertFalse(app.UI_rollout.isPickOperation("pick pivot"));
-    // And sanity checks that this is a disjoint set from the "Assign
-    // *"/Create keys isStageableOperation() owns.
     assertFalse(app.UI_rollout.isPickOperation("assign seed/material"));
     assertFalse(app.UI_rollout.isPickOperation("box"));
     assertFalse(app.UI_rollout.isPickOperation(""));
   }
 
   @Test
-  void trackPickOperation_setsTheKeyButNotYetHasHappened_andClearsAnyStagedOperation () {
-    app.UI_rollout.stageOperation("box", "Box"); // something staged beforehand
-
+  void trackPickOperation_setsTheKeyButNotYetHasHappened () {
     app.UI_rollout.update = false;
     app.UI_rollout.trackPickOperation("pick degreemax", "Pick DegreeMax");
 
     assertEquals("pick degreemax", app.UI_rollout.trackedPickActionKey);
     assertFalse(app.UI_rollout.trackedPickHasHappened); // nothing picked yet
     assertTrue(app.UI_rollout.update);
-
-    // Arming a Pick re-arms away from whatever was staged.
-    assertNull(app.UI_rollout.stagedOperationLabel);
-    assertNull(app.UI_rollout.stagedOperationActionKey);
   }
 
   @Test
-  void stageOperation_clearsAnyTrackedPickOperation () {
+  void trackPickOperation_clearsAnyLastSelectedOperation () {
+    app.UI_rollout.noteOperationSelected("box");
+
     app.UI_rollout.trackPickOperation("pick degreemax", "Pick DegreeMax");
 
-    app.UI_rollout.stageOperation("box", "Box");
-
-    assertNull(app.UI_rollout.trackedPickActionKey);
-    assertFalse(app.UI_rollout.trackedPickHasHappened);
+    assertNull(app.UI_rollout.lastSelectedOperationActionKey);
   }
 
   @Test

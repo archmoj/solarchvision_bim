@@ -1447,22 +1447,6 @@ class UI_menuBar {
     String original_label = this.Items[this.selected_parent][this.selected_child];
     String menu_option = original_label.toLowerCase();
 
-    // Properties > Defaults' own staging (uiRollout.pde's
-    // drawPropertiesDefaultsTab()): while that tab is the one showing,
-    // a curated subset of menu items (UI_rollout.isStageableOperation())
-    // stage here instead of running immediately, so their own relevant
-    // defaults can be reviewed/adjusted before the actual action runs
-    // (UI_rollout.stagedOperationButtonBounds()'s own confirm click
-    // runs it for real). Every other tab, and every other menu item
-    // even while this one IS showing, falls straight through to the
-    // normal immediate run below, completely unaffected.
-    if ((UI_rollout.parent == UI_rollout.PARENT_PROPERTIES) &&
-        (UI_rollout.child == UI_rollout.CHILD_PROPERTIES_DEFAULTS) &&
-        UI_rollout.isStageableOperation(menu_option)) {
-      UI_rollout.stageOperation(menu_option, original_label);
-      return;
-    }
-
     // Properties > Defaults' own Pick tracking (uiRollout.pde's
     // drawPropertiesDefaultsTab()): a "Pick *" menu item has nothing
     // of its own to stage beforehand - it has to arm immediately, the
@@ -1490,6 +1474,19 @@ class UI_menuBar {
     Action action = allActions.get(menu_option);
     if (action != null) {
       action.run(new String[0]);
+    }
+
+    // Properties > Defaults' own last-selected tracking (uiRollout.pde's
+    // drawPropertiesDefaultsTab()): remembers which Create/Modify menu
+    // item - of the curated set with its own relevant defaults,
+    // UI_rollout.hasOwnDefaultsFields() - ran most recently, so that
+    // tab can show just its own fields next time it's the one showing.
+    // Set regardless of which tab is showing right now (unlike the Pick
+    // interception above, which only tracks while Defaults already is),
+    // so selecting "Box" from some other tab and then switching to
+    // Defaults still finds it waiting.
+    if (UI_rollout.hasOwnDefaultsFields(menu_option)) {
+      UI_rollout.noteOperationSelected(menu_option);
     }
   }
 

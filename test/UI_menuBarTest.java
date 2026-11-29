@@ -333,143 +333,30 @@ class UI_menuBarTest {
     assertDoesNotThrow(() -> app.UI_menuBar.runSelectedItem());
   }
 
-  // ================= runSelectedItem - Properties > Defaults staging ===========
-  // UI_rollout.drawPropertiesDefaultsTab()'s own design: while that tab
-  // is the one showing, a curated subset of menu items
-  // (UI_rollout.isStageableOperation()) stage here instead of running
-  // immediately. Every other tab, and every other menu item even while
-  // this one IS showing, falls straight through to the normal run.
-
-  @Test
-  void runSelectedItem_stagesInsteadOfRunning_whenOnDefaultsTabAndTheItemIsStageable () {
-    boolean[] ran = {false};
-    app.allActions = new java.util.HashMap<>();
-    app.allActions.put("assign model1dsprops", (args) -> ran[0] = true);
-
-    app.UI_menuBar.Items = new String[][] {
-      {"Modify", "Assign Model1DsProps"}
-    };
-    app.UI_menuBar.selected_parent = 0;
-    app.UI_menuBar.selected_child = 1;
-
-    app.UI_rollout.parent = app.UI_rollout.PARENT_PROPERTIES;
-    app.UI_rollout.child = app.UI_rollout.CHILD_PROPERTIES_DEFAULTS;
-
-    app.UI_menuBar.runSelectedItem();
-
-    assertFalse(ran[0]);
-    assertEquals("Assign Model1DsProps", app.UI_rollout.stagedOperationLabel);
-    assertEquals("assign model1dsprops", app.UI_rollout.stagedOperationActionKey);
-  }
-
-  @Test
-  void runSelectedItem_stagesCreateTool_1dTree_whenOnDefaultsTab () {
-    // Phase 2's Create-tool case: "1D-Tree" (Create's own menu) stages
-    // the same as a Modify menu item does - the mechanism doesn't care
-    // which menu the item came from, only isStageableOperation()'s own
-    // curated set.
-    boolean[] ran = {false};
-    app.allActions = new java.util.HashMap<>();
-    app.allActions.put("1d-tree", (args) -> ran[0] = true);
-
-    app.UI_menuBar.Items = new String[][] {
-      {"Create", "1D-Tree"}
-    };
-    app.UI_menuBar.selected_parent = 0;
-    app.UI_menuBar.selected_child = 1;
-
-    app.UI_rollout.parent = app.UI_rollout.PARENT_PROPERTIES;
-    app.UI_rollout.child = app.UI_rollout.CHILD_PROPERTIES_DEFAULTS;
-
-    app.UI_menuBar.runSelectedItem();
-
-    assertFalse(ran[0]);
-    assertEquals("1D-Tree", app.UI_rollout.stagedOperationLabel);
-    assertEquals("1d-tree", app.UI_rollout.stagedOperationActionKey);
-  }
-
-  @Test
-  void runSelectedItem_stagesCreateTool_box_whenOnDefaultsTab () {
-    // One representative of the broader Create-menu batch added
-    // alongside "1D-Tree" - confirms the mechanism isn't special-cased
-    // to just the two original operations.
-    boolean[] ran = {false};
-    app.allActions = new java.util.HashMap<>();
-    app.allActions.put("box", (args) -> ran[0] = true);
-
-    app.UI_menuBar.Items = new String[][] {
-      {"Create", "Box"}
-    };
-    app.UI_menuBar.selected_parent = 0;
-    app.UI_menuBar.selected_child = 1;
-
-    app.UI_rollout.parent = app.UI_rollout.PARENT_PROPERTIES;
-    app.UI_rollout.child = app.UI_rollout.CHILD_PROPERTIES_DEFAULTS;
-
-    app.UI_menuBar.runSelectedItem();
-
-    assertFalse(ran[0]);
-    assertEquals("Box", app.UI_rollout.stagedOperationLabel);
-    assertEquals("box", app.UI_rollout.stagedOperationActionKey);
-  }
-
-  @Test
-  void runSelectedItem_stagesModifyTool_assignVisibility_whenOnDefaultsTab () {
-    // One representative of the broader Modify "Assign *" batch added
-    // alongside "Assign Model1DsProps".
-    boolean[] ran = {false};
-    app.allActions = new java.util.HashMap<>();
-    app.allActions.put("assign visibility", (args) -> ran[0] = true);
-
-    app.UI_menuBar.Items = new String[][] {
-      {"Modify", "Assign Visibility"}
-    };
-    app.UI_menuBar.selected_parent = 0;
-    app.UI_menuBar.selected_child = 1;
-
-    app.UI_rollout.parent = app.UI_rollout.PARENT_PROPERTIES;
-    app.UI_rollout.child = app.UI_rollout.CHILD_PROPERTIES_DEFAULTS;
-
-    app.UI_menuBar.runSelectedItem();
-
-    assertFalse(ran[0]);
-    assertEquals("Assign Visibility", app.UI_rollout.stagedOperationLabel);
-    assertEquals("assign visibility", app.UI_rollout.stagedOperationActionKey);
-  }
-
-  @Test
-  void runSelectedItem_stagesCreateTool_torus_whenOnDefaultsTab () {
-    // One representative of the "F(x,y)" parametric-surface batch -
-    // "Torus" specifically, since it's the one item of the 18 that also
-    // stages TorusRatio alongside the shared StepsU/StepsV pair.
-    boolean[] ran = {false};
-    app.allActions = new java.util.HashMap<>();
-    app.allActions.put("torus", (args) -> ran[0] = true);
-
-    app.UI_menuBar.Items = new String[][] {
-      {"F(x,y)", "Torus"}
-    };
-    app.UI_menuBar.selected_parent = 0;
-    app.UI_menuBar.selected_child = 1;
-
-    app.UI_rollout.parent = app.UI_rollout.PARENT_PROPERTIES;
-    app.UI_rollout.child = app.UI_rollout.CHILD_PROPERTIES_DEFAULTS;
-
-    app.UI_menuBar.runSelectedItem();
-
-    assertFalse(ran[0]);
-    assertEquals("Torus", app.UI_rollout.stagedOperationLabel);
-    assertEquals("torus", app.UI_rollout.stagedOperationActionKey);
-  }
+  // ================= runSelectedItem - Properties > Defaults tracking =========
+  // Every Create/Modify/Assign menu item always arms/runs immediately -
+  // there used to be a curated subset that staged instead (UI_rollout.
+  // isStageableOperation()/stageOperation()), but that mechanism has
+  // been removed; see uiRollout.pde's own drawPropertiesDefaultsTab()
+  // comment for why. Two kinds of menu item additionally get tracked,
+  // purely so Properties > Defaults can show something about them
+  // afterwards, never instead of running them:
+  //
+  // "Pick *" items call trackPickOperation() so that tab can show the
+  // picked value once it lands - but only while Defaults is already
+  // the tab showing, since picking something else entirely to watch
+  // for later makes little sense if the tab that would show it isn't
+  // even up.
+  //
+  // Every other Create/Modify item with its own curated field set
+  // (hasOwnDefaultsFields()) calls noteOperationSelected() so that tab
+  // can show just its own relevant fields next time it IS the one
+  // showing - set regardless of which tab happens to be showing right
+  // now, unlike Pick, so selecting "Box" from some other tab still
+  // leaves it waiting for Defaults.
 
   @Test
   void runSelectedItem_runsPickImmediately_andTracksItForDefaultsToShowLater () {
-    // Unlike a stageable Create/Modify item, "Pick DegreeMax" has
-    // nothing to defer - it has to arm right away, the same as
-    // outside the Defaults tab, since the actual read happens on
-    // whatever the user clicks next in the viewport. The only added
-    // behavior here is trackPickOperation() remembering the key so
-    // Properties > Defaults can show the result once it lands.
     boolean[] ran = {false};
     app.allActions = new java.util.HashMap<>();
     app.allActions.put("pick degreemax", (args) -> ran[0] = true);
@@ -485,10 +372,9 @@ class UI_menuBarTest {
 
     app.UI_menuBar.runSelectedItem();
 
-    assertTrue(ran[0]); // the real Pick action ran immediately, unlike stageOperation()'s deferred items
+    assertTrue(ran[0]);
     assertEquals("pick degreemax", app.UI_rollout.trackedPickActionKey);
     assertFalse(app.UI_rollout.trackedPickHasHappened); // nothing picked yet - that's the whole point
-    assertNull(app.UI_rollout.stagedOperationLabel); // and nothing is staged, since this path never touches that
   }
 
   @Test
@@ -513,31 +399,32 @@ class UI_menuBarTest {
   }
 
   @Test
-  void runSelectedItem_runsNormally_whenOnDefaultsTabButTheItemIsNotStageable () {
-    boolean[] ran = {false};
+  void runSelectedItem_runsNormally_regardlessOfWhichTabIsShowing () {
+    // Confirms there is no interception left for any ordinary (non-Pick)
+    // menu item - it runs immediately whether or not Properties >
+    // Defaults happens to be the tab showing, same as every other tab.
+    boolean[] ranOnDefaults = {false};
     app.allActions = new java.util.HashMap<>();
-    app.allActions.put("copy", (args) -> ran[0] = true);
+    app.allActions.put("assign model1dsprops", (args) -> ranOnDefaults[0] = true);
 
-    app.UI_menuBar.selected_parent = 1; // "Edit"
-    app.UI_menuBar.selected_child = 1;  // "Copy"
+    app.UI_menuBar.Items = new String[][] {
+      {"Modify", "Assign Model1DsProps"}
+    };
+    app.UI_menuBar.selected_parent = 0;
+    app.UI_menuBar.selected_child = 1;
 
     app.UI_rollout.parent = app.UI_rollout.PARENT_PROPERTIES;
     app.UI_rollout.child = app.UI_rollout.CHILD_PROPERTIES_DEFAULTS;
 
     app.UI_menuBar.runSelectedItem();
 
-    assertTrue(ran[0]);
-    assertNull(app.UI_rollout.stagedOperationLabel);
-  }
+    assertTrue(ranOnDefaults[0]);
 
-  @Test
-  void runSelectedItem_runsNormally_whenNotOnDefaultsTabEvenIfTheItemIsStageable () {
-    boolean[] ran = {false};
-    app.allActions = new java.util.HashMap<>();
-    app.allActions.put("assign model1dsprops", (args) -> ran[0] = true);
+    boolean[] ranElsewhere = {false};
+    app.allActions.put("box", (args) -> ranElsewhere[0] = true);
 
     app.UI_menuBar.Items = new String[][] {
-      {"Modify", "Assign Model1DsProps"}
+      {"Create", "Box"}
     };
     app.UI_menuBar.selected_parent = 0;
     app.UI_menuBar.selected_child = 1;
@@ -547,8 +434,64 @@ class UI_menuBarTest {
 
     app.UI_menuBar.runSelectedItem();
 
+    assertTrue(ranElsewhere[0]);
+  }
+
+  @Test
+  void runSelectedItem_notesTheOperationSelected_forAStageableCreateItem () {
+    boolean[] ran = {false};
+    app.allActions = new java.util.HashMap<>();
+    app.allActions.put("box", (args) -> ran[0] = true);
+
+    app.UI_menuBar.Items = new String[][] {
+      {"Create", "Box"}
+    };
+    app.UI_menuBar.selected_parent = 0;
+    app.UI_menuBar.selected_child = 1;
+
+    app.UI_menuBar.runSelectedItem();
+
     assertTrue(ran[0]);
-    assertNull(app.UI_rollout.stagedOperationLabel);
+    assertEquals("box", app.UI_rollout.lastSelectedOperationActionKey);
+  }
+
+  @Test
+  void runSelectedItem_notesTheOperationSelected_regardlessOfWhichTabIsShowing () {
+    // Unlike Pick tracking, this is set whatever tab happens to be
+    // showing right now - Properties > Defaults doesn't need to be up
+    // for the selection to be remembered for when it is.
+    boolean[] ran = {false};
+    app.allActions = new java.util.HashMap<>();
+    app.allActions.put("1d-tree", (args) -> ran[0] = true);
+
+    app.UI_menuBar.Items = new String[][] {
+      {"Create", "1D-Tree"}
+    };
+    app.UI_menuBar.selected_parent = 0;
+    app.UI_menuBar.selected_child = 1;
+
+    app.UI_rollout.parent = -1; // some other tab entirely
+    app.UI_rollout.child = -1;
+
+    app.UI_menuBar.runSelectedItem();
+
+    assertTrue(ran[0]);
+    assertEquals("1d-tree", app.UI_rollout.lastSelectedOperationActionKey);
+  }
+
+  @Test
+  void runSelectedItem_notesNothing_forAnItemWithNoOwnDefaultsFields () {
+    boolean[] ran = {false};
+    app.allActions = new java.util.HashMap<>();
+    app.allActions.put("copy", (args) -> ran[0] = true);
+
+    app.UI_menuBar.selected_parent = 1; // "Edit"
+    app.UI_menuBar.selected_child = 1;  // "Copy"
+
+    app.UI_menuBar.runSelectedItem();
+
+    assertTrue(ran[0]);
+    assertNull(app.UI_rollout.lastSelectedOperationActionKey);
   }
 
   // ================= cleanDividersFromParent ====================================
