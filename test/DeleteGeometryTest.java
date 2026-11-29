@@ -71,7 +71,7 @@ class DeleteGeometryTest {
 
   @Test
   void removeIndices_worksOnTheFloat1DOverloadToo () {
-    // Added for progress (faces.pde's/polylines.pde's own getProgress()
+    // Added for phaseRatio (faces.pde's/polylines.pde's own getPhaseRatio()
     // comment) - same dedupe/out-of-range/early-return behavior as every
     // other overload above, just for a plain float[].
     float[] result = app.Delete3D.removeIndices(new float[]{0.1f, 0.2f, 0.3f, 0.4f}, new int[]{1, 3});
@@ -178,14 +178,14 @@ class DeleteGeometryTest {
   }
 
   @Test
-  void selectedFaces_compactsProgressInLockstepWithNodesAndOptions () {
+  void selectedFaces_compactsPhaseRatioInLockstepWithNodesAndOptions () {
     // Same shape as selectedFaces_compactsExtraParamsInLockstepWithNodesAndOptions()
     // just above, for the other per-item parallel array (faces.pde's own
-    // getProgress()/ensureProgressLength() comment).
+    // getPhaseRatio()/ensurePhaseRatioLength() comment).
     app.allVertices = new float[4][3];
     app.allFaces.nodes = new int[][]{{0}, {1}, {2}, {3}};
     app.allFaces.options = new int[][]{{0}, {1}, {2}, {3}};
-    app.allFaces.progress = new float[]{0.1f, 0.2f, 0.3f, 0.4f};
+    app.allFaces.phaseRatio = new float[]{0.1f, 0.2f, 0.3f, 0.4f};
 
     app.allGroups.makeEmpty(1);
     app.allGroups.Faces[0] = new int[]{0, 3};
@@ -194,10 +194,10 @@ class DeleteGeometryTest {
 
     app.Delete3D.faceSelection();
 
-    assertEquals(3, app.allFaces.progress.length);
-    assertEquals(0.1f, app.allFaces.getProgress(0), 0.0001f);
-    assertEquals(0.3f, app.allFaces.getProgress(1), 0.0001f);
-    assertEquals(0.4f, app.allFaces.getProgress(2), 0.0001f);
+    assertEquals(3, app.allFaces.phaseRatio.length);
+    assertEquals(0.1f, app.allFaces.getPhaseRatio(0), 0.0001f);
+    assertEquals(0.3f, app.allFaces.getPhaseRatio(1), 0.0001f);
+    assertEquals(0.4f, app.allFaces.getPhaseRatio(2), 0.0001f);
   }
 
   // --- polylineSelection ---------------------------------------------
@@ -250,11 +250,11 @@ class DeleteGeometryTest {
   }
 
   @Test
-  void selectedPolylines_compactsProgressInLockstepWithNodesAndOptions () {
+  void selectedPolylines_compactsPhaseRatioInLockstepWithNodesAndOptions () {
     app.allVertices = new float[4][3];
     app.allPolylines.nodes = new int[][]{{0}, {1}, {2}, {3}};
     app.allPolylines.options = new int[][]{{0}, {1}, {2}, {3}};
-    app.allPolylines.progress = new float[]{0.1f, 0.2f, 0.3f, 0.4f};
+    app.allPolylines.phaseRatio = new float[]{0.1f, 0.2f, 0.3f, 0.4f};
 
     app.allGroups.makeEmpty(1);
     app.allGroups.Polylines[0] = new int[]{0, 3};
@@ -263,10 +263,10 @@ class DeleteGeometryTest {
 
     app.Delete3D.polylineSelection();
 
-    assertEquals(3, app.allPolylines.progress.length);
-    assertEquals(0.1f, app.allPolylines.getProgress(0), 0.0001f);
-    assertEquals(0.3f, app.allPolylines.getProgress(1), 0.0001f);
-    assertEquals(0.4f, app.allPolylines.getProgress(2), 0.0001f);
+    assertEquals(3, app.allPolylines.phaseRatio.length);
+    assertEquals(0.1f, app.allPolylines.getPhaseRatio(0), 0.0001f);
+    assertEquals(0.3f, app.allPolylines.getPhaseRatio(1), 0.0001f);
+    assertEquals(0.4f, app.allPolylines.getPhaseRatio(2), 0.0001f);
   }
 
   // --- groupSelection (a full integration test) -----------------------

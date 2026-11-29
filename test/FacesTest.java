@@ -195,9 +195,9 @@ class FacesTest {
     app.allFaces.areaColorScaleIndex = 11;
     app.allFaces.areaColorScaleDirection = -1;
     app.allFaces.areaColorScaleFactor = 0.03f;
-    app.allFaces.progressColorScaleIndex = 13;
-    app.allFaces.progressColorScaleDirection = -1;
-    app.allFaces.progressColorScaleFactor = 2f;
+    app.allFaces.phaseRatioColorScaleIndex = 13;
+    app.allFaces.phaseRatioColorScaleDirection = -1;
+    app.allFaces.phaseRatioColorScaleFactor = 2f;
 
     processing.data.XML root = new processing.data.XML("root");
     app.allFaces.to_XML(root);
@@ -223,9 +223,9 @@ class FacesTest {
     assertEquals(11, fresh.areaColorScaleIndex);
     assertEquals(-1, fresh.areaColorScaleDirection);
     assertEquals(0.03f, fresh.areaColorScaleFactor, 0.0001f);
-    assertEquals(13, fresh.progressColorScaleIndex);
-    assertEquals(-1, fresh.progressColorScaleDirection);
-    assertEquals(2f, fresh.progressColorScaleFactor, 0.0001f);
+    assertEquals(13, fresh.phaseRatioColorScaleIndex);
+    assertEquals(-1, fresh.phaseRatioColorScaleDirection);
+    assertEquals(2f, fresh.phaseRatioColorScaleFactor, 0.0001f);
   }
 
   @Test
@@ -245,19 +245,19 @@ class FacesTest {
   }
 
   @Test
-  void fromXML_fallsBackToTheProgressColorScaleDefaults_forASaveFileWrittenBeforeProgressShadingExisted () {
+  void fromXML_fallsBackToThePhaseRatioColorScaleDefaults_forASaveFileWrittenBeforePhaseRatioShadingExisted () {
     processing.data.XML root = new processing.data.XML("root");
     processing.data.XML parent = root.addChild(app.allFaces.CLASS_STAMP);
     parent.setInt("ni", 0);
-    // Deliberately no progressColorScaleIndex/Direction/Factor children
+    // Deliberately no phaseRatioColorScaleIndex/Direction/Factor children
     // here, same as every save file written before this feature existed.
 
     solarchvision_bim.Faces fresh = app.new Faces();
     fresh.from_XML(root);
 
-    assertEquals(17, fresh.progressColorScaleIndex);
-    assertEquals(1, fresh.progressColorScaleDirection);
-    assertEquals(1f, fresh.progressColorScaleFactor, 0.0001f);
+    assertEquals(17, fresh.phaseRatioColorScaleIndex);
+    assertEquals(1, fresh.phaseRatioColorScaleDirection);
+    assertEquals(1f, fresh.phaseRatioColorScaleFactor, 0.0001f);
   }
 
   // ================= excludedFromFaceGrid / isPointInsideAnySpaceBoundingBox ==
@@ -670,27 +670,27 @@ class FacesTest {
   }
 
   @Test
-  void win3DCacheIsValid_falseWhenProgressColorScaleIndexDiffersFromTheRecordedState () {
+  void win3DCacheIsValid_falseWhenPhaseRatioColorScaleIndexDiffersFromTheRecordedState () {
     app.allFaces.win3DCache = new PShape();
     app.allFaces.win3DCache_recordState();
 
-    app.allFaces.progressColorScaleIndex = app.allFaces.win3DCache_progressColorScaleIndex + 1;
+    app.allFaces.phaseRatioColorScaleIndex = app.allFaces.win3DCache_phaseRatioColorScaleIndex + 1;
 
     assertFalse(app.allFaces.win3DCache_isValid());
   }
 
   @Test
-  void win3DCacheIsValid_trueAfterRecordStateCapturesTheCurrentProgressColorScaleFields () {
+  void win3DCacheIsValid_trueAfterRecordStateCapturesTheCurrentPhaseRatioColorScaleFields () {
     app.allFaces.win3DCache = new PShape();
-    app.allFaces.progressColorScaleIndex = 6;
-    app.allFaces.progressColorScaleDirection = -1;
-    app.allFaces.progressColorScaleFactor = 3f;
+    app.allFaces.phaseRatioColorScaleIndex = 6;
+    app.allFaces.phaseRatioColorScaleDirection = -1;
+    app.allFaces.phaseRatioColorScaleFactor = 3f;
 
     app.allFaces.win3DCache_recordState();
 
     assertTrue(app.allFaces.win3DCache_isValid());
-    assertEquals(6, app.allFaces.win3DCache_progressColorScaleIndex);
-    assertEquals(-1, app.allFaces.win3DCache_progressColorScaleDirection);
-    assertEquals(3f, app.allFaces.win3DCache_progressColorScaleFactor, 0.0001f);
+    assertEquals(6, app.allFaces.win3DCache_phaseRatioColorScaleIndex);
+    assertEquals(-1, app.allFaces.win3DCache_phaseRatioColorScaleDirection);
+    assertEquals(3f, app.allFaces.win3DCache_phaseRatioColorScaleFactor, 0.0001f);
   }
 }

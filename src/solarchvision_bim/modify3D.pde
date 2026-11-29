@@ -1061,7 +1061,7 @@ class Modify3D {
   // since f is their one and only source.
   void spliceFaceWithNewFaces (int f, ArrayList<int[]> midNodes, ArrayList<int[]> midOptions) {
     allFaces.ensureExtraParamsLength(); // see its own comment - guarantees the subset() calls below are safe even if nodes/options were replaced directly somewhere without extraParams kept in lockstep
-    allFaces.ensureProgressLength(); // see its own comment
+    allFaces.ensurePhaseRatioLength(); // see its own comment
 
     int[][] startList_Faces_nodes = (int[][]) subset(allFaces.nodes, 0, f);
     int[][] endList_Faces_nodes = (int[][]) subset(allFaces.nodes, f + 1);
@@ -1072,8 +1072,8 @@ class Modify3D {
     String[] startList_Faces_extraParams = (String[]) subset(allFaces.extraParams, 0, f);
     String[] endList_Faces_extraParams = (String[]) subset(allFaces.extraParams, f + 1);
 
-    float[] startList_Faces_progress = (float[]) subset(allFaces.progress, 0, f);
-    float[] endList_Faces_progress = (float[]) subset(allFaces.progress, f + 1);
+    float[] startList_Faces_phaseRatio = (float[]) subset(allFaces.phaseRatio, 0, f);
+    float[] endList_Faces_phaseRatio = (float[]) subset(allFaces.phaseRatio, f + 1);
 
     int[][] midList_Faces_nodes = midNodes.toArray(new int[0][]);
     int[][] midList_Faces_options = midOptions.toArray(new int[0][]);
@@ -1083,21 +1083,21 @@ class Modify3D {
     java.util.Arrays.fill(midList_Faces_extraParams, inheritedExtraParams);
 
     // Every new face this split produces inherits the split face's own
-    // progress, same "carried over, not reset" policy as extraParams
+    // phase ratio, same "carried over, not reset" policy as extraParams
     // just above.
-    float inheritedProgress = allFaces.getProgress(f);
-    float[] midList_Faces_progress = new float[midNodes.size()];
-    java.util.Arrays.fill(midList_Faces_progress, inheritedProgress);
+    float inheritedPhaseRatio = allFaces.getPhaseRatio(f);
+    float[] midList_Faces_phaseRatio = new float[midNodes.size()];
+    java.util.Arrays.fill(midList_Faces_phaseRatio, inheritedPhaseRatio);
 
     startList_Faces_nodes = (int[][]) concat(startList_Faces_nodes, midList_Faces_nodes);
     startList_Faces_options = (int[][]) concat(startList_Faces_options, midList_Faces_options);
     startList_Faces_extraParams = (String[]) concat(startList_Faces_extraParams, midList_Faces_extraParams);
-    startList_Faces_progress = (float[]) concat(startList_Faces_progress, midList_Faces_progress);
+    startList_Faces_phaseRatio = (float[]) concat(startList_Faces_phaseRatio, midList_Faces_phaseRatio);
 
     allFaces.nodes = (int[][]) concat(startList_Faces_nodes, endList_Faces_nodes);
     allFaces.options = (int[][]) concat(startList_Faces_options, endList_Faces_options);
     allFaces.extraParams = (String[]) concat(startList_Faces_extraParams, endList_Faces_extraParams);
-    allFaces.progress = (float[]) concat(startList_Faces_progress, endList_Faces_progress);
+    allFaces.phaseRatio = (float[]) concat(startList_Faces_phaseRatio, endList_Faces_phaseRatio);
   }
 
   void appendNewFaceSelection (ArrayList<Integer> newfaceSelection_L) {
@@ -4445,7 +4445,7 @@ class Modify3D {
     beginScene3DChange();
 
     allFaces.ensureExtraParamsLength(); // see its own comment - cheap up-front guarantee that every allFaces.getExtraParams(f) read below reflects a genuinely in-sync array, not just "didn't crash" (getExtraParams() itself is already defensive either way)
-    allFaces.ensureProgressLength(); // see its own comment
+    allFaces.ensurePhaseRatioLength(); // see its own comment
 
     this.selectFacesAndGroups_fromCurrentSelection();
     int[] primary_list = Select3D.faceSelection;
@@ -4457,7 +4457,7 @@ class Modify3D {
     ArrayList<int[]> newFace_nodes_all = new ArrayList<int[]>();
     ArrayList<int[]> newFace_options_all = new ArrayList<int[]>();
     ArrayList<String> newFace_extraParams_all = new ArrayList<String>();
-    ArrayList<Float> newFace_progress_all = new ArrayList<Float>();
+    ArrayList<Float> newFace_phaseRatio_all = new ArrayList<Float>();
     ArrayList<Integer> newfaceSelection_L = new ArrayList<Integer>();
 
     for (int o = Select3D.groupSelection.length - 1; o >= 0; o--) {
@@ -4515,7 +4515,7 @@ class Modify3D {
         String face_ExtraParams = allFaces.getExtraParams(f);
         // Same "inherits the source face's own value" policy as
         // extraParams just above.
-        float face_Progress = allFaces.getProgress(f);
+        float face_PhaseRatio = allFaces.getPhaseRatio(f);
 
         for (int s = 0; s < nSides; s++) {
           int s_next = (s + 1) % nSides;
@@ -4536,7 +4536,7 @@ class Modify3D {
           newFace_nodes_all.add(newFace_nodes_batch[s]);
           newFace_options_all.add(newFace_options_batch[s]);
           newFace_extraParams_all.add(face_ExtraParams);
-          newFace_progress_all.add(face_Progress);
+          newFace_phaseRatio_all.add(face_PhaseRatio);
         }
         runningCount += newFace_nodes_batch.length;
 
@@ -4550,13 +4550,13 @@ class Modify3D {
       int[][] newFace_nodes_batch_all = newFace_nodes_all.toArray(new int[0][]);
       int[][] newFace_options_batch_all = newFace_options_all.toArray(new int[0][]);
       String[] newFace_extraParams_batch_all = newFace_extraParams_all.toArray(new String[0]);
-      float[] newFace_progress_batch_all = new float[newFace_progress_all.size()];
-      for (int pIdx = 0; pIdx < newFace_progress_batch_all.length; pIdx++) newFace_progress_batch_all[pIdx] = newFace_progress_all.get(pIdx);
+      float[] newFace_phaseRatio_batch_all = new float[newFace_phaseRatio_all.size()];
+      for (int pIdx = 0; pIdx < newFace_phaseRatio_batch_all.length; pIdx++) newFace_phaseRatio_batch_all[pIdx] = newFace_phaseRatio_all.get(pIdx);
 
       allFaces.nodes = (int[][]) concat(allFaces.nodes, newFace_nodes_batch_all);
       allFaces.options = (int[][]) concat(allFaces.options, newFace_options_batch_all);
       allFaces.extraParams = (String[]) concat(allFaces.extraParams, newFace_extraParams_batch_all);
-      allFaces.progress = (float[]) concat(allFaces.progress, newFace_progress_batch_all);
+      allFaces.phaseRatio = (float[]) concat(allFaces.phaseRatio, newFace_phaseRatio_batch_all);
 
       appendNewFaceSelection(newfaceSelection_L);
     }
@@ -4615,7 +4615,7 @@ class Modify3D {
     beginScene3DChange();
 
     allFaces.ensureExtraParamsLength(); // see its own comment
-    allFaces.ensureProgressLength(); // see its own comment
+    allFaces.ensurePhaseRatioLength(); // see its own comment
 
     this.selectFacesAndGroups_fromCurrentSelection();
     int[] primary_list = Select3D.faceSelection;
@@ -4627,7 +4627,7 @@ class Modify3D {
     ArrayList<int[]> newFace_nodes_all = new ArrayList<int[]>();
     ArrayList<int[]> newFace_options_all = new ArrayList<int[]>();
     ArrayList<String> newFace_extraParams_all = new ArrayList<String>();
-    ArrayList<Float> newFace_progress_all = new ArrayList<Float>();
+    ArrayList<Float> newFace_phaseRatio_all = new ArrayList<Float>();
     ArrayList<Integer> newfaceSelection_L = new ArrayList<Integer>();
 
     for (int o = Select3D.groupSelection.length - 1; o >= 0; o--) {
@@ -4711,14 +4711,14 @@ class Modify3D {
         // derive from this one source face f - same split policy as
         // extrudeFaceEdges_Selection()'s own comment.
         String faceExtraParams = allFaces.getExtraParams(f);
-        float faceProgress = allFaces.getProgress(f);
+        float facePhaseRatio = allFaces.getPhaseRatio(f);
 
         int[] backFace_nodes = new int[n];
         for (int s = 0; s < n; s++) backFace_nodes[s] = offsetVertexMap.get(allFaces.nodes[f][s]);
         newFace_nodes_all.add(backFace_nodes);
         newFace_options_all.add(faceOptions);
         newFace_extraParams_all.add(faceExtraParams);
-        newFace_progress_all.add(faceProgress);
+        newFace_phaseRatio_all.add(facePhaseRatio);
         runningCount++;
         int lastFaceIndex = baseLen + runningCount - 1;
         newfaceSelection_L.add(lastFaceIndex);
@@ -4744,7 +4744,7 @@ class Modify3D {
           newFace_nodes_all.add(wall_nodes);
           newFace_options_all.add(faceOptions);
           newFace_extraParams_all.add(faceExtraParams);
-          newFace_progress_all.add(faceProgress);
+          newFace_phaseRatio_all.add(facePhaseRatio);
           runningCount++;
           lastFaceIndex = baseLen + runningCount - 1;
           newfaceSelection_L.add(lastFaceIndex);
@@ -4757,13 +4757,13 @@ class Modify3D {
       int[][] newFace_nodes_batch_all = newFace_nodes_all.toArray(new int[0][]);
       int[][] newFace_options_batch_all = newFace_options_all.toArray(new int[0][]);
       String[] newFace_extraParams_batch_all = newFace_extraParams_all.toArray(new String[0]);
-      float[] newFace_progress_batch_all = new float[newFace_progress_all.size()];
-      for (int pIdx = 0; pIdx < newFace_progress_batch_all.length; pIdx++) newFace_progress_batch_all[pIdx] = newFace_progress_all.get(pIdx);
+      float[] newFace_phaseRatio_batch_all = new float[newFace_phaseRatio_all.size()];
+      for (int pIdx = 0; pIdx < newFace_phaseRatio_batch_all.length; pIdx++) newFace_phaseRatio_batch_all[pIdx] = newFace_phaseRatio_all.get(pIdx);
 
       allFaces.nodes = (int[][]) concat(allFaces.nodes, newFace_nodes_batch_all);
       allFaces.options = (int[][]) concat(allFaces.options, newFace_options_batch_all);
       allFaces.extraParams = (String[]) concat(allFaces.extraParams, newFace_extraParams_batch_all);
-      allFaces.progress = (float[]) concat(allFaces.progress, newFace_progress_batch_all);
+      allFaces.phaseRatio = (float[]) concat(allFaces.phaseRatio, newFace_phaseRatio_batch_all);
 
       appendNewFaceSelection(newfaceSelection_L);
     }
@@ -4797,7 +4797,7 @@ class Modify3D {
     beginScene3DChange();
 
     allFaces.ensureExtraParamsLength(); // see its own comment
-    allFaces.ensureProgressLength(); // see its own comment
+    allFaces.ensurePhaseRatioLength(); // see its own comment
 
     this.selectFacesAndGroups_fromCurrentSelection();
 
@@ -4808,7 +4808,7 @@ class Modify3D {
     ArrayList<int[]> newFace_nodes_all = new ArrayList<int[]>();
     ArrayList<int[]> newFace_options_all = new ArrayList<int[]>();
     ArrayList<String> newFace_extraParams_all = new ArrayList<String>();
-    ArrayList<Float> newFace_progress_all = new ArrayList<Float>();
+    ArrayList<Float> newFace_phaseRatio_all = new ArrayList<Float>();
     ArrayList<Integer> newfaceSelection_L = new ArrayList<Integer>();
 
     for (int o = Select3D.groupSelection.length - 1; o >= 0; o--) {
@@ -4884,26 +4884,26 @@ class Modify3D {
 
         int[] capFace_options;
         String capFace_extraParams;
-        float capFace_progress;
+        float capFace_phaseRatio;
         if (ownerFaceForOptions >= 0) {
           capFace_options = new int[] { allFaces.getMaterial(ownerFaceForOptions), allFaces.getTessellation(ownerFaceForOptions), allFaces.getLayer(ownerFaceForOptions), allFaces.getVisibility(ownerFaceForOptions), allFaces.getWeight(ownerFaceForOptions), allFaces.getClose(ownerFaceForOptions) };
           // Same "copy the first/representative source" policy as its
           // options above - mergeCoplanarFaces_Selection()'s own comment.
           capFace_extraParams = allFaces.getExtraParams(ownerFaceForOptions);
-          capFace_progress = allFaces.getProgress(ownerFaceForOptions);
+          capFace_phaseRatio = allFaces.getPhaseRatio(ownerFaceForOptions);
         } else {
           capFace_options = new int[] { current_Material, current_Tessellation, current_Layer, current_Visibility, current_Weight, current_Closed };
           // No real source face at all (this method's own comment on
           // the -1/degenerate case) - this field's own brand-new-item
           // default, same as create()'s own policy.
           capFace_extraParams = "";
-          capFace_progress = 1;
+          capFace_phaseRatio = 1;
         }
 
         newFace_nodes_all.add(capFace_nodes);
         newFace_options_all.add(capFace_options);
         newFace_extraParams_all.add(capFace_extraParams);
-        newFace_progress_all.add(capFace_progress);
+        newFace_phaseRatio_all.add(capFace_phaseRatio);
         runningCount++;
         int lastFaceIndex = baseLen + runningCount - 1;
         newfaceSelection_L.add(lastFaceIndex);
@@ -4915,13 +4915,13 @@ class Modify3D {
       int[][] newFace_nodes_batch_all = newFace_nodes_all.toArray(new int[0][]);
       int[][] newFace_options_batch_all = newFace_options_all.toArray(new int[0][]);
       String[] newFace_extraParams_batch_all = newFace_extraParams_all.toArray(new String[0]);
-      float[] newFace_progress_batch_all = new float[newFace_progress_all.size()];
-      for (int pIdx = 0; pIdx < newFace_progress_batch_all.length; pIdx++) newFace_progress_batch_all[pIdx] = newFace_progress_all.get(pIdx);
+      float[] newFace_phaseRatio_batch_all = new float[newFace_phaseRatio_all.size()];
+      for (int pIdx = 0; pIdx < newFace_phaseRatio_batch_all.length; pIdx++) newFace_phaseRatio_batch_all[pIdx] = newFace_phaseRatio_all.get(pIdx);
 
       allFaces.nodes = (int[][]) concat(allFaces.nodes, newFace_nodes_batch_all);
       allFaces.options = (int[][]) concat(allFaces.options, newFace_options_batch_all);
       allFaces.extraParams = (String[]) concat(allFaces.extraParams, newFace_extraParams_batch_all);
-      allFaces.progress = (float[]) concat(allFaces.progress, newFace_progress_batch_all);
+      allFaces.phaseRatio = (float[]) concat(allFaces.phaseRatio, newFace_phaseRatio_batch_all);
 
       appendNewFaceSelection(newfaceSelection_L);
     }
@@ -4988,7 +4988,7 @@ class Modify3D {
     beginScene3DChange();
 
     allFaces.ensureExtraParamsLength(); // see its own comment
-    allFaces.ensureProgressLength(); // see its own comment
+    allFaces.ensurePhaseRatioLength(); // see its own comment
 
     this.selectFacesAndGroups_fromCurrentSelection();
     int[] primary_list = Select3D.faceSelection;
@@ -5160,7 +5160,7 @@ class Modify3D {
             allFaces.extraParams = (String[]) concat(allFaces.extraParams, new String[]{ allFaces.getExtraParams(ownerFaceForOptions) });
             // Same "inherits the first input's own value" policy as
             // extraParams just above.
-            allFaces.progress = (float[]) concat(allFaces.progress, new float[]{ allFaces.getProgress(ownerFaceForOptions) });
+            allFaces.phaseRatio = (float[]) concat(allFaces.phaseRatio, new float[]{ allFaces.getPhaseRatio(ownerFaceForOptions) });
             int newIndex = allFaces.nodes.length - 1;
 
             newFacePreDeleteIndex_L.add(newIndex);
@@ -5257,8 +5257,8 @@ class Modify3D {
     endScene3DChange();
   }
 
-  // Assigns each selected face a construction-progress value (allFaces.
-  // progress, see faces.pde) from its own height alone: the lowest
+  // Assigns each selected face a construction-phase-ratio value (allFaces.
+  // phaseRatio, see faces.pde) from its own height alone: the lowest
   // selected face(s) get 1 (fully built, on the idea that a real build
   // goes bottom-up so the lowest faces would normally be finished
   // first), the highest get 0 (not yet started), and everything else
@@ -5274,12 +5274,12 @@ class Modify3D {
   // there is no "bottom" to measure from, so every one of them gets 1
   // outright, rather than the 0/0 that the linear formula would
   // otherwise produce.
-  void autoProgressFaces_Selection () {
+  void autoPhaseRatioFaces_Selection () {
     if (!isGroupOrFaceCategorySelected()) return;
 
     beginScene3DChange();
 
-    allFaces.ensureProgressLength(); // see its own comment - setProgress() itself does not self-heal
+    allFaces.ensurePhaseRatioLength(); // see its own comment - setPhaseRatio() itself does not self-heal
 
     this.selectFacesAndGroups_fromCurrentSelection();
 
@@ -5308,7 +5308,7 @@ class Modify3D {
     for (int o = 0; o < selCount; o++) {
       int f = Select3D.faceSelection[o];
       float p = (span <= 0) ? 1 : ((zMax - faceZ[o]) / span);
-      allFaces.setProgress(f, p);
+      allFaces.setPhaseRatio(f, p);
     }
 
     switch_category(ObjectCategory.FACE);

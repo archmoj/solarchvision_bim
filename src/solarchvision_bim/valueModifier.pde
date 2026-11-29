@@ -5117,25 +5117,25 @@ class ValueModifier {
     }
     return out;
   }
-  int Faces_progressColorScaleIndex (int created) {
+  int Faces_phaseRatioColorScaleIndex (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 1; // updateWIN3D
     int u3 = 0; // updateWORLD
 
     int out = 0;
-    String command = "Faces Progress ColorScale Index";
+    String command = "Faces Phase Ratio ColorScale Index";
     if (created == 0) {
       putValueAction(command,
-        () -> (float) allFaces.progressColorScaleIndex,
-        (v) -> { allFaces.progressColorScaleIndex = int(v); },
+        () -> (float) allFaces.phaseRatioColorScaleIndex,
+        (v) -> { allFaces.phaseRatioColorScaleIndex = int(v); },
         () -> (float) (-1), () -> (float) ((colorStyleCount - 1)), 1,
         u1, u2, u3);
     } else {
-      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, allFaces.progressColorScaleIndex, -1, (colorStyleCount - 1), 1);
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, allFaces.phaseRatioColorScaleIndex, -1, (colorStyleCount - 1), 1);
     }
     return out;
   }
-  int Faces_progressColorScaleDirection (int created) {
+  int Faces_phaseRatioColorScaleDirection (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 1; // updateWIN3D
     int u3 = 0; // updateWORLD
@@ -5146,19 +5146,19 @@ class ValueModifier {
     int s4 = 1; //round
 
     int out = 0;
-    String command = "Faces Progress ColorScale Direction";
+    String command = "Faces Phase Ratio ColorScale Direction";
     if (created == 0) {
       putValueAction(command,
-        () -> (float) allFaces.progressColorScaleDirection,
-        (v) -> { allFaces.progressColorScaleDirection = int(v); },
+        () -> (float) allFaces.phaseRatioColorScaleDirection,
+        (v) -> { allFaces.phaseRatioColorScaleDirection = int(v); },
         s1, s2, s4,
         u1, u2, u3);
     } else {
-      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, allFaces.progressColorScaleDirection, s1, s2, s3, s4);
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, allFaces.phaseRatioColorScaleDirection, s1, s2, s3, s4);
     }
     return out;
   }
-  float Faces_progressColorScaleFactor (int created) {
+  float Faces_phaseRatioColorScaleFactor (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 1; // updateWIN3D
     int u3 = 0; // updateWORLD
@@ -5169,15 +5169,15 @@ class ValueModifier {
     float s4 = 0.01; //round
 
     float out = 0;
-    String command = "Faces Progress ColorScale Factor";
+    String command = "Faces Phase Ratio ColorScale Factor";
     if (created == 0) {
       putValueAction(command,
-        () -> allFaces.progressColorScaleFactor,
-        (v) -> { allFaces.progressColorScaleFactor = v; },
+        () -> allFaces.phaseRatioColorScaleFactor,
+        (v) -> { allFaces.phaseRatioColorScaleFactor = v; },
         s1, s2, s4,
         u1, u2, u3);
     } else {
-      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, allFaces.progressColorScaleFactor, s1, s2, s3, s4);
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, allFaces.phaseRatioColorScaleFactor, s1, s2, s3, s4);
     }
     return out;
   }

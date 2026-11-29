@@ -505,9 +505,9 @@ class UI_rollout {
     vm.Faces_areaColorScaleIndex(0);
     vm.Faces_areaColorScaleDirection(0);
     vm.Faces_areaColorScaleFactor(0);
-    vm.Faces_progressColorScaleIndex(0);
-    vm.Faces_progressColorScaleDirection(0);
-    vm.Faces_progressColorScaleFactor(0);
+    vm.Faces_phaseRatioColorScaleIndex(0);
+    vm.Faces_phaseRatioColorScaleDirection(0);
+    vm.Faces_phaseRatioColorScaleFactor(0);
     vm.WindFlowsColorScaleIndex(0);
     vm.WindFlowsColorScaleDirection(0);
     vm.WindFlowsColorScaleFactor(0);
@@ -1098,9 +1098,9 @@ class UI_rollout {
         allFaces.areaColorScaleIndex = vm.Faces_areaColorScaleIndex(1);
         allFaces.areaColorScaleDirection = vm.Faces_areaColorScaleDirection(1);
         allFaces.areaColorScaleFactor = vm.Faces_areaColorScaleFactor(1);
-        allFaces.progressColorScaleIndex = vm.Faces_progressColorScaleIndex(1);
-        allFaces.progressColorScaleDirection = vm.Faces_progressColorScaleDirection(1);
-        allFaces.progressColorScaleFactor = vm.Faces_progressColorScaleFactor(1);
+        allFaces.phaseRatioColorScaleIndex = vm.Faces_phaseRatioColorScaleIndex(1);
+        allFaces.phaseRatioColorScaleDirection = vm.Faces_phaseRatioColorScaleDirection(1);
+        allFaces.phaseRatioColorScaleFactor = vm.Faces_phaseRatioColorScaleFactor(1);
         allWindFlows.colorScaleIndex = vm.WindFlowsColorScaleIndex(1);
         allWindFlows.colorScaleDirection = vm.WindFlowsColorScaleDirection(1);
         allWindFlows.colorScaleFactor = vm.WindFlowsColorScaleFactor(1);
@@ -3416,14 +3416,14 @@ class UI_rollout {
     this.modifySelectedIntField(indices, "Weight", -20, 20, 1,
       (idx) -> allFaces.getWeight(idx), (idx, v) -> allFaces.setWeight(idx, v));
 
-    // A per-face completion fraction, 0..1 (faces.pde's own getProgress()/
-    // setProgress() comment explains why this is a dedicated typed field
+    // A per-face completion fraction, 0..1 (faces.pde's own getPhaseRatio()/
+    // setPhaseRatio() comment explains why this is a dedicated typed field
     // rather than extraParams) - exposed here the same way Material/
     // Tessellation/Layer/Weight already are, not excluded the way
     // Visibility/Close are above, since unlike Visibility this has no
     // existing cross-category editor anywhere else yet.
-    this.modifySelectedFloatField(indices, "Progress", 0, 1, 0.01, 0.01,
-      (idx) -> allFaces.getProgress(idx), (idx, v) -> allFaces.setProgress(idx, v));
+    this.modifySelectedFloatField(indices, "Phase Ratio", 0, 1, 0.01, 0.01,
+      (idx) -> allFaces.getPhaseRatio(idx), (idx, v) -> allFaces.setPhaseRatio(idx, v));
 
     } else if (category.equals("polyline")) {
 
@@ -3465,10 +3465,11 @@ class UI_rollout {
     this.modifySelectedIntField(indices, "Weight", -20, 20, 1,
       (idx) -> allPolylines.getWeight(idx), (idx, v) -> allPolylines.setWeight(idx, v));
 
-    // Polylines' own mirror of Faces' Progress field just above - same
-    // reasoning (polylines.pde's own getProgress()/setProgress() comment).
-    this.modifySelectedFloatField(indices, "Progress", 0, 1, 0.01, 0.01,
-      (idx) -> allPolylines.getProgress(idx), (idx, v) -> allPolylines.setProgress(idx, v));
+    // Polylines' own mirror of Faces' Phase Ratio field just above - same
+    // reasoning (polylines.pde's own getPhaseRatio()/
+    // setPhaseRatio() comment).
+    this.modifySelectedFloatField(indices, "Phase Ratio", 0, 1, 0.01, 0.01,
+      (idx) -> allPolylines.getPhaseRatio(idx), (idx, v) -> allPolylines.setPhaseRatio(idx, v));
 
     } else if (category.equals("model1d")) {
 
@@ -4200,17 +4201,17 @@ class UI_rollout {
       putSelectedIntValueAction("Reassign Weight", g, s, -20, 20, 1, null);
     }
 
-    { // Progress (face/polyline) - command-bar counterpart of the
-      // "Progress" Spinner added to drawPropertiesModifySelectedTab()'s
+    { // Phase Ratio (face/polyline) - command-bar counterpart of the
+      // "Phase Ratio" Spinner added to drawPropertiesModifySelectedTab()'s
       // own "face"/"polyline" branches (uiRollout.pde's own comment
       // there), same HashMap-of-categories shape as Material/Weight above.
       HashMap<String, FloatFieldGetter> g = new HashMap<String, FloatFieldGetter>();
-      g.put("face", (idx) -> allFaces.getProgress(idx));
-      g.put("polyline", (idx) -> allPolylines.getProgress(idx));
+      g.put("face", (idx) -> allFaces.getPhaseRatio(idx));
+      g.put("polyline", (idx) -> allPolylines.getPhaseRatio(idx));
       HashMap<String, FloatFieldSetter> s = new HashMap<String, FloatFieldSetter>();
-      s.put("face", (idx, v) -> allFaces.setProgress(idx, v));
-      s.put("polyline", (idx, v) -> allPolylines.setProgress(idx, v));
-      putSelectedFloatValueAction("Reassign Progress", g, s, 0, 1, 0.01, null);
+      s.put("face", (idx, v) -> allFaces.setPhaseRatio(idx, v));
+      s.put("polyline", (idx, v) -> allPolylines.setPhaseRatio(idx, v));
+      putSelectedFloatValueAction("Reassign Phase Ratio", g, s, 0, 1, 0.01, null);
     }
 
     // Model1D
@@ -4358,17 +4359,17 @@ class UI_rollout {
   // returns, it never touches any entity's actual visibility.
   boolean sceneExplorerShowOnlyVisible = false;
 
-  // "filter by progress range" state - sceneExplorer.pde's own
-  // sceneExplorerFilterProgressRange(), same persists-across-frames/
+  // "filter by phase ratio range" state - sceneExplorer.pde's own
+  // sceneExplorerFilterPhaseRatioRange(), same persists-across-frames/
   // purely-this-tab's-own-UI-state treatment as sceneExplorerShowOnlyVisible
-  // just above. sceneExplorerFilterByProgress gates whether the range is
+  // just above. sceneExplorerFilterByPhaseRatio gates whether the range is
   // even applied (unchecked = every row shows, same as the min/max
   // defaulting to the full 0..1 range would); min/max persist their own
   // last-set values independent of the checkbox so re-checking it
   // doesn't lose them.
-  boolean sceneExplorerFilterByProgress = false;
-  float sceneExplorerProgressMin = 0;
-  float sceneExplorerProgressMax = 1;
+  boolean sceneExplorerFilterByPhaseRatio = false;
+  float sceneExplorerPhaseRatioMin = 0;
+  float sceneExplorerPhaseRatioMax = 1;
 
   // CHILD_SCENE_EXPLORER_SELECT/_ISOLATE/_LOOK_AT share this one tree
   // view - same rows, same expand/filter state (sceneExplorerExpandedKeys/
@@ -4383,11 +4384,11 @@ class UI_rollout {
   void drawSceneExplorerTreeTab (java.util.function.Consumer<ArrayList<ExtraParamsSelectionTarget>> onRowClicked) {
 
     this.drawSceneExplorerShowOnlyVisibleToggle(this.cX + 10 * this.view_S, Y_control);
-    this.drawSceneExplorerProgressRangeFilter(this.cX + 10 * this.view_S, Y_control);
+    this.drawSceneExplorerPhaseRatioRangeFilter(this.cX + 10 * this.view_S, Y_control);
 
     ArrayList<SceneExplorerRow> rows = buildSceneExplorerRows(
       this.sceneExplorerExpandedKeys, this.sceneExplorerShowOnlyVisible,
-      this.sceneExplorerFilterByProgress, this.sceneExplorerProgressMin, this.sceneExplorerProgressMax
+      this.sceneExplorerFilterByPhaseRatio, this.sceneExplorerPhaseRatioMin, this.sceneExplorerPhaseRatioMax
     );
 
     if (rows.size() == 0) {
@@ -4493,12 +4494,12 @@ class UI_rollout {
   }
 
   // Same checkbox shape as drawSceneExplorerShowOnlyVisibleToggle() just
-  // above, flipping this.sceneExplorerFilterByProgress instead - plus,
-  // only while checked, a Min/Max Spinner pair (sceneExplorerProgressMin/
-  // Max) feeding sceneExplorerFilterProgressRange() (sceneExplorer.pde).
-  // Unchecked, the tree shows every row regardless of progress, same as
+  // above, flipping this.sceneExplorerFilterByPhaseRatio instead - plus,
+  // only while checked, a Min/Max Spinner pair (sceneExplorerPhaseRatioMin/
+  // Max) feeding sceneExplorerFilterPhaseRatioRange() (sceneExplorer.pde).
+  // Unchecked, the tree shows every row regardless of phase ratio, same as
   // "Show only visible" unchecked does for visibility.
-  void drawSceneExplorerProgressRangeFilter (float x, float y) {
+  void drawSceneExplorerPhaseRatioRangeFilter (float x, float y) {
     float boxW = 14 * this.view_S;
     float h = 18 * this.view_S;
 
@@ -4509,10 +4510,10 @@ class UI_rollout {
 
     strokeWeight(1);
     stroke(0);
-    fill(this.sceneExplorerFilterByProgress ? 150 : 255);
+    fill(this.sceneExplorerFilterByPhaseRatio ? 150 : 255);
     rect(boxX0, boxY0, boxW, boxW);
 
-    if (this.sceneExplorerFilterByProgress) {
+    if (this.sceneExplorerFilterByPhaseRatio) {
       fill(0);
       textAlign(CENTER, CENTER);
       textSize(11 * this.view_S);
@@ -4522,24 +4523,24 @@ class UI_rollout {
     fill(0);
     textAlign(LEFT, CENTER);
     textSize(12 * this.view_S);
-    text("Filter by progress", boxX0 + boxW + 6 * this.view_S, Y_control - h / 2.0);
+    text("Filter by phase ratio", boxX0 + boxW + 6 * this.view_S, Y_control - h / 2.0);
 
     float rowX1 = x + (this.dX - 20 * this.view_S);
     if (isInside(X_clicked, Y_clicked, boxX0, Y_control - h, rowX1, Y_control)) {
-      this.sceneExplorerFilterByProgress = !this.sceneExplorerFilterByProgress;
+      this.sceneExplorerFilterByPhaseRatio = !this.sceneExplorerFilterByPhaseRatio;
       X_clicked = -1;
       Y_clicked = -1;
       UI_rollout.revise();
     }
 
-    if (this.sceneExplorerFilterByProgress) {
-      this.sceneExplorerProgressMin = this.Spinner(X_control, Y_control, 0, 0, 0, "Min", this.sceneExplorerProgressMin, 0, 1, 0.01, 0.01);
-      this.sceneExplorerProgressMax = this.Spinner(X_control, Y_control, 0, 0, 0, "Max", this.sceneExplorerProgressMax, 0, 1, 0.01, 0.01);
+    if (this.sceneExplorerFilterByPhaseRatio) {
+      this.sceneExplorerPhaseRatioMin = this.Spinner(X_control, Y_control, 0, 0, 0, "Min", this.sceneExplorerPhaseRatioMin, 0, 1, 0.01, 0.01);
+      this.sceneExplorerPhaseRatioMax = this.Spinner(X_control, Y_control, 0, 0, 0, "Max", this.sceneExplorerPhaseRatioMax, 0, 1, 0.01, 0.01);
       // Keep Min<=Max well-formed regardless of which Spinner the user
       // just dragged past the other - same "simplest thing that keeps
-      // the range valid" spirit as setProgress()'s own clamp.
-      if (this.sceneExplorerProgressMin > this.sceneExplorerProgressMax) {
-        this.sceneExplorerProgressMax = this.sceneExplorerProgressMin;
+      // the range valid" spirit as setPhaseRatio()'s own clamp.
+      if (this.sceneExplorerPhaseRatioMin > this.sceneExplorerPhaseRatioMax) {
+        this.sceneExplorerPhaseRatioMax = this.sceneExplorerPhaseRatioMin;
       }
     }
   }

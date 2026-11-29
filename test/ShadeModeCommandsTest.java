@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 // The plain shading-mode commands (extraCommands.pde's __SHADE_WIRE__/
 // __SHADE_WHITE__/__SHADE_MATERIALS__/__SHADE_SOLID__/__SHADE_ELEVATION__/
-// __SHADE_AREA__/__SHADE_PROGRESS__) just set WIN3D.shadingMode to one of
+// __SHADE_AREA__/__SHADE_PHASE_RATIO__) just set WIN3D.shadingMode to one of
 // SHADE's own constants (plus, for WIRE, allFaces.displayEdges) and call
 // view_changed() (a flag-only no-op headlessly, like the view-navigation
 // commands in ViewNavigationCommandsTest.java) - no drawing. All 7 were
@@ -91,11 +91,11 @@ class ShadeModeCommandsTest {
   }
 
   @Test
-  void shadeProgress_setsShadingMode () {
+  void shadePhaseRatio_setsShadingMode () {
     app.WIN3D.shadingMode = -999;
 
-    assertEquals("", app.runScriptLine("SHADE.PROGRESS"));
+    assertEquals("", app.runScriptLine("SHADE.PHASERATIO"));
 
-    assertEquals(app.SHADE.Vertex_Progress, app.WIN3D.shadingMode);
+    assertEquals(app.SHADE.Vertex_PhaseRatio, app.WIN3D.shadingMode);
   }
 }

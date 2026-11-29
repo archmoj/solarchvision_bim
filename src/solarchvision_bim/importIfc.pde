@@ -1669,7 +1669,7 @@ void ifcBeginGroupForPendingFaces () {
 // sized exactly right, rather than growing one element at a time.
 void ifcFlushPendingGeometry () {
   allFaces.ensureExtraParamsLength(); // see its own comment (faces.pde) - guarantees the arraycopy below is safe even if allFaces.nodes/options were ever set up directly without extraParams kept in lockstep
-  allFaces.ensureProgressLength(); // see its own comment (faces.pde)
+  allFaces.ensurePhaseRatioLength(); // see its own comment (faces.pde)
   // allVertices (allPoints' own backing array) is a top-level global in
   // globals.pde, not a field of the Points class itself - Points' own
   // methods just reference it directly as an enclosing-instance field,
@@ -1696,28 +1696,28 @@ void ifcFlushPendingGeometry () {
     // product had none of GlobalId/Name/Description/ObjectType set
     // (ifcProductToExtraParams()'s own comment).
     String[] newExtraParams = new String[ifcBaseFaceCount + ifcPendingFaceNodes.size()];
-    // A freshly-imported face has no progress to inherit from anywhere
-    // in the IFC file (IFC has no construction-progress concept this
+    // A freshly-imported face has no phase ratio to inherit from anywhere
+    // in the IFC file (IFC has no construction-phase-ratio concept this
     // importer reads) - 1 (this field's own default), same default as
     // faces.pde's own create()/createBatch() give a face with no
     // particular source.
-    float[] newProgress = new float[ifcBaseFaceCount + ifcPendingFaceNodes.size()];
-    java.util.Arrays.fill(newProgress, 1);
+    float[] newPhaseRatio = new float[ifcBaseFaceCount + ifcPendingFaceNodes.size()];
+    java.util.Arrays.fill(newPhaseRatio, 1);
     System.arraycopy(allFaces.nodes, 0, newNodes, 0, ifcBaseFaceCount);
     System.arraycopy(allFaces.options, 0, newOptions, 0, ifcBaseFaceCount);
     System.arraycopy(allFaces.extraParams, 0, newExtraParams, 0, ifcBaseFaceCount);
-    System.arraycopy(allFaces.progress, 0, newProgress, 0, ifcBaseFaceCount);
+    System.arraycopy(allFaces.phaseRatio, 0, newPhaseRatio, 0, ifcBaseFaceCount);
     for (int i = 0; i < ifcPendingFaceNodes.size(); i++) {
       newNodes[ifcBaseFaceCount + i] = ifcPendingFaceNodes.get(i);
       newOptions[ifcBaseFaceCount + i] = ifcPendingFaceOptions.get(i);
       newExtraParams[ifcBaseFaceCount + i] = ifcPendingFaceExtraParams.get(i);
-      // newProgress[ifcBaseFaceCount + i] was already filled with 1
+      // newPhaseRatio[ifcBaseFaceCount + i] was already filled with 1
       // (this field's own default) above - nothing to assign per-face here.
     }
     allFaces.nodes = newNodes;
     allFaces.options = newOptions;
     allFaces.extraParams = newExtraParams;
-    allFaces.progress = newProgress;
+    allFaces.phaseRatio = newPhaseRatio;
   }
 
   ifcPendingPoints.clear();

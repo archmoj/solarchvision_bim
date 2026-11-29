@@ -118,27 +118,27 @@ int[] sceneExplorerFilterVisible (String category, int[] ids, boolean onlyVisibl
   return kept.array();
 }
 
-// The "filter by progress range" filter - Scene Explorer's own numeric
+// The "filter by phase ratio range" filter - Scene Explorer's own numeric
 // counterpart to sceneExplorerFilterVisible() just above, narrowing an
-// id list to entries whose own getProgress() falls within
-// [minProgress, maxProgress] (inclusive both ends). filterEnabled=false
+// id list to entries whose own getPhaseRatio() falls within
+// [minPhaseRatio, maxPhaseRatio] (inclusive both ends). filterEnabled=false
 // is the same no-op shortcut sceneExplorerFilterVisible() uses.
-// Progress only exists on Faces/Polylines (faces.pde's/polylines.pde's
-// own getProgress() comment) - every OTHER category (solid, model1d,
+// Phase ratio only exists on Faces/Polylines (faces.pde's/polylines.pde's
+// own getPhaseRatio() comment) - every OTHER category (solid, model1d,
 // model2d, and the flat camera/section lists, none of which ever reach
 // here anyway since this is only ever called from within
 // SCENE_EXPLORER_GROUPABLE_CATEGORIES' own loop) passes through
 // unfiltered rather than being narrowed by a field it doesn't have,
 // mirroring extraParamsIsVisible()'s own "true" fallback for an
 // unsupported category.
-int[] sceneExplorerFilterProgressRange (String category, int[] ids, boolean filterEnabled, float minProgress, float maxProgress) {
+int[] sceneExplorerFilterPhaseRatioRange (String category, int[] ids, boolean filterEnabled, float minPhaseRatio, float maxPhaseRatio) {
   if (!filterEnabled) return ids;
   if (!category.equals("face") && !category.equals("polyline")) return ids;
 
   IntList kept = new IntList();
   for (int id : ids) {
-    float p = category.equals("face") ? allFaces.getProgress(id) : allPolylines.getProgress(id);
-    if (p >= minProgress && p <= maxProgress) kept.append(id);
+    float p = category.equals("face") ? allFaces.getPhaseRatio(id) : allPolylines.getPhaseRatio(id);
+    if (p >= minPhaseRatio && p <= maxPhaseRatio) kept.append(id);
   }
   return kept.array();
 }
@@ -164,8 +164,8 @@ int[] sceneExplorerIdsInGroupRange (String category, int g) {
 // simply left out of the tree entirely when there's nothing left
 // outside every group's own range, rather than showing an empty bucket
 // with nothing to expand.
-// Pre-Step (progress filter) signature, kept so every existing caller/
-// test that never cared about the progress filter keeps compiling
+// Pre-Step (phase ratio filter) signature, kept so every existing caller/
+// test that never cared about the phase ratio filter keeps compiling
 // unchanged - same reasoning as buildSceneExplorerRows()'s own
 // 2-arg/3-arg overload split below.
 void sceneExplorerAppendGroupLikeRows (
@@ -181,14 +181,14 @@ void sceneExplorerAppendGroupLikeRows (
   ArrayList<SceneExplorerRow> rows, String headerLabel,
   java.util.function.Function<String,int[]> idsForCategory,
   String expandKeyPrefix, java.util.HashSet<String> expandedKeys, boolean showEvenIfEmpty,
-  boolean onlyVisible, boolean filterByProgress, float minProgress, float maxProgress
+  boolean onlyVisible, boolean filterByPhaseRatio, float minPhaseRatio, float maxPhaseRatio
 ) {
   ArrayList<ExtraParamsSelectionTarget> headerTargets = new ArrayList<ExtraParamsSelectionTarget>();
   ArrayList<SceneExplorerRow> categoryRows = new ArrayList<SceneExplorerRow>();
 
   for (String category : SCENE_EXPLORER_GROUPABLE_CATEGORIES) {
     int[] ids = sceneExplorerFilterVisible(category, idsForCategory.apply(category), onlyVisible);
-    ids = sceneExplorerFilterProgressRange(category, ids, filterByProgress, minProgress, maxProgress);
+    ids = sceneExplorerFilterPhaseRatioRange(category, ids, filterByPhaseRatio, minPhaseRatio, maxPhaseRatio);
     if (ids.length == 0) continue;
 
     ArrayList<ExtraParamsSelectionTarget> categoryTargets = sceneExplorerTargetsForIds(category, ids);
@@ -245,17 +245,17 @@ ArrayList<SceneExplorerRow> buildSceneExplorerRows (java.util.HashSet<String> ex
   return buildSceneExplorerRows(expandedKeys, onlyVisible, false, 0, 1);
 }
 
-// filterByProgress/minProgress/maxProgress: the "filter by progress
-// range" filter (sceneExplorerFilterProgressRange() above) - narrows
+// filterByPhaseRatio/minPhaseRatio/maxPhaseRatio: the "filter by phase ratio
+// range" filter (sceneExplorerFilterPhaseRatioRange() above) - narrows
 // every Face/Polyline id list the same way onlyVisible narrows every
 // visibility-bearing one, nested inside whatever onlyVisible already
 // kept (both filters apply together, AND'd, same as checking two
-// independent boxes would). filterByProgress=false is the same no-op
-// default sceneExplorerFilterProgressRange() itself uses, so every
+// independent boxes would). filterByPhaseRatio=false is the same no-op
+// default sceneExplorerFilterPhaseRatioRange() itself uses, so every
 // existing 1-/2-arg caller above keeps its old behavior unchanged.
 ArrayList<SceneExplorerRow> buildSceneExplorerRows (
   java.util.HashSet<String> expandedKeys, boolean onlyVisible,
-  boolean filterByProgress, float minProgress, float maxProgress
+  boolean filterByPhaseRatio, float minPhaseRatio, float maxPhaseRatio
 ) {
   ArrayList<SceneExplorerRow> rows = new ArrayList<SceneExplorerRow>();
 
@@ -288,7 +288,7 @@ ArrayList<SceneExplorerRow> buildSceneExplorerRows (
   sceneExplorerAppendGroupLikeRows(
     rows, "Ungrouped",
     (category) -> allGroups.ungroupedIndicesForCategory(category),
-    "ungrouped", expandedKeys, false, onlyVisible, filterByProgress, minProgress, maxProgress
+    "ungrouped", expandedKeys, false, onlyVisible, filterByPhaseRatio, minPhaseRatio, maxPhaseRatio
   );
 
   for (int g = 0; g < allGroups.num; g++) {
@@ -296,7 +296,7 @@ ArrayList<SceneExplorerRow> buildSceneExplorerRows (
     sceneExplorerAppendGroupLikeRows(
       rows, sceneExplorerDisplayName("group", g, "Group " + g),
       (category) -> sceneExplorerIdsInGroupRange(category, groupIndex),
-      "group:" + g, expandedKeys, true, onlyVisible, filterByProgress, minProgress, maxProgress
+      "group:" + g, expandedKeys, true, onlyVisible, filterByPhaseRatio, minPhaseRatio, maxPhaseRatio
     );
   }
 

@@ -30,13 +30,13 @@ class Faces {
   int areaColorScaleDirection = 1;
   float areaColorScaleFactor = 0.02;
 
-  // SHADE.Vertex_Progress's own colorScale triple. Unlike Area, progress
+  // SHADE.Vertex_PhaseRatio's own colorScale triple. Unlike Area, phaseRatio
   // is already in [0, 1] (the field's own clamp-on-write), so the default
-  // factor is 1 - a direct passthrough, see vertexU_Vertex_Progress's own
+  // factor is 1 - a direct passthrough, see vertexU_Vertex_PhaseRatio's own
   // comment (shade.pde) for why.
-  int progressColorScaleIndex = 17;
-  int progressColorScaleDirection = 1;
-  float progressColorScaleFactor = 1;
+  int phaseRatioColorScaleIndex = 17;
+  int phaseRatioColorScaleDirection = 1;
+  float phaseRatioColorScaleFactor = 1;
 
   // --- WIN3D retained-mode cache -------------------------------------------
   // Orbiting/panning/zooming the WIN3D camera does not change face geometry,
@@ -83,9 +83,9 @@ class Faces {
   int win3DCache_areaColorScaleIndex = -1;
   int win3DCache_areaColorScaleDirection = 0;
   float win3DCache_areaColorScaleFactor = -1;
-  int win3DCache_progressColorScaleIndex = -1;
-  int win3DCache_progressColorScaleDirection = 0;
-  float win3DCache_progressColorScaleFactor = -1;
+  int win3DCache_phaseRatioColorScaleIndex = -1;
+  int win3DCache_phaseRatioColorScaleDirection = 0;
+  float win3DCache_phaseRatioColorScaleFactor = -1;
   int win3DCache_impactDisplayDay = Integer.MIN_VALUE;
 
   // --- raycasting grid cache (buildFaceGrid(), isIntersectedFaces.pde) ---
@@ -247,10 +247,10 @@ class Faces {
   // treatment) rather than freeform JSON, since it's meant to be
   // readable/settable/filterable the same reliable way those are.
   // Parallel array, same "one entry per face, same length as nodes/
-  // options" contract and same defensive-read/ensureProgressLength()
-  // self-heal as extraParams above - see getProgress()'s/
-  // ensureProgressLength()'s own comments.
-  float[] progress;
+  // options" contract and same defensive-read/ensurePhaseRatioLength()
+  // self-heal as extraParams above - see getPhaseRatio()'s/
+  // ensurePhaseRatioLength()'s own comments.
+  float[] phaseRatio;
 
   void makeEmpty (int n) {
     beginScene3DChange();
@@ -259,8 +259,8 @@ class Faces {
     this.options = new int [n][6];
     this.extraParams = new String [n];
     java.util.Arrays.fill(this.extraParams, "");
-    this.progress = new float [n];
-    java.util.Arrays.fill(this.progress, 1); // default progress is 1 (complete) - see getProgress()'s own comment for why
+    this.phaseRatio = new float [n];
+    java.util.Arrays.fill(this.phaseRatio, 1); // default phaseRatio is 1 (complete) - see getPhaseRatio()'s own comment for why
 
     if (allGroups != null) {
       for (int q = 0; q < allGroups.num; q++) {
@@ -365,32 +365,32 @@ class Faces {
 
   // Defensive the same way getExtraParams() is - null/out-of-range
   // reads back as 1 (a face's own default - see this field's own
-  // declaration comment above and ensureProgressLength()'s own comment
+  // declaration comment above and ensurePhaseRatioLength()'s own comment
   // below for why 1, not 0), never throws.
-  float getProgress (int n) {
-    if (this.progress == null || n < 0 || n >= this.progress.length) return 1;
-    return this.progress[n];
+  float getPhaseRatio (int n) {
+    if (this.phaseRatio == null || n < 0 || n >= this.phaseRatio.length) return 1;
+    return this.phaseRatio[n];
   }
 
   // Clamped to 0..1 here, at the one write path, rather than trusting
   // every caller (a Spinner already bounds its own input, but a script
   // command or an importer might not) - same spirit as adjustFaceProperties()
   // (edit3D.pde) clamping Material/Layer/etc. to their own valid ranges.
-  void setProgress (int n, float p) {
-    this.progress[n] = constrain(p, 0, 1);
+  void setPhaseRatio (int n, float p) {
+    this.phaseRatio[n] = constrain(p, 0, 1);
   }
 
-  // ensureExtraParamsLength()'s own counterpart for progress - see its
+  // ensureExtraParamsLength()'s own counterpart for phaseRatio - see its
   // comment above for why this can legitimately be needed at all (a
   // call site that replaces this.nodes/this.options wholesale without
   // extending every parallel array in lockstep).
-  void ensureProgressLength () {
-    if (this.progress != null && this.progress.length == this.nodes.length) return;
+  void ensurePhaseRatioLength () {
+    if (this.phaseRatio != null && this.phaseRatio.length == this.nodes.length) return;
     float[] resized = new float[this.nodes.length];
     java.util.Arrays.fill(resized, 1); // any newly-added slot defaults to 1, same as create()/createBatch()
-    int copyLen = (this.progress == null) ? 0 : min(this.progress.length, resized.length);
-    for (int i = 0; i < copyLen; i++) resized[i] = this.progress[i];
-    this.progress = resized;
+    int copyLen = (this.phaseRatio == null) ? 0 : min(this.phaseRatio.length, resized.length);
+    for (int i = 0; i < copyLen; i++) resized[i] = this.phaseRatio[i];
+    this.phaseRatio = resized;
   }
 
   // Convenience wrappers around extraParamsHelpers.pde's own shared
@@ -466,13 +466,13 @@ class Faces {
     // set it to immediately before this call.
     this.extraParams = (String[]) concat(this.extraParams, new String[]{ current_ExtraParams });
 
-    // A brand-new face always starts at progress 1 (complete) - no
-    // creator-default to mirror here (nothing yet sets current_Progress
+    // A brand-new face always starts at phaseRatio 1 (complete) - no
+    // creator-default to mirror here (nothing yet sets current_PhaseRatio
     // the way current_Material/current_ExtraParams are set), consistent
-    // with "progress is something you update after the fact", not a
-    // creation-time choice. See getProgress()'s own comment for why 1,
+    // with "phaseRatio is something you update after the fact", not a
+    // creation-time choice. See getPhaseRatio()'s own comment for why 1,
     // not 0, is this field's own default.
-    this.progress = (float[]) concat(this.progress, new float[]{ 1 });
+    this.phaseRatio = (float[]) concat(this.phaseRatio, new float[]{ 1 });
 
     if (allGroups.num > 0) allGroups.Faces[allGroups.num - 1][1] = this.nodes.length - 1;
 
@@ -514,11 +514,11 @@ class Faces {
     java.util.Arrays.fill(newExtraParams, current_ExtraParams);
     this.extraParams = (String[]) concat(this.extraParams, newExtraParams);
 
-    // Same "always starts at progress 1 (complete)" default as create()
+    // Same "always starts at phaseRatio 1 (complete)" default as create()
     // above, for the whole batch at once.
-    float[] newProgress = new float[n];
-    java.util.Arrays.fill(newProgress, 1);
-    this.progress = (float[]) concat(this.progress, newProgress);
+    float[] newPhaseRatio = new float[n];
+    java.util.Arrays.fill(newPhaseRatio, 1);
+    this.phaseRatio = (float[]) concat(this.phaseRatio, newPhaseRatio);
 
     if (allGroups.num > 0) allGroups.Faces[allGroups.num - 1][1] = this.nodes.length - 1;
 
@@ -1521,9 +1521,9 @@ class Faces {
       this.win3DCache_areaColorScaleIndex         == this.areaColorScaleIndex &&
       this.win3DCache_areaColorScaleDirection     == this.areaColorScaleDirection &&
       this.win3DCache_areaColorScaleFactor        == this.areaColorScaleFactor &&
-      this.win3DCache_progressColorScaleIndex     == this.progressColorScaleIndex &&
-      this.win3DCache_progressColorScaleDirection == this.progressColorScaleDirection &&
-      this.win3DCache_progressColorScaleFactor    == this.progressColorScaleFactor &&
+      this.win3DCache_phaseRatioColorScaleIndex     == this.phaseRatioColorScaleIndex &&
+      this.win3DCache_phaseRatioColorScaleDirection == this.phaseRatioColorScaleDirection &&
+      this.win3DCache_phaseRatioColorScaleFactor    == this.phaseRatioColorScaleFactor &&
       this.win3DCache_impactDisplayDay            == impactDisplayDay;
   }
 
@@ -1542,9 +1542,9 @@ class Faces {
     this.win3DCache_areaColorScaleIndex        = this.areaColorScaleIndex;
     this.win3DCache_areaColorScaleDirection    = this.areaColorScaleDirection;
     this.win3DCache_areaColorScaleFactor       = this.areaColorScaleFactor;
-    this.win3DCache_progressColorScaleIndex    = this.progressColorScaleIndex;
-    this.win3DCache_progressColorScaleDirection = this.progressColorScaleDirection;
-    this.win3DCache_progressColorScaleFactor   = this.progressColorScaleFactor;
+    this.win3DCache_phaseRatioColorScaleIndex    = this.phaseRatioColorScaleIndex;
+    this.win3DCache_phaseRatioColorScaleDirection = this.phaseRatioColorScaleDirection;
+    this.win3DCache_phaseRatioColorScaleFactor   = this.phaseRatioColorScaleFactor;
     this.win3DCache_impactDisplayDay           = impactDisplayDay;
   }
 
@@ -1718,7 +1718,7 @@ class Faces {
         // Same once-per-face treatment as faceArea above - also a
         // face-level flat-color scalar, trivial to fetch (unlike Area, no
         // geometry math needed: it's already stored directly on the face).
-        float faceProgress = this.getProgress(f);
+        float facePhaseRatio = this.getPhaseRatio(f);
 
         for (int n = 0; n < totalNumberOfSubs; n++) {
 
@@ -1764,9 +1764,9 @@ class Faces {
                 COL = SHADE.vertexRender_Vertex_Area(faceArea, PAL_type, PAL_direction, PAL_multiplier);
               }
 
-              if (WIN3D.shadingMode == SHADE.Vertex_Progress) {
+              if (WIN3D.shadingMode == SHADE.Vertex_PhaseRatio) {
 
-                COL = SHADE.vertexRender_Vertex_Progress(faceProgress, PAL_type, PAL_direction, PAL_multiplier);
+                COL = SHADE.vertexRender_Vertex_PhaseRatio(facePhaseRatio, PAL_type, PAL_direction, PAL_multiplier);
               }
 
               if (WIN3D.shadingMode == SHADE.Surface_Materials) {
@@ -2162,7 +2162,7 @@ class Faces {
       XML_setInt(child, "weight", this.getWeight(i));
       XML_setInt(child, "close", this.getClose(i));
       XML_setString(child, "extraParams", this.getExtraParams(i));
-      XML_setFloat(child, "progress", this.getProgress(i));
+      XML_setFloat(child, "phaseRatio", this.getPhaseRatio(i));
     }
 
     XML_setBoolean(parent, "displayAll", this.displayAll);
@@ -2179,9 +2179,9 @@ class Faces {
     XML_setInt(parent, "areaColorScaleIndex", this.areaColorScaleIndex);
     XML_setInt(parent, "areaColorScaleDirection", this.areaColorScaleDirection);
     XML_setFloat(parent, "areaColorScaleFactor", this.areaColorScaleFactor);
-    XML_setInt(parent, "progressColorScaleIndex", this.progressColorScaleIndex);
-    XML_setInt(parent, "progressColorScaleDirection", this.progressColorScaleDirection);
-    XML_setFloat(parent, "progressColorScaleFactor", this.progressColorScaleFactor);
+    XML_setInt(parent, "phaseRatioColorScaleIndex", this.phaseRatioColorScaleIndex);
+    XML_setInt(parent, "phaseRatioColorScaleDirection", this.phaseRatioColorScaleDirection);
+    XML_setFloat(parent, "phaseRatioColorScaleFactor", this.phaseRatioColorScaleFactor);
   }
 
   public void from_XML (XML xml) {
@@ -2221,9 +2221,9 @@ class Faces {
       this.setExtraParams(i, XML_getString(children[i], "extraParams", ""));
       // Falls back to 1 (this field's own default - see its own
       // declaration comment above for why) for a save file written
-      // before progress existed at all - same fallback convention as
+      // before phaseRatio existed at all - same fallback convention as
       // extraParams/visibility above.
-      this.setProgress(i, XML_getFloat(children[i], "progress", 1));
+      this.setPhaseRatio(i, XML_getFloat(children[i], "phaseRatio", 1));
     }
 
     this.displayAll = XML_getBoolean(parent, "displayAll");
@@ -2239,13 +2239,13 @@ class Faces {
     this.passiveColorScaleFactor = XML_getFloat(parent, "passiveColorScaleFactor");
     // Fall back to this field's own defaults (not to_XML()'s raw-get 0/0/0)
     // for a save file written before Area shading existed at all - same
-    // fallback convention as extraParams/progress above.
+    // fallback convention as extraParams/phaseRatio above.
     this.areaColorScaleIndex = XML_getInt(parent, "areaColorScaleIndex", 17);
     this.areaColorScaleDirection = XML_getInt(parent, "areaColorScaleDirection", 1);
     this.areaColorScaleFactor = XML_getFloat(parent, "areaColorScaleFactor", 0.02);
-    this.progressColorScaleIndex = XML_getInt(parent, "progressColorScaleIndex", 17);
-    this.progressColorScaleDirection = XML_getInt(parent, "progressColorScaleDirection", 1);
-    this.progressColorScaleFactor = XML_getFloat(parent, "progressColorScaleFactor", 1);
+    this.phaseRatioColorScaleIndex = XML_getInt(parent, "phaseRatioColorScaleIndex", 17);
+    this.phaseRatioColorScaleDirection = XML_getInt(parent, "phaseRatioColorScaleDirection", 1);
+    this.phaseRatioColorScaleFactor = XML_getFloat(parent, "phaseRatioColorScaleFactor", 1);
   }
 
 }

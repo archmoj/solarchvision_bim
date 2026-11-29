@@ -1094,8 +1094,8 @@ void build_allActions() {
     view_changed();
   });
 
-  putAction("Shade Vertex Progress", () -> {
-    WIN3D.shadingMode = SHADE.Vertex_Progress;
+  putAction("Shade Vertex Phase Ratio", () -> {
+    WIN3D.shadingMode = SHADE.Vertex_PhaseRatio;
 
     view_changed();
   });
@@ -2672,8 +2672,8 @@ void build_allActions() {
     Modify3D.autoNormalFaces_Selection();
   });
 
-  putAction("Auto Progress Selected Faces", () -> {
-    Modify3D.autoProgressFaces_Selection();
+  putAction("Auto Phase Ratio Selected Faces", () -> {
+    Modify3D.autoPhaseRatioFaces_Selection();
   });
 
   putAction("Force Triangulate Selected Faces", () -> {

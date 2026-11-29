@@ -45,9 +45,9 @@ class Polylines {
   String[] extraParams;
 
   // A per-polyline completion fraction, 0..1 - Polylines' own mirror of
-  // Faces' progress field (faces.pde's own comment explains the design:
+  // Faces' phaseRatio field (faces.pde's own comment explains the design:
   // typed/bounded/directly-editable, not folded into extraParams).
-  float[] progress;
+  float[] phaseRatio;
 
   void makeEmpty (int n) {
     beginScene3DChange();
@@ -57,8 +57,8 @@ class Polylines {
     this.arcParams = new float [n][7];
     this.extraParams = new String [n];
     java.util.Arrays.fill(this.extraParams, "");
-    this.progress = new float [n];
-    java.util.Arrays.fill(this.progress, 1); // default progress is 1 (complete) - same convention as faces.pde
+    this.phaseRatio = new float [n];
+    java.util.Arrays.fill(this.phaseRatio, 1); // default phaseRatio is 1 (complete) - same convention as faces.pde
 
     if (allGroups != null) {
       for (int q = 0; q < allGroups.num; q++) {
@@ -174,26 +174,26 @@ class Polylines {
     this.extraParams = resized;
   }
 
-  // Faces.getProgress()'s own twin - defensive null/out-of-range read,
+  // Faces.getPhaseRatio()'s own twin - defensive null/out-of-range read,
   // 1 (this field's own default - see its own declaration comment above).
-  float getProgress (int n) {
-    if (this.progress == null || n < 0 || n >= this.progress.length) return 1;
-    return this.progress[n];
+  float getPhaseRatio (int n) {
+    if (this.phaseRatio == null || n < 0 || n >= this.phaseRatio.length) return 1;
+    return this.phaseRatio[n];
   }
 
-  // Clamped to 0..1 at the one write path - same reasoning as Faces.setProgress().
-  void setProgress (int n, float p) {
-    this.progress[n] = constrain(p, 0, 1);
+  // Clamped to 0..1 at the one write path - same reasoning as Faces.setPhaseRatio().
+  void setPhaseRatio (int n, float p) {
+    this.phaseRatio[n] = constrain(p, 0, 1);
   }
 
-  // ensureExtraParamsLength()'s own counterpart for progress.
-  void ensureProgressLength () {
-    if (this.progress != null && this.progress.length == this.nodes.length) return;
+  // ensureExtraParamsLength()'s own counterpart for phaseRatio.
+  void ensurePhaseRatioLength () {
+    if (this.phaseRatio != null && this.phaseRatio.length == this.nodes.length) return;
     float[] resized = new float[this.nodes.length];
     java.util.Arrays.fill(resized, 1); // any newly-added slot defaults to 1, same as makeEmpty()/create()
-    int copyLen = (this.progress == null) ? 0 : min(this.progress.length, resized.length);
-    for (int i = 0; i < copyLen; i++) resized[i] = this.progress[i];
-    this.progress = resized;
+    int copyLen = (this.phaseRatio == null) ? 0 : min(this.phaseRatio.length, resized.length);
+    for (int i = 0; i < copyLen; i++) resized[i] = this.phaseRatio[i];
+    this.phaseRatio = resized;
   }
 
   // Convenience wrappers around extraParamsHelpers.pde's own shared
@@ -269,9 +269,9 @@ class Polylines {
       // a caller set it to immediately before this call.
       this.extraParams = (String[]) concat(this.extraParams, new String[]{ current_ExtraParams });
 
-      // Same "always starts at progress 1 (complete)" default as
-      // Faces.create() - no creator-default ambient global for progress.
-      this.progress = (float[]) concat(this.progress, new float[]{ 1 });
+      // Same "always starts at phaseRatio 1 (complete)" default as
+      // Faces.create() - no creator-default ambient global for phaseRatio.
+      this.phaseRatio = (float[]) concat(this.phaseRatio, new float[]{ 1 });
     }
 
     if (allGroups.num > 0) allGroups.Polylines[allGroups.num - 1][1] = this.nodes.length - 1;
@@ -896,7 +896,7 @@ class Polylines {
       XML_setInt(child, "curveType", this.getCurveType(i));
       XML_setInt(child, "isArc", this.getIsArc(i));
       XML_setString(child, "extraParams", this.getExtraParams(i));
-      XML_setFloat(child, "progress", this.getProgress(i));
+      XML_setFloat(child, "phaseRatio", this.getPhaseRatio(i));
       if (this.getIsArc(i) == 1) {
         float[] arcP = this.getArcParams(i);
         XML_setFloat(child, "arcCX", arcP[0]);
@@ -952,9 +952,9 @@ class Polylines {
       // 3-arg XML_getString() overload's own comment (xmlHelpers.pde).
       this.setExtraParams(i, XML_getString(children[i], "extraParams", ""));
       // Falls back to 1 (this field's own default) for a save file
-      // written before progress existed - same fallback convention as
+      // written before phaseRatio existed - same fallback convention as
       // Faces.from_XML().
-      this.setProgress(i, XML_getFloat(children[i], "progress", 1));
+      this.setPhaseRatio(i, XML_getFloat(children[i], "phaseRatio", 1));
       if (this.getIsArc(i) == 1) {
         this.setArcParams(i, new float[] {
           XML_getFloat(children[i], "arcCX"),

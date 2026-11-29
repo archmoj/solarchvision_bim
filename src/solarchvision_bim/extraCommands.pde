@@ -3176,9 +3176,9 @@ String __SHADE_AREA__ (String[] parts) {
     return hint;
 }
 
-String __SHADE_PROGRESS__ (String[] parts) {
+String __SHADE_PHASE_RATIO__ (String[] parts) {
     String hint = "";
-    WIN3D.shadingMode = SHADE.Vertex_Progress;
+    WIN3D.shadingMode = SHADE.Vertex_PhaseRatio;
     view_changed();
     return hint;
 }

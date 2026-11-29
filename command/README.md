@@ -1044,7 +1044,7 @@ Includes commands such as:
 -   `SHADE.SOLID`: Solid parameter shading
 -   `SHADE.ELEVATION`: Elevation shading
 -   `SHADE.AREA`: Face-area shading
--   `SHADE.PROGRESS`: Face-progress shading
+-   `SHADE.PHASERATIO`: Face-phase-ratio shading
 -   `SHADE.VIEWPORT`: Shades the viewport
 -   `UNSHADE.VIEWPORT`: Turns off the shaded viewport preview (also
     reachable as `Unshade Viewport`)
@@ -1310,9 +1310,9 @@ the user interface.
 | `Faces Area ColorScale Index` | Colour-scale index for face-area shading | _(depends on loaded data)_ |
 | `Faces Area ColorScale Direction` | Colour-scale direction for face-area shading | -2 to 2 |
 | `Faces Area ColorScale Factor` | Colour-scale multiplier for face-area shading | 0.0001 to 64 |
-| `Faces Progress ColorScale Index` | Colour-scale index for face-progress shading | _(depends on loaded data)_ |
-| `Faces Progress ColorScale Direction` | Colour-scale direction for face-progress shading | -2 to 2 |
-| `Faces Progress ColorScale Factor` | Colour-scale multiplier for face-progress shading | 0.01 to 16 |
+| `Faces Phase Ratio ColorScale Index` | Colour-scale index for face-phase-ratio shading | _(depends on loaded data)_ |
+| `Faces Phase Ratio ColorScale Direction` | Colour-scale direction for face-phase-ratio shading | -2 to 2 |
+| `Faces Phase Ratio ColorScale Factor` | Colour-scale multiplier for face-phase-ratio shading | 0.01 to 16 |
 
 ### Sky, sun, moon and atmosphere
 
@@ -1550,7 +1550,7 @@ leaves everything unchanged; with more than one object selected, the
 same value is written to every one of them, in a single undo step.
 
 `<Field>` is one of: `Material`, `Tessellation`, `Layer`, `Weight`,
-`Progress` (Face or Polyline); `Type Index`, `Degree Max`, `Seed`, `Trunk Size`,
+`Phase Ratio` (Face or Polyline); `Type Index`, `Degree Max`, `Seed`, `Trunk Size`,
 `Leaf Size`, `Branch Tilt`, `Branch Twist`, `Branch Ratio`, `Tree Base`
 (Model1D); `File Index` (Model2D); `Type`, `Zoom`, `Position Step`,
 `Rotation Step` (Camera); `Power X`, `Power Y`, `Power Z` (Solid);
@@ -1866,7 +1866,7 @@ triggering a computation:
 -   `Shade Surface Wire`, `Shade Surface Base`, `Shade Surface White`,
     `Shade Surface Materials`
 -   `Shade Global Solar`, `Shade Vertex Solar`, `Shade Vertex Solid`,
-    `Shade Vertex Elevation`, `Shade Vertex Area`, `Shade Vertex Progress`
+    `Shade Vertex Elevation`, `Shade Vertex Area`, `Shade Vertex Phase Ratio`
 -   `Shade Viewport`, `Unshade Viewport`
 -   `Shade Next Hour`, `Shade Previous Hour`, `Shade Next Day`,
     `Shade Previous Day`
@@ -1948,8 +1948,8 @@ under [Shading and rendering](#shading-and-rendering) above)
     leave it.
 -   `Flip Normal`, `Set-In Normal`, `Set-Out Normal`,
     `Auto-Normal Selected Faces`
--   `Auto Progress Selected Faces`: sets each selected face's own
-    `Progress` (see the main
+-   `Auto Phase Ratio Selected Faces`: sets each selected face's own
+    `Phase Ratio` (see the main
     [README.md](../README.md#properties-editing-an-objects-own-typed-fields))
     from its height alone - the lowest selected face(s) become `1` (built
     first, on a bottom-up construction reading), the highest become `0`

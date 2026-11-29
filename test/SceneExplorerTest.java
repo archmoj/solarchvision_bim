@@ -530,61 +530,61 @@ class SceneExplorerTest {
     assertDoesNotThrow(() -> app.extraParamsSetVisibility("group", 0, 0));
   }
 
-  // ================= sceneExplorerFilterProgressRange ========================
+  // ================= sceneExplorerFilterPhaseRatioRange ========================
 
   @Test
-  void filterProgressRange_disabled_isANoOp_sameAsSceneExplorerFilterVisible () {
+  void filterPhaseRatioRange_disabled_isANoOp_sameAsSceneExplorerFilterVisible () {
     int f0 = makeFace();
-    app.allFaces.setProgress(f0, 0.9f);
+    app.allFaces.setPhaseRatio(f0, 0.9f);
 
-    int[] ids = app.sceneExplorerFilterProgressRange("face", new int[]{ f0 }, false, 0, 0.5f);
+    int[] ids = app.sceneExplorerFilterPhaseRatioRange("face", new int[]{ f0 }, false, 0, 0.5f);
 
     assertArrayEquals(new int[]{ f0 }, ids); // min/max ignored entirely while disabled
   }
 
   @Test
-  void filterProgressRange_enabled_keepsOnlyIdsWithinTheInclusiveRange () {
+  void filterPhaseRatioRange_enabled_keepsOnlyIdsWithinTheInclusiveRange () {
     int f0 = makeFace();
     int f1 = makeFace();
     int f2 = makeFace();
-    app.allFaces.setProgress(f0, 0.2f);
-    app.allFaces.setProgress(f1, 0.5f); // exactly the lower bound - inclusive
-    app.allFaces.setProgress(f2, 0.9f);
+    app.allFaces.setPhaseRatio(f0, 0.2f);
+    app.allFaces.setPhaseRatio(f1, 0.5f); // exactly the lower bound - inclusive
+    app.allFaces.setPhaseRatio(f2, 0.9f);
 
-    int[] ids = app.sceneExplorerFilterProgressRange("face", new int[]{ f0, f1, f2 }, true, 0.5f, 1);
+    int[] ids = app.sceneExplorerFilterPhaseRatioRange("face", new int[]{ f0, f1, f2 }, true, 0.5f, 1);
 
     assertArrayEquals(new int[]{ f1, f2 }, ids);
   }
 
   @Test
-  void filterProgressRange_enabled_worksForPolylinesToo () {
+  void filterPhaseRatioRange_enabled_worksForPolylinesToo () {
     int p0 = app.allPoints.create(0, 0, 0);
     int p1 = app.allPoints.create(1, 0, 0);
     int pl = app.allPolylines.create(new int[]{ p0, p1 });
-    app.allPolylines.setProgress(pl, 1);
+    app.allPolylines.setPhaseRatio(pl, 1);
 
-    assertArrayEquals(new int[]{ pl }, app.sceneExplorerFilterProgressRange("polyline", new int[]{ pl }, true, 0.75f, 1));
-    assertArrayEquals(new int[0], app.sceneExplorerFilterProgressRange("polyline", new int[]{ pl }, true, 0, 0.5f));
+    assertArrayEquals(new int[]{ pl }, app.sceneExplorerFilterPhaseRatioRange("polyline", new int[]{ pl }, true, 0.75f, 1));
+    assertArrayEquals(new int[0], app.sceneExplorerFilterPhaseRatioRange("polyline", new int[]{ pl }, true, 0, 0.5f));
   }
 
   @Test
-  void filterProgressRange_enabled_passesThroughEveryUnsupportedCategoryUnfiltered () {
-    // Progress only exists on Faces/Polylines (this function's own
-    // comment) - a category with no progress field of its own (solid
+  void filterPhaseRatioRange_enabled_passesThroughEveryUnsupportedCategoryUnfiltered () {
+    // Phase ratio only exists on Faces/Polylines (this function's own
+    // comment) - a category with no phase-ratio field of its own (solid
     // here) must never be narrowed by it, same "true"/pass-through
     // fallback extraParamsIsVisible() uses for a category it doesn't
     // recognize.
     app.allSolids.create(0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0);
 
-    int[] ids = app.sceneExplorerFilterProgressRange("solid", new int[]{ 0 }, true, 0.9f, 1);
+    int[] ids = app.sceneExplorerFilterPhaseRatioRange("solid", new int[]{ 0 }, true, 0.9f, 1);
 
     assertArrayEquals(new int[]{ 0 }, ids);
   }
 
-  // ================= buildSceneExplorerRows with the progress filter =========
+  // ================= buildSceneExplorerRows with the phase ratio filter =====
 
   @Test
-  void rows_filterByProgress_false_isIdenticalToTheOlderTwoArgOverload () {
+  void rows_filterByPhaseRatio_false_isIdenticalToTheOlderTwoArgOverload () {
     makeFace();
     makeFace();
 
@@ -598,14 +598,14 @@ class SceneExplorerTest {
   }
 
   @Test
-  void rows_filterByProgress_true_narrowsACategoryCountRowToOnlyTheMatchingRange () {
+  void rows_filterByPhaseRatio_true_narrowsACategoryCountRowToOnlyTheMatchingRange () {
     int f0 = makeFace();
     int f1 = makeFace();
-    app.allFaces.setProgress(f0, 0.1f); // outside the filtered range below
-    app.allFaces.setProgress(f1, 0.8f);
+    app.allFaces.setPhaseRatio(f0, 0.1f); // outside the filtered range below
+    app.allFaces.setPhaseRatio(f1, 0.8f);
 
     java.util.ArrayList<solarchvision_bim.SceneExplorerRow> rows =
-      rowsIgnoringDefaultCamera_filterByProgress(new java.util.HashSet<String>(), 0.5f, 1);
+      rowsIgnoringDefaultCamera_filterByPhaseRatio(new java.util.HashSet<String>(), 0.5f, 1);
 
     assertEquals("Ungrouped", rows.get(0).label);
     assertEquals("1 Face", rows.get(1).label); // not "2 Faces" - f0 is filtered out
@@ -613,23 +613,23 @@ class SceneExplorerTest {
     java.util.HashSet<String> expanded = new java.util.HashSet<String>();
     expanded.add("ungrouped:face");
     java.util.ArrayList<solarchvision_bim.SceneExplorerRow> expandedRows =
-      rowsIgnoringDefaultCamera_filterByProgress(expanded, 0.5f, 1);
+      rowsIgnoringDefaultCamera_filterByPhaseRatio(expanded, 0.5f, 1);
 
     assertEquals(3, expandedRows.size()); // header + count row + exactly one leaf (f1)
     assertEquals(f1, expandedRows.get(2).targets.get(0).index);
   }
 
   @Test
-  void rows_filterByProgress_andOnlyVisible_combineAsAnAnd_notAnOr () {
+  void rows_filterByPhaseRatio_andOnlyVisible_combineAsAnAnd_notAnOr () {
     // Both filters narrow the SAME id list in sequence
     // (sceneExplorerAppendGroupLikeRows()'s own comment) - an entity has
     // to pass both to be shown, not either one.
     int f0 = makeFace(); // visible, in range - should survive
-    int f1 = makeFace(); // visible, out of range - filtered by progress
+    int f1 = makeFace(); // visible, out of range - filtered by phase ratio
     int f2 = makeFace(); // hidden, in range - filtered by visibility
-    app.allFaces.setProgress(f0, 0.9f);
-    app.allFaces.setProgress(f1, 0.1f);
-    app.allFaces.setProgress(f2, 0.9f);
+    app.allFaces.setPhaseRatio(f0, 0.9f);
+    app.allFaces.setPhaseRatio(f1, 0.1f);
+    app.allFaces.setPhaseRatio(f2, 0.9f);
     app.allFaces.setVisibility(f2, 0);
 
     java.util.ArrayList<solarchvision_bim.SceneExplorerRow> rows =
@@ -639,11 +639,11 @@ class SceneExplorerTest {
     assertEquals("1 Face", rows.get(1).label);
   }
 
-  private java.util.ArrayList<solarchvision_bim.SceneExplorerRow> rowsIgnoringDefaultCamera_filterByProgress (
-    java.util.HashSet<String> expandedKeys, float minProgress, float maxProgress
+  private java.util.ArrayList<solarchvision_bim.SceneExplorerRow> rowsIgnoringDefaultCamera_filterByPhaseRatio (
+    java.util.HashSet<String> expandedKeys, float minPhaseRatio, float maxPhaseRatio
   ) {
     java.util.ArrayList<solarchvision_bim.SceneExplorerRow> rows =
-      app.buildSceneExplorerRows(expandedKeys, false, true, minProgress, maxProgress);
+      app.buildSceneExplorerRows(expandedKeys, false, true, minPhaseRatio, maxPhaseRatio);
     return stripDefaultCamera(rows);
   }
 
