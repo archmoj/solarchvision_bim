@@ -153,10 +153,12 @@ void exportDxf () {
     String layerName = exportDxfLayerName(allFaces.getMaterial(f), allFaces.getLayer(f));
     String extraParams = User3D.exporterExtraParams ? allFaces.getExtraParams(f) : "";
 
+    float[][] faceVerts = allFaces.getPhaseRatioScaledVertices(f);
+
     if (allFaces.nodes[f].length <= 4) {
-      exportDxfWrite3dFace(dxfOutput, allFaces.nodes[f], layerName, extraParams);
+      exportDxfWrite3dFace(dxfOutput, faceVerts, layerName, extraParams);
     } else {
-      exportDxfWritePolyfaceMesh(dxfOutput, allFaces.nodes[f], layerName, extraParams);
+      exportDxfWritePolyfaceMesh(dxfOutput, faceVerts, layerName, extraParams);
     }
   }
 
@@ -191,19 +193,25 @@ String exportDxfLayerName (int material, int layer) {
 
 // A 3- or 4-point Face -> one 3DFACE entity - this file's own header
 // comment, "Entity choice per allFaces entry".
-void exportDxfWrite3dFace (PrintWriter out, int[] faceNodes, String layerName, String extraParams) {
+// faceVerts holds this face's own actual coordinates, already
+// phase-ratio-scaled (allFaces.getPhaseRatioScaledVertices()) - not raw
+// allPoints indices, since a shrunk face's vertex no longer coincides
+// with the shared point another face might reference for its own
+// unshrunk edge. See exportDxfWritePoint()'s own two overloads just
+// below for why DXF polylines still pass indices.
+void exportDxfWrite3dFace (PrintWriter out, float[][] faceVerts, String layerName, String extraParams) {
 
   dxfWritePair(out, 0, "3DFACE");
   dxfWritePair(out, 8, layerName);
 
-  exportDxfWritePoint(out, faceNodes[0], 10, 20, 30);
-  exportDxfWritePoint(out, faceNodes[1], 11, 21, 31);
-  exportDxfWritePoint(out, faceNodes[2], 12, 22, 32);
+  exportDxfWritePoint(out, faceVerts[0], 10, 20, 30);
+  exportDxfWritePoint(out, faceVerts[1], 11, 21, 31);
+  exportDxfWritePoint(out, faceVerts[2], 12, 22, 32);
 
   // A true 3-point Face repeats its own 3rd point's coordinates as the
   // 4th - this file's own header comment explains why.
-  int fourthNode = (faceNodes.length >= 4) ? faceNodes[3] : faceNodes[2];
-  exportDxfWritePoint(out, fourthNode, 13, 23, 33);
+  float[] fourthVert = (faceVerts.length >= 4) ? faceVerts[3] : faceVerts[2];
+  exportDxfWritePoint(out, fourthVert, 13, 23, 33);
 
   exportDxfWriteXdata(out, extraParams);
 }
@@ -211,10 +219,11 @@ void exportDxfWrite3dFace (PrintWriter out, int[] faceNodes, String layerName, S
 // A Face with more than 4 points -> one polyface-mesh POLYLINE entity,
 // its own point list fan-triangulated into (n-2) triangular face-
 // definition records - this file's own header comment, "Entity choice
-// per allFaces entry".
-void exportDxfWritePolyfaceMesh (PrintWriter out, int[] faceNodes, String layerName, String extraParams) {
+// per allFaces entry". faceVerts - see exportDxfWrite3dFace()'s own
+// comment just above on why coordinates, not indices.
+void exportDxfWritePolyfaceMesh (PrintWriter out, float[][] faceVerts, String layerName, String extraParams) {
 
-  int n = faceNodes.length;
+  int n = faceVerts.length;
   int triangleCount = n - 2;
 
   dxfWritePair(out, 0, "POLYLINE");
@@ -228,7 +237,7 @@ void exportDxfWritePolyfaceMesh (PrintWriter out, int[] faceNodes, String layerN
     dxfWritePair(out, 0, "VERTEX");
     dxfWritePair(out, 8, layerName);
     dxfWritePair(out, 70, 128); // "polyface mesh vertex" (a point-list coordinate record)
-    exportDxfWritePoint(out, faceNodes[i], 10, 20, 30);
+    exportDxfWritePoint(out, faceVerts[i], 10, 20, 30);
   }
 
   // extraParams is written onto EVERY face-definition VERTEX record
@@ -305,6 +314,17 @@ void exportDxfWritePoint (PrintWriter out, int pointIndex, int codeX, int codeY,
   dxfWritePair(out, codeX, nf(x, 0, User3D.exporterPrecisionVertex));
   dxfWritePair(out, codeY, nf(y, 0, User3D.exporterPrecisionVertex));
   dxfWritePair(out, codeZ, nf(z, 0, User3D.exporterPrecisionVertex));
+}
+
+// Same as the pointIndex overload just above, but for a vertex that
+// already has its own real coordinates in hand (allFaces'
+// getPhaseRatioScaledVertices() entries) rather than an allPoints index
+// to look up - exportDxfWrite3dFace()'s/exportDxfWritePolyfaceMesh()'s
+// own comment explains why faces need this one, not the index overload.
+void exportDxfWritePoint (PrintWriter out, float[] vert, int codeX, int codeY, int codeZ) {
+  dxfWritePair(out, codeX, nf(vert[0], 0, User3D.exporterPrecisionVertex));
+  dxfWritePair(out, codeY, nf(vert[1], 0, User3D.exporterPrecisionVertex));
+  dxfWritePair(out, codeZ, nf(vert[2], 0, User3D.exporterPrecisionVertex));
 }
 
 // One group-code/value line pair - DXF's own whole-file shape

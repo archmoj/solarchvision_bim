@@ -693,4 +693,120 @@ class FacesTest {
     assertEquals(-1, app.allFaces.win3DCache_phaseRatioColorScaleDirection);
     assertEquals(3f, app.allFaces.win3DCache_phaseRatioColorScaleFactor, 0.0001f);
   }
+
+  // ================= getFaceCenter / phaseRatioScaledLinearFactor / ===
+  // ================= getPhaseRatioScaledVertices ========================
+  // this.draw() (WIN3D/OBJ3D/HTML/RAD3D) and every export*.pde file that
+  // emits face geometry all call getPhaseRatioScaledVertices() instead
+  // of indexing allPoints directly - tested here as its own pure method
+  // (test/README.md's "Extending this" section) since draw() itself
+  // needs a real WIN3D.graphics context.
+
+  // A 2x2 square face, corners at (-1,-1,0)/(1,-1,0)/(1,1,0)/(-1,1,0) -
+  // simple vertex average center is exactly the origin, area exactly 4.
+  private void buildOneSquareFace () {
+    app.allPoints.makeEmpty(0);
+    app.allPoints.create(-1, -1, 0);
+    app.allPoints.create(1, -1, 0);
+    app.allPoints.create(1, 1, 0);
+    app.allPoints.create(-1, 1, 0);
+
+    app.allFaces.makeEmpty(1);
+    app.allFaces.nodes[0] = new int[]{0, 1, 2, 3};
+  }
+
+  @Test
+  void getFaceCenter_isTheSimpleAverageOfTheFacesOwnVertices () {
+    buildOneSquareFace();
+    float[] center = app.allFaces.getFaceCenter(0);
+    assertEquals(0f, center[0], 0.0001f);
+    assertEquals(0f, center[1], 0.0001f);
+    assertEquals(0f, center[2], 0.0001f);
+  }
+
+  @Test
+  void phaseRatioScaledLinearFactor_atPhaseRatioOne_isOne () {
+    buildOneSquareFace();
+    assertEquals(1, app.allFaces.getPhaseRatio(0), 0.0001f); // default
+    assertEquals(1f, app.allFaces.phaseRatioScaledLinearFactor(0), 0.0001f);
+  }
+
+  @Test
+  void phaseRatioScaledLinearFactor_squaredBackOut_reproducesPhaseRatio () {
+    // The whole point of the square root: applying this factor on both
+    // axes scales area by phaseRatio itself, not phaseRatio^2 - so
+    // squaring the factor back out should land on the original
+    // phaseRatio, for any value in 0..1, not just 0.5.
+    buildOneSquareFace();
+
+    app.allFaces.setPhaseRatio(0, 0.5f);
+    float factorHalf = app.allFaces.phaseRatioScaledLinearFactor(0);
+    assertEquals(0.5f, factorHalf * factorHalf, 0.0001f);
+
+    app.allFaces.setPhaseRatio(0, 0.25f);
+    float factorQuarter = app.allFaces.phaseRatioScaledLinearFactor(0);
+    assertEquals(0.5f, factorQuarter, 0.0001f); // sqrt(0.25) == 0.5 exactly
+    assertEquals(0.25f, factorQuarter * factorQuarter, 0.0001f);
+  }
+
+  @Test
+  void getPhaseRatioScaledVertices_atPhaseRatioOne_returnsTheRawUnscaledCoordinates () {
+    buildOneSquareFace();
+    float[][] verts = app.allFaces.getPhaseRatioScaledVertices(0);
+    assertEquals(4, verts.length);
+    assertEquals(-1f, verts[0][0], 0.0001f);
+    assertEquals(-1f, verts[0][1], 0.0001f);
+    assertEquals(1f, verts[2][0], 0.0001f);
+    assertEquals(1f, verts[2][1], 0.0001f);
+  }
+
+  @Test
+  void getPhaseRatioScaledVertices_atHalf_halvesTheAreaAboutTheCenter () {
+    buildOneSquareFace();
+    app.allFaces.setPhaseRatio(0, 0.5f);
+
+    float[][] verts = app.allFaces.getPhaseRatioScaledVertices(0);
+    float faceArea = app.Modify3D.polygonArea3D(verts, app.Modify3D.faceNormalUnit(verts));
+
+    assertEquals(2f, faceArea, 0.0001f); // half of the original area (4)
+
+    // Still centered on the origin - a uniform scale about the center
+    // moves every corner the same fraction of the way in, so the
+    // average of the scaled corners is still the center itself.
+    float cx = 0, cy = 0;
+    for (float[] v : verts) { cx += v[0]; cy += v[1]; }
+    assertEquals(0f, cx / verts.length, 0.0001f);
+    assertEquals(0f, cy / verts.length, 0.0001f);
+  }
+
+  @Test
+  void getPhaseRatioScaledVertices_atZero_collapsesEveryVertexOntoTheCenter () {
+    buildOneSquareFace();
+    app.allFaces.setPhaseRatio(0, 0f);
+
+    float[][] verts = app.allFaces.getPhaseRatioScaledVertices(0);
+    for (float[] v : verts) {
+      assertEquals(0f, v[0], 0.0001f);
+      assertEquals(0f, v[1], 0.0001f);
+      assertEquals(0f, v[2], 0.0001f);
+    }
+  }
+
+  @Test
+  void getPhaseRatioScaledVertices_neverWritesBackIntoTheSharedAllPointsPool () {
+    // A face's nodes are indices into the shared allPoints pool (two
+    // faces can reference the same point across a shared edge) - a
+    // shrunk face must get its own private copy, never move the shared
+    // point itself, or an unrelated face sharing that point would shift
+    // too. See getPhaseRatioScaledVertices()'s own comment.
+    buildOneSquareFace();
+    app.allFaces.setPhaseRatio(0, 0.5f);
+
+    app.allFaces.getPhaseRatioScaledVertices(0);
+
+    assertEquals(-1f, app.allPoints.getX(0), 0.0001f);
+    assertEquals(-1f, app.allPoints.getY(0), 0.0001f);
+    assertEquals(1f, app.allPoints.getX(2), 0.0001f);
+    assertEquals(1f, app.allPoints.getY(2), 0.0001f);
+  }
 }

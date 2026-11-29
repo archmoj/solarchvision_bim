@@ -125,7 +125,7 @@ void exportCitygml () {
     XML linearRing = exterior.addChild("gml:LinearRing");
     XML posList = linearRing.addChild("gml:posList");
     XML_setString(posList, "srsDimension", "3");
-    XML_setContent(posList, exportCitygmlFormatPosList(allFaces.nodes[f]));
+    XML_setContent(posList, exportCitygmlFormatPosList(allFaces.getPhaseRatioScaledVertices(f)));
   }
 
   saveXML(cityModel, citygmlFilename);
@@ -159,12 +159,16 @@ void exportCitygmlAddGenericAttribute (XML building, String name, String value) 
 // back with geojsonStripClosingDuplicate()) - no reverse projection, no
 // rewinding (see this file's own header comment, "Coordinates"/
 // "Winding").
-String exportCitygmlFormatPosList (int[] faceNodes) {
+// faceVerts holds this face's own actual coordinates, already
+// phase-ratio-scaled (allFaces.getPhaseRatioScaledVertices()), not raw
+// allPoints indices - see that method's own comment on why a shrunk
+// face can't reuse the shared point pool.
+String exportCitygmlFormatPosList (float[][] faceVerts) {
   StringBuilder sb = new StringBuilder();
-  for (int i = 0; i <= faceNodes.length; i++) { // <= : repeats index 0 at the end, closing the ring
-    int node = faceNodes[i % faceNodes.length];
+  for (int i = 0; i <= faceVerts.length; i++) { // <= : repeats index 0 at the end, closing the ring
+    float[] vert = faceVerts[i % faceVerts.length];
     if (i > 0) sb.append(" ");
-    sb.append(allPoints.getX(node)).append(" ").append(allPoints.getY(node)).append(" ").append(allPoints.getZ(node));
+    sb.append(vert[0]).append(" ").append(vert[1]).append(" ").append(vert[2]);
   }
   return sb.toString();
 }

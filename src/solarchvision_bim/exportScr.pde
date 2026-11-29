@@ -20,11 +20,16 @@ void exportAutocadScript () {
 
       scrOutput.println("3dface");
 
-      for (int j = 0; j < allFaces.nodes[f].length; j++) {
+      // getPhaseRatioScaledVertices(), not allPoints directly - see
+      // that method's own comment on why a shrunk face needs its own
+      // private, scaled coordinates rather than the shared point pool.
+      float[][] faceVerts = allFaces.getPhaseRatioScaledVertices(f);
 
-        float x = allPoints.getX(allFaces.nodes[f][j]);
-        float y = allPoints.getY(allFaces.nodes[f][j]);
-        float z = allPoints.getZ(allFaces.nodes[f][j]);
+      for (int j = 0; j < faceVerts.length; j++) {
+
+        float x = faceVerts[j][0];
+        float y = faceVerts[j][1];
+        float z = faceVerts[j][2];
 
         scrOutput.println(nf(x, 0, User3D.exporterPrecisionVertex) + "," + nf(y, 0, User3D.exporterPrecisionVertex) + "," + nf(z, 0, User3D.exporterPrecisionVertex));
       }

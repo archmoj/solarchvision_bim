@@ -39,13 +39,7 @@ void ViewFromTheSky (float SKY2D_positionX, float SKY2D_positionY, float SKY2D_p
       }
       if (tessellation > 0) totalNumberOfSubs = allFaces.nodes[f].length * int(funcs.roundTo(pow(4, tessellation - 1), 1));
 
-      float[][] base_Vertices = new float [allFaces.nodes[f].length][3];
-      for (int j = 0; j < allFaces.nodes[f].length; j++) {
-        int vNo = allFaces.nodes[f][j];
-        base_Vertices[j][0] = allPoints.getX(vNo);
-        base_Vertices[j][1] = allPoints.getY(vNo);
-        base_Vertices[j][2] = allPoints.getZ(vNo);
-      }
+      float[][] base_Vertices = allFaces.getPhaseRatioScaledVertices(f);
 
       for (int n = 0; n < totalNumberOfSubs; n++) {
 

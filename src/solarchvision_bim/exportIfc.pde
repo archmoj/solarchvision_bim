@@ -291,11 +291,16 @@ int ifcWriteFlatMeshShape (IfcStepWriter w, int startFace, int endFaceExclusive)
     int[] faceNodes = allFaces.nodes[f];
     if (faceNodes.length < 3) continue;
 
+    // getPhaseRatioScaledVertices(), not allPoints directly - see that
+    // method's own comment on why a shrunk face needs its own private,
+    // scaled coordinates rather than the shared point pool.
+    float[][] faceVerts = allFaces.getPhaseRatioScaledVertices(f);
+
     StringBuilder idxList = new StringBuilder();
     for (int k = 0; k < faceNodes.length; k++) {
-      float x = allPoints.getX(faceNodes[k]);
-      float y = allPoints.getY(faceNodes[k]);
-      float z = allPoints.getZ(faceNodes[k]);
+      float x = faceVerts[k][0];
+      float y = faceVerts[k][1];
+      float z = faceVerts[k][2];
 
       if (any || coordRows.length() > 0) coordRows.append(",");
       coordRows.append("(" + ifcReal(x) + "," + ifcReal(y) + "," + ifcReal(z) + ")");

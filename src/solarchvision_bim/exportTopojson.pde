@@ -71,7 +71,7 @@ void exportTopojson () {
     if (allFaces.getVisibility(f) <= 0) continue;
     if (allFaces.nodes[f].length < 3) continue;
 
-    ArrayList<float[]> ring = exportGeojsonBuildClosedWoundRing(allFaces.nodes[f]);
+    ArrayList<float[]> ring = exportGeojsonBuildClosedWoundRing(allFaces.getPhaseRatioScaledVertices(f));
     int arcIndex = exportTopojsonAppendArc(arcs, ring);
 
     JSONArray ringOfArcIndexes = new JSONArray();

@@ -123,9 +123,13 @@ void exportShapefile () {
     if (allFaces.getVisibility(f) <= 0) continue;
     if (allFaces.nodes[f].length < 3) continue;
 
+    // getPhaseRatioScaledVertices(), not allFaces.nodes[f] directly -
+    // see that method's own comment on why a shrunk face needs its own
+    // private, scaled coordinates rather than the shared point pool.
+    float[][] faceVerts = allFaces.getPhaseRatioScaledVertices(f);
     ArrayList<float[]> ring = new ArrayList<float[]>();
-    for (int i = 0; i < allFaces.nodes[f].length; i++) {
-      ring.add(exportGeojsonPointToLonLatAlt(allFaces.nodes[f][i]));
+    for (int i = 0; i < faceVerts.length; i++) {
+      ring.add(exportGeojsonPointToLonLatAlt(faceVerts[i][0], faceVerts[i][1], faceVerts[i][2]));
     }
     // Shapefile outer rings are wound CLOCKWISE (negative signed area) -
     // the opposite of exportGeojson.pde's own counterclockwise

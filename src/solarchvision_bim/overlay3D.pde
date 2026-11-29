@@ -127,13 +127,7 @@ class Overlay3D {
     }
     if (r.tessellation > 0) r.totalNumberOfSubs = allFaces.nodes[f].length * int(funcs.roundTo(pow(4, r.tessellation - 1), 1));
 
-    r.base_Vertices = new float [allFaces.nodes[f].length][3];
-    for (int j = 0; j < allFaces.nodes[f].length; j++) {
-      int vNo = allFaces.nodes[f][j];
-      r.base_Vertices[j][0] = allPoints.getX(vNo);
-      r.base_Vertices[j][1] = allPoints.getY(vNo);
-      r.base_Vertices[j][2] = allPoints.getZ(vNo);
-    }
+    r.base_Vertices = allFaces.getPhaseRatioScaledVertices(f);
 
     return r;
   }
@@ -533,12 +527,17 @@ class Overlay3D {
 
           int f = Select3D.faceSelection[o];
 
-          for (int j = 0; j < allFaces.nodes[f].length; j++) {
-            int vNo = allFaces.nodes[f][j];
+          // getPhaseRatioScaledVertices(), not allPoints directly - a
+          // vertex-number label should sit on the face's own actual
+          // (possibly shrunk) corner, not where that corner would be at
+          // full phase ratio.
+          float[][] labelVerts = allFaces.getPhaseRatioScaledVertices(f);
 
-            float x = allPoints.getX(vNo) * overallScale;
-            float y = allPoints.getY(vNo) * overallScale;
-            float z = allPoints.getZ(vNo) * overallScale;
+          for (int j = 0; j < labelVerts.length; j++) {
+
+            float x = labelVerts[j][0] * overallScale;
+            float y = labelVerts[j][1] * overallScale;
+            float z = labelVerts[j][2] * overallScale;
 
             float[] Image_XYZ = WIN3D.calculate_Perspective_Internally(x, y, z);
 

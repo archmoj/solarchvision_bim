@@ -84,11 +84,14 @@ void exportStl () {
     if (allFaces.getVisibility(f) <= 0) continue;
     if (allFaces.nodes[f].length < 3) continue;
 
-    int[] faceNodes = allFaces.nodes[f];
-    int triangleCount = faceNodes.length - 2;
+    // getPhaseRatioScaledVertices(), not allFaces.nodes[f] directly -
+    // see that method's own comment on why a shrunk face needs its own
+    // private, scaled coordinates rather than the shared point pool.
+    float[][] faceVerts = allFaces.getPhaseRatioScaledVertices(f);
+    int triangleCount = faceVerts.length - 2;
 
     for (int i = 1; i <= triangleCount; i++) {
-      exportStlWriteTriangle(stlOutput, faceNodes[0], faceNodes[i], faceNodes[i + 1]);
+      exportStlWriteTriangle(stlOutput, faceVerts[0], faceVerts[i], faceVerts[i + 1]);
       trianglesWritten += 1;
     }
   }
@@ -114,12 +117,16 @@ void exportStl () {
 }
 
 // One triangle -> one "facet normal.../outer loop/vertex*3/endloop/
-// endfacet" block - this file's own header comment on the normal.
-void exportStlWriteTriangle (PrintWriter out, int p0, int p1, int p2) {
+// endfacet" block - this file's own header comment on the normal. p0/p1/
+// p2 are this face's own actual coordinates (allFaces'
+// getPhaseRatioScaledVertices() entries), not allPoints indices - a
+// shrunk face's vertex no longer coincides with the shared point
+// another face might reference for its own unshrunk edge.
+void exportStlWriteTriangle (PrintWriter out, float[] p0, float[] p1, float[] p2) {
 
-  float x0 = allPoints.getX(p0), y0 = allPoints.getY(p0), z0 = allPoints.getZ(p0);
-  float x1 = allPoints.getX(p1), y1 = allPoints.getY(p1), z1 = allPoints.getZ(p1);
-  float x2 = allPoints.getX(p2), y2 = allPoints.getY(p2), z2 = allPoints.getZ(p2);
+  float x0 = p0[0], y0 = p0[1], z0 = p0[2];
+  float x1 = p1[0], y1 = p1[1], z1 = p1[2];
+  float x2 = p2[0], y2 = p2[1], z2 = p2[2];
 
   float ex1 = x1 - x0, ey1 = y1 - y0, ez1 = z1 - z0;
   float ex2 = x2 - x0, ey2 = y2 - y0, ez2 = z2 - z0;

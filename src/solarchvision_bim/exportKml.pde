@@ -85,7 +85,7 @@ void exportKml () {
     XML placemark = document.addChild("Placemark");
     exportKmlAddExtendedData(placemark, allFaces.getMaterial(f), allFaces.getLayer(f), allFaces.getExtraParams(f));
 
-    ArrayList<float[]> ring = exportGeojsonBuildClosedWoundRing(allFaces.nodes[f]);
+    ArrayList<float[]> ring = exportGeojsonBuildClosedWoundRing(allFaces.getPhaseRatioScaledVertices(f));
 
     XML polygon = placemark.addChild("Polygon");
     XML outerBoundary = polygon.addChild("outerBoundaryIs");

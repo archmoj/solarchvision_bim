@@ -106,7 +106,7 @@ void exportGeojson () {
     if (allFaces.getVisibility(f) <= 0) continue;
     if (allFaces.nodes[f].length < 3) continue;
 
-    features.append(exportGeojsonBuildPolygonFeature(allFaces.nodes[f], allFaces.getMaterial(f), allFaces.getLayer(f), allFaces.getExtraParams(f)));
+    features.append(exportGeojsonBuildPolygonFeature(allFaces.getPhaseRatioScaledVertices(f), allFaces.getMaterial(f), allFaces.getLayer(f), allFaces.getExtraParams(f)));
   }
 
   for (int p = 0; p < allPolylines.nodes.length; p++) {
@@ -131,9 +131,11 @@ void exportGeojson () {
 // One allFaces node loop -> one GeoJSON Polygon Feature (a single ring -
 // see this file's own header comment, "Scope", on why holes/extruded-
 // solid reconstruction is out of scope).
-JSONObject exportGeojsonBuildPolygonFeature (int[] faceNodes, int material, int layer, String extraParams) {
+// faceVerts - see exportGeojsonBuildClosedWoundRing()'s own comment on
+// why coordinates, not indices.
+JSONObject exportGeojsonBuildPolygonFeature (float[][] faceVerts, int material, int layer, String extraParams) {
 
-  ArrayList<float[]> ring = exportGeojsonBuildClosedWoundRing(faceNodes);
+  ArrayList<float[]> ring = exportGeojsonBuildClosedWoundRing(faceVerts);
 
   JSONArray outerRing = new JSONArray();
   for (float[] lla : ring) {
@@ -252,17 +254,21 @@ String exportJsonValueToDisplayString (JSONObject obj, String key) {
   return String.valueOf(obj.get(key));
 }
 
-// One allFaces node loop -> one closed, correctly-wound ring of
+// One allFaces face -> one closed, correctly-wound ring of
 // [lon, lat, alt] points - the shared geometry step behind
 // exportGeojsonBuildPolygonFeature() above and exportKml.pde's own
 // Polygon writer, which needs the exact same ring (reverse-projected,
 // rewound counterclockwise, closed) but wrapped in KML's own
-// <coordinates> text rather than a GeoJSON JSONArray.
-ArrayList<float[]> exportGeojsonBuildClosedWoundRing (int[] faceNodes) {
+// <coordinates> text rather than a GeoJSON JSONArray. faceVerts holds
+// this face's own actual coordinates, already phase-ratio-scaled
+// (allFaces.getPhaseRatioScaledVertices()) - not raw allPoints indices,
+// since a shrunk face's vertex no longer coincides with the shared
+// point another face might reference for its own unshrunk edge.
+ArrayList<float[]> exportGeojsonBuildClosedWoundRing (float[][] faceVerts) {
 
   ArrayList<float[]> ring = new ArrayList<float[]>();
-  for (int i = 0; i < faceNodes.length; i++) {
-    ring.add(exportGeojsonPointToLonLatAlt(faceNodes[i]));
+  for (int i = 0; i < faceVerts.length; i++) {
+    ring.add(exportGeojsonPointToLonLatAlt(faceVerts[i][0], faceVerts[i][1], faceVerts[i][2]));
   }
 
   if (exportGeojsonSignedRingArea(ring) < 0) {
@@ -282,11 +288,19 @@ ArrayList<float[]> exportGeojsonBuildClosedWoundRing (int[] faceNodes) {
 // not yet a JSONArray - exportGeojsonSignedRingArea() below needs the
 // raw lon/lat values to compute an area with, so the JSONArray
 // conversion is a separate, later step; see
-// exportGeojsonLonLatAltToJSONArray()).
+// exportGeojsonLonLatAltToJSONArray()). Used for allPolylines (a
+// polyline's own vertices are never phase-ratio-scaled - see
+// exportGeojsonBuildClosedWoundRing()'s own comment on why faces use
+// the float[] overload just below instead).
 float[] exportGeojsonPointToLonLatAlt (int vertexIndex) {
-  float x = allPoints.getX(vertexIndex);
-  float y = allPoints.getY(vertexIndex);
-  float z = allPoints.getZ(vertexIndex);
+  return exportGeojsonPointToLonLatAlt(allPoints.getX(vertexIndex), allPoints.getY(vertexIndex), allPoints.getZ(vertexIndex));
+}
+
+// Same conversion as the vertexIndex overload above, but for a vertex
+// that already has its own real coordinates in hand (allFaces'
+// getPhaseRatioScaledVertices() entries) rather than an allPoints index
+// to look up.
+float[] exportGeojsonPointToLonLatAlt (float x, float y, float z) {
   float[] lonLat = funcs.convert_XY2lonlat(locationLongitude, locationLatitude, x, y);
   return new float[]{lonLat[0], lonLat[1], z};
 }

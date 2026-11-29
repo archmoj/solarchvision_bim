@@ -91,6 +91,45 @@ class ExportObjectsDXFTest {
   }
 
   @Test
+  void exportDxf_aPhaseRatioScaledFace_writesTheScaledCornersNotTheOriginalOnes () throws IOException {
+    // A 2x2 square centered on (1,1,0) - at phaseRatio 0.25 (linear
+    // factor sqrt(0.25) == 0.5), every corner should land halfway
+    // between the original corner and the center: (0.5,0.5,0),
+    // (1.5,0.5,0), (1.5,1.5,0), (0.5,1.5,0) - proving the DXF writer
+    // actually goes through allFaces.getPhaseRatioScaledVertices()
+    // rather than the raw allPoints coordinates.
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(2, 0, 0);
+    int p2 = app.allPoints.create(2, 2, 0);
+    int p3 = app.allPoints.create(0, 2, 0);
+    app.allFaces.create(new int[]{ p0, p1, p2, p3 });
+    app.allFaces.setPhaseRatio(0, 0.25f);
+
+    app.exportDxf();
+    Path exported = Path.of(app.Folder_Export3D, app.ProjectName + ".dxf");
+
+    solarchvision_bim reader = newReader();
+    reader.import_objects_DXF(exported.toString(), 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1);
+
+    assertEquals(1, reader.allFaces.nodes.length);
+    assertEquals(4, reader.allFaces.nodes[0].length);
+
+    float[] expectedX = {0.5f, 1.5f, 1.5f, 0.5f};
+    float[] expectedY = {0.5f, 0.5f, 1.5f, 1.5f};
+    int[] nodes = reader.allFaces.nodes[0];
+    for (int i = 0; i < nodes.length; i++) {
+      assertEquals(expectedX[i], reader.allPoints.getX(nodes[i]), 0.01f);
+      assertEquals(expectedY[i], reader.allPoints.getY(nodes[i]), 0.01f);
+    }
+
+    // The original points, still in THIS app's own allPoints, must be
+    // untouched - scaling is a per-face, per-export copy, never a
+    // mutation of the shared point pool.
+    assertEquals(0f, app.allPoints.getX(p0), 0.0001f);
+    assertEquals(0f, app.allPoints.getY(p0), 0.0001f);
+  }
+
+  @Test
   void exportDxf_aQuadFace_roundTripsThroughImportAsAQuad () throws IOException {
     int p0 = app.allPoints.create(0, 0, 0);
     int p1 = app.allPoints.create(10, 0, 0);

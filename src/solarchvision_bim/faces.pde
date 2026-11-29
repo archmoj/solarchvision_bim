@@ -393,6 +393,88 @@ class Faces {
     this.phaseRatio = resized;
   }
 
+  // The point getPhaseRatioScaledVertices() below scales every vertex
+  // toward/away from - currently the simple average of the face's own
+  // vertex coordinates (cheap, and matches the nearby normal-lines debug
+  // overlay's own G_x0/G_y0/G_z0 average a bit further down in this
+  // file). Kept as its own small, swappable method on purpose: a
+  // different notion of "center" (an area-weighted centroid, the first
+  // vertex, the lowest vertex, a bounding-box center, ...) is then a
+  // one-method change, without touching getPhaseRatioScaledVertices()
+  // or any of its callers.
+  float[] getFaceCenter (int f) {
+    float cx = 0;
+    float cy = 0;
+    float cz = 0;
+    int len = this.nodes[f].length;
+    for (int j = 0; j < len; j++) {
+      int vNo = this.nodes[f][j];
+      cx += allPoints.getX(vNo);
+      cy += allPoints.getY(vNo);
+      cz += allPoints.getZ(vNo);
+    }
+    cx /= len;
+    cy /= len;
+    cz /= len;
+    return new float[]{cx, cy, cz};
+  }
+
+  // The linear scale factor getPhaseRatioScaledVertices() below applies
+  // on all 3 axes - a face's area (for a uniform scale about a fixed
+  // point, regardless of which point) is linear in the square of this
+  // factor, so a square root of phaseRatio here means half phase ratio
+  // gives exactly half the area, as asked for - same reasoning as
+  // allSolids' own cube root for volume, one power lower since a face is
+  // 2D, not 3D.
+  float phaseRatioScaledLinearFactor (int n) {
+    return sqrt(this.getPhaseRatio(n));
+  }
+
+  // The one place a face's actual vertex coordinates should be read from
+  // for rendering or export - this.draw() (WIN3D/OBJ3D/HTML/RAD3D) and
+  // every export*.pde file that emits face geometry (DXF, CityGML,
+  // GeoJSON, KML, IFC, Shapefile, PLY, TopoJSON, STL) all call this
+  // instead of indexing allPoints via this.nodes[f] directly, so every
+  // one of them renders/exports the exact same phase-ratio-scaled
+  // polygon - nothing shows one shrunk face differently from another.
+  //
+  // Early-returns the raw, unscaled vertex array at phaseRatio 1 (the
+  // overwhelmingly common case - most faces are already "complete")
+  // before computing a center at all, so a fully-built scene pays
+  // nothing beyond the same allPoints reads every caller already did
+  // before this method existed. Only an actually-incomplete face
+  // (phaseRatio < 1) pays for getFaceCenter()'s own extra pass and the
+  // scaling loop below.
+  //
+  // A face's vertices are points shared with other faces (this.nodes[f]
+  // is indices into the shared allPoints pool, not this face's own
+  // private coordinates - two faces can share an edge's two points), so
+  // this never writes back into allPoints - the array returned here is
+  // this face's own private, scaled copy, built fresh every call.
+  float[][] getPhaseRatioScaledVertices (int f) {
+    int len = this.nodes[f].length;
+    float[][] verts = new float [len][3];
+    for (int j = 0; j < len; j++) {
+      int vNo = this.nodes[f][j];
+      verts[j][0] = allPoints.getX(vNo);
+      verts[j][1] = allPoints.getY(vNo);
+      verts[j][2] = allPoints.getZ(vNo);
+    }
+
+    if (this.getPhaseRatio(f) == 1) return verts;
+
+    float[] center = this.getFaceCenter(f);
+    float factor = this.phaseRatioScaledLinearFactor(f);
+
+    for (int j = 0; j < len; j++) {
+      verts[j][0] = center[0] + (verts[j][0] - center[0]) * factor;
+      verts[j][1] = center[1] + (verts[j][1] - center[1]) * factor;
+      verts[j][2] = center[2] + (verts[j][2] - center[2]) * factor;
+    }
+
+    return verts;
+  }
+
   // Convenience wrappers around extraParamsHelpers.pde's own shared
   // parse/stringify - see its own comment for what "never null, never
   // throws" and "collapses back to """ actually mean here. Nothing else
@@ -551,13 +633,7 @@ class Faces {
 
             if (vsb > 0) {
 
-              float[][] base_Vertices = new float [this.nodes[f].length][3];
-              for (int j = 0; j < this.nodes[f].length; j++) {
-                int vNo = this.nodes[f][j];
-                base_Vertices[j][0] = allPoints.getX(vNo);
-                base_Vertices[j][1] = allPoints.getY(vNo);
-                base_Vertices[j][2] = allPoints.getZ(vNo);
-              }
+              float[][] base_Vertices = this.getPhaseRatioScaledVertices(f);
 
               float G_x0 = 0;
               float G_y0 = 0;
@@ -762,13 +838,7 @@ class Faces {
 
                     if (tessellation > 0) totalNumberOfSubs = this.nodes[f].length * int(funcs.roundTo(pow(4, tessellation - 1), 1));
 
-                    float[][] base_Vertices = new float [this.nodes[f].length][3];
-                    for (int j = 0; j < this.nodes[f].length; j++) {
-                      int vNo = this.nodes[f][j];
-                      base_Vertices[j][0] = allPoints.getX(vNo);
-                      base_Vertices[j][1] = allPoints.getY(vNo);
-                      base_Vertices[j][2] = allPoints.getZ(vNo);
-                    }
+                    float[][] base_Vertices = this.getPhaseRatioScaledVertices(f);
 
                     for (int n = 0; n < totalNumberOfSubs; n++) {
 
@@ -954,13 +1024,7 @@ class Faces {
                     float y4 = 0;
                     float z4 = 0;
 
-                    float[][] base_Vertices = new float [this.nodes[f].length][3];
-                    for (int j = 0; j < this.nodes[f].length; j++) {
-                      int vNo = this.nodes[f][j];
-                      base_Vertices[j][0] = allPoints.getX(vNo);
-                      base_Vertices[j][1] = allPoints.getY(vNo);
-                      base_Vertices[j][2] = allPoints.getZ(vNo);
-                    }
+                    float[][] base_Vertices = this.getPhaseRatioScaledVertices(f);
 
                     for (int n = 0; n < totalNumberOfSubs; n++) {
 
@@ -1220,13 +1284,7 @@ class Faces {
 
                 if (tessellation > 0) totalNumberOfSubs = this.nodes[f].length * int(funcs.roundTo(pow(4, tessellation - 1), 1));
 
-                float[][] base_Vertices = new float [this.nodes[f].length][3];
-                for (int j = 0; j < this.nodes[f].length; j++) {
-                  int vNo = this.nodes[f][j];
-                  base_Vertices[j][0] = allPoints.getX(vNo);
-                  base_Vertices[j][1] = allPoints.getY(vNo);
-                  base_Vertices[j][2] = allPoints.getZ(vNo);
-                }
+                float[][] base_Vertices = this.getPhaseRatioScaledVertices(f);
 
                 for (int n = 0; n < totalNumberOfSubs; n++) {
 
@@ -1407,13 +1465,7 @@ class Faces {
 
             if (tessellation > 0) totalNumberOfSubs = this.nodes[f].length * int(funcs.roundTo(pow(4, tessellation - 1), 1));
 
-            float[][] base_Vertices = new float [this.nodes[f].length][3];
-            for (int j = 0; j < this.nodes[f].length; j++) {
-              int vNo = this.nodes[f][j];
-              base_Vertices[j][0] = allPoints.getX(vNo);
-              base_Vertices[j][1] = allPoints.getY(vNo);
-              base_Vertices[j][2] = allPoints.getZ(vNo);
-            }
+            float[][] base_Vertices = this.getPhaseRatioScaledVertices(f);
 
             for (int n = 0; n < totalNumberOfSubs; n++) {
 
@@ -1698,13 +1750,12 @@ class Faces {
         }
         if (tessellation > 0) totalNumberOfSubs = this.nodes[f].length * int(funcs.roundTo(pow(4, tessellation - 1), 1));
 
-        float[][] base_Vertices = new float [this.nodes[f].length][3];
-        for (int j = 0; j < this.nodes[f].length; j++) {
-          int vNo = this.nodes[f][j];
-          base_Vertices[j][0] = allPoints.getX(vNo);
-          base_Vertices[j][1] = allPoints.getY(vNo);
-          base_Vertices[j][2] = allPoints.getZ(vNo);
-        }
+        // Same getPhaseRatioScaledVertices() as draw()'s own base_Vertices
+        // - this is a parallel port of that geometry (build_win3DCache()'s
+        // own leading comment), so it has to stay in lockstep or the
+        // cached WIN3D mesh would drift out of sync with what draw()
+        // itself would have rendered.
+        float[][] base_Vertices = this.getPhaseRatioScaledVertices(f);
 
         // Resolved once per face, like mt above, not once per vertex -
         // Area is a face-level scalar (SHADE.vertexRender_Vertex_Area's
