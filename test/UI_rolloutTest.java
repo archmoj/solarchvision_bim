@@ -1066,6 +1066,11 @@ class UI_rolloutTest {
     assertFalse(app.UI_rollout.isStageableOperation("section")); // no creator defaults at all
     assertFalse(app.UI_rollout.isStageableOperation("assign pivot")); // reads from the current selection's pivot at click time, not a stored creator default
     assertFalse(app.UI_rollout.isStageableOperation(""));
+    // Disjoint from isPickOperation()'s own set - a "Pick *" key is
+    // never also stageable, since staging and tracking are two
+    // different, mutually-exclusive interceptions in runSelectedItem().
+    assertFalse(app.UI_rollout.isStageableOperation("pick degreemax"));
+    assertFalse(app.UI_rollout.isStageableOperation("pick seed/material"));
   }
 
   @Test
@@ -1162,6 +1167,87 @@ class UI_rolloutTest {
     assertEquals(0.9f, app.User3D.creatorSuperellipsoidPowerZ, 0.0001f);
     assertNull(app.UI_rollout.stagedOperationLabel);
     assertNull(app.UI_rollout.stagedOperationActionKey);
+  }
+
+  @Test
+  void handleStagedOperationButtonClick_forARegularStagedOperation_runsTheRegisteredAction () {
+    // The "else" branch of the SuperOBJ special-case above - everything
+    // staged that ISN'T one of the 5 SuperOBJ presets still goes
+    // through the registered action itself, same as it always did
+    // before that special case existed.
+    boolean[] ran = {false};
+    app.allActions = new java.util.HashMap<>();
+    app.allActions.put("assign model1dsprops", (args) -> ran[0] = true);
+
+    app.UI_rollout.stageOperation("assign model1dsprops", "Assign Model1DsProps");
+
+    setExplicitRolloutBounds();
+    float[] b = app.UI_rollout.stagedOperationButtonBounds();
+    app.X_clicked = (int) (0.5f * (b[0] + b[1]));
+    app.Y_clicked = (int) (0.5f * (b[2] + b[3]));
+    app.UI_rollout.editActive = false;
+
+    app.UI_rollout.handleStagedOperationButtonClick();
+
+    assertTrue(ran[0]);
+    assertNull(app.UI_rollout.stagedOperationLabel);
+    assertNull(app.UI_rollout.stagedOperationActionKey);
+    assertEquals(-1, app.X_clicked); // click consumed
+    assertEquals(-1, app.Y_clicked);
+  }
+
+  @Test
+  void handleStagedOperationButtonClick_outsideTheButton_doesNothing () {
+    boolean[] ran = {false};
+    app.allActions = new java.util.HashMap<>();
+    app.allActions.put("assign model1dsprops", (args) -> ran[0] = true);
+
+    app.UI_rollout.stageOperation("assign model1dsprops", "Assign Model1DsProps");
+
+    setExplicitRolloutBounds();
+    float[] b = app.UI_rollout.stagedOperationButtonBounds();
+    int clickedX = (int) (b[0] - 100); // well to the left of the button
+    app.X_clicked = clickedX;
+    app.Y_clicked = (int) b[2];
+    app.UI_rollout.editActive = false;
+
+    app.UI_rollout.handleStagedOperationButtonClick();
+
+    assertFalse(ran[0]);
+    assertEquals("Assign Model1DsProps", app.UI_rollout.stagedOperationLabel); // still staged
+    assertEquals(clickedX, app.X_clicked); // click NOT consumed
+  }
+
+  @Test
+  void handleStagedOperationButtonClick_whileEditingASpinner_doesNothing () {
+    boolean[] ran = {false};
+    app.allActions = new java.util.HashMap<>();
+    app.allActions.put("assign model1dsprops", (args) -> ran[0] = true);
+
+    app.UI_rollout.stageOperation("assign model1dsprops", "Assign Model1DsProps");
+    app.UI_rollout.editActive = true;
+
+    setExplicitRolloutBounds();
+    float[] b = app.UI_rollout.stagedOperationButtonBounds();
+    app.X_clicked = (int) (0.5f * (b[0] + b[1]));
+    app.Y_clicked = (int) (0.5f * (b[2] + b[3]));
+
+    app.UI_rollout.handleStagedOperationButtonClick();
+
+    assertFalse(ran[0]);
+    assertEquals("Assign Model1DsProps", app.UI_rollout.stagedOperationLabel); // still staged
+  }
+
+  @Test
+  void handleStagedOperationButtonClick_whenNothingIsStaged_doesNothing () {
+    app.UI_rollout.stagedOperationLabel = null;
+    app.UI_rollout.stagedOperationActionKey = null;
+    app.UI_rollout.editActive = false;
+
+    // No exception, no button-bounds math run against a null key.
+    app.UI_rollout.handleStagedOperationButtonClick();
+
+    assertNull(app.UI_rollout.stagedOperationLabel);
   }
 
   @Test
