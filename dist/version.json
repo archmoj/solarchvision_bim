@@ -1,11 +1,11 @@
 {
   "name": "solarchvision_bim",
-  "version": "2026-11-26-eabc4bf",
+  "version": "2026-11-29-5b22985",
   "processingVersion": "4.5.2",
-  "commit": "eabc4bf08095033d679118f869cd333c8271835e",
-  "commitShort": "eabc4bf",
+  "commit": "5b2298573f899eeaa28720442411492a61dbb69f",
+  "commitShort": "5b22985",
   "branch": "main",
   "dirty": true,
   "repository": "https://github.com/archmoj/solarchvision_bim",
-  "commitUrl": "https://github.com/archmoj/solarchvision_bim/commit/eabc4bf08095033d679118f869cd333c8271835e"
+  "commitUrl": "https://github.com/archmoj/solarchvision_bim/commit/5b2298573f899eeaa28720442411492a61dbb69f"
 }
