@@ -112,21 +112,24 @@ class SHADETest {
 
   // ================= vertexU_Vertex_Area / vertexRender_Vertex_Area ========
   // Unlike vertexU_Vertex_Elevation, this takes a single face-level area
-  // scalar (not a per-vertex position) - same _u formula shape as
-  // Elevation otherwise, so the expected values mirror those tests exactly.
+  // scalar (not a per-vertex position), AND - unlike Elevation's own
+  // "0.5 + 0.5*multiplier*val" sandwich - is a DIRECT mapping ("_u =
+  // 0.5*multiplier*area", no centering offset): area is never negative,
+  // so there's no "below zero" half of the palette to reserve for it. See
+  // vertexU_Vertex_Area's own comment (shade.pde) for why.
 
   @Test
   void vertexUVertexArea_computesFromAreaWithNoDirectionChange () {
-    // 0.5 + 0.5 * (0.5 * 4) = 1.5, PAL_direction 1 leaves it unchanged
+    // 0.5 * (0.5 * 4) = 1.0, PAL_direction 1 leaves it unchanged
     float u = app.SHADE.vertexU_Vertex_Area(4, 0, 1, 0.5f);
-    assertEquals(1.5f, u, 0.0001f);
+    assertEquals(1.0f, u, 0.0001f);
   }
 
   @Test
   void vertexUVertexArea_appliesTheInvertedDirection () {
-    // base is 1.5 as above, PAL_direction -1 maps it to 1 - 1.5
+    // base is 1.0 as above, PAL_direction -1 maps it to 1 - 1.0
     float u = app.SHADE.vertexU_Vertex_Area(4, 0, -1, 0.5f);
-    assertEquals(-0.5f, u, 0.0001f);
+    assertEquals(0.0f, u, 0.0001f);
   }
 
   @Test

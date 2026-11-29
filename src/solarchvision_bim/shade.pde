@@ -117,17 +117,20 @@ class SHADE {
   // the whole face (Modify3D.polygonArea3D(), computed once per face in
   // faces.pde's build_win3DCache() - not once per vertex), so this paints
   // the face a single flat color rather than varying smoothly the way
-  // Vertex_Elevation's own per-vertex z does. Same _u shape as Elevation
-  // otherwise (a user-tunable PAL_multiplier scales real-world area into
-  // the palette's -1..1 range around 0.5), so the same legend/direction
-  // conventions apply.
+  // Vertex_Elevation's own per-vertex z does. Direct mapping, like
+  // Impact_ACTIVE's own "_u = 0.2 * multiplier * val" in impactValueToU()
+  // above (not Elevation's "0.5 + 0.5 * multiplier * val" sandwich) - area
+  // is never negative, so there's no "below zero" half to center away
+  // from, and the whole palette is spent on the 0-and-up range real
+  // geometry can actually produce. See drawPaletteSegment()'s own comment
+  // (viewport3D.pde) for how the legend's own numbers invert this.
   float[] vertexRender_Vertex_Area (float area, int PAL_type, int PAL_direction, float PAL_multiplier) {
     float _u = this.vertexU_Vertex_Area(area, PAL_type, PAL_direction, PAL_multiplier);
     return PAINT.getColorStyle(PAL_type, _u);
   }
 
   float vertexU_Vertex_Area (float area, int PAL_type, int PAL_direction, float PAL_multiplier) {
-    float _u = 0.5 + 0.5 * (PAL_multiplier * area);
+    float _u = 0.5 * (PAL_multiplier * area);
     return applyPalDirection(_u, PAL_direction);
   }
 

@@ -385,6 +385,11 @@ class WIN3D {
       if (this.impactTypeIndex == Impact_ACTIVE) _u = 0.1 * q;
       if (this.impactTypeIndex == Impact_PASSIVE) _u = 0.2 * q - 0.5;
     }
+    // Same 0-based "_u = 0.1*q" shape as Impact_ACTIVE above (not the
+    // generic -0.5..1.5 default), matching vertexU_Vertex_Area()'s own
+    // direct, non-negative-sandwiched mapping (shade.pde) - see that
+    // function's own comment for why.
+    if (this.shadingMode == SHADE.Face_Area) _u = 0.1 * q;
     _u = applyPalDirection(_u, PAL_direction);
 
     float[] COL = PAINT.getColorStyle(PAL_type, _u);
@@ -422,7 +427,14 @@ class WIN3D {
     }
 
     if (this.shadingMode == SHADE.Face_Area) {
-      text(nf(funcs.roundTo(0.4 * (q - 5) / PAL_multiplier, 0.01), 1, 2), x, y);
+      // Inverts this swatch's own "_u = 0.1*q" against vertexU_Vertex_
+      // Area's direct "_u = 0.5*multiplier*area" (shade.pde), so the
+      // legend's own numbers agree with what's actually rendered - same
+      // inversion trick as Face_PhaseRatio below, just a different slope.
+      // Starts at 0 (q=0 -> area 0), not negative, same as Impact_ACTIVE's
+      // own legend above - area is never negative, so there's nothing
+      // meaningful below it.
+      text(nf(funcs.roundTo(0.2 * q / PAL_multiplier, 0.01), 1, 2), x, y);
     }
 
     if (this.shadingMode == SHADE.Face_PhaseRatio) {
