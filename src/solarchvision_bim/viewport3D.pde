@@ -808,15 +808,18 @@ class WIN3D {
         callAction("Delete Selection");
         break;
 
-      // '0' has always been an exact duplicate of ',' (see "Zoom Out"'s
-      // own comment in actions.pde) - both just run it.
+      // '0' has always been an exact duplicate of ',' (see "Zoom In"'s
+      // own comment in actions.pde) - both just run it. These two keys'
+      // own physical effect is unchanged from before "Zoom In"/
+      // "Zoom Out" swapped names (actions.pde) - ',' and '0' still run
+      // the exact same body as always, just correctly named now.
       case ',':
       case '0':
-        callAction("Zoom Out");
+        callAction("Zoom In");
         break;
 
       case '.':
-        callAction("Zoom In");
+        callAction("Zoom Out");
         break;
 
       case '5':

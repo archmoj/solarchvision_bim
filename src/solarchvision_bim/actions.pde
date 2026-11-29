@@ -1888,13 +1888,26 @@ void build_allActions() {
     view_changed();
   });
 
-  putAction("Zoom Out", () -> {
+  // These two bodies' names used to be swapped (a real bug, not just a
+  // naming quirk): in Perspective (put_3DViewport(), viewport3D.pde),
+  // increasing positionZ translates the model toward Processing's
+  // default eye position (which sits at a large positive Z looking
+  // toward the origin), making the scene closer/bigger - i.e. really
+  // zooming IN, not out. In Orthographic, Orthographic_ZOOM() sizes the
+  // ortho() frustum directly off WIN3D.zoom, so shrinking zoom narrows
+  // the frustum and also makes the scene bigger - again zooming IN.
+  // Fixed by swapping which name each body is registered under here;
+  // every call site that reaches these by name (handleCommandKey's ','/
+  // '0'/'.' cases, keyboardMapBindings.pde, command/test/fxy_phase_ratio.svs)
+  // was updated the same way, so no key's own physical behavior changed -
+  // only the names now describe what each one actually does.
+  putAction("Zoom In", () -> {
     if (WIN3D.projectionTypeIndex == 1) WIN3D.positionZ += WIN3D.positionStep * overallScale;
     else WIN3D.zoom /= pow(2.0, 0.25);
     view_changed();
   });
 
-  putAction("Zoom In", () -> {
+  putAction("Zoom Out", () -> {
     if (WIN3D.projectionTypeIndex == 1) WIN3D.positionZ -= WIN3D.positionStep * overallScale;
     else WIN3D.zoom *= pow(2.0, 0.25);
     view_changed();

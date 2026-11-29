@@ -109,6 +109,12 @@ class WIN3DActionsTest {
   }
 
   // ================= WIN3D , / WIN3D . (perspective dolly / zoom) ========
+  //
+  // "Zoom In"/"Zoom Out" used to have their bodies swapped (actions.pde's
+  // own comment on the two putAction() calls has the full explanation) -
+  // the tests below exercise each body by its own, now-correct name;
+  // the physical key behavior these actions eventually got re-attached
+  // to in viewport3D.pde's handleCommandKey() is unchanged from before.
 
   @Test
   void keyComma_inPerspective_movesPositionZForward () {
@@ -117,19 +123,19 @@ class WIN3DActionsTest {
     app.WIN3D.positionStep = 1;
     app.overallScale = 1;
 
-    String hint = app.runScriptLine("Zoom Out");
+    String hint = app.runScriptLine("Zoom In");
 
     assertNotEquals(app.UnrecognizedCommand, hint);
     assertEquals(1f, app.WIN3D.positionZ, 0.0001f);
   }
 
   @Test
-  void keyComma_inOrthographic_zoomsInInstead () {
+  void keyComma_inOrthographic_zoomsIn () {
     app.WIN3D.projectionTypeIndex = 0; // orthographic
     app.WIN3D.positionZ = 0;
     app.WIN3D.zoom = 90;
 
-    app.runScriptLine("Zoom Out");
+    app.runScriptLine("Zoom In");
 
     assertEquals(0f, app.WIN3D.positionZ, 0.0001f, "orthographic mode must not move positionZ");
     assertTrue(app.WIN3D.zoom < 90);
@@ -142,19 +148,19 @@ class WIN3DActionsTest {
     app.WIN3D.positionStep = 1;
     app.overallScale = 1;
 
-    String hint = app.runScriptLine("Zoom In");
+    String hint = app.runScriptLine("Zoom Out");
 
     assertNotEquals(app.UnrecognizedCommand, hint);
     assertEquals(-1f, app.WIN3D.positionZ, 0.0001f);
   }
 
   @Test
-  void keyPeriod_inOrthographic_zoomsOutInstead () {
+  void keyPeriod_inOrthographic_zoomsOut () {
     app.WIN3D.projectionTypeIndex = 0;
     app.WIN3D.positionZ = 0;
     app.WIN3D.zoom = 90;
 
-    app.runScriptLine("Zoom In");
+    app.runScriptLine("Zoom Out");
 
     assertEquals(0f, app.WIN3D.positionZ, 0.0001f);
     assertTrue(app.WIN3D.zoom > 90);
