@@ -1870,12 +1870,31 @@ String __PARAMETRIC__ (String[] parts) {
     int u = getI(p, "u", defaultStepsU);
     int v = getI(p, "v", defaultStepsV);
 
+    // 12 more shape-specific knobs, each read by only the one (or two,
+    // kept independent) n branches named - defaults here match
+    // add_ParametricSurface's own former hardcoded constants exactly,
+    // so any older "Parametric n=... ..." script line, saved before
+    // these existed, keeps behaving exactly as it always did.
+    float hdome = getF(p, "hdome", 2); // n==9 Paraboloid Dome
+    float hhyp = getF(p, "hhyp", 2); // n==10 Hyperboloid of Revolution
+    float turns = getF(p, "turns", 2); // n==11 Helicoid
+    float hcat = getF(p, "hcat", 2); // n==12 Catenoid
+    float tmax = getF(p, "tmax", 2); // n==14 Tractricoid
+    float swidth = getF(p, "swidth", 0.45 * PI); // n==16 Scherk's Surface
+    float tmaxd = getF(p, "tmaxd", 2); // n==17 Dini's Surface
+    float twist = getF(p, "twist", 0.2); // n==17 Dini's Surface
+    float sturns = getF(p, "sturns", 2.5); // n==18 Seashell
+    float sgrowth = getF(p, "sgrowth", 2.5); // n==18 Seashell
+    float shs = getF(p, "shs", 0.6); // n==18 Seashell
+    float stube = getF(p, "stube", 0.25); // n==18 Seashell
+
     if ((dx != 0) && (dy != 0) && (dz != 0)) {
-        Create3D.add_ParametricSurface(m, tes, lyr, vsb, wgt, clz, x, y, z, 0.5 * dx, 0.5 * dy, 0.5 * dz, n, r, k, u, v);
+        Create3D.add_ParametricSurface(m, tes, lyr, vsb, wgt, clz, x, y, z, 0.5 * dx, 0.5 * dy, 0.5 * dz, n, r, k, u, v,
+                                        hdome, hhyp, turns, hcat, tmax, swidth, tmaxd, twist, sturns, sgrowth, shs, stube);
     }
     }
     else {
-    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? k=? u=? v=?";
+    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? k=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? stube=?";
     UI_setTo_Create_Parametric(0);
     }
     return hint;

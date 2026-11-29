@@ -1147,6 +1147,312 @@ class ValueModifier {
     }
     return out;
   }
+  float creatorParaboloidDomeDepthScale (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==9 (Paraboloid Dome) in add_ParametricSurface reads this -
+    // widens or narrows the apex-to-rim spread; the apex height is
+    // derived from it so the rim always lands at z=0 regardless of what
+    // this is set to.
+    float s1 = 0.1; //start
+    float s2 = 10; //stop
+    float s3 = 0.1; //step
+
+    float out = 0;
+    String command = "Creator Paraboloid Dome Depth Scale";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorParaboloidDomeDepthScale,
+        (v) -> { User3D.creatorParaboloidDomeDepthScale = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorParaboloidDomeDepthScale, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorHyperboloidHeightScale (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==10 (Hyperboloid of Revolution) reads this - stretches the
+    // height domain before the hyperbola's own radius formula sees it,
+    // shrinking the waist's proportion of the open ends without
+    // touching the waist radius itself.
+    float s1 = 0.1; //start
+    float s2 = 10; //stop
+    float s3 = 0.1; //step
+
+    float out = 0;
+    String command = "Creator Hyperboloid Height Scale";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorHyperboloidHeightScale,
+        (v) -> { User3D.creatorHyperboloidHeightScale = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorHyperboloidHeightScale, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorHelicoidTurns (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==11 (Helicoid) reads this - how many full turns the ramp
+    // winds through across its own -1..1 height range.
+    float s1 = 0.5; //start
+    float s2 = 10; //stop
+    float s3 = 0.5; //step
+
+    float out = 0;
+    String command = "Creator Helicoid Turns";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorHelicoidTurns,
+        (v) -> { User3D.creatorHelicoidTurns = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorHelicoidTurns, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorCatenoidHeightScale (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==12 (Catenoid) reads this - same role as
+    // creatorHyperboloidHeightScale above, kept as its own independent
+    // field so editing one shape's spinner never silently changes the
+    // other's.
+    float s1 = 0.1; //start
+    float s2 = 10; //stop
+    float s3 = 0.1; //step
+
+    float out = 0;
+    String command = "Creator Catenoid Height Scale";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorCatenoidHeightScale,
+        (v) -> { User3D.creatorCatenoidHeightScale = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorCatenoidHeightScale, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorTractricoidTMax (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==14 (Tractricoid) reads this - how far the tractrix
+    // parameter runs before the remapped v (-1..1) stops; larger values
+    // pinch the narrow end in further.
+    float s1 = 0.1; //start
+    float s2 = 10; //stop
+    float s3 = 0.1; //step
+
+    float out = 0;
+    String command = "Creator Tractricoid T Max";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorTractricoidTMax,
+        (v) -> { User3D.creatorTractricoidTMax = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorTractricoidTMax, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorScherkHalfWidth (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==16 (Scherk's Surface) reads this - how far u/v's own
+    // -1..1 domain is remapped, in radians, before cos() sees it.
+    // Clamped shy of PI/2 (~1.5708) here too, same as add_
+    // ParametricSurface's own comment on why the true pole is avoided -
+    // right at or past it, cos() hits zero and z blows up to
+    // +-infinity.
+    float s1 = 0.05; //start
+    float s2 = 1.5; //stop
+    float s3 = 0.05; //step
+
+    float out = 0;
+    String command = "Creator Scherk Half Width";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorScherkHalfWidth,
+        (v) -> { User3D.creatorScherkHalfWidth = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorScherkHalfWidth, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorDiniTMax (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==17 (Dini's Surface) reads this - same role as
+    // creatorTractricoidTMax above, kept as its own independent field.
+    float s1 = 0.1; //start
+    float s2 = 10; //stop
+    float s3 = 0.1; //step
+
+    float out = 0;
+    String command = "Creator Dini T Max";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorDiniTMax,
+        (v) -> { User3D.creatorDiniTMax = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorDiniTMax, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorDiniTwistPitch (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==17 (Dini's Surface) reads this - how much z rises per
+    // radian of theta, on top of the untwisted pseudosphere height. 0
+    // collapses it back to a plain n==14 Tractricoid profile.
+    float s1 = 0; //start
+    float s2 = 2; //stop
+    float s3 = 0.05; //step
+
+    float out = 0;
+    String command = "Creator Dini Twist Pitch";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorDiniTwistPitch,
+        (v) -> { User3D.creatorDiniTwistPitch = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorDiniTwistPitch, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorSeashellTurns (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==18 (Seashell) reads this - how many full turns the spiral
+    // winds through across its own -1..1 domain.
+    float s1 = 0.5; //start
+    float s2 = 10; //stop
+    float s3 = 0.5; //step
+
+    float out = 0;
+    String command = "Creator Seashell Turns";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorSeashellTurns,
+        (v) -> { User3D.creatorSeashellTurns = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorSeashellTurns, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorSeashellGrowth (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==18 (Seashell) reads this - the ratio between the shell's
+    // own outermost coil radius and its innermost coil radius (fixed at
+    // 1). Kept comfortably above 1 - at exactly 1 the spiral stops
+    // growing and collapses to a plain n==7 Torus-like ring.
+    float s1 = 1.01; //start
+    float s2 = 10; //stop
+    float s3 = 0.1; //step
+
+    float out = 0;
+    String command = "Creator Seashell Growth";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorSeashellGrowth,
+        (v) -> { User3D.creatorSeashellGrowth = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorSeashellGrowth, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorSeashellHeightScale (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==18 (Seashell) reads this - how much the spiral climbs in
+    // z for every unit its centerline radius grows. 0 flattens the
+    // shell back into a flat spiral disk.
+    float s1 = 0; //start
+    float s2 = 5; //stop
+    float s3 = 0.1; //step
+
+    float out = 0;
+    String command = "Creator Seashell Height Scale";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorSeashellHeightScale,
+        (v) -> { User3D.creatorSeashellHeightScale = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorSeashellHeightScale, s1, s2, s3);
+    }
+    return out;
+  }
+  float creatorSeashellTubeRatio (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    // Only n==18 (Seashell) reads this - the tube's own radius as a
+    // fraction of the local centerline radius, same "tube thickness"
+    // role as creatorTorusRatio above plays for n==7 Torus. Clamped
+    // well under 1 here too - at or past 1 the tube would be as wide as
+    // (or wider than) the whorl it sits on.
+    float s1 = 0.01; //start
+    float s2 = 0.9; //stop
+    float s3 = 0.01; //step
+
+    float out = 0;
+    String command = "Creator Seashell Tube Ratio";
+    if (created == 0) {
+      putValueAction(command,
+        () -> User3D.creatorSeashellTubeRatio,
+        (v) -> { User3D.creatorSeashellTubeRatio = v; },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, User3D.creatorSeashellTubeRatio, s1, s2, s3);
+    }
+    return out;
+  }
   int creatorParametricStepsU (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 0; // updateWIN3D

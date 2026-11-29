@@ -33,7 +33,7 @@ class ParametricSurfaceStepsTest {
     // 0.25, 2/4 = 0.5), avoiding the floating-point loop-increment drift
     // Create3DTest.java's own header comment warns add_ParametricSurface
     // is otherwise subject to (e.g. 1/6 isn't exactly representable).
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 8, 4);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 8, 4, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
 
     assertEquals(32, app.allFaces.nodes.length);
     for (int[] face : app.allFaces.nodes) assertEquals(4, face.length);
@@ -46,14 +46,14 @@ class ParametricSurfaceStepsTest {
     // actually has, so the resulting face count is still exactly
     // stepsU * stepsV regardless. Again power-of-two step sizes (1/8 =
     // 0.125, 2/4 = 0.5) to sidestep floating-point loop drift.
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 8, 4);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 8, 4, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
 
     assertEquals(32, app.allFaces.nodes.length);
   }
 
   @Test
   void stepsUAndStepsV_clampToAtLeastOne_soZeroOrNegativeNeverDividesByZero () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, -3);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, -3, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f);
 
     assertEquals(1, app.allFaces.nodes.length, "0 and -3 should both clamp up to 1 step, not crash or produce nothing");
   }

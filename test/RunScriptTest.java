@@ -1179,7 +1179,7 @@ class RunScriptTest {
       checkedCount++;
     }
 
-    assertEquals(258, checkedCount, "expected exactly 258 value-modifier methods"); // +1 for creatorTorusRatio (Torus parametric-surface preset), +2 for creatorParametricStepsU/V (shared u/v grid resolution, every parametric-surface preset), +1 for modifierCorrugateBumpAmount (Corrugate Selected Faces), +1 for exporterExtraParams (write-side mirror of importExtraParams, User3D.exporterExtraParams)
+    assertEquals(270, checkedCount, "expected exactly 270 value-modifier methods"); // +1 for creatorTorusRatio (Torus parametric-surface preset), +2 for creatorParametricStepsU/V (shared u/v grid resolution, every parametric-surface preset), +1 for modifierCorrugateBumpAmount (Corrugate Selected Faces), +1 for exporterExtraParams (write-side mirror of importExtraParams, User3D.exporterExtraParams), +12 for the new per-shape F(x,y) creator defaults (creatorParaboloidDomeDepthScale, creatorHyperboloidHeightScale, creatorHelicoidTurns, creatorCatenoidHeightScale, creatorTractricoidTMax, creatorScherkHalfWidth, creatorDiniTMax, creatorDiniTwistPitch, creatorSeashellTurns, creatorSeashellGrowth, creatorSeashellHeightScale, creatorSeashellTubeRatio)
   }
 
   // ================= parseParams / getF / getI ================================

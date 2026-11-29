@@ -808,6 +808,33 @@ class UI_rollout {
         User3D.creatorTorusRatio = vm.creatorTorusRatio(1);
         User3D.creatorParametricStepsU = vm.creatorParametricStepsU(1);
         User3D.creatorParametricStepsV = vm.creatorParametricStepsV(1);
+
+        // Each of these 8 shapes' own extra knob(s) only show up here
+        // while that shape is the currently-selected parametric type -
+        // unlike TorusRatio above (always shown regardless of n), so
+        // this already-dense tab doesn't pile on 12 more spinners that
+        // are irrelevant to whatever shape is actually selected.
+        if (User3D.creatorParametricTypeIndex == 9) { // Paraboloid Dome
+          User3D.creatorParaboloidDomeDepthScale = vm.creatorParaboloidDomeDepthScale(1);
+        } else if (User3D.creatorParametricTypeIndex == 10) { // Hyperboloid of Revolution
+          User3D.creatorHyperboloidHeightScale = vm.creatorHyperboloidHeightScale(1);
+        } else if (User3D.creatorParametricTypeIndex == 11) { // Helicoid
+          User3D.creatorHelicoidTurns = vm.creatorHelicoidTurns(1);
+        } else if (User3D.creatorParametricTypeIndex == 12) { // Catenoid
+          User3D.creatorCatenoidHeightScale = vm.creatorCatenoidHeightScale(1);
+        } else if (User3D.creatorParametricTypeIndex == 14) { // Tractricoid
+          User3D.creatorTractricoidTMax = vm.creatorTractricoidTMax(1);
+        } else if (User3D.creatorParametricTypeIndex == 16) { // Scherk's Surface
+          User3D.creatorScherkHalfWidth = vm.creatorScherkHalfWidth(1);
+        } else if (User3D.creatorParametricTypeIndex == 17) { // Dini's Surface
+          User3D.creatorDiniTMax = vm.creatorDiniTMax(1);
+          User3D.creatorDiniTwistPitch = vm.creatorDiniTwistPitch(1);
+        } else if (User3D.creatorParametricTypeIndex == 18) { // Seashell
+          User3D.creatorSeashellTurns = vm.creatorSeashellTurns(1);
+          User3D.creatorSeashellGrowth = vm.creatorSeashellGrowth(1);
+          User3D.creatorSeashellHeightScale = vm.creatorSeashellHeightScale(1);
+          User3D.creatorSeashellTubeRatio = vm.creatorSeashellTubeRatio(1);
+        }
       }
 
       if (this.child == CHILD_GEOMETRY_FIGURE) {
@@ -3821,14 +3848,47 @@ class UI_rollout {
       User3D.creatorTorusRatio = vm.creatorTorusRatio(1);
     } else if (key.equals("dome surface") || key.equals("egg-crate surface") ||
                key.equals("saddle surface") || key.equals("monkey saddle") ||
-               key.equals("scherk's surface") || key.equals("tetra wave surface") ||
+               key.equals("tetra wave surface") ||
                key.equals("tetra sphere") || key.equals("grid sphere") ||
-               key.equals("seashell") || key.equals("hyperbolic disc") ||
-               key.equals("paraboloid dome") || key.equals("hyperboloid of revolution") ||
-               key.equals("catenoid") || key.equals("tractricoid") ||
-               key.equals("dini's surface") || key.equals("helicoid") ||
+               key.equals("hyperbolic disc") ||
                key.equals("conoid")) {
       this.drawParametricStepsFields();
+
+    // These 8 F(x,y) items also get their own extra field(s), same
+    // "Torus alone also gets TorusRatio" idea just above - each one is
+    // read by exactly this one item's own add_ParametricSurface branch
+    // (Hyperboloid of Revolution/Catenoid and Tractricoid/Dini's Surface
+    // used to share one constant apiece; each pair now has its own
+    // independent field, so staging one never silently edits the
+    // other's default too).
+    } else if (key.equals("paraboloid dome")) {
+      this.drawParametricStepsFields();
+      User3D.creatorParaboloidDomeDepthScale = vm.creatorParaboloidDomeDepthScale(1);
+    } else if (key.equals("hyperboloid of revolution")) {
+      this.drawParametricStepsFields();
+      User3D.creatorHyperboloidHeightScale = vm.creatorHyperboloidHeightScale(1);
+    } else if (key.equals("helicoid")) {
+      this.drawParametricStepsFields();
+      User3D.creatorHelicoidTurns = vm.creatorHelicoidTurns(1);
+    } else if (key.equals("catenoid")) {
+      this.drawParametricStepsFields();
+      User3D.creatorCatenoidHeightScale = vm.creatorCatenoidHeightScale(1);
+    } else if (key.equals("tractricoid")) {
+      this.drawParametricStepsFields();
+      User3D.creatorTractricoidTMax = vm.creatorTractricoidTMax(1);
+    } else if (key.equals("scherk's surface")) {
+      this.drawParametricStepsFields();
+      User3D.creatorScherkHalfWidth = vm.creatorScherkHalfWidth(1);
+    } else if (key.equals("dini's surface")) {
+      this.drawParametricStepsFields();
+      User3D.creatorDiniTMax = vm.creatorDiniTMax(1);
+      User3D.creatorDiniTwistPitch = vm.creatorDiniTwistPitch(1);
+    } else if (key.equals("seashell")) {
+      this.drawParametricStepsFields();
+      User3D.creatorSeashellTurns = vm.creatorSeashellTurns(1);
+      User3D.creatorSeashellGrowth = vm.creatorSeashellGrowth(1);
+      User3D.creatorSeashellHeightScale = vm.creatorSeashellHeightScale(1);
+      User3D.creatorSeashellTubeRatio = vm.creatorSeashellTubeRatio(1);
 
     // Modify's own "Assign *" menu items (pickOrAssignFaceProperty(),
     // mouseClicked.pde) - each one, on a clicked Face/Polyline/Group,

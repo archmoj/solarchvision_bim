@@ -791,10 +791,20 @@ SuperSphere m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? px=? py=? pz=? deg=? r=?
     `k` is the Torus's own minor:major tube-thickness ratio (0-1) and is
     ignored by every other `n`. `u`/`v` set the surface's own grid
     resolution (segment counts along each parametric direction) and
-    apply to every `n`
+    apply to every `n`. The remaining args are each read by only the one
+    (or, for `hhyp`/`hcat` and `tmax`/`tmaxd`, two independently-valued)
+    shape(s) named: `hdome` is Paraboloid Dome's own depth scale; `hhyp`
+    is Hyperboloid of Revolution's own height scale; `turns` is
+    Helicoid's own turn count; `hcat` is Catenoid's own height scale
+    (kept independent of `hhyp` even though both used to share one
+    constant); `tmax` is Tractricoid's own t-max; `swidth` is Scherk's
+    Surface's own domain half-width; `tmaxd` is Dini's Surface's own
+    t-max (kept independent of `tmax` the same way); `twist` is Dini's
+    Surface's own twist pitch; `sturns`/`sgrowth`/`shs`/`stube` are
+    Seashell's own turns, growth ratio, height scale, and tube ratio
 
 ```
-Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? k=? u=? v=?
+Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? k=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? stube=?
 ```
 
 -   `CUSHION`: Creates a cushion-like object
@@ -1201,6 +1211,18 @@ the user interface.
 | `Creator Model1D Type Index` | Default sub-type for the current creation tool | 0 to 0 |
 | `Creator Parametric Type Index` | Default parametric-object variant (1-7, 7 is Torus) used by the Parametric creation tools | 1 to 7 |
 | `Creator Torus Ratio` | Default minor:major tube-thickness ratio for new Torus parametric objects | 0.01 to 0.99 |
+| `Creator Paraboloid Dome Depth Scale` | Default apex-to-rim depth scale for new Paraboloid Dome parametric objects | 0.1 to 10 |
+| `Creator Hyperboloid Height Scale` | Default height scale for new Hyperboloid of Revolution parametric objects | 0.1 to 10 |
+| `Creator Helicoid Turns` | Default number of full turns for new Helicoid parametric objects | 0.5 to 10 |
+| `Creator Catenoid Height Scale` | Default height scale for new Catenoid parametric objects (independent of Creator Hyperboloid Height Scale) | 0.1 to 10 |
+| `Creator Tractricoid T Max` | Default t-max for new Tractricoid parametric objects | 0.1 to 10 |
+| `Creator Scherk Half Width` | Default domain half-width for new Scherk's Surface parametric objects | 0.05 to 1.5 |
+| `Creator Dini T Max` | Default t-max for new Dini's Surface parametric objects (independent of Creator Tractricoid T Max) | 0.1 to 10 |
+| `Creator Dini Twist Pitch` | Default twist pitch for new Dini's Surface parametric objects | 0 to 2 |
+| `Creator Seashell Turns` | Default spiral turn count for new Seashell parametric objects | 0.5 to 10 |
+| `Creator Seashell Growth` | Default outer:inner coil growth ratio for new Seashell parametric objects | 1.01 to 10 |
+| `Creator Seashell Height Scale` | Default height scale for new Seashell parametric objects | 0 to 5 |
+| `Creator Seashell Tube Ratio` | Default tube:centerline radius ratio for new Seashell parametric objects | 0.01 to 0.9 |
 | `Creator Person Type Index` | Default person model variant used when adding people | _(depends on loaded data)_ |
 | `Creator Plant Type Index` | Default tree/plant model variant used when adding 1D-trees | _(depends on loaded data)_ |
 | `Creator Model1D Seed` | Default random seed for new fractal trees/materials (-1 = random each time) | -1 to 32767 |

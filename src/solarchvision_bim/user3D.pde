@@ -27,6 +27,29 @@ class User3D {
   float creatorTorusRatio = 0.5; // minor:major radius ratio - only read by add_ParametricSurface's own n==7 (Torus) preset
   int creatorParametricStepsU = 36; // u/v grid resolution - shared across every add_ParametricSurface preset (n=0..7, Torus included), not per-shape
   int creatorParametricStepsV = 36;
+
+  // --- add_ParametricSurface's own per-shape constants (create3D.pde),
+  // promoted from hardcoded locals to editable creator defaults - each
+  // one read by exactly the shape(s) named, same "lives as its own field
+  // regardless of which n is selected" idea as creatorTorusRatio above.
+  // Hyperboloid of Revolution and Catenoid used to share ONE height-scale
+  // constant, and Tractricoid and Dini's Surface used to share ONE
+  // t-max constant - each pair is given its own independent field here
+  // instead, so editing one shape's spinner never silently changes the
+  // other's.
+  float creatorParaboloidDomeDepthScale = 2; // n==9 "Paraboloid Dome" only
+  float creatorHyperboloidHeightScale = 2; // n==10 "Hyperboloid of Revolution" only
+  float creatorHelicoidTurns = 2; // n==11 "Helicoid" only
+  float creatorCatenoidHeightScale = 2; // n==12 "Catenoid" only
+  float creatorTractricoidTMax = 2; // n==14 "Tractricoid" only
+  float creatorScherkHalfWidth = 0.45 * PI; // n==16 "Scherk's Surface" only
+  float creatorDiniTMax = 2; // n==17 "Dini's Surface" only
+  float creatorDiniTwistPitch = 0.2; // n==17 "Dini's Surface" only
+  float creatorSeashellTurns = 2.5; // n==18 "Seashell" only
+  float creatorSeashellGrowth = 2.5; // n==18 "Seashell" only
+  float creatorSeashellHeightScale = 0.6; // n==18 "Seashell" only
+  float creatorSeashellTubeRatio = 0.25; // n==18 "Seashell" only
+
   int creatorPersonTypeIndex = 0;
   int creatorPlantTypeIndex = 0;
 
@@ -120,6 +143,18 @@ class User3D {
     XML_setFloat(parent, "creatorTorusRatio", this.creatorTorusRatio);
     XML_setInt(parent, "creatorParametricStepsU", this.creatorParametricStepsU);
     XML_setInt(parent, "creatorParametricStepsV", this.creatorParametricStepsV);
+    XML_setFloat(parent, "creatorParaboloidDomeDepthScale", this.creatorParaboloidDomeDepthScale);
+    XML_setFloat(parent, "creatorHyperboloidHeightScale", this.creatorHyperboloidHeightScale);
+    XML_setFloat(parent, "creatorHelicoidTurns", this.creatorHelicoidTurns);
+    XML_setFloat(parent, "creatorCatenoidHeightScale", this.creatorCatenoidHeightScale);
+    XML_setFloat(parent, "creatorTractricoidTMax", this.creatorTractricoidTMax);
+    XML_setFloat(parent, "creatorScherkHalfWidth", this.creatorScherkHalfWidth);
+    XML_setFloat(parent, "creatorDiniTMax", this.creatorDiniTMax);
+    XML_setFloat(parent, "creatorDiniTwistPitch", this.creatorDiniTwistPitch);
+    XML_setFloat(parent, "creatorSeashellTurns", this.creatorSeashellTurns);
+    XML_setFloat(parent, "creatorSeashellGrowth", this.creatorSeashellGrowth);
+    XML_setFloat(parent, "creatorSeashellHeightScale", this.creatorSeashellHeightScale);
+    XML_setFloat(parent, "creatorSeashellTubeRatio", this.creatorSeashellTubeRatio);
     XML_setInt(parent, "creatorPersonTypeIndex", this.creatorPersonTypeIndex);
     XML_setInt(parent, "creatorPlantTypeIndex", this.creatorPlantTypeIndex);
 
@@ -207,6 +242,22 @@ class User3D {
     this.creatorTorusRatio = XML_getFloat(parent, "creatorTorusRatio", 0.3); // older save files never had this field - 0 would collapse the tube to nothing, not a useful fallback
     this.creatorParametricStepsU = XML_getInt(parent, "creatorParametricStepsU", 36); // older save files never had this field - 0 would collapse the whole surface to nothing, not a useful fallback
     this.creatorParametricStepsV = XML_getInt(parent, "creatorParametricStepsV", 36);
+    // Older save files never had any of these 12 fields - each default
+    // below matches create3D.pde's own former hardcoded constant exactly,
+    // so an older file's shapes come back looking exactly as they did
+    // before these were ever editable.
+    this.creatorParaboloidDomeDepthScale = XML_getFloat(parent, "creatorParaboloidDomeDepthScale", 2);
+    this.creatorHyperboloidHeightScale = XML_getFloat(parent, "creatorHyperboloidHeightScale", 2);
+    this.creatorHelicoidTurns = XML_getFloat(parent, "creatorHelicoidTurns", 2);
+    this.creatorCatenoidHeightScale = XML_getFloat(parent, "creatorCatenoidHeightScale", 2);
+    this.creatorTractricoidTMax = XML_getFloat(parent, "creatorTractricoidTMax", 2);
+    this.creatorScherkHalfWidth = XML_getFloat(parent, "creatorScherkHalfWidth", 0.45 * PI);
+    this.creatorDiniTMax = XML_getFloat(parent, "creatorDiniTMax", 2);
+    this.creatorDiniTwistPitch = XML_getFloat(parent, "creatorDiniTwistPitch", 0.2);
+    this.creatorSeashellTurns = XML_getFloat(parent, "creatorSeashellTurns", 2.5);
+    this.creatorSeashellGrowth = XML_getFloat(parent, "creatorSeashellGrowth", 2.5);
+    this.creatorSeashellHeightScale = XML_getFloat(parent, "creatorSeashellHeightScale", 0.6);
+    this.creatorSeashellTubeRatio = XML_getFloat(parent, "creatorSeashellTubeRatio", 0.25);
     this.creatorPersonTypeIndex = XML_getInt(parent, "creatorPersonTypeIndex");
     this.creatorPlantTypeIndex = XML_getInt(parent, "creatorPlantTypeIndex");
 

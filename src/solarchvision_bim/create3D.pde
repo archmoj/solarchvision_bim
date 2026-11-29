@@ -1594,7 +1594,9 @@ class Create3D {
   // produces a self-intersecting "spindle torus" (the tube's own radius
   // would reach past the ring's own center) - a real shape, just not
   // the one this clamp is meant to hand back by default.
-  void add_ParametricSurface (int m, int tes, int lyr, int vsb, int wgt, int clz, float cx, float cy, float cz, float rx, float ry, float rz, int n, float rot, float k, int stepsU, int stepsV) {
+  void add_ParametricSurface (int m, int tes, int lyr, int vsb, int wgt, int clz, float cx, float cy, float cz, float rx, float ry, float rz, int n, float rot, float k, int stepsU, int stepsV,
+                               float paraboloidDomeDepthScale, float hypHeightScale, float helicoidTurns, float catHeightScale, float tractricoidTMax, float scherkHalfWidth,
+                               float diniTMax, float diniTwistPitch, float seashellTurns, float seashellGrowth, float seashellHeightScale, float seashellTubeRatio) {
     beginScene3DChange();
 
 
@@ -1619,17 +1621,27 @@ class Create3D {
       start_u = 0; // n==8/9 (Hyperbolic Disc/Paraboloid Dome): u is a radius, 0..1, not -1..1
     }
 
-    final float HELICOID_TURNS = 2; // n==11 Helicoid only - how many full turns the ramp winds through across its own -1..1 height range
-    final float REVOLUTION_HEIGHT_SCALE = 2; // n==10/12 (Hyperboloid of Revolution/Catenoid) only - stretches v's own -1..1 domain out to -2..2 worth of actual height before r(v) sees it, so the waist (still radius 1, unaffected) ends up a smaller fraction of the now-wider open ends - shrinking the "hole" without touching the waist itself
-    final float PARABOLOID_DOME_DEPTH_SCALE = 2; // n==9 "Paraboloid Dome" only - negated too (making it a dome, apex at the top, rather than its own former "Paraboloid Dish"), and doubled so the apex-to-rim spread is 2 units instead of 1
-    final float PARABOLOID_DOME_APEX_HEIGHT = PARABOLOID_DOME_DEPTH_SCALE; // n==9 only - set equal to PARABOLOID_DOME_DEPTH_SCALE so the rim (PARABOLOID_DOME_APEX_HEIGHT - PARABOLOID_DOME_DEPTH_SCALE) lands at exactly raw z=0 - that's what sits the dome on the ground by default once rz scales it (0 * any rz is still 0), rather than floating above z=0 by an amount that depends on whatever rz the shape happened to be created with
-    final float TRACTRICOID_T_MAX = 2; // n==14 "Tractricoid" only - how far the tractrix parameter t runs before v (-1..1) remapped onto it stops, same "2 reads clearly without the default 36x36 grid getting too degenerate" reasoning as HELICOID_TURNS above - t=0 (v=-1) is the rim (r=1, z=0), t=TRACTRICOID_T_MAX (v=+1) is the narrow end (r=sech(2) =~ 0.266, still comfortably nonzero, not yet the asymptotic point at t=infinity)
-    final float SCHERK_DOMAIN_HALF_WIDTH = 0.45 * PI; // n==16 "Scherk's Surface" only - how far u/v's own -1..1 domain is remapped (in radians) before cos() sees it; close to the true pole at PI/2 (for a dramatic, recognizably-Scherk upward flare near the edges) while staying safely short of it (cos(0.45*PI) =~ 0.156, nowhere near the zero that would blow z up to +-infinity)
-    final float DINI_TWIST_PITCH = 0.2; // n==17 "Dini's Surface" only - how much z rises per radian of theta (u*PI) - over the full -PI..PI sweep that's a total rise of 0.2*2*PI =~ 1.26, comparable to the untwisted n==14 Tractricoid's own z range (0..~1.04 at TRACTRICOID_T_MAX), so the helical twist reads clearly without dwarfing the pseudosphere profile it's twisting
-    final float SEASHELL_TURNS = 2.5; // n==18 "Seashell" only - how many full turns the spiral winds through across its own -1..1 domain, same "reads clearly as a spiral without the default grid's quads getting too twisted" reasoning as HELICOID_TURNS above - 2.5 (not a whole number) also means u=-1's own spiralAngle (-2.5*PI) lands exactly a quarter-turn off from u=+1's own (2.5*PI), which is what gives the shell's own first corner a clean, exactly-testable position
-    final float SEASHELL_GROWTH = 2.5; // n==18 only - the ratio between the shell's own outermost coil radius (u=+1) and its innermost coil radius (u=-1, fixed at 1) - toned down from an earlier 4 (which read as oversized next to every other preset here) to a still-recognizably-widening, but more modestly-scaled, nautilus-like flare
-    final float SEASHELL_HEIGHT_SCALE = 0.6; // n==18 only - how much the shell's own spiral climbs in z for every unit its centerline radius R grows, turning a flat spiral disk into a proper 3D conch/turban shape - toned down from an earlier 1.5 (which made the shell far taller than every other preset here) to a height more in line with the rest of the family
-    final float SEASHELL_TUBE_RATIO = 0.25; // n==18 only - the tube's own radius as a fraction of the local centerline radius R, so the tube (and the shell's own "aperture") widens right along with the whorl it sits on, same as a real shell's growth - also toned down slightly (from 0.3) alongside the two constants above
+    // n==9/10/11/12/14/16/17/18's own shape-specific constants used to be
+    // hardcoded locals right here - each is now its own
+    // User3D.creatorXxx editable default (user3D.pde), threaded through
+    // as a parameter the same way k already was for n==7 Torus, so every
+    // caller (script command, UI) can override it instead of a single
+    // value being baked into every shape of a given type. Names kept as
+    // local aliases below so the per-branch formulas further down read
+    // exactly as they did before.
+    float PARABOLOID_DOME_DEPTH_SCALE = paraboloidDomeDepthScale; // n==9 "Paraboloid Dome" only
+    float PARABOLOID_DOME_APEX_HEIGHT = PARABOLOID_DOME_DEPTH_SCALE; // n==9 only - set equal to PARABOLOID_DOME_DEPTH_SCALE so the rim (PARABOLOID_DOME_APEX_HEIGHT - PARABOLOID_DOME_DEPTH_SCALE) lands at exactly raw z=0 - that's what sits the dome on the ground by default once rz scales it (0 * any rz is still 0), rather than floating above z=0 by an amount that depends on whatever rz the shape happened to be created with
+    float REVOLUTION_HEIGHT_SCALE_10 = hypHeightScale; // n==10 "Hyperboloid of Revolution" only - stretches v's own -1..1 domain out before r(v) sees it, so the waist (still radius 1, unaffected) ends up a smaller fraction of the now-wider open ends - shrinking the "hole" without touching the waist itself
+    float HELICOID_TURNS = helicoidTurns; // n==11 "Helicoid" only - how many full turns the ramp winds through across its own -1..1 height range
+    float REVOLUTION_HEIGHT_SCALE_12 = catHeightScale; // n==12 "Catenoid" only - same role as REVOLUTION_HEIGHT_SCALE_10 above, kept as its own independent field
+    float TRACTRICOID_T_MAX_14 = tractricoidTMax; // n==14 "Tractricoid" only - how far the tractrix parameter t runs before v (-1..1) remapped onto it stops - t=0 (v=-1) is the rim (r=1, z=0), t=TRACTRICOID_T_MAX (v=+1) is the narrow end
+    float SCHERK_DOMAIN_HALF_WIDTH = scherkHalfWidth; // n==16 "Scherk's Surface" only - how far u/v's own -1..1 domain is remapped (in radians) before cos() sees it; close to the true pole at PI/2 (for a dramatic, recognizably-Scherk upward flare near the edges) while staying safely short of it (so z doesn't blow up to +-infinity)
+    float TRACTRICOID_T_MAX_17 = diniTMax; // n==17 "Dini's Surface" only - same role as TRACTRICOID_T_MAX_14 above, kept as its own independent field
+    float DINI_TWIST_PITCH = diniTwistPitch; // n==17 "Dini's Surface" only - how much z rises per radian of theta (u*PI)
+    float SEASHELL_TURNS = seashellTurns; // n==18 "Seashell" only - how many full turns the spiral winds through across its own -1..1 domain
+    float SEASHELL_GROWTH = seashellGrowth; // n==18 only - the ratio between the shell's own outermost coil radius (u=+1) and its innermost coil radius (u=-1, fixed at 1)
+    float SEASHELL_HEIGHT_SCALE = seashellHeightScale; // n==18 only - how much the shell's own spiral climbs in z for every unit its centerline radius R grows, turning a flat spiral disk into a proper 3D conch/turban shape
+    float SEASHELL_TUBE_RATIO = seashellTubeRatio; // n==18 only - the tube's own radius as a fraction of the local centerline radius R, so the tube (and the shell's own "aperture") widens right along with the whorl it sits on, same as a real shell's growth
 
     // U/V grid resolution - a shared, generic User3D.creatorParametricStepsU/
     // V pair feeding every preset here (n=0..7, Torus included), replacing
@@ -1913,7 +1925,7 @@ class Create3D {
                                  // applied below same as every preset,
                                  // already give plenty of control over
                                  // the overall proportions).
-            float height = v * REVOLUTION_HEIGHT_SCALE;
+            float height = v * REVOLUTION_HEIGHT_SCALE_10;
             float theta = u * PI;
             float r = sqrt(1 + height * height);
             x = r * cos(theta);
@@ -1967,7 +1979,7 @@ class Create3D {
                                  // Processing's own API, so cosh(height) is
                                  // spelled out as (e^height + e^-height)/2
                                  // directly.
-            float height = v * REVOLUTION_HEIGHT_SCALE;
+            float height = v * REVOLUTION_HEIGHT_SCALE_12;
             float theta = u * PI;
             float r = (exp(height) + exp(-height)) / 2.0;
             x = r * cos(theta);
@@ -2040,7 +2052,7 @@ class Create3D {
                                  // have, without needing any extra lift
                                  // constant here.
             float theta = u * PI;
-            float t = (v + 1) / 2.0 * TRACTRICOID_T_MAX;
+            float t = (v + 1) / 2.0 * TRACTRICOID_T_MAX_14;
             float et = exp(t);
             float emt = exp(-t);
             float coshT = (et + emt) / 2.0;
@@ -2075,7 +2087,7 @@ class Create3D {
                                  // never re-joining itself after one
                                  // turn.
             float theta = u * PI;
-            float t = (v + 1) / 2.0 * TRACTRICOID_T_MAX;
+            float t = (v + 1) / 2.0 * TRACTRICOID_T_MAX_17;
             float et = exp(t);
             float emt = exp(-t);
             float coshT = (et + emt) / 2.0;
