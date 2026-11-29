@@ -151,6 +151,12 @@ The initial layout can vary. Use the `Setup` menu to switch among available 3D m
 - Inspect statistical summaries such as minimum, average, maximum, and percentiles where supported.
 - Visualize selected environmental fields and export geometry or model states for other workflows.
 
+<p align="center">
+  <img src="test/image/baseline/windrose-active-cloudy.png" width="700" alt="A wind-rose visualization with active wind-pattern analysis, surface wind speed, and a cloudy sky scenario applied">
+</p>
+
+<p align="center"><sub>Wind pattern (active), surface wind speed, under a cloudy sky scenario (<code>command/test/windrose.svs</code>).</sub></p>
+
 These analyses can inform early design, option comparison, and design refinement. Depending on the project and the data available, they may help teams identify locations that warrant closer review for uncomfortable solar exposure, excessive shade, overheating, or seasonal energy and safety concerns—including under selected extreme-weather conditions.
 
 ## Model interoperability and imports
@@ -233,6 +239,12 @@ SOLARCHVISION-BIM includes its own 3D geometry and scene-editing environment. Yo
 
 The `3D-create` menu provides tools for creating supported objects, including houses, parametric surfaces, boxes, cones, cushions, cylinders, spheres, planes, polygons, extrusions, surfaces, polylines, points, trees, people, and cameras.
 
+<p align="center">
+  <img src="test/image/baseline/fxy_phase_ratio.png" width="700" alt="Five rows of parametric surfaces and primitive solids—domes, saddles, a torus, a helicoid, a Scherk's surface, a seashell, a torus knot, and more—shaded by phase ratio">
+</p>
+
+<p align="center"><sub>Every <code>Parametric</code> surface preset the app supports, plus a row of ordinary solids, shaded by phase ratio (<code>command/test/fxy_phase_ratio.svs</code>).</sub></p>
+
 Use the selection and editing tools to work with objects and their components:
 
 - **Select:** Select objects and supported geometry elements.
@@ -311,6 +323,12 @@ The appropriate method depends on the study and the desired representation: glob
 
 If one object in SOLARCHVISION-BIM deserves to be singled out, it's the **Section**—a flat analysis plane you place and orient freely in the model, used for solar- and solid-impact baking, shadow casting, and sectional views. It's the one tool built to cut through a design at exactly the angle a question calls for, rather than along a fixed axis.
 
+<p align="center">
+  <img src="test/image/baseline/solar-impacts-on-sections.png" width="700" alt="Solar impact baked and processed on three independently oriented sections cutting through a scene with trees">
+</p>
+
+<p align="center"><sub>Solar impact prebaked and processed on three sections, each at its own orientation (<code>command/test/sections.svs</code>).</sub></p>
+
 - **Any orientation.** A section is positioned and oriented by three independent rotation angles—the same Euler convention used throughout the application—so it can lie flat, stand vertical, or tilt to follow a sloped roof or an angled façade, not just the flat-or-vertical cases a simpler cutting plane would be limited to.
 - **Any shape, exactly.** A section's outline is a polygon with as many corners as the question requires: a triangle, a quadrilateral, a pentagon, a hexagon, or beyond. The shape is stored and used as the *real* polygon—not approximated by its bounding rectangle—so the 3D-viewport fill, the exported OBJ/HTML geometry, the baked impact texture, and on-screen picking/selection all agree on precisely where the section starts and stops.
 - **Built from the model itself.** Convert any selected face—flat or sloped, three-sided or many—directly into its own section with **Face ▸ Section**, carrying over that face's real shape and plane. A section can also be placed with a single click in the 3D view, or created precisely from the command bar:
@@ -340,6 +358,12 @@ Its sibling action, **SOLARCHVISION all sections**, runs that same bake-and-proc
 A design model is more meaningful when considered in its real geographic context. SOLARCHVISION-BIM provides a World view with geographic positioning, map imagery, station locations, and terrain visualization.
 
 The geographic subsystem supports latitude/longitude positioning, map projections, map tiles, station locations, zoom levels, and terrain context. Some geographic features, including terrain mesh and terrain texture, require an API key.
+
+<p align="center">
+  <img src="test/image/baseline/terrain-mesh-and-texture.png" width="700" alt="Real terrain mesh rendered under a troposphere overlay, with the matching NAEFS 43-member ensemble-forecast sun-path and temperature graphs below it">
+</p>
+
+<p align="center"><sub>Terrain mesh loaded from real site data, with a 43-member NAEFS ensemble forecast driving the study graphs below it (<code>command/test/terrain.svs</code>).</sub></p>
 
 ### Building and tree context from map data
 

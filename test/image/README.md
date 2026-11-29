@@ -166,8 +166,28 @@ python3 test/image/compare_pixels.py
 
 ## Baselines
 
-`test/image/baseline/` is empty (just `.gitkeep`) to start with — **nobody
-has generated real baseline images yet**.
+`test/image/baseline/` holds one committed PNG per `REC.png` call across
+`command/test/*.svs` — what `compare_pixels.py` diffs every fresh
+`test/image/actual/` screenshot against. A couple of the more visually
+distinct ones, as a sense of what this pipeline actually captures:
+
+<p>
+  <img src="baseline/tiling_area.png" width="420" alt="tiling_area.svs baseline: a 4x3 grid of flat squares, each covered with a different Tiling pattern, Shade.Area-colored by tile area">
+  <img src="baseline/fxy_phase_ratio.png" width="420" alt="fxy_phase_ratio.svs baseline: five rows of parametric surfaces and solids, Shade.PhaseRatio-colored from an Auto Phase Ratio Selected Faces pass">
+</p>
+
+`tiling_area.svs` (left) exercises every `Tiling` pattern the app supports,
+`Shade.Area`-colored by each resulting tile's own area. `fxy_phase_ratio.svs`
+(right) exercises every `Parametric` surface preset plus a row of ordinary
+solids, `Shade.PhaseRatio`-colored by an `Auto Phase Ratio Selected Faces`
+pass ranking them bottom-to-top. Both are good regression canaries
+precisely because they're dense — a broken `Tiling`/`Parametric`/`Shade.*`
+command, or a camera/layout command that stops taking effect before
+`REC.png` runs (both scripts carry their own `"="` divider now, with a
+comment explaining why it's there — a blank-render regression this exact
+pair of baselines caught), shows up immediately as a wrong pattern, a flat
+color, or a blank render across a lot of surface area at once, rather than
+needing a one-object test to happen to hit the broken code path.
 
 There's no separate "update baselines" workflow or job. Instead a missing
 baseline (a brand new test) and a notable diff (a real regression, *or* a
