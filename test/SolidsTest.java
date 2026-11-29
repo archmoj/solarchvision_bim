@@ -393,4 +393,86 @@ class SolidsTest {
     assertEquals(1, fresh.DEF.length);
     assertEquals(1, fresh.getVisibility(0));
   }
+
+  // ================= phaseRatio ========================================
+
+  @Test
+  void makeEmpty_defaultsPhaseRatioToOneForEveryEntry () {
+    app.allSolids.makeEmpty(3);
+    assertEquals(3, app.allSolids.phaseRatio.length);
+    assertEquals(1, app.allSolids.getPhaseRatio(0), 0.0001f);
+    assertEquals(1, app.allSolids.getPhaseRatio(1), 0.0001f);
+    assertEquals(1, app.allSolids.getPhaseRatio(2), 0.0001f);
+  }
+
+  @Test
+  void setPhaseRatioThenGetPhaseRatio_roundTripsTheValue () {
+    app.allSolids.makeEmpty(1);
+    app.allSolids.setPhaseRatio(0, 0.42f);
+    assertEquals(0.42f, app.allSolids.getPhaseRatio(0), 0.0001f);
+  }
+
+  @Test
+  void setPhaseRatio_clampsAboveOneAndBelowZero () {
+    app.allSolids.makeEmpty(1);
+
+    app.allSolids.setPhaseRatio(0, 1.5f);
+    assertEquals(1, app.allSolids.getPhaseRatio(0), 0.0001f);
+
+    app.allSolids.setPhaseRatio(0, -0.5f);
+    assertEquals(0, app.allSolids.getPhaseRatio(0), 0.0001f);
+  }
+
+  @Test
+  void getPhaseRatio_isDefensiveForOutOfRangeIndexAndDefaultsToOne () {
+    app.allSolids.makeEmpty(2);
+    assertEquals(1, app.allSolids.getPhaseRatio(-1), 0.0001f);
+    assertEquals(1, app.allSolids.getPhaseRatio(5), 0.0001f);
+  }
+
+  @Test
+  void ensurePhaseRatioLength_padsShortArrayWithOnesAndPreservesExisting () {
+    app.allSolids.DEF = new float[][]{{0,0,0,0,0,0,0,0,0,0,0,0,0}, {0,0,0,0,0,0,0,0,0,0,0,0,0}};
+    app.allSolids.phaseRatio = new float[]{0.3f};
+
+    app.allSolids.ensurePhaseRatioLength();
+
+    assertEquals(2, app.allSolids.phaseRatio.length);
+    assertEquals(0.3f, app.allSolids.getPhaseRatio(0), 0.0001f);
+    assertEquals(1, app.allSolids.getPhaseRatio(1), 0.0001f);
+  }
+
+  @Test
+  void toXMLThenFromXML_roundTripsPhaseRatio () {
+    app.allSolids.makeEmpty(1);
+    app.allSolids.setPhaseRatio(0, 0.65f);
+
+    processing.data.XML root = new processing.data.XML("root");
+    app.allSolids.to_XML(root);
+
+    solarchvision_bim.Solids fresh = app.new Solids();
+    fresh.from_XML(root);
+
+    assertEquals(0.65f, fresh.getPhaseRatio(0), 0.0001f);
+  }
+
+  @Test
+  void fromXML_defaultsPhaseRatioToOne_whenTheAttributeIsMissingEntirely () {
+    // Simulates a save file written before phaseRatio existed on this
+    // class at all - no "phaseRatio" attribute on the <item> element
+    // whatsoever.
+    processing.data.XML root = new processing.data.XML("root");
+    processing.data.XML parent = root.addChild(app.allSolids.CLASS_STAMP);
+    parent.setInt("ni", 1);
+    processing.data.XML child = parent.addChild("item");
+    child.setInt("id", 0);
+    child.setContent("1,2,3,4,5,6,7,8,9,10,11,12,99");
+    // deliberately no "phaseRatio" attribute
+    parent.setString("displayAll", "true");
+
+    solarchvision_bim.Solids fresh = app.new Solids();
+    fresh.from_XML(root);
+
+    assertEquals(1, fresh.getPhaseRatio(0), 0.0001f);
+  }
 }

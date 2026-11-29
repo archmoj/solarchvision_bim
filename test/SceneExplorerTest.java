@@ -568,15 +568,41 @@ class SceneExplorerTest {
   }
 
   @Test
-  void filterPhaseRatioRange_enabled_passesThroughEveryUnsupportedCategoryUnfiltered () {
-    // Phase ratio only exists on Faces/Polylines (this function's own
-    // comment) - a category with no phase-ratio field of its own (solid
-    // here) must never be narrowed by it, same "true"/pass-through
-    // fallback extraParamsIsVisible() uses for a category it doesn't
-    // recognize.
-    app.allSolids.create(0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0);
+  void filterPhaseRatioRange_enabled_worksForModel1DsToo () {
+    app.allModel1Ds.create(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1);
+    app.allModel1Ds.setPhaseRatio(0, 1);
 
-    int[] ids = app.sceneExplorerFilterPhaseRatioRange("solid", new int[]{ 0 }, true, 0.9f, 1);
+    assertArrayEquals(new int[]{ 0 }, app.sceneExplorerFilterPhaseRatioRange("model1d", new int[]{ 0 }, true, 0.75f, 1));
+    assertArrayEquals(new int[0], app.sceneExplorerFilterPhaseRatioRange("model1d", new int[]{ 0 }, true, 0, 0.5f));
+  }
+
+  @Test
+  void filterPhaseRatioRange_enabled_worksForModel2DsToo () {
+    app.TREES_KIND.fileCount = 1;
+    app.allModel2Ds.create("TREES", 1, 0, 0, 0, 1);
+    app.allModel2Ds.setPhaseRatio(0, 1);
+
+    assertArrayEquals(new int[]{ 0 }, app.sceneExplorerFilterPhaseRatioRange("model2d", new int[]{ 0 }, true, 0.75f, 1));
+    assertArrayEquals(new int[0], app.sceneExplorerFilterPhaseRatioRange("model2d", new int[]{ 0 }, true, 0, 0.5f));
+  }
+
+  @Test
+  void filterPhaseRatioRange_enabled_worksForSolidsToo () {
+    app.allSolids.create(0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0);
+    app.allSolids.setPhaseRatio(0, 1);
+
+    assertArrayEquals(new int[]{ 0 }, app.sceneExplorerFilterPhaseRatioRange("solid", new int[]{ 0 }, true, 0.75f, 1));
+    assertArrayEquals(new int[0], app.sceneExplorerFilterPhaseRatioRange("solid", new int[]{ 0 }, true, 0, 0.5f));
+  }
+
+  @Test
+  void filterPhaseRatioRange_enabled_passesThroughEveryUnsupportedCategoryUnfiltered () {
+    // Phase ratio exists on Faces/Polylines/Model1Ds/Model2Ds/Solids
+    // (this function's own comment) - a category with no phase-ratio
+    // field of its own (camera here) must never be narrowed by it, same
+    // "true"/pass-through fallback extraParamsIsVisible() uses for a
+    // category it doesn't recognize.
+    int[] ids = app.sceneExplorerFilterPhaseRatioRange("camera", new int[]{ 0 }, true, 0.9f, 1);
 
     assertArrayEquals(new int[]{ 0 }, ids);
   }

@@ -3495,6 +3495,12 @@ class UI_rollout {
     this.modifySelectedFloatField(indices, "Tree Base", 0, 4, 0.1, 0.01,
       (idx) -> allModel1Ds.getTreeBase(idx), (idx, v) -> allModel1Ds.setTreeBase(idx, v));
 
+    // A per-tree completion fraction, 0..1 (model1Ds.pde's own
+    // getPhaseRatio()/setPhaseRatio() comment) - exposed here the same
+    // way Face/Polyline's own Phase Ratio field already is above.
+    this.modifySelectedFloatField(indices, "Phase Ratio", 0, 1, 0.01, 0.01,
+      (idx) -> allModel1Ds.getPhaseRatio(idx), (idx, v) -> allModel1Ds.setPhaseRatio(idx, v));
+
     } else if (category.equals("model2d")) {
 
       // See the big comment above this function for why a mixed-Kind
@@ -3523,6 +3529,13 @@ class UI_rollout {
           90 * this.view_S
         );
       }
+
+      // Unlike File Index above, a per-instance completion fraction
+      // (model2Ds.pde's own getPhaseRatio()/setPhaseRatio() comment)
+      // has nothing Kind-dependent about it, so it's exposed regardless
+      // of whether the selection shares one Kind.
+      this.modifySelectedFloatField(indices, "Phase Ratio", 0, 1, 0.01, 0.01,
+        (idx) -> allModel2Ds.getPhaseRatio(idx), (idx, v) -> allModel2Ds.setPhaseRatio(idx, v));
 
     } else if (category.equals("camera")) {
 
@@ -3608,6 +3621,13 @@ class UI_rollout {
     this.modifySelectedFloatField(indices, "Power Z", 0.25, 16, 0.25, 0.01,
       (idx) -> allSolids.get_powZ(idx), (idx, v) -> allSolids.set_powZ(idx, v),
       () -> allSolidImpacts.calculate_ImpactOnSections());
+
+    // A per-solid completion fraction, 0..1 (solids.pde's own
+    // getPhaseRatio()/setPhaseRatio() comment) - independent of the
+    // powX/Y/Z impact-shape params above, same cross-category field as
+    // Face/Polyline/Model1D/Model2D's own.
+    this.modifySelectedFloatField(indices, "Phase Ratio", 0, 1, 0.01, 0.01,
+      (idx) -> allSolids.getPhaseRatio(idx), (idx, v) -> allSolids.setPhaseRatio(idx, v));
 
     } else if (category.equals("section")) {
 
@@ -4201,16 +4221,23 @@ class UI_rollout {
       putSelectedIntValueAction("Reassign Weight", g, s, -20, 20, 1, null);
     }
 
-    { // Phase Ratio (face/polyline) - command-bar counterpart of the
-      // "Phase Ratio" Spinner added to drawPropertiesModifySelectedTab()'s
-      // own "face"/"polyline" branches (uiRollout.pde's own comment
-      // there), same HashMap-of-categories shape as Material/Weight above.
+    { // Phase Ratio (face/polyline/model1d/model2d/solid) - command-bar
+      // counterpart of the "Phase Ratio" Spinner added to
+      // drawPropertiesModifySelectedTab()'s own per-category branches
+      // (uiRollout.pde's own comment there), same HashMap-of-categories
+      // shape as Material/Weight above.
       HashMap<String, FloatFieldGetter> g = new HashMap<String, FloatFieldGetter>();
       g.put("face", (idx) -> allFaces.getPhaseRatio(idx));
       g.put("polyline", (idx) -> allPolylines.getPhaseRatio(idx));
+      g.put("model1d", (idx) -> allModel1Ds.getPhaseRatio(idx));
+      g.put("model2d", (idx) -> allModel2Ds.getPhaseRatio(idx));
+      g.put("solid", (idx) -> allSolids.getPhaseRatio(idx));
       HashMap<String, FloatFieldSetter> s = new HashMap<String, FloatFieldSetter>();
       s.put("face", (idx, v) -> allFaces.setPhaseRatio(idx, v));
       s.put("polyline", (idx, v) -> allPolylines.setPhaseRatio(idx, v));
+      s.put("model1d", (idx, v) -> allModel1Ds.setPhaseRatio(idx, v));
+      s.put("model2d", (idx, v) -> allModel2Ds.setPhaseRatio(idx, v));
+      s.put("solid", (idx, v) -> allSolids.setPhaseRatio(idx, v));
       putSelectedFloatValueAction("Reassign Phase Ratio", g, s, 0, 1, 0.01, null);
     }
 

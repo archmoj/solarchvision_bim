@@ -350,6 +350,95 @@ class Model1DsTest {
     assertEquals(1, fresh.getVisibility(0));
   }
 
+  // ================= phaseRatio ========================================
+
+  @Test
+  void makeEmpty_defaultsPhaseRatioToOneForEveryEntry () {
+    app.allModel1Ds.makeEmpty(3);
+    assertEquals(3, app.allModel1Ds.phaseRatio.length);
+    assertEquals(1, app.allModel1Ds.getPhaseRatio(0), 0.0001f);
+    assertEquals(1, app.allModel1Ds.getPhaseRatio(1), 0.0001f);
+    assertEquals(1, app.allModel1Ds.getPhaseRatio(2), 0.0001f);
+  }
+
+  @Test
+  void setPhaseRatioThenGetPhaseRatio_roundTripsTheValue () {
+    app.allModel1Ds.makeEmpty(1);
+    app.allModel1Ds.setPhaseRatio(0, 0.42f);
+    assertEquals(0.42f, app.allModel1Ds.getPhaseRatio(0), 0.0001f);
+  }
+
+  @Test
+  void setPhaseRatio_clampsAboveOneAndBelowZero () {
+    app.allModel1Ds.makeEmpty(1);
+
+    app.allModel1Ds.setPhaseRatio(0, 1.5f);
+    assertEquals(1, app.allModel1Ds.getPhaseRatio(0), 0.0001f);
+
+    app.allModel1Ds.setPhaseRatio(0, -0.5f);
+    assertEquals(0, app.allModel1Ds.getPhaseRatio(0), 0.0001f);
+  }
+
+  @Test
+  void getPhaseRatio_isDefensiveForOutOfRangeIndexAndDefaultsToOne () {
+    app.allModel1Ds.makeEmpty(2);
+    assertEquals(1, app.allModel1Ds.getPhaseRatio(-1), 0.0001f);
+    assertEquals(1, app.allModel1Ds.getPhaseRatio(5), 0.0001f);
+  }
+
+  @Test
+  void ensurePhaseRatioLength_padsShortArrayWithOnesAndPreservesExisting () {
+    app.allModel1Ds.f_data = new float[][]{new float[11], new float[11]};
+    app.allModel1Ds.phaseRatio = new float[]{0.3f};
+
+    app.allModel1Ds.ensurePhaseRatioLength();
+
+    assertEquals(2, app.allModel1Ds.phaseRatio.length);
+    assertEquals(0.3f, app.allModel1Ds.getPhaseRatio(0), 0.0001f);
+    assertEquals(1, app.allModel1Ds.getPhaseRatio(1), 0.0001f);
+  }
+
+  @Test
+  void toXMLThenFromXML_roundTripsPhaseRatio () {
+    app.allModel1Ds.f_data = new float[][]{{10, 20, 30, 2, 45, 1, 2, 3, 4, 5, 6}};
+    app.allModel1Ds.i_data = new int[][]{{7, 99, 5}};
+    app.allModel1Ds.extraParams = new String[]{""};
+    app.allModel1Ds.phaseRatio = new float[]{0.65f};
+    app.allModel1Ds.num = 1;
+
+    processing.data.XML root = new processing.data.XML("root");
+    app.allModel1Ds.to_XML(root);
+
+    solarchvision_bim.Model1Ds fresh = app.new Model1Ds();
+    fresh.from_XML(root);
+
+    assertEquals(0.65f, fresh.getPhaseRatio(0), 0.0001f);
+  }
+
+  @Test
+  void fromXML_defaultsPhaseRatioToOne_whenTheAttributeIsMissingEntirely () {
+    // Simulates a save file written before phaseRatio existed on this
+    // class at all - no "phaseRatio" attribute on the <item> element
+    // whatsoever.
+    processing.data.XML root = new processing.data.XML("root");
+    processing.data.XML parent = root.addChild(app.allModel1Ds.CLASS_STAMP);
+    parent.setInt("ni", 1);
+    processing.data.XML child = parent.addChild("item");
+    child.setInt("id", 0);
+    child.setInt("type", 0);
+    child.setInt("seed", 0);
+    child.setInt("degreeMax", 0);
+    // deliberately no "phaseRatio" attribute
+    child.setContent("10,20,30,2,45,1,2,3,4,5,6");
+    parent.setString("displayAll", "true");
+    parent.setString("displayLeaves", "true");
+
+    solarchvision_bim.Model1Ds fresh = app.new Model1Ds();
+    fresh.from_XML(root);
+
+    assertEquals(1, fresh.getPhaseRatio(0), 0.0001f);
+  }
+
   // ================= applySeedVariant =================================
   // Seed (getSeed()/setSeed()) used to be inert - randomSeed(seed) was
   // called right before every recursive branch walk, but nothing

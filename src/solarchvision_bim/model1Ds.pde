@@ -28,6 +28,15 @@ class Model1Ds {
   // setVisibility() (faces.pde).
   int[] visibility;
 
+  // A per-tree construction-schedule completion fraction, 0..1 - 1 (the
+  // default, see ensurePhaseRatioLength() below) is "already built",
+  // same convention and same self-healing shape as visibility just
+  // above, mirroring Faces'/Polylines' own getPhaseRatio()/setPhaseRatio()
+  // (faces.pde). Set by hand (Properties panel/Reassign) or import only -
+  // no auto-ranking modifier for trees, unlike Faces' own
+  // autoPhaseRatioFaces_Selection().
+  float[] phaseRatio;
+
   void makeEmpty (int n) {
     beginScene3DChange();
 
@@ -38,6 +47,8 @@ class Model1Ds {
     java.util.Arrays.fill(this.extraParams, "");
     this.visibility = new int [n];
     java.util.Arrays.fill(this.visibility, 1);
+    this.phaseRatio = new float [n];
+    java.util.Arrays.fill(this.phaseRatio, 1);
 
     if (allGroups != null) {
       for (int q = 0; q < allGroups.num; q++) {
@@ -95,6 +106,11 @@ class Model1Ds {
     // eagerly grown alongside extraParams/f_data/i_data here, rather
     // than relying solely on getVisibility()'s own lazy padding.
     this.visibility = concat(this.visibility, new int[]{ 1 });
+
+    // A brand-new tree always starts at phaseRatio 1 (complete), same
+    // reasoning/default as Faces'/Polylines' own create() - kept in the
+    // same eager lockstep as visibility just above.
+    this.phaseRatio = concat(this.phaseRatio, new float[]{ 1 });
 
     this.num += 1;
 
@@ -287,6 +303,34 @@ class Model1Ds {
     for (int i = 0; i < copyLen; i++) resized[i] = this.visibility[i];
     for (int i = copyLen; i < resized.length; i++) resized[i] = 1;
     this.visibility = resized;
+  }
+
+  // Defensive against phaseRatio being shorter than f_data (or null) at
+  // the time of the call - self-heals via ensurePhaseRatioLength()
+  // below, then reads as complete (1) past the end rather than throwing,
+  // same shape as getVisibility() just above.
+  float getPhaseRatio (int n) {
+    this.ensurePhaseRatioLength();
+    if (n < 0 || n >= this.phaseRatio.length) return 1;
+    return this.phaseRatio[n];
+  }
+
+  void setPhaseRatio (int n, float p) {
+    this.ensurePhaseRatioLength();
+    this.phaseRatio[n] = constrain(p, 0, 1);
+  }
+
+  // Pads (or, in principle, trims) phaseRatio to exactly this.f_data's
+  // own current length, filling any new/missing entries with 1
+  // (complete) - same self-healing purpose/shape as
+  // ensureVisibilityLength() just above.
+  void ensurePhaseRatioLength () {
+    if (this.phaseRatio != null && this.phaseRatio.length == this.f_data.length) return;
+    float[] resized = new float[this.f_data.length];
+    int copyLen = (this.phaseRatio == null) ? 0 : min(this.phaseRatio.length, resized.length);
+    for (int i = 0; i < copyLen; i++) resized[i] = this.phaseRatio[i];
+    for (int i = copyLen; i < resized.length; i++) resized[i] = 1;
+    this.phaseRatio = resized;
   }
 
   // Convenience wrappers around extraParamsHelpers.pde's own shared
@@ -1284,6 +1328,7 @@ class Model1Ds {
       XML_setInt(child, "degreeMax", getDegreeMax(i));
       XML_setString(child, "extraParams", this.getExtraParams(i));
       XML_setInt(child, "visibility", this.getVisibility(i));
+      XML_setFloat(child, "phaseRatio", this.getPhaseRatio(i));
 
 
       String txt = "";
@@ -1338,6 +1383,10 @@ class Model1Ds {
       // visibility existed on this class at all - same reasoning as
       // extraParams' own fallback just above.
       this.setVisibility(i, children[i].getInt("visibility", 1));
+      // Falls back to 1 (complete) for a save file written before
+      // phaseRatio existed on this class at all - same reasoning as
+      // visibility's own fallback just above.
+      this.setPhaseRatio(i, children[i].getFloat("phaseRatio", 1));
 
       String txt = XML_getContent(children[i]);
       String[] parts = split(txt, ",");

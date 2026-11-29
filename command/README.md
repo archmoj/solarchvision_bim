@@ -1549,10 +1549,11 @@ selection must be entities of a single category (and, for
 leaves everything unchanged; with more than one object selected, the
 same value is written to every one of them, in a single undo step.
 
-`<Field>` is one of: `Material`, `Tessellation`, `Layer`, `Weight`,
-`Phase Ratio` (Face or Polyline); `Type Index`, `Degree Max`, `Seed`, `Trunk Size`,
-`Leaf Size`, `Branch Tilt`, `Branch Twist`, `Branch Ratio`, `Tree Base`
-(Model1D); `File Index` (Model2D); `Type`, `Zoom`, `Position Step`,
+`<Field>` is one of: `Material`, `Tessellation`, `Layer`, `Weight`
+(Face or Polyline); `Phase Ratio` (Face, Polyline, Model1D, Model2D, or
+Solid); `Type Index`, `Degree Max`, `Seed`, `Trunk Size`, `Leaf Size`,
+`Branch Tilt`, `Branch Twist`, `Branch Ratio`, `Tree Base` (Model1D);
+`File Index` (Model2D); `Type`, `Zoom`, `Position Step`,
 `Rotation Step` (Camera); `Power X`, `Power Y`, `Power Z` (Solid);
 `Resolution` (Section).
 

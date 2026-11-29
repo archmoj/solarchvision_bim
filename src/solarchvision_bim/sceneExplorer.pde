@@ -123,21 +123,29 @@ int[] sceneExplorerFilterVisible (String category, int[] ids, boolean onlyVisibl
 // id list to entries whose own getPhaseRatio() falls within
 // [minPhaseRatio, maxPhaseRatio] (inclusive both ends). filterEnabled=false
 // is the same no-op shortcut sceneExplorerFilterVisible() uses.
-// Phase ratio only exists on Faces/Polylines (faces.pde's/polylines.pde's
-// own getPhaseRatio() comment) - every OTHER category (solid, model1d,
-// model2d, and the flat camera/section lists, none of which ever reach
-// here anyway since this is only ever called from within
+// Phase ratio exists on Faces/Polylines/Model1Ds/Model2Ds/Solids
+// (each class's own getPhaseRatio() comment) - every OTHER category (the
+// flat camera/section lists, neither of which ever reaches here anyway
+// since this is only ever called from within
 // SCENE_EXPLORER_GROUPABLE_CATEGORIES' own loop) passes through
 // unfiltered rather than being narrowed by a field it doesn't have,
 // mirroring extraParamsIsVisible()'s own "true" fallback for an
 // unsupported category.
 int[] sceneExplorerFilterPhaseRatioRange (String category, int[] ids, boolean filterEnabled, float minPhaseRatio, float maxPhaseRatio) {
   if (!filterEnabled) return ids;
-  if (!category.equals("face") && !category.equals("polyline")) return ids;
+  boolean hasPhaseRatio =
+    category.equals("face") || category.equals("polyline") ||
+    category.equals("model1d") || category.equals("model2d") || category.equals("solid");
+  if (!hasPhaseRatio) return ids;
 
   IntList kept = new IntList();
   for (int id : ids) {
-    float p = category.equals("face") ? allFaces.getPhaseRatio(id) : allPolylines.getPhaseRatio(id);
+    float p =
+      category.equals("face") ? allFaces.getPhaseRatio(id) :
+      category.equals("polyline") ? allPolylines.getPhaseRatio(id) :
+      category.equals("model1d") ? allModel1Ds.getPhaseRatio(id) :
+      category.equals("model2d") ? allModel2Ds.getPhaseRatio(id) :
+      allSolids.getPhaseRatio(id);
     if (p >= minPhaseRatio && p <= maxPhaseRatio) kept.append(id);
   }
   return kept.array();

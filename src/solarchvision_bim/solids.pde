@@ -28,6 +28,17 @@ class Solids {
   // column since Solids' own per-entity layout (DEF) doesn't have one.
   int[] visibility;
 
+  // A per-solid construction-schedule completion fraction, 0..1 - 1
+  // (the default, see ensurePhaseRatioLength() below) is "already
+  // built", same convention and same self-healing shape as visibility
+  // just above, mirroring Faces'/Polylines' own getPhaseRatio()/
+  // setPhaseRatio() (faces.pde). Independent of colorScaleIndex/
+  // Direction/Factor above (that triple drives SHADE.Vertex_Solid's own
+  // impact-value palette - an unrelated concept). Set by hand (Properties
+  // panel/Reassign) or import only - no auto-ranking modifier, unlike
+  // Faces' own autoPhaseRatioFaces_Selection().
+  float[] phaseRatio;
+
   void makeEmpty (int n) {
     beginScene3DChange();
 
@@ -36,6 +47,8 @@ class Solids {
     java.util.Arrays.fill(this.extraParams, "");
     this.visibility = new int [n];
     java.util.Arrays.fill(this.visibility, 1);
+    this.phaseRatio = new float [n];
+    java.util.Arrays.fill(this.phaseRatio, 1);
 
     if (allGroups != null) {
       for (int q = 0; q < allGroups.num; q++) {
@@ -272,6 +285,34 @@ class Solids {
     this.visibility = resized;
   }
 
+  // Defensive against phaseRatio being shorter than DEF (or null) at the
+  // time of the call - self-heals via ensurePhaseRatioLength() below,
+  // then reads as complete (1) past the end rather than throwing, same
+  // shape as getVisibility() just above.
+  float getPhaseRatio (int n) {
+    this.ensurePhaseRatioLength();
+    if (n < 0 || n >= this.phaseRatio.length) return 1;
+    return this.phaseRatio[n];
+  }
+
+  void setPhaseRatio (int n, float p) {
+    this.ensurePhaseRatioLength();
+    this.phaseRatio[n] = constrain(p, 0, 1);
+  }
+
+  // Pads (or, in principle, trims) phaseRatio to exactly this.DEF's own
+  // current length, filling any new/missing entries with 1 (complete) -
+  // same self-healing purpose/shape as ensureVisibilityLength() just
+  // above.
+  void ensurePhaseRatioLength () {
+    if (this.phaseRatio != null && this.phaseRatio.length == this.DEF.length) return;
+    float[] resized = new float[this.DEF.length];
+    int copyLen = (this.phaseRatio == null) ? 0 : min(this.phaseRatio.length, resized.length);
+    for (int i = 0; i < copyLen; i++) resized[i] = this.phaseRatio[i];
+    for (int i = copyLen; i < resized.length; i++) resized[i] = 1;
+    this.phaseRatio = resized;
+  }
+
   // Convenience wrappers around extraParamsHelpers.pde's own shared
   // parse/stringify - nothing else in this file should call
   // JSONObject.parse()/extraParamsFromJSONObject() directly.
@@ -388,6 +429,11 @@ class Solids {
     // getter), but the raw array would transiently lag this.DEF.length
     // until the next getVisibility()/setVisibility() call touches it.
     this.visibility = concat(this.visibility, new int[]{ 1 });
+
+    // A brand-new solid always starts at phaseRatio 1 (complete), same
+    // reasoning/default as Faces'/Polylines' own create() - kept in the
+    // same eager lockstep as visibility just above.
+    this.phaseRatio = concat(this.phaseRatio, new float[]{ 1 });
 
     if (allGroups.num > 0) allGroups.Solids[allGroups.num - 1][1] = this.DEF.length - 1;
 
@@ -696,6 +742,7 @@ class Solids {
 
       XML_setString(child, "extraParams", this.getExtraParams(i));
       XML_setInt(child, "visibility", this.getVisibility(i));
+      XML_setFloat(child, "phaseRatio", this.getPhaseRatio(i));
     }
 
     XML_setBoolean(parent, "displayAll", this.displayAll);
@@ -740,6 +787,10 @@ class Solids {
       // visibility existed on this class at all - same reasoning as
       // extraParams' own fallback just above.
       this.setVisibility(i, children[i].getInt("visibility", 1));
+      // Falls back to 1 (complete) for a save file written before
+      // phaseRatio existed on this class at all - same reasoning as
+      // visibility's own fallback just above.
+      this.setPhaseRatio(i, children[i].getFloat("phaseRatio", 1));
     }
 
     this.displayAll = XML_getBoolean(parent, "displayAll");

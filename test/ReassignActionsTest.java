@@ -204,6 +204,37 @@ class ReassignActionsTest {
     assertEquals(0.5f, app.allPolylines.getPhaseRatio(line), 0.0001f);
   }
 
+  @Test
+  void reassignPhaseRatio_appliesToAModel1DSelection_theSameWay () {
+    app.allModel1Ds.create(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1);
+    app.Select3D.model1DSelection = new int[]{ 0 };
+
+    run("Reassign Phase Ratio", "0.6");
+
+    assertEquals(0.6f, app.allModel1Ds.getPhaseRatio(0), 0.0001f);
+  }
+
+  @Test
+  void reassignPhaseRatio_appliesToAModel2DSelection_theSameWay () {
+    app.TREES_KIND.fileCount = 1;
+    app.allModel2Ds.create("TREES", 1, 0, 0, 0, 1);
+    app.Select3D.model2DSelection = new int[]{ 0 };
+
+    run("Reassign Phase Ratio", "0.3");
+
+    assertEquals(0.3f, app.allModel2Ds.getPhaseRatio(0), 0.0001f);
+  }
+
+  @Test
+  void reassignPhaseRatio_appliesToASolidSelection_theSameWay () {
+    app.allSolids.create(0, 0, 0, 2, 2, 2, 1, 1, 1, 0, 0, 0, 0);
+    app.Select3D.solidSelection = new int[]{ 0 };
+
+    run("Reassign Phase Ratio", "0.9");
+
+    assertEquals(0.9f, app.allSolids.getPhaseRatio(0), 0.0001f);
+  }
+
   // ================= single-category float field with afterAllWrites ======
 
   @Test

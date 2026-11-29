@@ -723,4 +723,97 @@ class Model2DsTest {
 
     assertEquals(1, fresh.getVisibility(0));
   }
+
+  // ================= phaseRatio ========================================
+
+  @Test
+  void makeEmpty_defaultsPhaseRatioToOneForEveryEntry () {
+    app.allModel2Ds.makeEmpty(3);
+    assertEquals(3, app.allModel2Ds.phaseRatio.length);
+    assertEquals(1, app.allModel2Ds.getPhaseRatio(0), 0.0001f);
+    assertEquals(1, app.allModel2Ds.getPhaseRatio(1), 0.0001f);
+    assertEquals(1, app.allModel2Ds.getPhaseRatio(2), 0.0001f);
+  }
+
+  @Test
+  void setPhaseRatioThenGetPhaseRatio_roundTripsTheValue () {
+    app.allModel2Ds.makeEmpty(1);
+    app.allModel2Ds.setPhaseRatio(0, 0.42f);
+    assertEquals(0.42f, app.allModel2Ds.getPhaseRatio(0), 0.0001f);
+  }
+
+  @Test
+  void setPhaseRatio_clampsAboveOneAndBelowZero () {
+    app.allModel2Ds.makeEmpty(1);
+
+    app.allModel2Ds.setPhaseRatio(0, 1.5f);
+    assertEquals(1, app.allModel2Ds.getPhaseRatio(0), 0.0001f);
+
+    app.allModel2Ds.setPhaseRatio(0, -0.5f);
+    assertEquals(0, app.allModel2Ds.getPhaseRatio(0), 0.0001f);
+  }
+
+  @Test
+  void getPhaseRatio_isDefensiveForOutOfRangeIndexAndDefaultsToOne () {
+    app.allModel2Ds.makeEmpty(2);
+    assertEquals(1, app.allModel2Ds.getPhaseRatio(-1), 0.0001f);
+    assertEquals(1, app.allModel2Ds.getPhaseRatio(5), 0.0001f);
+  }
+
+  @Test
+  void ensurePhaseRatioLength_padsShortArrayWithOnesAndPreservesExisting () {
+    app.allModel2Ds.XYZS = new float[][]{new float[4], new float[4]};
+    app.allModel2Ds.phaseRatio = new float[]{0.3f};
+
+    app.allModel2Ds.ensurePhaseRatioLength();
+
+    assertEquals(2, app.allModel2Ds.phaseRatio.length);
+    assertEquals(0.3f, app.allModel2Ds.getPhaseRatio(0), 0.0001f);
+    assertEquals(1, app.allModel2Ds.getPhaseRatio(1), 0.0001f);
+  }
+
+  @Test
+  void toXMLThenFromXML_roundTripsPhaseRatio () {
+    app.TREES_KIND.Filenames = new String[]{"a.png"};
+    app.TREES_KIND.fileCount = 1;
+
+    app.allModel2Ds.XYZS = new float[][]{{10, 20, 30, 2}};
+    app.allModel2Ds.Kind = new solarchvision_bim.Model2DKind[]{app.TREES_KIND};
+    app.allModel2Ds.FileIndex = new int[]{1};
+    app.allModel2Ds.Mirror = new boolean[]{false};
+    app.allModel2Ds.extraParams = new String[]{""};
+    app.allModel2Ds.phaseRatio = new float[]{0.65f};
+    app.allModel2Ds.num = 1;
+
+    processing.data.XML root = new processing.data.XML("root");
+    app.allModel2Ds.to_XML(root);
+
+    solarchvision_bim.Model2Ds fresh = app.new Model2Ds();
+    fresh.from_XML(root);
+
+    assertEquals(0.65f, fresh.getPhaseRatio(0), 0.0001f);
+  }
+
+  @Test
+  void fromXML_defaultsPhaseRatioToOne_whenTheAttributeIsMissingEntirely () {
+    // Simulates a save file written before phaseRatio existed on this
+    // class at all - no "phaseRatio" attribute on the <item> element
+    // whatsoever.
+    app.TREES_KIND.Filenames = new String[]{"oak.png"};
+    app.TREES_KIND.fileCount = 1;
+
+    processing.data.XML root = new processing.data.XML("root");
+    processing.data.XML parent = root.addChild(app.allModel2Ds.CLASS_STAMP);
+    parent.setInt("ni", 1);
+    processing.data.XML child = parent.addChild("item");
+    child.setInt("id", 0);
+    child.setContent("0,0,0,1,TREES,oak.png,0");
+    // deliberately no "phaseRatio" attribute
+    parent.setString("displayAll", "true");
+
+    solarchvision_bim.Model2Ds fresh = app.new Model2Ds();
+    fresh.from_XML(root);
+
+    assertEquals(1, fresh.getPhaseRatio(0), 0.0001f);
+  }
 }
