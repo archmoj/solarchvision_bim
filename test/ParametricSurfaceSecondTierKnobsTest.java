@@ -181,7 +181,7 @@ class ParametricSurfaceSecondTierKnobsTest {
 
     assertEquals(0.5f, fresh.creatorDomeFrequency, 0.0001f);
     assertEquals(0.5f, fresh.creatorEggCrateAmplitude, 0.0001f);
-    assertEquals(3, fresh.creatorMonkeySaddleCoefficient, 0.0001f);
+    assertEquals(1, fresh.creatorMonkeySaddleCoefficient, 0.0001f);
     assertEquals(-1, fresh.creatorConoidLineY, 0.0001f);
     assertEquals(1, fresh.creatorConoidArchY, 0.0001f);
   }

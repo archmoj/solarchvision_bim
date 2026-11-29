@@ -74,12 +74,12 @@ class User3D {
   float creatorHelicoidTurns = 2; // n==11 "Helicoid" only
   float creatorCatenoidHeightScale = 0.5; // n==12 "Catenoid" only - brought down from the shape's original default of 2 (and an intermediate 1) so its width/depth (r=cosh(0.5)=1.128x the nominal half-extent at this value, down from cosh(2)=3.76x) sit much closer to the nominal dx/dy box, trading away some of its former height to get there.
   float creatorTractricoidTMax = 2; // n==14 "Tractricoid" only
-  float creatorScherkHalfWidth = 0.45 * PI; // n==16 "Scherk's Surface" only
+  float creatorScherkHalfWidth = 0.38 * PI; // n==16 "Scherk's Surface" only - brought down from 0.45*PI (closer to the true pole, where z blows up), which made the shape's own height reach nearly double the nominal dz box; this value keeps height right at the nominal box instead.
   float creatorDiniTMax = 2; // n==17 "Dini's Surface" only
   float creatorDiniTwistPitch = 0.2; // n==17 "Dini's Surface" only
   float creatorSeashellTurns = 2.5; // n==18 "Seashell" only
   float creatorSeashellGrowth = 1.1; // n==18 "Seashell" only - brought down from the shape's original default of 2.5 (and an intermediate 1.25, the outermost coil's radius ratio over the innermost) so its width/depth sit closer to the nominal dx/dy box; the tube itself (creatorSeashellTubeRatio) keeps it from ever reaching exactly 1x even at this value's own practical floor just above 1.
-  float creatorSeashellHeightScale = 0.6; // n==18 "Seashell" only
+  float creatorSeashellHeightScale = 4.75; // n==18 "Seashell" only - raised from 0.6 to bring height back up to the nominal dz box, now that creatorSeashellGrowth's own much smaller value (1.1, down from 2.5) leaves this term little (R-1) to work with on its own.
   float creatorSeashellTubeRatio = 0.25; // n==18 "Seashell" only
 
   // --- a second tier of the same promotion above, for 4 shapes whose own
@@ -91,7 +91,7 @@ class User3D {
   // possible too.
   float creatorDomeFrequency = 0.5; // n==1 "Dome Surface" only - cosine frequency multiplier
   float creatorEggCrateAmplitude = 0.5; // n==2 "Egg-Crate Surface" only - bump-height amplitude scale
-  float creatorMonkeySaddleCoefficient = 3; // n==15 "Monkey Saddle" only - the u*v^2 term's own coefficient
+  float creatorMonkeySaddleCoefficient = 1; // n==15 "Monkey Saddle" only - the u*v^2 term's own coefficient; brought down from 3, which pushed the global z extreme onto the u*v^2 term (height reaching nearly double the nominal dz box) - at 1 (and anywhere up to ~1.89) the u^3 term alone already sets the global extreme, so height sits right at the nominal box instead, with the monkey-saddle shape (3 ridges/3 valleys) unchanged in kind.
   float creatorConoidLineY = -1; // n==13 "Conoid" only - the straight rail's own y position
   float creatorConoidArchY = 1; // n==13 "Conoid" only - the vertical arch's own y position
 
@@ -336,16 +336,16 @@ class User3D {
     this.creatorHelicoidTurns = XML_getFloat(parent, "creatorHelicoidTurns", 2);
     this.creatorCatenoidHeightScale = XML_getFloat(parent, "creatorCatenoidHeightScale", 0.5);
     this.creatorTractricoidTMax = XML_getFloat(parent, "creatorTractricoidTMax", 2);
-    this.creatorScherkHalfWidth = XML_getFloat(parent, "creatorScherkHalfWidth", 0.45 * PI);
+    this.creatorScherkHalfWidth = XML_getFloat(parent, "creatorScherkHalfWidth", 0.38 * PI);
     this.creatorDiniTMax = XML_getFloat(parent, "creatorDiniTMax", 2);
     this.creatorDiniTwistPitch = XML_getFloat(parent, "creatorDiniTwistPitch", 0.2);
     this.creatorSeashellTurns = XML_getFloat(parent, "creatorSeashellTurns", 2.5);
     this.creatorSeashellGrowth = XML_getFloat(parent, "creatorSeashellGrowth", 1.1);
-    this.creatorSeashellHeightScale = XML_getFloat(parent, "creatorSeashellHeightScale", 0.6);
+    this.creatorSeashellHeightScale = XML_getFloat(parent, "creatorSeashellHeightScale", 4.75);
     this.creatorSeashellTubeRatio = XML_getFloat(parent, "creatorSeashellTubeRatio", 0.25);
     this.creatorDomeFrequency = XML_getFloat(parent, "creatorDomeFrequency", 0.5);
     this.creatorEggCrateAmplitude = XML_getFloat(parent, "creatorEggCrateAmplitude", 0.5);
-    this.creatorMonkeySaddleCoefficient = XML_getFloat(parent, "creatorMonkeySaddleCoefficient", 3);
+    this.creatorMonkeySaddleCoefficient = XML_getFloat(parent, "creatorMonkeySaddleCoefficient", 1);
     this.creatorConoidLineY = XML_getFloat(parent, "creatorConoidLineY", -1);
     this.creatorConoidArchY = XML_getFloat(parent, "creatorConoidArchY", 1);
     this.creatorPersonTypeIndex = XML_getInt(parent, "creatorPersonTypeIndex");

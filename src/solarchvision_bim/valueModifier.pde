@@ -1408,9 +1408,13 @@ class ValueModifier {
 
     // Only n==18 (Seashell) reads this - how much the spiral climbs in
     // z for every unit its centerline radius grows. 0 flattens the
-    // shell back into a flat spiral disk.
+    // shell back into a flat spiral disk. Stop raised from 5 to 8 -
+    // this field's own default (4.75) now sits much higher than it used
+    // to (0.6), since creatorSeashellGrowth's own much smaller default
+    // leaves this one less (R-1) to work with, so it needs more headroom
+    // on both sides of its own default than the old 0..5 range left it.
     float s1 = 0; //start
-    float s2 = 5; //stop
+    float s2 = 8; //stop
     float s3 = 0.1; //step
 
     float out = 0;

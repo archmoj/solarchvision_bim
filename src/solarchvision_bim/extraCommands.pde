@@ -1880,12 +1880,12 @@ String __PARAMETRIC__ (String[] parts) {
     float turns = getF(p, "turns", 2); // n==11 Helicoid
     float hcat = getF(p, "hcat", 0.5); // n==12 Catenoid - brought down from 2 (and an intermediate 1) so its width/depth (r=cosh(0.5)=1.128x the nominal half-extent at this value) sit much closer to the nominal dx/dy box, at the cost of a shorter shape.
     float tmax = getF(p, "tmax", 2); // n==14 Tractricoid
-    float swidth = getF(p, "swidth", 0.45 * PI); // n==16 Scherk's Surface
+    float swidth = getF(p, "swidth", 0.38 * PI); // n==16 Scherk's Surface - brought down from 0.45*PI so the shape's own height sits right at the nominal dz box instead of nearly double it.
     float tmaxd = getF(p, "tmaxd", 2); // n==17 Dini's Surface
     float twist = getF(p, "twist", 0.2); // n==17 Dini's Surface
     float sturns = getF(p, "sturns", 2.5); // n==18 Seashell
     float sgrowth = getF(p, "sgrowth", 1.1); // n==18 Seashell - brought down from 2.5 (and an intermediate 1.25) so its width/depth sit closer to the nominal dx/dy box; can't reach exactly 1x since the tube itself (stube, SEASHELL_TUBE_RATIO) already pushes the innermost coil's own outer edge past the nominal radius even at sgrowth's own practical floor just above 1.
-    float shs = getF(p, "shs", 0.6); // n==18 Seashell
+    float shs = getF(p, "shs", 4.75); // n==18 Seashell - raised from 0.6 to bring height back up to the nominal dz box now that sgrowth's own much smaller default leaves this term little (R-1) to work with on its own.
     float stube = getF(p, "stube", 0.25); // n==18 Seashell
 
     // A second tier of the same idea, for 4 shapes whose own constants
@@ -1894,7 +1894,7 @@ String __PARAMETRIC__ (String[] parts) {
     // values exactly.
     float domefreq = getF(p, "domefreq", 0.5); // n==1 Dome Surface
     float eggamp = getF(p, "eggamp", 0.5); // n==2 Egg-Crate Surface
-    float monkeycoef = getF(p, "monkeycoef", 3); // n==15 Monkey Saddle
+    float monkeycoef = getF(p, "monkeycoef", 1); // n==15 Monkey Saddle - brought down from 3 so height sits right at the nominal dz box instead of nearly double it (the u^3 term alone, unaffected by this coefficient, already sets the global height extreme at any value up to ~1.89).
     float conoidline = getF(p, "conoidline", -1); // n==13 Conoid
     float conoidarch = getF(p, "conoidarch", 1); // n==13 Conoid
 
