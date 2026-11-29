@@ -125,14 +125,18 @@ jobs:
       # amd64, lib/..., data/...), this one is built from the repo root
       # with "dist" itself (not "." via -C dist) as the sole file
       # argument, so every entry keeps its own dist/ prefix rather than
-      # landing flat in whatever directory it gets extracted into - the
-      # --transform below then adds one more upload-dist/ level on top
-      # of that (entries end up upload-dist/dist/lib/..., not just
-      # dist/lib/...), matching the two-level folder shape this
-      # artifact is meant to extract into. --exclude patterns are
-      # matched against each entry's real pre-transform path (tar's own
-      # behavior - see its info page on EXCLUDE), hence "dist/linux-
-      # amd64" etc. here rather than the bare "linux-amd64" the three
+      # landing flat in whatever directory it gets extracted into. The
+      # outer "solarchvision-bim/" level a downloader sees doesn't come
+      # from this tar at all - it comes from the final artifact's own
+      # name (set on the "Upload dist" step in the upload-dist job
+      # below), which is what GitHub Actions uses as the folder name
+      # when the downloaded artifact zip is extracted. So the total
+      # nested result is solarchvision-bim/ (from that artifact name)
+      # + dist/** (this tar's own prefix) = solarchvision-bim/dist/**,
+      # with nothing extra layered on here. --exclude patterns are
+      # matched against each entry's real path (tar's own behavior -
+      # see its info page on EXCLUDE), hence "dist/linux-amd64" etc.
+      # here rather than the bare "linux-amd64" the three
       # platform-scoped tars above use. Passing "dist" alone (not a
       # wider path, and not -C to the repo root) keeps this scoped to
       # dist/'s own contents - nothing else in the checkout is read or
@@ -147,7 +151,6 @@ jobs:
             --exclude='dist/windows-amd64' \
             --exclude='dist/macos-x86_64' \
             --exclude='dist/macos-aarch64' \
-            --transform 's,^dist,upload-dist/dist,' \
             dist
 
       - name: Upload linux-amd64 package
@@ -562,7 +565,7 @@ jobs:
       - name: Upload dist
         uses: actions/upload-artifact@v4
         with:
-          name: dist
+          name: solarchvision-bim
           path: dist.tar.gz
           archive: false
           retention-days: 3
