@@ -658,6 +658,7 @@ class UI_menuBar {
       ___divider___,
       "Optimize Faces",
       "Auto-Normal Selected Faces",
+      "Auto Phase Ratio Selected Faces",
       "Force Triangulate Selected Faces",
       "Corrugate Selected Faces",
       "Merge Coplanar Faces"
