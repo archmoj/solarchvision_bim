@@ -3647,6 +3647,22 @@ class UI_rollout {
   // every field this action might touch" mechanism, the same reasoning
   // drawPropertiesModifySelectedTab()'s own per-category dispatch
   // already follows.
+  // Shared by every Create menu item whose click-time command takes
+  // creatorCommandArgs()'s own 6-field prefix (mouseClicked.pde) -
+  // Box/Pyramid/Plane/Surface/Icosahedron/Tetrahedron/Dodecahedron/
+  // House1/2/3/Polyline/Spline/Cone/Polygon/Crown/Extrude/Arc all read
+  // these same 6 User3D.creatorXxx fields at the moment the armed
+  // tool's own click lands in WIN3D, so one shared block covers all of
+  // them instead of repeating the same 6 lines per branch below.
+  void drawCreatorCommonFields () {
+    User3D.creatorMaterial = vm.creatorMaterial(1);
+    User3D.creatorTessellation = vm.creatorTessellation(1);
+    User3D.creatorLayer = vm.creatorLayer(1);
+    User3D.creatorVisibility = vm.creatorVisibility(1);
+    User3D.creatorWeight = vm.creatorWeight(1);
+    User3D.creatorClosed = vm.creatorClosed(1);
+  }
+
   void drawPropertiesDefaultsTab () {
 
     if (this.stagedOperationLabel == null) {
@@ -3657,11 +3673,13 @@ class UI_rollout {
       return;
     }
 
-    if (this.stagedOperationActionKey.equals("assign model1dsprops")) {
+    String key = this.stagedOperationActionKey;
+
+    if (key.equals("assign model1dsprops")) {
       User3D.creatorModel1DDegreeMax = vm.creatorModel1DDegreeMax(1);
       User3D.creatorModel1DTrunkSize = vm.creatorModel1DTrunkSize(1);
       User3D.creatorModel1DLeafSize = vm.creatorModel1DLeafSize(1);
-    } else if (this.stagedOperationActionKey.equals("1d-tree")) {
+    } else if (key.equals("1d-tree")) {
       User3D.creatorModel1DTypeIndex = vm.creatorModel1DTypeIndex(1);
       User3D.creatorModel1DDegreeMax = vm.creatorModel1DDegreeMax(1);
       User3D.creatorModel1DSeed = vm.creatorModel1DSeed(1);
@@ -3671,6 +3689,74 @@ class UI_rollout {
       User3D.creatorModel1DBranchTwist = vm.creatorModel1DBranchTwist(1);
       User3D.creatorModel1DBranchRatio = vm.creatorModel1DBranchRatio(1);
       User3D.creatorModel1DTreeBase = vm.creatorModel1DTreeBase(1);
+
+    // Plain creatorCommandArgs()-only Create tools (box-like shapes,
+    // the two platonic solids with no superquadric power, the two
+    // houses sharing House1's own branch, the two curve-building
+    // tools, and "Surface" - confirmed in actions.pde to be a bare
+    // alias for UI_setTo_Create_Face()). Box/Octahedron/Sphere/
+    // Cylinder/Cushion are deliberately NOT included here - each of
+    // their own UI_setTo_Create_*() functions stamps fixed
+    // creatorSuperellipsoidPowerX/Y/Z values on arming
+    // (CREATE.SuperOBJ's shared path), which would silently overwrite
+    // whatever this tab staged, so only their shared 6-field prefix
+    // (still genuinely honored) is offered, same as here.
+    } else if (key.equals("box") || key.equals("pyramid") || key.equals("plane") ||
+               key.equals("surface") || key.equals("icosahedron") ||
+               key.equals("tetrahedron") || key.equals("dodecahedron") ||
+               key.equals("house1") || key.equals("house2") || key.equals("house3") ||
+               key.equals("polyline") || key.equals("spline")) {
+      this.drawCreatorCommonFields();
+
+    // creatorCommandArgs()'s 6 fields plus one extra degree field -
+    // Cone's own creatorConeDegree, or Polygon/Crown/Extrude/Arc's
+    // shared creatorPolygonDegree (confirmed in mouseClicked.pde: Arc
+    // reuses the Polygon family's own degree field, not a separate
+    // one of its own).
+    } else if (key.equals("cone")) {
+      this.drawCreatorCommonFields();
+      User3D.creatorConeDegree = vm.creatorConeDegree(1);
+    } else if (key.equals("polygon") || key.equals("crown") || key.equals("extrude") ||
+               key.equals("arc")) {
+      this.drawCreatorCommonFields();
+      User3D.creatorPolygonDegree = vm.creatorPolygonDegree(1);
+
+    // Person/"2D-Tree" (CREATE.Person/CREATE.Plant) - MODEL2D billboard
+    // creators with exactly one creator default each (PersonTypeIndex/
+    // PlantTypeIndex), read straight off User3D at click time
+    // (mouseClicked.pde), no m/tes/lyr/vsb/wgt/clz prefix at all.
+    } else if (key.equals("person")) {
+      User3D.creatorPersonTypeIndex = vm.creatorPersonTypeIndex(1);
+    } else if (key.equals("2d-tree")) {
+      User3D.creatorPlantTypeIndex = vm.creatorPlantTypeIndex(1);
+
+    // Modify's own "Assign *" menu items (pickOrAssignFaceProperty(),
+    // mouseClicked.pde) - each one, on a clicked Face/Polyline/Group,
+    // writes exactly one of these same 5 User3D.creatorXxx fields back
+    // onto the clicked object; "Assign Pivot" isn't included since its
+    // own value comes from the current selection's pivot at click time
+    // (Select3D.getPivot()), not from a stored creator default - there
+    // is nothing of its own to stage.
+    } else if (key.equals("assign seed/material")) {
+      User3D.creatorMaterial = vm.creatorMaterial(1);
+    } else if (key.equals("assign tessellation")) {
+      User3D.creatorTessellation = vm.creatorTessellation(1);
+    } else if (key.equals("assign layer")) {
+      User3D.creatorLayer = vm.creatorLayer(1);
+    } else if (key.equals("assign visibility")) {
+      User3D.creatorVisibility = vm.creatorVisibility(1);
+
+    // Modify's single-field "Assign *" items for Model1D
+    // (pickOrAssignModel1DProperty(), mouseClicked.pde) - the same
+    // three fields "Assign Model1DsProps" stages all at once, above,
+    // each offered on its own here too since each has its own menu
+    // item.
+    } else if (key.equals("assign degreemax")) {
+      User3D.creatorModel1DDegreeMax = vm.creatorModel1DDegreeMax(1);
+    } else if (key.equals("assign trunksize")) {
+      User3D.creatorModel1DTrunkSize = vm.creatorModel1DTrunkSize(1);
+    } else if (key.equals("assign leafsize")) {
+      User3D.creatorModel1DLeafSize = vm.creatorModel1DLeafSize(1);
     }
   }
 
@@ -3679,9 +3765,26 @@ class UI_rollout {
   // running immediately, while this tab is the one showing -
   // drawPropertiesDefaultsTab()'s own if/else chain, above, must have a
   // matching branch for every key listed here (and vice versa), or a
-  // staged operation would show no fields at all to adjust.
+  // staged operation would show no fields at all to adjust. Kept as a
+  // local array + linear search (not a field) since a non-static inner
+  // class can't hold a static final array - this runs once per menu
+  // click, not per frame, so it costs nothing worth avoiding.
   boolean isStageableOperation (String actionKey) {
-    return actionKey.equals("assign model1dsprops") || actionKey.equals("1d-tree");
+    String[] keys = {
+      "assign model1dsprops", "1d-tree",
+      "box", "pyramid", "plane", "surface",
+      "icosahedron", "tetrahedron", "dodecahedron",
+      "house1", "house2", "house3",
+      "polyline", "spline",
+      "cone", "polygon", "crown", "extrude", "arc",
+      "person", "2d-tree",
+      "assign seed/material", "assign tessellation", "assign layer", "assign visibility",
+      "assign degreemax", "assign trunksize", "assign leafsize"
+    };
+    for (String key : keys) {
+      if (key.equals(actionKey)) return true;
+    }
+    return false;
   }
 
   // Called only from UI_menuBar.runSelectedItem(), only when

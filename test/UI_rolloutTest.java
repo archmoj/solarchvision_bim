@@ -1060,9 +1060,33 @@ class UI_rolloutTest {
   @Test
   void isStageableOperation_falseForAnythingElse () {
     assertFalse(app.UI_rollout.isStageableOperation("copy"));
-    assertFalse(app.UI_rollout.isStageableOperation("assign degreemax")); // a real menu item, just not staged yet
-    assertFalse(app.UI_rollout.isStageableOperation("2d-tree")); // the billboard-image sibling, deliberately not staged
+    assertFalse(app.UI_rollout.isStageableOperation("vertex")); // no creator defaults at all
+    assertFalse(app.UI_rollout.isStageableOperation("camera")); // no creator defaults at all
+    assertFalse(app.UI_rollout.isStageableOperation("solid")); // no creator defaults at all
+    assertFalse(app.UI_rollout.isStageableOperation("section")); // no creator defaults at all
+    assertFalse(app.UI_rollout.isStageableOperation("octahedron")); // its own UI_setTo_Create_Octahedron() stamps fixed superellipsoid powers on arm, clobbering anything staged
+    assertFalse(app.UI_rollout.isStageableOperation("sphere")); // same clobbering as Octahedron
+    assertFalse(app.UI_rollout.isStageableOperation("cylinder")); // same clobbering as Octahedron
+    assertFalse(app.UI_rollout.isStageableOperation("cushion")); // same clobbering as Octahedron
+    assertFalse(app.UI_rollout.isStageableOperation("assign pivot")); // reads from the current selection's pivot at click time, not a stored creator default
     assertFalse(app.UI_rollout.isStageableOperation(""));
+  }
+
+  @Test
+  void isStageableOperation_trueForTheBroaderCreateAndModifyBatch () {
+    String[] keys = {
+      "box", "pyramid", "plane", "surface",
+      "icosahedron", "tetrahedron", "dodecahedron",
+      "house1", "house2", "house3",
+      "polyline", "spline",
+      "cone", "polygon", "crown", "extrude", "arc",
+      "person", "2d-tree",
+      "assign seed/material", "assign tessellation", "assign layer", "assign visibility",
+      "assign degreemax", "assign trunksize", "assign leafsize"
+    };
+    for (String key : keys) {
+      assertTrue(app.UI_rollout.isStageableOperation(key), key + " should be stageable");
+    }
   }
 
   @Test

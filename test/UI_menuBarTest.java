@@ -389,6 +389,55 @@ class UI_menuBarTest {
   }
 
   @Test
+  void runSelectedItem_stagesCreateTool_box_whenOnDefaultsTab () {
+    // One representative of the broader Create-menu batch added
+    // alongside "1D-Tree" - confirms the mechanism isn't special-cased
+    // to just the two original operations.
+    boolean[] ran = {false};
+    app.allActions = new java.util.HashMap<>();
+    app.allActions.put("box", (args) -> ran[0] = true);
+
+    app.UI_menuBar.Items = new String[][] {
+      {"Create", "Box"}
+    };
+    app.UI_menuBar.selected_parent = 0;
+    app.UI_menuBar.selected_child = 1;
+
+    app.UI_rollout.parent = app.UI_rollout.PARENT_PROPERTIES;
+    app.UI_rollout.child = app.UI_rollout.CHILD_PROPERTIES_DEFAULTS;
+
+    app.UI_menuBar.runSelectedItem();
+
+    assertFalse(ran[0]);
+    assertEquals("Box", app.UI_rollout.stagedOperationLabel);
+    assertEquals("box", app.UI_rollout.stagedOperationActionKey);
+  }
+
+  @Test
+  void runSelectedItem_stagesModifyTool_assignVisibility_whenOnDefaultsTab () {
+    // One representative of the broader Modify "Assign *" batch added
+    // alongside "Assign Model1DsProps".
+    boolean[] ran = {false};
+    app.allActions = new java.util.HashMap<>();
+    app.allActions.put("assign visibility", (args) -> ran[0] = true);
+
+    app.UI_menuBar.Items = new String[][] {
+      {"Modify", "Assign Visibility"}
+    };
+    app.UI_menuBar.selected_parent = 0;
+    app.UI_menuBar.selected_child = 1;
+
+    app.UI_rollout.parent = app.UI_rollout.PARENT_PROPERTIES;
+    app.UI_rollout.child = app.UI_rollout.CHILD_PROPERTIES_DEFAULTS;
+
+    app.UI_menuBar.runSelectedItem();
+
+    assertFalse(ran[0]);
+    assertEquals("Assign Visibility", app.UI_rollout.stagedOperationLabel);
+    assertEquals("assign visibility", app.UI_rollout.stagedOperationActionKey);
+  }
+
+  @Test
   void runSelectedItem_runsNormally_whenOnDefaultsTabButTheItemIsNotStageable () {
     boolean[] ran = {false};
     app.allActions = new java.util.HashMap<>();
