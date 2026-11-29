@@ -439,6 +439,33 @@ class Model1DsTest {
     assertEquals(1, fresh.getPhaseRatio(0), 0.0001f);
   }
 
+  // ================= phaseRatioScaledRadius ============================
+  // draw()'s/build_win3DCache()'s own "rad" - pulled out into its own
+  // pure method (see test/README.md's "Extending this" section) since
+  // neither of those is unit-testable here, both needing a real
+  // WIN3D.graphics context.
+
+  @Test
+  void phaseRatioScaledRadius_atPhaseRatioOne_matchesScaleTimesPointTwoFive () {
+    app.allModel1Ds.create(0, 0, 5, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0);
+    assertEquals(1, app.allModel1Ds.getPhaseRatio(0), 0.0001f); // default
+    assertEquals(0.5f, app.allModel1Ds.phaseRatioScaledRadius(0), 0.0001f); // 2 * 1 * 0.25
+  }
+
+  @Test
+  void phaseRatioScaledRadius_atHalf_isHalfOfTheFullRadius () {
+    app.allModel1Ds.create(0, 0, 5, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0);
+    app.allModel1Ds.setPhaseRatio(0, 0.5f);
+    assertEquals(0.25f, app.allModel1Ds.phaseRatioScaledRadius(0), 0.0001f); // 2 * 0.5 * 0.25
+  }
+
+  @Test
+  void phaseRatioScaledRadius_atZero_isZeroRegardlessOfScale () {
+    app.allModel1Ds.create(0, 0, 5, 0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0);
+    app.allModel1Ds.setPhaseRatio(0, 0f);
+    assertEquals(0f, app.allModel1Ds.phaseRatioScaledRadius(0), 0.0001f);
+  }
+
   // ================= applySeedVariant =================================
   // Seed (getSeed()/setSeed()) used to be inert - randomSeed(seed) was
   // called right before every recursive branch walk, but nothing

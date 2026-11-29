@@ -816,4 +816,34 @@ class Model2DsTest {
 
     assertEquals(1, fresh.getPhaseRatio(0), 0.0001f);
   }
+
+  // ================= phaseRatioScaledHalfHeight =========================
+  // draw()'s own "rh" (before the overallScale multiplier it applies at
+  // its own call site) - pulled out into its own pure method (see
+  // test/README.md's "Extending this" section) since draw() itself isn't
+  // unit-testable here, needing a real WIN3D.graphics/PImage context.
+
+  @Test
+  void phaseRatioScaledHalfHeight_atPhaseRatioOne_matchesHalfOfS () {
+    app.allModel2Ds.XYZS = new float[][]{{10, 20, 30, 2}};
+    app.allModel2Ds.num = 1;
+    assertEquals(1, app.allModel2Ds.getPhaseRatio(0), 0.0001f); // default
+    assertEquals(1f, app.allModel2Ds.phaseRatioScaledHalfHeight(0), 0.0001f); // 2 * 1 * 0.5
+  }
+
+  @Test
+  void phaseRatioScaledHalfHeight_atHalf_isHalfOfTheFullHalfHeight () {
+    app.allModel2Ds.XYZS = new float[][]{{10, 20, 30, 2}};
+    app.allModel2Ds.num = 1;
+    app.allModel2Ds.setPhaseRatio(0, 0.5f);
+    assertEquals(0.5f, app.allModel2Ds.phaseRatioScaledHalfHeight(0), 0.0001f); // 2 * 0.5 * 0.5
+  }
+
+  @Test
+  void phaseRatioScaledHalfHeight_atZero_isZeroRegardlessOfS () {
+    app.allModel2Ds.XYZS = new float[][]{{10, 20, 30, 100}};
+    app.allModel2Ds.num = 1;
+    app.allModel2Ds.setPhaseRatio(0, 0f);
+    assertEquals(0f, app.allModel2Ds.phaseRatioScaledHalfHeight(0), 0.0001f);
+  }
 }

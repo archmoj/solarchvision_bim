@@ -307,6 +307,25 @@ class Model2Ds {
     this.phaseRatio = resized;
   }
 
+  // The instance's own effective half-height after phaseRatio scaling, in
+  // raw/unscaled units (matching getS()'s own units and addToFaceGrid()'s/
+  // castShadows()'s own "rh" convention - overallScale is applied by each
+  // caller separately, not baked in here). draw()'s own "rh" is this; rw
+  // then follows via halfWidthFromHalfHeight(), so width and height scale
+  // together, anchored at the base z (see draw()'s own comment on why).
+  // Pulled out into its own small, pure method specifically so it's
+  // unit-testable without a real WIN3D.graphics/PImage context - see
+  // test/README.md's "Extending this" section. At phaseRatio 0 this is 0,
+  // which is a plain multiplication all the way down (no division
+  // anywhere in halfWidthFromHalfHeight()), so the billboard collapses to
+  // a zero-size quad rather than throwing or producing NaNs. Scoped to
+  // draw() only - addToFaceGrid()'s and castShadows()'s own "rh" are the
+  // solar-study subsystem's and are left unchanged (see draw()'s own
+  // comment on why).
+  float phaseRatioScaledHalfHeight (int n) {
+    return this.getS(n) * this.getPhaseRatio(n) * 0.5;
+  }
+
   // Convenience wrappers around extraParamsHelpers.pde's own shared
   // parse/stringify - nothing else in this file should call
   // JSONObject.parse()/extraParamsFromJSONObject() directly.
@@ -855,7 +874,17 @@ class Model2Ds {
           float y = this.getY(f) * overallScale;
           float z = this.getZ(f) * overallScale;
 
-          float rh = this.getS(f) * 0.5 * overallScale;
+          // phaseRatio scales the whole billboard uniformly (rw follows rh
+          // via halfWidthFromHalfHeight() below), anchored at its base z -
+          // the bottom edge of every quad below stays at z, only the top
+          // (z + 2*rh) moves down as rh shrinks, same "grows from the
+          // ground up" anchor as allModel1Ds' own rad. At 0 the billboard
+          // is zero-size (effectively invisible). Scoped to this draw()
+          // (WIN3D/OBJ3D/HTML) only - addToFaceGrid()'s and castShadows()'s
+          // own copies of this same half-height math are the solar-study
+          // subsystem's, left untouched here, same as Visibility was never
+          // threaded into those either without a separate ask.
+          float rh = this.phaseRatioScaledHalfHeight(f) * overallScale;
           float rw = this.halfWidthFromHalfHeight(rh, kind.imageRatio(n));
 
           float t = PI + WIN3D.rotationZ * PI / 180.0;

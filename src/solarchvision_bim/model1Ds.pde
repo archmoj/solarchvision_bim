@@ -333,6 +333,20 @@ class Model1Ds {
     this.phaseRatio = resized;
   }
 
+  // The tree's own effective radius after phaseRatio scaling - draw()'s
+  // and build_win3DCache()'s own "rad" is this, in raw/unscaled units
+  // (matching getScale()'s own units; overallScale/WIN3D.scale are
+  // applied by each caller separately, same convention as getX/Y/Z).
+  // Pulled out into its own small, pure method specifically so it's
+  // unit-testable without a real WIN3D.graphics context - see
+  // test/README.md's "Extending this" section. At phaseRatio 0 this is
+  // 0, which makeBranch()/drawElement() turn into zero-size geometry
+  // (no division anywhere in that recursion), so the tree disappears
+  // rather than throwing or producing NaNs.
+  float phaseRatioScaledRadius (int n) {
+    return this.getScale(n) * this.getPhaseRatio(n) * 0.25;
+  }
+
   // Convenience wrappers around extraParamsHelpers.pde's own shared
   // parse/stringify - nothing else in this file should call
   // JSONObject.parse()/extraParamsFromJSONObject() directly.
@@ -511,7 +525,14 @@ class Model1Ds {
         float y = this.getY(f);
         float z = this.getZ(f);
 
-        float rad = this.getScale(f) * 0.25;
+        // phaseRatioScaledRadius() scales the whole tree uniformly (width
+        // and height together, since both derive from rad below),
+        // anchored at its base (x, y, z) - the tree is translated to its
+        // base before makeBranch() ever uses rad, so shrinking rad
+        // shrinks the tree toward that planted point rather than its own
+        // centroid. At phaseRatio 0 the tree is zero-size (effectively
+        // invisible); see phaseRatioScaledRadius()'s own comment.
+        float rad = this.phaseRatioScaledRadius(f);
         float rot = this.getRotation(f);
 
         int n = this.getType(f);
@@ -716,7 +737,12 @@ class Model1Ds {
       float y = this.getY(f);
       float z = this.getZ(f);
 
-      float rad = this.getScale(f) * 0.25;
+      // Same phaseRatioScaledRadius() as draw()'s own rad - this is a
+      // parallel port of that geometry (see this method's own leading
+      // comment), so it has to stay in lockstep or the cached WIN3D
+      // forest would drift out of sync with what draw() itself would
+      // have rendered.
+      float rad = this.phaseRatioScaledRadius(f);
       float rot = this.getRotation(f);
 
       int seed = this.getSeed(f);
