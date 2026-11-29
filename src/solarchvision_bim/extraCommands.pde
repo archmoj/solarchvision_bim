@@ -1895,14 +1895,14 @@ String __PARAMETRIC__ (String[] parts) {
     // "own script parameter regardless of which n is selected" idea.
     float tkp = getF(p, "tkp", 2); // n==19 Torus Knot - how many times the knot winds around the main axis
     float tkq = getF(p, "tkq", 3); // n==19 Torus Knot - how many times the knot winds through the hole; (tkp,tkq)=(2,3) is the classic trefoil knot
-    float tkouter = getF(p, "tkouter", 1.2); // n==19 Torus Knot - the knot's own centerline path's farthest reach from the main axis, same role router plays for n==7 Torus's own ring
-    float tkinner = getF(p, "tkinner", 0.6); // n==19 Torus Knot - the knot's own centerline path's closest approach to the main axis, same role rinner plays for n==7 Torus
-    float tktube = getF(p, "tktube", 0.18); // n==19 Torus Knot - the actual solid thickness of the knotted strand, independent of tkouter/tkinner above
+    float tkouter = getF(p, "tkouter", 0.87); // n==19 Torus Knot - the knot's own centerline path's farthest reach from the main axis, same role router plays for n==7 Torus's own ring - brought down from an original 1.2 (same 2:1 outer:inner ratio) so the knot's own width/depth, tube included, sits right at the nominal dx/dy box (reaches 1.00x the nominal half-extent) instead of 1.38x it
+    float tkinner = getF(p, "tkinner", 0.435); // n==19 Torus Knot - the knot's own centerline path's closest approach to the main axis, same role rinner plays for n==7 Torus - brought down from an original 0.6, same bounding-box fix as tkouter above
+    float tktube = getF(p, "tktube", 0.1305); // n==19 Torus Knot - the actual solid thickness of the knotted strand, independent of tkouter/tkinner above - brought down from an original 0.18, same bounding-box fix as tkouter above (kept at the same 0.15x-of-outer-radius proportion)
     float stouter = getF(p, "stouter", 1); // n==20 Supertoroid - same role router plays for n==7 Torus
     float stinner = getF(p, "stinner", 0); // n==20 Supertoroid - same role rinner plays for n==7 Torus
     float stvr = getF(p, "stvr", 1); // n==20 Supertoroid - the tube (minor) cross-section's own superellipse roundness exponent; 1 reduces exactly to n==7 Torus's own circular tube
     float stur = getF(p, "stur", 1); // n==20 Supertoroid - the ring (major) footprint's own superellipse roundness exponent; 1 reduces exactly to n==7 Torus's own circular ring
-    float enex = getF(p, "enex", 1.8); // n==21 Enneper Surface - how far u/v are stretched before the classic unbounded Enneper-Weierstrass parameters see them; larger values fold into more self-intersecting ruffles
+    float enex = getF(p, "enex", 0.735); // n==21 Enneper Surface - how far u/v are stretched before the classic unbounded Enneper-Weierstrass parameters see them; larger values fold into more self-intersecting ruffles - brought down from an original 1.8 (which, growing cubically, put the shape's own width/depth at 5.7x the nominal dx/dy box) so it sits right at the nominal box (reaches 1.00x the nominal half-extent) instead, at the cost of a gentler ruffle by default
 
     // A second tier of the same idea, for 4 shapes whose own constants
     // used to be bare, unnamed inline literals rather than named locals

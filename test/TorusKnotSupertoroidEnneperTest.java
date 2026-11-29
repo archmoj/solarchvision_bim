@@ -128,9 +128,9 @@ class TorusKnotSupertoroidEnneperTest {
 
     assertEquals(2, fresh.creatorTorusKnotP, 0.0001f);
     assertEquals(3, fresh.creatorTorusKnotQ, 0.0001f);
-    assertEquals(1.2f, fresh.creatorTorusKnotOuterRadius, 0.0001f);
-    assertEquals(0.6f, fresh.creatorTorusKnotInnerRadius, 0.0001f);
-    assertEquals(0.18f, fresh.creatorTorusKnotTubeRadius, 0.0001f);
+    assertEquals(0.87f, fresh.creatorTorusKnotOuterRadius, 0.0001f);
+    assertEquals(0.435f, fresh.creatorTorusKnotInnerRadius, 0.0001f);
+    assertEquals(0.1305f, fresh.creatorTorusKnotTubeRadius, 0.0001f);
   }
 
   // --- n=20 Supertoroid ---------------------------------------------------
@@ -293,6 +293,6 @@ class TorusKnotSupertoroidEnneperTest {
     solarchvision_bim.User3D fresh = app.new User3D();
     fresh.from_XML(root);
 
-    assertEquals(1.8f, fresh.creatorEnneperExtent, 0.0001f);
+    assertEquals(0.735f, fresh.creatorEnneperExtent, 0.0001f);
   }
 }
