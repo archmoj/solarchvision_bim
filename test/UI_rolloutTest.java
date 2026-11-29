@@ -1219,4 +1219,92 @@ class UI_rolloutTest {
     assertEquals(203f, b[2], 0.01f); // y1: rolloutContentBottomY + 3*view_S
     assertEquals(227f, b[3], 0.01f); // y2: stripBottom (230) - 3*view_S
   }
+
+  // ================= Properties > Defaults: tracked Pick operations =======
+  // "Pick *" has nothing to stage before running (unlike
+  // isStageableOperation()'s set) - UI_menuBar.runSelectedItem() runs
+  // the real action immediately and only additionally calls
+  // trackPickOperation() so this tab knows to watch for the result.
+  // The one rule under test throughout this section: the picked field
+  // is shown only AFTER notePickCompleted() reports a matching pick,
+  // never before.
+
+  @Test
+  void isPickOperation_trueForExactlyTheEightMenuItems () {
+    String[] keys = {
+      "pick seed/material", "pick tessellation", "pick layer", "pick visibility",
+      "pick degreemax", "pick trunksize", "pick leafsize", "pick model1dsprops"
+    };
+    for (String key : keys) {
+      assertTrue(app.UI_rollout.isPickOperation(key), key + " should be a pick operation");
+    }
+  }
+
+  @Test
+  void isPickOperation_falseForItemsWithNoMenuEntryOfTheirOwn () {
+    // Same reasoning as isStageableOperation()'s own equivalent check:
+    // these exist as actions (actions.pde) but aren't reachable from
+    // any menu item, so there's nothing for runSelectedItem() to ever
+    // intercept under these keys.
+    assertFalse(app.UI_rollout.isPickOperation("pick weight"));
+    assertFalse(app.UI_rollout.isPickOperation("pick branchtilt"));
+    assertFalse(app.UI_rollout.isPickOperation("pick branchtwist"));
+    assertFalse(app.UI_rollout.isPickOperation("pick branchratio"));
+    assertFalse(app.UI_rollout.isPickOperation("pick treebase"));
+    assertFalse(app.UI_rollout.isPickOperation("pick pivot"));
+    // And sanity checks that this is a disjoint set from the "Assign
+    // *"/Create keys isStageableOperation() owns.
+    assertFalse(app.UI_rollout.isPickOperation("assign seed/material"));
+    assertFalse(app.UI_rollout.isPickOperation("box"));
+    assertFalse(app.UI_rollout.isPickOperation(""));
+  }
+
+  @Test
+  void trackPickOperation_setsTheKeyButNotYetHasHappened_andClearsAnyStagedOperation () {
+    app.UI_rollout.stageOperation("box", "Box"); // something staged beforehand
+
+    app.UI_rollout.update = false;
+    app.UI_rollout.trackPickOperation("pick degreemax", "Pick DegreeMax");
+
+    assertEquals("pick degreemax", app.UI_rollout.trackedPickActionKey);
+    assertFalse(app.UI_rollout.trackedPickHasHappened); // nothing picked yet
+    assertTrue(app.UI_rollout.update);
+
+    // Arming a Pick re-arms away from whatever was staged.
+    assertNull(app.UI_rollout.stagedOperationLabel);
+    assertNull(app.UI_rollout.stagedOperationActionKey);
+  }
+
+  @Test
+  void stageOperation_clearsAnyTrackedPickOperation () {
+    app.UI_rollout.trackPickOperation("pick degreemax", "Pick DegreeMax");
+
+    app.UI_rollout.stageOperation("box", "Box");
+
+    assertNull(app.UI_rollout.trackedPickActionKey);
+    assertFalse(app.UI_rollout.trackedPickHasHappened);
+  }
+
+  @Test
+  void notePickCompleted_onlyFlipsHasHappened_whenTheKeyMatchesWhatIsTracked () {
+    app.UI_rollout.trackPickOperation("pick degreemax", "Pick DegreeMax");
+
+    app.UI_rollout.notePickCompleted("pick trunksize"); // an unrelated pick
+    assertFalse(app.UI_rollout.trackedPickHasHappened);
+
+    app.UI_rollout.update = false;
+    app.UI_rollout.notePickCompleted("pick degreemax"); // the one actually tracked
+    assertTrue(app.UI_rollout.trackedPickHasHappened);
+    assertTrue(app.UI_rollout.update);
+  }
+
+  @Test
+  void notePickCompleted_doesNothing_whenNothingIsTracked () {
+    app.UI_rollout.trackedPickActionKey = null;
+    app.UI_rollout.trackedPickHasHappened = false;
+
+    app.UI_rollout.notePickCompleted("pick degreemax");
+
+    assertFalse(app.UI_rollout.trackedPickHasHappened);
+  }
 }

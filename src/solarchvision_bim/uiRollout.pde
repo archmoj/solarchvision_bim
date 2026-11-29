@@ -102,6 +102,23 @@ class UI_rollout {
   String stagedOperationLabel = null;
   String stagedOperationActionKey = null;
 
+  // --- Properties > Defaults: tracked Pick operations ----------------------
+  // A "Pick *" menu item (UI_menuBar.runSelectedItem()'s own separate
+  // interception, gated the same way as isStageableOperation() above)
+  // has nothing of its own to stage before running - it arms
+  // immediately, same as always, and the actual read happens on
+  // whatever the user clicks next in the viewport
+  // (mouseClicked.pde's pickOrAssignFaceProperty()/
+  // pickOrAssignModel1DProperty()). trackedPickActionKey is that same
+  // lowercase key, remembered purely so this tab knows which field(s)
+  // to show once a pick actually lands; trackedPickHasHappened stays
+  // false from the moment the tool arms until notePickCompleted()
+  // reports a matching pick, which is exactly the point - this tab
+  // must never show a picked value before a pick has actually
+  // happened, only after.
+  String trackedPickActionKey = null;
+  boolean trackedPickHasHappened = false;
+
   void buildAllRollouts () {
 
     PARENT_LOCATION = pushParent("Location & Data");
@@ -3697,6 +3714,12 @@ class UI_rollout {
   void drawPropertiesDefaultsTab () {
 
     if (this.stagedOperationLabel == null) {
+
+      if (this.trackedPickActionKey != null) {
+        this.drawTrackedPickField();
+        return;
+      }
+
       this.modifySelectedMessage(
         "Select a Create or Modify menu item\nto configure and arm it here.",
         50 * this.view_S
@@ -3879,6 +3902,13 @@ class UI_rollout {
     this.stagedOperationActionKey = actionKey;
     this.stagedOperationLabel = label;
 
+    // Staging a Create/Modify operation re-arms the tool to something
+    // else entirely, so any Pick this tab was tracking from before no
+    // longer applies - same "silently replace it" reasoning as
+    // re-staging a second Create/Modify item already follows.
+    this.trackedPickActionKey = null;
+    this.trackedPickHasHappened = false;
+
     // Seeds the superellipsoid powers to this preset's own familiar
     // starting shape - the same values UI_setTo_Create_Octahedron()/
     // Sphere()/Cylinder()/Cushion()/Box() themselves stamp
@@ -3913,6 +3943,105 @@ class UI_rollout {
     }
 
     this.revise();
+  }
+
+  // The curated set of "Pick *" menu items UI_menuBar.runSelectedItem()
+  // runs immediately (unlike isStageableOperation()'s set, there is
+  // nothing to defer - picking reads from whatever the user clicks
+  // next, not from a confirm button) but also hands to
+  // trackPickOperation() so this tab can show the result once it
+  // lands. Deliberately the same 8 fields isStageableOperation()'s own
+  // "Assign *" half already covers (Seed/Material, Tessellation,
+  // Layer, Visibility, DegreeMax, TrunkSize, LeafSize, Model1DsProps) -
+  // confirmed in uiMenuBar.pde to be the only "Pick *" items the menu
+  // actually exposes; "Pick Weight"/"Pick BranchTilt"/"Pick
+  // BranchTwist"/"Pick BranchRatio"/"Pick TreeBase" have no menu items
+  // of their own, same as their "Assign *" counterparts.
+  boolean isPickOperation (String actionKey) {
+    String[] keys = {
+      "pick seed/material", "pick tessellation", "pick layer", "pick visibility",
+      "pick degreemax", "pick trunksize", "pick leafsize", "pick model1dsprops"
+    };
+    for (String key : keys) {
+      if (key.equals(actionKey)) return true;
+    }
+    return false;
+  }
+
+  // Called only from UI_menuBar.runSelectedItem(), only when
+  // isPickOperation() above already said yes, and only AFTER it has
+  // already run the real Pick action (which arms the tool - nothing
+  // here arms anything). actionKey is that same lowercase key;
+  // drawTrackedPickField(), below, uses it to know which field(s) to
+  // show once notePickCompleted() reports a matching pick.
+  void trackPickOperation (String actionKey, String label) {
+    this.trackedPickActionKey = actionKey;
+    this.trackedPickHasHappened = false;
+
+    // Arming a Pick tool re-arms away from whatever Create/Modify
+    // operation this tab might have had staged - same "silently
+    // replace it" reasoning as stageOperation()'s own symmetric clear,
+    // above.
+    this.stagedOperationLabel = null;
+    this.stagedOperationActionKey = null;
+
+    this.revise();
+  }
+
+  // Called from mouseClicked.pde's pickOrAssignFaceProperty()/
+  // pickOrAssignModel1DProperty(), once per matched "Pick *" branch,
+  // every time a pick actually lands - not just once per arm. Checked
+  // against trackedPickActionKey itself (not just "some tracked key is
+  // set") so an unrelated pick made some other way (the toolbar, say,
+  // while this tab happens to be showing a different tracked key) can
+  // never flip the wrong field's "picked" state.
+  void notePickCompleted (String actionKey) {
+    if (!actionKey.equals(this.trackedPickActionKey)) return;
+
+    this.trackedPickHasHappened = true;
+    this.revise();
+  }
+
+  // Dispatches on trackedPickActionKey the same way
+  // drawPropertiesDefaultsTab()'s own staged-operation chain dispatches
+  // on stagedOperationActionKey - only reached once nothing is staged
+  // (that chain takes priority) and a Pick is being tracked. Shows
+  // nothing of the field itself until trackedPickHasHappened is true,
+  // per this whole mechanism's own point: a picked value is shown
+  // after picking it, never before (a leftover value from whatever was
+  // last picked, or never picked at all, would misrepresent what this
+  // particular click is about to read).
+  void drawTrackedPickField () {
+
+    if (!this.trackedPickHasHappened) {
+      this.modifySelectedMessage(
+        "Click an object in the viewport\nto pick its value.",
+        50 * this.view_S
+      );
+      return;
+    }
+
+    String key = this.trackedPickActionKey;
+
+    if (key.equals("pick seed/material")) {
+      User3D.creatorMaterial = vm.creatorMaterial(1);
+    } else if (key.equals("pick tessellation")) {
+      User3D.creatorTessellation = vm.creatorTessellation(1);
+    } else if (key.equals("pick layer")) {
+      User3D.creatorLayer = vm.creatorLayer(1);
+    } else if (key.equals("pick visibility")) {
+      User3D.creatorVisibility = vm.creatorVisibility(1);
+    } else if (key.equals("pick degreemax")) {
+      User3D.creatorModel1DDegreeMax = vm.creatorModel1DDegreeMax(1);
+    } else if (key.equals("pick trunksize")) {
+      User3D.creatorModel1DTrunkSize = vm.creatorModel1DTrunkSize(1);
+    } else if (key.equals("pick leafsize")) {
+      User3D.creatorModel1DLeafSize = vm.creatorModel1DLeafSize(1);
+    } else if (key.equals("pick model1dsprops")) {
+      User3D.creatorModel1DDegreeMax = vm.creatorModel1DDegreeMax(1);
+      User3D.creatorModel1DTrunkSize = vm.creatorModel1DTrunkSize(1);
+      User3D.creatorModel1DLeafSize = vm.creatorModel1DLeafSize(1);
+    }
   }
 
   void registerReassignActions () {

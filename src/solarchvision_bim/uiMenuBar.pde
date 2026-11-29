@@ -1459,6 +1459,30 @@ class UI_menuBar {
       return;
     }
 
+    // Properties > Defaults' own Pick tracking (uiRollout.pde's
+    // drawPropertiesDefaultsTab()): a "Pick *" menu item has nothing
+    // of its own to stage beforehand - it has to arm immediately, the
+    // same as always, since the actual read happens on whatever
+    // object the user clicks next in the viewport (mouseClicked.pde's
+    // pickOrAssignFaceProperty()/pickOrAssignModel1DProperty()), not
+    // on a confirm button here. So this runs the action right away,
+    // same as the fallthrough below would, and only additionally asks
+    // Defaults to start watching for that pick to land
+    // (UI_rollout.trackPickOperation()) so it can show the picked
+    // value once it does - never before, since showing a stale
+    // leftover value would misrepresent what this click is about to
+    // read.
+    if ((UI_rollout.parent == UI_rollout.PARENT_PROPERTIES) &&
+        (UI_rollout.child == UI_rollout.CHILD_PROPERTIES_DEFAULTS) &&
+        UI_rollout.isPickOperation(menu_option)) {
+      Action pickAction = allActions.get(menu_option);
+      if (pickAction != null) {
+        pickAction.run(new String[0]);
+      }
+      UI_rollout.trackPickOperation(menu_option, original_label);
+      return;
+    }
+
     Action action = allActions.get(menu_option);
     if (action != null) {
       action.run(new String[0]);

@@ -120,11 +120,32 @@ void pickOrAssignFaceProperty (int f) {
       (User3D.currentTool != UITASK.Weight)) return;
 
   if (User3D.toolParameterModifier == 1) { // Pick
-    if (User3D.currentTool == UITASK.Seed_Material) User3D.creatorMaterial     = allFaces.getMaterial(f);
-    else if (User3D.currentTool == UITASK.Tessellation)  User3D.creatorTessellation = allFaces.getTessellation(f);
-    else if (User3D.currentTool == UITASK.Layer)         User3D.creatorLayer        = allFaces.getLayer(f);
-    else if (User3D.currentTool == UITASK.Visibility)    User3D.creatorVisibility   = allFaces.getVisibility(f);
-    else if (User3D.currentTool == UITASK.Weight)        User3D.creatorWeight       = allFaces.getWeight(f);
+    // The UI_rollout.notePickCompleted(key) calls below only matter
+    // while Properties > Defaults is tracking that exact key
+    // (UI_menuBar.runSelectedItem()'s own Pick interception,
+    // uiRollout.pde) - notePickCompleted() checks the key itself
+    // before doing anything, so these are harmless no-ops the rest of
+    // the time, same as every other "Pick *" menu item already was
+    // before Defaults could track one. "Pick Weight" has no menu item
+    // of its own (confirmed in uiMenuBar.pde - unlike the other 4
+    // here, it's unreachable from the menu at all), so there's
+    // nothing for Defaults to ever be tracking under that key - no
+    // call added for it.
+    if (User3D.currentTool == UITASK.Seed_Material) {
+      User3D.creatorMaterial = allFaces.getMaterial(f);
+      UI_rollout.notePickCompleted("pick seed/material");
+    } else if (User3D.currentTool == UITASK.Tessellation) {
+      User3D.creatorTessellation = allFaces.getTessellation(f);
+      UI_rollout.notePickCompleted("pick tessellation");
+    } else if (User3D.currentTool == UITASK.Layer) {
+      User3D.creatorLayer = allFaces.getLayer(f);
+      UI_rollout.notePickCompleted("pick layer");
+    } else if (User3D.currentTool == UITASK.Visibility) {
+      User3D.creatorVisibility = allFaces.getVisibility(f);
+      UI_rollout.notePickCompleted("pick visibility");
+    } else if (User3D.currentTool == UITASK.Weight) {
+      User3D.creatorWeight = allFaces.getWeight(f);
+    }
   }
   if (User3D.toolParameterModifier == 2) { // Assign(sub)
     if (User3D.currentTool == UITASK.Seed_Material) allFaces.setMaterial    (f, User3D.creatorMaterial);
@@ -202,18 +223,34 @@ void pickOrAssignModel2DSeedMaterial (int OBJ_ID) {
 // Model1D_* value(s) back onto OBJ_ID (Assign, ==2).
 void pickOrAssignModel1DProperty (int OBJ_ID) {
   if (User3D.toolParameterModifier == 1) { // Pick
-    if (User3D.currentTool == UITASK.DegreeMax) User3D.creatorModel1DDegreeMax = allModel1Ds.getDegreeMax(OBJ_ID);
+    // See pickOrAssignFaceProperty()'s own comment on
+    // UI_rollout.notePickCompleted(key) above - same reasoning here.
+    // BranchTilt/BranchTwist/BranchRatio/TreeBase have no menu items
+    // of their own (confirmed in uiMenuBar.pde), so there's nothing
+    // for Defaults to ever be tracking under those keys - no call
+    // added for them.
+    if (User3D.currentTool == UITASK.DegreeMax) {
+      User3D.creatorModel1DDegreeMax = allModel1Ds.getDegreeMax(OBJ_ID);
+      UI_rollout.notePickCompleted("pick degreemax");
+    }
     else if (User3D.currentTool == UITASK.BranchTilt) User3D.creatorModel1DBranchTilt = allModel1Ds.getBranchTilt(OBJ_ID);
     else if (User3D.currentTool == UITASK.BranchTwist) User3D.creatorModel1DBranchTwist = allModel1Ds.getBranchTwist(OBJ_ID);
     else if (User3D.currentTool == UITASK.BranchRatio) User3D.creatorModel1DBranchRatio = allModel1Ds.getBranchRatio(OBJ_ID);
     else if (User3D.currentTool == UITASK.TreeBase) User3D.creatorModel1DTreeBase = allModel1Ds.getTreeBase(OBJ_ID);
 
-    else if (User3D.currentTool == UITASK.TrunkSize) User3D.creatorModel1DTrunkSize = allModel1Ds.getTrunkSize(OBJ_ID);
-    else if (User3D.currentTool == UITASK.LeafSize) User3D.creatorModel1DLeafSize = allModel1Ds.getLeafSize(OBJ_ID);
+    else if (User3D.currentTool == UITASK.TrunkSize) {
+      User3D.creatorModel1DTrunkSize = allModel1Ds.getTrunkSize(OBJ_ID);
+      UI_rollout.notePickCompleted("pick trunksize");
+    }
+    else if (User3D.currentTool == UITASK.LeafSize) {
+      User3D.creatorModel1DLeafSize = allModel1Ds.getLeafSize(OBJ_ID);
+      UI_rollout.notePickCompleted("pick leafsize");
+    }
     else if (User3D.currentTool == UITASK.Model1DsProps) { // all properties
       User3D.creatorModel1DDegreeMax = allModel1Ds.getDegreeMax(OBJ_ID);
       User3D.creatorModel1DTrunkSize = allModel1Ds.getTrunkSize(OBJ_ID);
       User3D.creatorModel1DLeafSize = allModel1Ds.getLeafSize(OBJ_ID);
+      UI_rollout.notePickCompleted("pick model1dsprops");
     }
   }
   if (User3D.toolParameterModifier == 2) { // Assign

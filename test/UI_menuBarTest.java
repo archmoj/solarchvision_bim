@@ -463,6 +463,56 @@ class UI_menuBarTest {
   }
 
   @Test
+  void runSelectedItem_runsPickImmediately_andTracksItForDefaultsToShowLater () {
+    // Unlike a stageable Create/Modify item, "Pick DegreeMax" has
+    // nothing to defer - it has to arm right away, the same as
+    // outside the Defaults tab, since the actual read happens on
+    // whatever the user clicks next in the viewport. The only added
+    // behavior here is trackPickOperation() remembering the key so
+    // Properties > Defaults can show the result once it lands.
+    boolean[] ran = {false};
+    app.allActions = new java.util.HashMap<>();
+    app.allActions.put("pick degreemax", (args) -> ran[0] = true);
+
+    app.UI_menuBar.Items = new String[][] {
+      {"Modify", "Pick DegreeMax"}
+    };
+    app.UI_menuBar.selected_parent = 0;
+    app.UI_menuBar.selected_child = 1;
+
+    app.UI_rollout.parent = app.UI_rollout.PARENT_PROPERTIES;
+    app.UI_rollout.child = app.UI_rollout.CHILD_PROPERTIES_DEFAULTS;
+
+    app.UI_menuBar.runSelectedItem();
+
+    assertTrue(ran[0]); // the real Pick action ran immediately, unlike stageOperation()'s deferred items
+    assertEquals("pick degreemax", app.UI_rollout.trackedPickActionKey);
+    assertFalse(app.UI_rollout.trackedPickHasHappened); // nothing picked yet - that's the whole point
+    assertNull(app.UI_rollout.stagedOperationLabel); // and nothing is staged, since this path never touches that
+  }
+
+  @Test
+  void runSelectedItem_runsPickNormally_whenNotOnDefaultsTab () {
+    boolean[] ran = {false};
+    app.allActions = new java.util.HashMap<>();
+    app.allActions.put("pick degreemax", (args) -> ran[0] = true);
+
+    app.UI_menuBar.Items = new String[][] {
+      {"Modify", "Pick DegreeMax"}
+    };
+    app.UI_menuBar.selected_parent = 0;
+    app.UI_menuBar.selected_child = 1;
+
+    app.UI_rollout.parent = -1; // some other tab entirely
+    app.UI_rollout.child = -1;
+
+    app.UI_menuBar.runSelectedItem();
+
+    assertTrue(ran[0]);
+    assertNull(app.UI_rollout.trackedPickActionKey); // never tracked - Defaults isn't even showing
+  }
+
+  @Test
   void runSelectedItem_runsNormally_whenOnDefaultsTabButTheItemIsNotStageable () {
     boolean[] ran = {false};
     app.allActions = new java.util.HashMap<>();
