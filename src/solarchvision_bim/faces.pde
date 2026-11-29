@@ -35,12 +35,9 @@ class Faces {
   // SHADE.Face_PhaseRatio's own colorScale triple. Unlike Area, phaseRatio
   // is already in [0, 1] (the field's own clamp-on-write), so the default
   // factor is 1 - a direct passthrough, see vertexU_Vertex_PhaseRatio's own
-  // comment (shade.pde) for why. Style 16 (PAINT.DBCW - dark/blue/cyan/
-  // white), the same monotonic shape as Area's own style 15 just in a
-  // different hue family, reads the same way: low (incomplete) is dark,
-  // high (complete) is bright - rather than style 17's diverging scheme,
-  // again meant for signed data, not a plain 0..1 completion ratio.
-  int phaseRatioColorScaleIndex = 16;
+  // comment (shade.pde) for why. Style 10 (PAINT.BGR, channel-inverted) is
+  // the project's own chosen starting point here.
+  int phaseRatioColorScaleIndex = 10;
   int phaseRatioColorScaleDirection = 1;
   float phaseRatioColorScaleFactor = 1;
 
@@ -2300,7 +2297,7 @@ class Faces {
     this.areaColorScaleIndex = XML_getInt(parent, "areaColorScaleIndex", 9);
     this.areaColorScaleDirection = XML_getInt(parent, "areaColorScaleDirection", 0);
     this.areaColorScaleFactor = XML_getFloat(parent, "areaColorScaleFactor", 1);
-    this.phaseRatioColorScaleIndex = XML_getInt(parent, "phaseRatioColorScaleIndex", 16);
+    this.phaseRatioColorScaleIndex = XML_getInt(parent, "phaseRatioColorScaleIndex", 10);
     this.phaseRatioColorScaleDirection = XML_getInt(parent, "phaseRatioColorScaleDirection", 1);
     this.phaseRatioColorScaleFactor = XML_getFloat(parent, "phaseRatioColorScaleFactor", 1);
   }

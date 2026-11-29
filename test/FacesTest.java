@@ -255,7 +255,7 @@ class FacesTest {
     solarchvision_bim.Faces fresh = app.new Faces();
     fresh.from_XML(root);
 
-    assertEquals(16, fresh.phaseRatioColorScaleIndex);
+    assertEquals(10, fresh.phaseRatioColorScaleIndex);
     assertEquals(1, fresh.phaseRatioColorScaleDirection);
     assertEquals(1f, fresh.phaseRatioColorScaleFactor, 0.0001f);
   }
