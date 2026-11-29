@@ -1115,58 +1115,58 @@ class Modify3D {
     this.selectFacesAndGroups_fromCurrentSelection();
     int[] primary_list = Select3D.faceSelection;
 
-    for (int o = Select3D.groupSelection.length - 1; o >= 0; o--) {
-      int OBJ_ID = Select3D.groupSelection[o];
+    // Walks every selected face directly - not grouped by owning group
+    // first - so a face with no group at all is processed exactly like
+    // one that belongs to a group (allGroups.inserted_nFaces(f, ...)
+    // below is a no-op for any group whose range doesn't actually reach
+    // f, see its own comment, groups.pde).
+    for (int q = primary_list.length - 1; q >= 0; q--) {
+      int f = primary_list[q];
 
-      for (int q = primary_list.length - 1; q >= 0; q--) {
-        int f = primary_list[q];
-        if (!isFaceInGroupRange(f, OBJ_ID)) continue;
+      allGroups.inserted_nFaces(f, allFaces.nodes[f].length); // because adding the faces also changes the end pointer of the same object
 
-        allGroups.inserted_nFaces(OBJ_ID, f, allFaces.nodes[f].length); // because adding the faces also changes the end pointer of the same object
+      ArrayList<int[]> midList_Faces_nodes_L = new ArrayList<int[]>();
+      midList_Faces_nodes_L.add(allFaces.nodes[f]); // same reference as before - mutated in place below
+      ArrayList<int[]> midList_Faces_options_L = new ArrayList<int[]>();
+      midList_Faces_options_L.add(allFaces.options[f]);
 
-        ArrayList<int[]> midList_Faces_nodes_L = new ArrayList<int[]>();
-        midList_Faces_nodes_L.add(allFaces.nodes[f]); // same reference as before - mutated in place below
-        ArrayList<int[]> midList_Faces_options_L = new ArrayList<int[]>();
-        midList_Faces_options_L.add(allFaces.options[f]);
+      float[][] base_Vertices = faceBaseVertices(f);
+      float[] G_face = faceCentroid(base_Vertices);
 
-        float[][] base_Vertices = faceBaseVertices(f);
-        float[] G_face = faceCentroid(base_Vertices);
-
-        float[][] new_Vertices = new float[allFaces.nodes[f].length][3];
-        for (int i = 0; i < allFaces.nodes[f].length; i++) {
-          for (int j = 0; j < 3; j++) {
-            new_Vertices[i][j] = pow(User3D.modifierOpeningArea, 0.5) * base_Vertices[i][j] + (1 - pow(User3D.modifierOpeningArea, 0.5)) * G_face[j];
-          }
+      float[][] new_Vertices = new float[allFaces.nodes[f].length][3];
+      for (int i = 0; i < allFaces.nodes[f].length; i++) {
+        for (int j = 0; j < 3; j++) {
+          new_Vertices[i][j] = pow(User3D.modifierOpeningArea, 0.5) * base_Vertices[i][j] + (1 - pow(User3D.modifierOpeningArea, 0.5)) * G_face[j];
         }
-
-        int[] new_vertexSelection = new int[allFaces.nodes[f].length];
-        for (int s = 0; s < allFaces.nodes[f].length; s++) {
-          new_vertexSelection[s] = allPoints.create(new_Vertices[s][0], new_Vertices[s][1], new_Vertices[s][2]);
-        }
-
-        current_Material = allFaces.getMaterial(f);
-        current_Tessellation = allFaces.getTessellation(f);
-        current_Layer = allFaces.getLayer(f);
-        current_Visibility = allFaces.getVisibility(f);
-
-        for (int s = 0; s < allFaces.nodes[f].length; s++) {
-          int s_next = (s + 1) % allFaces.nodes[f].length;
-
-          int[] newFace_nodes = { new_vertexSelection[s], allFaces.nodes[f][s], allFaces.nodes[f][s_next], new_vertexSelection[s_next] };
-          int[] newFace_options = { current_Material, current_Tessellation, current_Layer, current_Visibility, current_Weight, current_Closed };
-
-          midList_Faces_nodes_L.add(newFace_nodes);
-          midList_Faces_options_L.add(newFace_options);
-        }
-
-        // modifying the base face to shape the openning
-        for (int s = 0; s < allFaces.nodes[f].length; s++) {
-          allFaces.nodes[f][s] = new_vertexSelection[s];
-        }
-
-        spliceFaceWithNewFaces(f, midList_Faces_nodes_L, midList_Faces_options_L);
-        primary_list = this.remove_item_from_primary_list(q, primary_list);
       }
+
+      int[] new_vertexSelection = new int[allFaces.nodes[f].length];
+      for (int s = 0; s < allFaces.nodes[f].length; s++) {
+        new_vertexSelection[s] = allPoints.create(new_Vertices[s][0], new_Vertices[s][1], new_Vertices[s][2]);
+      }
+
+      current_Material = allFaces.getMaterial(f);
+      current_Tessellation = allFaces.getTessellation(f);
+      current_Layer = allFaces.getLayer(f);
+      current_Visibility = allFaces.getVisibility(f);
+
+      for (int s = 0; s < allFaces.nodes[f].length; s++) {
+        int s_next = (s + 1) % allFaces.nodes[f].length;
+
+        int[] newFace_nodes = { new_vertexSelection[s], allFaces.nodes[f][s], allFaces.nodes[f][s_next], new_vertexSelection[s_next] };
+        int[] newFace_options = { current_Material, current_Tessellation, current_Layer, current_Visibility, current_Weight, current_Closed };
+
+        midList_Faces_nodes_L.add(newFace_nodes);
+        midList_Faces_options_L.add(newFace_options);
+      }
+
+      // modifying the base face to shape the openning
+      for (int s = 0; s < allFaces.nodes[f].length; s++) {
+        allFaces.nodes[f][s] = new_vertexSelection[s];
+      }
+
+      spliceFaceWithNewFaces(f, midList_Faces_nodes_L, midList_Faces_options_L);
+      primary_list = this.remove_item_from_primary_list(q, primary_list);
     }
 
     switch_category(ObjectCategory.FACE);
@@ -1181,75 +1181,70 @@ class Modify3D {
     this.selectFacesAndGroups_fromCurrentSelection();
     int[] primary_list = Select3D.faceSelection;
 
-    for (int o = Select3D.groupSelection.length - 1; o >= 0; o--) {
-      int OBJ_ID = Select3D.groupSelection[o];
+    for (int q = primary_list.length - 1; q >= 0; q--) {
+      int f = primary_list[q];
 
-      for (int q = primary_list.length - 1; q >= 0; q--) {
-        int f = primary_list[q];
-        if (!isFaceInGroupRange(f, OBJ_ID)) continue;
+      allGroups.inserted_nFaces(f, 2 * allFaces.nodes[f].length); // because adding the faces also changes the end pointer of the same object - works whether or not f belongs to a group
 
-        allGroups.inserted_nFaces(OBJ_ID, f, 2 * allFaces.nodes[f].length); // because adding the faces also changes the end pointer of the same object
+      ArrayList<int[]> midList_Faces_nodes_L = new ArrayList<int[]>();
+      midList_Faces_nodes_L.add(allFaces.nodes[f]); // same reference as before - mutated in place below
+      ArrayList<int[]> midList_Faces_options_L = new ArrayList<int[]>();
+      midList_Faces_options_L.add(allFaces.options[f]);
 
-        ArrayList<int[]> midList_Faces_nodes_L = new ArrayList<int[]>();
-        midList_Faces_nodes_L.add(allFaces.nodes[f]); // same reference as before - mutated in place below
-        ArrayList<int[]> midList_Faces_options_L = new ArrayList<int[]>();
-        midList_Faces_options_L.add(allFaces.options[f]);
+      float[][] base_Vertices = faceBaseVertices(f);
+      float[] G_face = faceCentroid(base_Vertices);
 
-        float[][] base_Vertices = faceBaseVertices(f);
-        float[] G_face = faceCentroid(base_Vertices);
+      float[][] new_A_EdgeVertices = new float[allFaces.nodes[f].length][3];
+      float[][] new_B_EdgeVertices = new float[allFaces.nodes[f].length][3];
+      float[][] new_CenterVertices = new float[allFaces.nodes[f].length][3];
 
-        float[][] new_A_EdgeVertices = new float[allFaces.nodes[f].length][3];
-        float[][] new_B_EdgeVertices = new float[allFaces.nodes[f].length][3];
-        float[][] new_CenterVertices = new float[allFaces.nodes[f].length][3];
+      for (int s = 0; s < allFaces.nodes[f].length; s++) {
+        int s_prev = (s + allFaces.nodes[f].length - 1) % allFaces.nodes[f].length;
+        int s_next = (s + 1) % allFaces.nodes[f].length;
 
-        for (int s = 0; s < allFaces.nodes[f].length; s++) {
-          int s_prev = (s + allFaces.nodes[f].length - 1) % allFaces.nodes[f].length;
-          int s_next = (s + 1) % allFaces.nodes[f].length;
-
-          for (int j = 0; j < 3; j++) {
-            new_A_EdgeVertices[s][j] = User3D.modifierOpeningDeviation * base_Vertices[s][j] + (1 - User3D.modifierOpeningDeviation) * 0.5 * (base_Vertices[s_prev][j] + base_Vertices[s][j]);
-            new_B_EdgeVertices[s][j] = User3D.modifierOpeningDeviation * base_Vertices[s][j] + (1 - User3D.modifierOpeningDeviation) * 0.5 * (base_Vertices[s_next][j] + base_Vertices[s][j]);
-            new_CenterVertices[s][j] = pow(User3D.modifierOpeningArea, 0.5) * base_Vertices[s][j] + (1 - pow(User3D.modifierOpeningArea, 0.5)) * G_face[j];
-          }
+        for (int j = 0; j < 3; j++) {
+          new_A_EdgeVertices[s][j] = User3D.modifierOpeningDeviation * base_Vertices[s][j] + (1 - User3D.modifierOpeningDeviation) * 0.5 * (base_Vertices[s_prev][j] + base_Vertices[s][j]);
+          new_B_EdgeVertices[s][j] = User3D.modifierOpeningDeviation * base_Vertices[s][j] + (1 - User3D.modifierOpeningDeviation) * 0.5 * (base_Vertices[s_next][j] + base_Vertices[s][j]);
+          new_CenterVertices[s][j] = pow(User3D.modifierOpeningArea, 0.5) * base_Vertices[s][j] + (1 - pow(User3D.modifierOpeningArea, 0.5)) * G_face[j];
         }
-
-        int[] new_A_EdgevertexSelection = new int[allFaces.nodes[f].length]; // on the edge (1/3)
-        int[] new_B_EdgevertexSelection = new int[allFaces.nodes[f].length]; // on the other edge (2/3)
-        int[] new_CentervertexSelection = new int[allFaces.nodes[f].length]; // in the center
-
-        for (int s = 0; s < allFaces.nodes[f].length; s++) {
-          new_A_EdgevertexSelection[s] = allPoints.create(new_A_EdgeVertices[s][0], new_A_EdgeVertices[s][1], new_A_EdgeVertices[s][2]);
-          new_B_EdgevertexSelection[s] = allPoints.create(new_B_EdgeVertices[s][0], new_B_EdgeVertices[s][1], new_B_EdgeVertices[s][2]);
-          new_CentervertexSelection[s] = allPoints.create(new_CenterVertices[s][0], new_CenterVertices[s][1], new_CenterVertices[s][2]);
-        }
-
-        current_Material = allFaces.getMaterial(f);
-        current_Tessellation = allFaces.getTessellation(f);
-        current_Layer = allFaces.getLayer(f);
-        current_Visibility = allFaces.getVisibility(f);
-
-        for (int s = 0; s < allFaces.nodes[f].length; s++) {
-          int s_next = (s + 1) % allFaces.nodes[f].length;
-
-          int[] newFace1_nodes = { allFaces.nodes[f][s], new_B_EdgevertexSelection[s], new_CentervertexSelection[s], new_A_EdgevertexSelection[s] };
-          int[] newFace1_options = { current_Material, current_Tessellation, current_Layer, current_Visibility, current_Weight, current_Closed };
-          midList_Faces_nodes_L.add(newFace1_nodes);
-          midList_Faces_options_L.add(newFace1_options);
-
-          int[] newFace2_nodes = { new_B_EdgevertexSelection[s], new_A_EdgevertexSelection[s_next], new_CentervertexSelection[s_next], new_CentervertexSelection[s] };
-          int[] newFace2_options = { current_Material, current_Tessellation, current_Layer, current_Visibility, current_Weight, current_Closed };
-          midList_Faces_nodes_L.add(newFace2_nodes);
-          midList_Faces_options_L.add(newFace2_options);
-        }
-
-        // modifying the base face to shape the openning
-        for (int s = 0; s < allFaces.nodes[f].length; s++) {
-          allFaces.nodes[f][s] = new_CentervertexSelection[s];
-        }
-
-        spliceFaceWithNewFaces(f, midList_Faces_nodes_L, midList_Faces_options_L);
-        primary_list = this.remove_item_from_primary_list(q, primary_list);
       }
+
+      int[] new_A_EdgevertexSelection = new int[allFaces.nodes[f].length]; // on the edge (1/3)
+      int[] new_B_EdgevertexSelection = new int[allFaces.nodes[f].length]; // on the other edge (2/3)
+      int[] new_CentervertexSelection = new int[allFaces.nodes[f].length]; // in the center
+
+      for (int s = 0; s < allFaces.nodes[f].length; s++) {
+        new_A_EdgevertexSelection[s] = allPoints.create(new_A_EdgeVertices[s][0], new_A_EdgeVertices[s][1], new_A_EdgeVertices[s][2]);
+        new_B_EdgevertexSelection[s] = allPoints.create(new_B_EdgeVertices[s][0], new_B_EdgeVertices[s][1], new_B_EdgeVertices[s][2]);
+        new_CentervertexSelection[s] = allPoints.create(new_CenterVertices[s][0], new_CenterVertices[s][1], new_CenterVertices[s][2]);
+      }
+
+      current_Material = allFaces.getMaterial(f);
+      current_Tessellation = allFaces.getTessellation(f);
+      current_Layer = allFaces.getLayer(f);
+      current_Visibility = allFaces.getVisibility(f);
+
+      for (int s = 0; s < allFaces.nodes[f].length; s++) {
+        int s_next = (s + 1) % allFaces.nodes[f].length;
+
+        int[] newFace1_nodes = { allFaces.nodes[f][s], new_B_EdgevertexSelection[s], new_CentervertexSelection[s], new_A_EdgevertexSelection[s] };
+        int[] newFace1_options = { current_Material, current_Tessellation, current_Layer, current_Visibility, current_Weight, current_Closed };
+        midList_Faces_nodes_L.add(newFace1_nodes);
+        midList_Faces_options_L.add(newFace1_options);
+
+        int[] newFace2_nodes = { new_B_EdgevertexSelection[s], new_A_EdgevertexSelection[s_next], new_CentervertexSelection[s_next], new_CentervertexSelection[s] };
+        int[] newFace2_options = { current_Material, current_Tessellation, current_Layer, current_Visibility, current_Weight, current_Closed };
+        midList_Faces_nodes_L.add(newFace2_nodes);
+        midList_Faces_options_L.add(newFace2_options);
+      }
+
+      // modifying the base face to shape the openning
+      for (int s = 0; s < allFaces.nodes[f].length; s++) {
+        allFaces.nodes[f][s] = new_CentervertexSelection[s];
+      }
+
+      spliceFaceWithNewFaces(f, midList_Faces_nodes_L, midList_Faces_options_L);
+      primary_list = this.remove_item_from_primary_list(q, primary_list);
     }
 
     switch_category(ObjectCategory.FACE);
@@ -1304,22 +1299,17 @@ class Modify3D {
     this.selectFacesAndGroups_fromCurrentSelection();
     int[] primary_list = Select3D.faceSelection;
 
-    for (int o = Select3D.groupSelection.length - 1; o >= 0; o--) {
-      int OBJ_ID = Select3D.groupSelection[o];
+    for (int q = primary_list.length - 1; q >= 0; q--) {
+      int f = primary_list[q];
 
-      for (int q = primary_list.length - 1; q >= 0; q--) {
-        int f = primary_list[q];
-        if (!isFaceInGroupRange(f, OBJ_ID)) continue;
-
-        int n = allFaces.nodes[f].length;
-        if (n < 3) {
-          primary_list = this.remove_item_from_primary_list(q, primary_list);
-          continue;
-        }
-
-        insetAndRecedeFace(f, OBJ_ID, User3D.modifierInsetDepth, 0); // insetStep=0: flat, coplanar inset - no recede
+      int n = allFaces.nodes[f].length;
+      if (n < 3) {
         primary_list = this.remove_item_from_primary_list(q, primary_list);
+        continue;
       }
+
+      insetAndRecedeFace(f, User3D.modifierInsetDepth, 0); // insetStep=0: flat, coplanar inset - no recede
+      primary_list = this.remove_item_from_primary_list(q, primary_list);
     }
 
     switch_category(ObjectCategory.FACE);
@@ -1339,10 +1329,10 @@ class Modify3D {
   // and with insetStep>0 they become slanted "reveal" walls - shared by
   // insetFaces_Selection() above and passiveSolarInsetFaces_Selection()
   // below so this ~70 lines of 3D math exists in exactly one place.
-  void insetAndRecedeFace (int f, int OBJ_ID, float insetDepth, float insetStep) {
+  void insetAndRecedeFace (int f, float insetDepth, float insetStep) {
     int n = allFaces.nodes[f].length;
 
-    allGroups.inserted_nFaces(OBJ_ID, f, n); // because adding the faces also changes the end pointer of the same object
+    allGroups.inserted_nFaces(f, n); // because adding the faces also changes the end pointer of the same object - works whether or not f belongs to a group
 
     ArrayList<int[]> midList_Faces_nodes_L = new ArrayList<int[]>();
     midList_Faces_nodes_L.add(allFaces.nodes[f]); // same reference as before - mutated in place below
@@ -1461,28 +1451,23 @@ class Modify3D {
 
     int[] primary_list = Select3D.faceSelection;
 
-    for (int o = Select3D.groupSelection.length - 1; o >= 0; o--) {
-      int OBJ_ID = Select3D.groupSelection[o];
+    for (int q = primary_list.length - 1; q >= 0; q--) {
+      int f = primary_list[q];
 
-      for (int q = primary_list.length - 1; q >= 0; q--) {
-        int f = primary_list[q];
-        if (!isFaceInGroupRange(f, OBJ_ID)) continue;
-
-        int n = allFaces.nodes[f].length;
-        if (n < 3) {
-          primary_list = this.remove_item_from_primary_list(q, primary_list);
-          continue;
-        }
-
-        float avgSolar = faceSolarAverage(f);
-        if (is_undefined(avgSolar) || avgSolar >= 0) { // disqualified, or beneficial/neutral on average - left untouched, no step-out
-          primary_list = this.remove_item_from_primary_list(q, primary_list);
-          continue;
-        }
-
-        insetAndRecedeFace(f, OBJ_ID, User3D.modifierPassiveSolarInsetDepth, User3D.modifierPassiveSolarInsetStep);
+      int n = allFaces.nodes[f].length;
+      if (n < 3) {
         primary_list = this.remove_item_from_primary_list(q, primary_list);
+        continue;
       }
+
+      float avgSolar = faceSolarAverage(f);
+      if (is_undefined(avgSolar) || avgSolar >= 0) { // disqualified, or beneficial/neutral on average - left untouched, no step-out
+        primary_list = this.remove_item_from_primary_list(q, primary_list);
+        continue;
+      }
+
+      insetAndRecedeFace(f, User3D.modifierPassiveSolarInsetDepth, User3D.modifierPassiveSolarInsetStep);
+      primary_list = this.remove_item_from_primary_list(q, primary_list);
     }
 
     VertexSolar_rebuild_array = true;
@@ -1499,66 +1484,61 @@ class Modify3D {
     this.selectFacesAndGroups_fromCurrentSelection();
     int[] primary_list = Select3D.faceSelection;
 
-    for (int o = Select3D.groupSelection.length - 1; o >= 0; o--) {
-      int OBJ_ID = Select3D.groupSelection[o];
+    for (int q = primary_list.length - 1; q >= 0; q--) {
+      int f = primary_list[q];
 
-      for (int q = primary_list.length - 1; q >= 0; q--) {
-        int f = primary_list[q];
-        if (!isFaceInGroupRange(f, OBJ_ID)) continue;
+      allGroups.inserted_nFaces(f, allFaces.nodes[f].length); // because adding the faces also changes the end pointer of the same object - works whether or not f belongs to a group
 
-        allGroups.inserted_nFaces(OBJ_ID, f, allFaces.nodes[f].length); // because adding the faces also changes the end pointer of the same object
+      ArrayList<int[]> midList_Faces_nodes_L = new ArrayList<int[]>();
+      midList_Faces_nodes_L.add(allFaces.nodes[f]); // same reference as before - mutated in place below
+      ArrayList<int[]> midList_Faces_options_L = new ArrayList<int[]>();
+      midList_Faces_options_L.add(allFaces.options[f]);
 
-        ArrayList<int[]> midList_Faces_nodes_L = new ArrayList<int[]>();
-        midList_Faces_nodes_L.add(allFaces.nodes[f]); // same reference as before - mutated in place below
-        ArrayList<int[]> midList_Faces_options_L = new ArrayList<int[]>();
-        midList_Faces_options_L.add(allFaces.options[f]);
+      float[][] base_Vertices = faceBaseVertices(f);
+      float[] G_face = faceCentroid(base_Vertices);
 
-        float[][] base_Vertices = faceBaseVertices(f);
-        float[] G_face = faceCentroid(base_Vertices);
+      float[][] new_EdgeVertices = new float[allFaces.nodes[f].length][3];
+      float[][] new_CenterVertices = new float[allFaces.nodes[f].length][3];
 
-        float[][] new_EdgeVertices = new float[allFaces.nodes[f].length][3];
-        float[][] new_CenterVertices = new float[allFaces.nodes[f].length][3];
+      for (int s = 0; s < allFaces.nodes[f].length; s++) {
+        int s_prev = (s + allFaces.nodes[f].length - 1) % allFaces.nodes[f].length;
 
-        for (int s = 0; s < allFaces.nodes[f].length; s++) {
-          int s_prev = (s + allFaces.nodes[f].length - 1) % allFaces.nodes[f].length;
-
-          for (int j = 0; j < 3; j++) {
-            new_EdgeVertices[s][j] = User3D.modifierOpeningDeviation * base_Vertices[s][j] + (1 - User3D.modifierOpeningDeviation) * base_Vertices[s_prev][j];
-            new_CenterVertices[s][j] = pow(User3D.modifierOpeningArea, 0.5) * new_EdgeVertices[s][j] + (1 - pow(User3D.modifierOpeningArea, 0.5)) * G_face[j];
-          }
+        for (int j = 0; j < 3; j++) {
+          new_EdgeVertices[s][j] = User3D.modifierOpeningDeviation * base_Vertices[s][j] + (1 - User3D.modifierOpeningDeviation) * base_Vertices[s_prev][j];
+          new_CenterVertices[s][j] = pow(User3D.modifierOpeningArea, 0.5) * new_EdgeVertices[s][j] + (1 - pow(User3D.modifierOpeningArea, 0.5)) * G_face[j];
         }
-
-        int[] new_EdgevertexSelection = new int[allFaces.nodes[f].length]; // on the edge
-        int[] new_CentervertexSelection = new int[allFaces.nodes[f].length]; // in the center
-
-        for (int s = 0; s < allFaces.nodes[f].length; s++) {
-          new_EdgevertexSelection[s] = allPoints.create(new_EdgeVertices[s][0], new_EdgeVertices[s][1], new_EdgeVertices[s][2]);
-          new_CentervertexSelection[s] = allPoints.create(new_CenterVertices[s][0], new_CenterVertices[s][1], new_CenterVertices[s][2]);
-        }
-
-        current_Material = allFaces.getMaterial(f);
-        current_Tessellation = allFaces.getTessellation(f);
-        current_Layer = allFaces.getLayer(f);
-        current_Visibility = allFaces.getVisibility(f);
-
-        for (int s = 0; s < allFaces.nodes[f].length; s++) {
-          int s_next = (s + 1) % allFaces.nodes[f].length;
-
-          int[] newFace_nodes = { new_EdgevertexSelection[s], allFaces.nodes[f][s], new_EdgevertexSelection[s_next], new_CentervertexSelection[s_next], new_CentervertexSelection[s] };
-          int[] newFace_options = { current_Material, current_Tessellation, current_Layer, current_Visibility, current_Weight, current_Closed };
-
-          midList_Faces_nodes_L.add(newFace_nodes);
-          midList_Faces_options_L.add(newFace_options);
-        }
-
-        // modifying the base face to match new center face
-        for (int s = 0; s < allFaces.nodes[f].length; s++) {
-          allFaces.nodes[f][s] = new_CentervertexSelection[s];
-        }
-
-        spliceFaceWithNewFaces(f, midList_Faces_nodes_L, midList_Faces_options_L);
-        primary_list = this.remove_item_from_primary_list(q, primary_list);
       }
+
+      int[] new_EdgevertexSelection = new int[allFaces.nodes[f].length]; // on the edge
+      int[] new_CentervertexSelection = new int[allFaces.nodes[f].length]; // in the center
+
+      for (int s = 0; s < allFaces.nodes[f].length; s++) {
+        new_EdgevertexSelection[s] = allPoints.create(new_EdgeVertices[s][0], new_EdgeVertices[s][1], new_EdgeVertices[s][2]);
+        new_CentervertexSelection[s] = allPoints.create(new_CenterVertices[s][0], new_CenterVertices[s][1], new_CenterVertices[s][2]);
+      }
+
+      current_Material = allFaces.getMaterial(f);
+      current_Tessellation = allFaces.getTessellation(f);
+      current_Layer = allFaces.getLayer(f);
+      current_Visibility = allFaces.getVisibility(f);
+
+      for (int s = 0; s < allFaces.nodes[f].length; s++) {
+        int s_next = (s + 1) % allFaces.nodes[f].length;
+
+        int[] newFace_nodes = { new_EdgevertexSelection[s], allFaces.nodes[f][s], new_EdgevertexSelection[s_next], new_CentervertexSelection[s_next], new_CentervertexSelection[s] };
+        int[] newFace_options = { current_Material, current_Tessellation, current_Layer, current_Visibility, current_Weight, current_Closed };
+
+        midList_Faces_nodes_L.add(newFace_nodes);
+        midList_Faces_options_L.add(newFace_options);
+      }
+
+      // modifying the base face to match new center face
+      for (int s = 0; s < allFaces.nodes[f].length; s++) {
+        allFaces.nodes[f][s] = new_CentervertexSelection[s];
+      }
+
+      spliceFaceWithNewFaces(f, midList_Faces_nodes_L, midList_Faces_options_L);
+      primary_list = this.remove_item_from_primary_list(q, primary_list);
     }
 
     switch_category(ObjectCategory.FACE);
@@ -1573,58 +1553,53 @@ class Modify3D {
     this.selectFacesAndGroups_fromCurrentSelection();
     int[] primary_list = Select3D.faceSelection;
 
-    for (int o = Select3D.groupSelection.length - 1; o >= 0; o--) {
-      int OBJ_ID = Select3D.groupSelection[o];
+    for (int q = primary_list.length - 1; q >= 0; q--) {
+      int f = primary_list[q];
 
-      for (int q = primary_list.length - 1; q >= 0; q--) {
-        int f = primary_list[q];
-        if (!isFaceInGroupRange(f, OBJ_ID)) continue;
+      allGroups.inserted_nFaces(f, allFaces.nodes[f].length); // because adding the faces also changes the end pointer of the same object - works whether or not f belongs to a group
 
-        allGroups.inserted_nFaces(OBJ_ID, f, allFaces.nodes[f].length); // because adding the faces also changes the end pointer of the same object
+      ArrayList<int[]> midList_Faces_nodes_L = new ArrayList<int[]>();
+      midList_Faces_nodes_L.add(allFaces.nodes[f]); // same reference as before - mutated in place below
+      ArrayList<int[]> midList_Faces_options_L = new ArrayList<int[]>();
+      midList_Faces_options_L.add(allFaces.options[f]);
 
-        ArrayList<int[]> midList_Faces_nodes_L = new ArrayList<int[]>();
-        midList_Faces_nodes_L.add(allFaces.nodes[f]); // same reference as before - mutated in place below
-        ArrayList<int[]> midList_Faces_options_L = new ArrayList<int[]>();
-        midList_Faces_options_L.add(allFaces.options[f]);
+      float[][] base_Vertices = faceBaseVertices(f);
 
-        float[][] base_Vertices = faceBaseVertices(f);
-
-        float[][] new_EdgeVertices = new float[allFaces.nodes[f].length][3];
-        for (int s = 0; s < allFaces.nodes[f].length; s++) {
-          int s_prev = (s + allFaces.nodes[f].length - 1) % allFaces.nodes[f].length;
-          for (int j = 0; j < 3; j++) {
-            new_EdgeVertices[s][j] = User3D.modifierOpeningDeviation * base_Vertices[s][j] + (1 - User3D.modifierOpeningDeviation) * base_Vertices[s_prev][j];
-          }
+      float[][] new_EdgeVertices = new float[allFaces.nodes[f].length][3];
+      for (int s = 0; s < allFaces.nodes[f].length; s++) {
+        int s_prev = (s + allFaces.nodes[f].length - 1) % allFaces.nodes[f].length;
+        for (int j = 0; j < 3; j++) {
+          new_EdgeVertices[s][j] = User3D.modifierOpeningDeviation * base_Vertices[s][j] + (1 - User3D.modifierOpeningDeviation) * base_Vertices[s_prev][j];
         }
-
-        int[] new_EdgevertexSelection = new int[allFaces.nodes[f].length]; // on the edge
-        for (int s = 0; s < allFaces.nodes[f].length; s++) {
-          new_EdgevertexSelection[s] = allPoints.create(new_EdgeVertices[s][0], new_EdgeVertices[s][1], new_EdgeVertices[s][2]);
-        }
-
-        current_Material = allFaces.getMaterial(f);
-        current_Tessellation = allFaces.getTessellation(f);
-        current_Layer = allFaces.getLayer(f);
-        current_Visibility = allFaces.getVisibility(f);
-
-        for (int s = 0; s < allFaces.nodes[f].length; s++) {
-          int s_next = (s + 1) % allFaces.nodes[f].length;
-
-          int[] newFace_nodes = { new_EdgevertexSelection[s], allFaces.nodes[f][s], new_EdgevertexSelection[s_next] };
-          int[] newFace_options = { current_Material, current_Tessellation, current_Layer, current_Visibility, current_Weight, current_Closed };
-
-          midList_Faces_nodes_L.add(newFace_nodes);
-          midList_Faces_options_L.add(newFace_options);
-        }
-
-        // modifying the base face to match new center face
-        for (int s = 0; s < allFaces.nodes[f].length; s++) {
-          allFaces.nodes[f][s] = new_EdgevertexSelection[s];
-        }
-
-        spliceFaceWithNewFaces(f, midList_Faces_nodes_L, midList_Faces_options_L);
-        primary_list = this.remove_item_from_primary_list(q, primary_list);
       }
+
+      int[] new_EdgevertexSelection = new int[allFaces.nodes[f].length]; // on the edge
+      for (int s = 0; s < allFaces.nodes[f].length; s++) {
+        new_EdgevertexSelection[s] = allPoints.create(new_EdgeVertices[s][0], new_EdgeVertices[s][1], new_EdgeVertices[s][2]);
+      }
+
+      current_Material = allFaces.getMaterial(f);
+      current_Tessellation = allFaces.getTessellation(f);
+      current_Layer = allFaces.getLayer(f);
+      current_Visibility = allFaces.getVisibility(f);
+
+      for (int s = 0; s < allFaces.nodes[f].length; s++) {
+        int s_next = (s + 1) % allFaces.nodes[f].length;
+
+        int[] newFace_nodes = { new_EdgevertexSelection[s], allFaces.nodes[f][s], new_EdgevertexSelection[s_next] };
+        int[] newFace_options = { current_Material, current_Tessellation, current_Layer, current_Visibility, current_Weight, current_Closed };
+
+        midList_Faces_nodes_L.add(newFace_nodes);
+        midList_Faces_options_L.add(newFace_options);
+      }
+
+      // modifying the base face to match new center face
+      for (int s = 0; s < allFaces.nodes[f].length; s++) {
+        allFaces.nodes[f][s] = new_EdgevertexSelection[s];
+      }
+
+      spliceFaceWithNewFaces(f, midList_Faces_nodes_L, midList_Faces_options_L);
+      primary_list = this.remove_item_from_primary_list(q, primary_list);
     }
 
     switch_category(ObjectCategory.FACE);
@@ -1647,13 +1622,10 @@ class Modify3D {
       int f = Select3D.faceSelection[q];
       if (allFaces.nodes[f].length != 4) continue;
 
-      int OBJ_ID = this.findOwningGroupId(f);
-      if (OBJ_ID == -1) continue;
-
       int nNewFaces = User3D.modifierTessellateColumns * User3D.modifierTessellateRows;
       int netShift = nNewFaces - 1;
 
-      allGroups.inserted_nFaces(OBJ_ID, f, netShift); // because adding the faces also changes the end pointer of the same object
+      allGroups.inserted_nFaces(f, netShift); // because adding the faces also changes the end pointer of the same object - works whether or not f belongs to a group
 
       ArrayList<int[]> midList_Faces_nodes_L = new ArrayList<int[]>();
         ArrayList<int[]> midList_Faces_options_L = new ArrayList<int[]>();
@@ -1778,13 +1750,10 @@ class Modify3D {
 
     for (int q = Select3D.faceSelection.length - 1; q >= 0; q--) {
       int f = Select3D.faceSelection[q];
-      int OBJ_ID = this.findOwningGroupId(f);
-      if (OBJ_ID == -1) continue;
-
       int n = allFaces.nodes[f].length;
       int netShift = n - 1;
 
-      allGroups.inserted_nFaces(OBJ_ID, f, netShift); // because adding the faces also changes the end pointer of the same object
+      allGroups.inserted_nFaces(f, netShift); // because adding the faces also changes the end pointer of the same object - works whether or not f belongs to a group
 
       ArrayList<int[]> midList_Faces_nodes_L = new ArrayList<int[]>();
       ArrayList<int[]> midList_Faces_options_L = new ArrayList<int[]>();
@@ -1860,13 +1829,10 @@ class Modify3D {
 
     for (int q = Select3D.faceSelection.length - 1; q >= 0; q--) {
       int f = Select3D.faceSelection[q];
-      int OBJ_ID = this.findOwningGroupId(f);
-      if (OBJ_ID == -1) continue;
-
       int n = allFaces.nodes[f].length;
       int netShift = n - 1;
 
-      allGroups.inserted_nFaces(OBJ_ID, f, netShift); // because adding the faces also changes the end pointer of the same object
+      allGroups.inserted_nFaces(f, netShift); // because adding the faces also changes the end pointer of the same object - works whether or not f belongs to a group
 
       ArrayList<int[]> midList_Faces_nodes_L = new ArrayList<int[]>();
       ArrayList<int[]> midList_Faces_options_L = new ArrayList<int[]>();
@@ -1977,8 +1943,6 @@ class Modify3D {
 
     for (int q = Select3D.faceSelection.length - 1; q >= 0; q--) {
       int f = Select3D.faceSelection[q];
-      int OBJ_ID = this.findOwningGroupId(f);
-      if (OBJ_ID == -1) continue;
 
       float[][] base_Vertices = faceBaseVertices(f);
 
@@ -1996,7 +1960,7 @@ class Modify3D {
       if (midList_Faces_nodes_L.size() == 0) continue; // the pattern missed this face entirely (e.g. tileEdgeSize far bigger than the face) - leave it untouched rather than deleting it with nothing to replace it
 
       int netShift = midList_Faces_nodes_L.size() - 1;
-      allGroups.inserted_nFaces(OBJ_ID, f, netShift); // because adding the faces also changes the end pointer of the same object
+      allGroups.inserted_nFaces(f, netShift); // because adding the faces also changes the end pointer of the same object - works whether or not f belongs to a group
 
       spliceFaceWithNewFaces(f, midList_Faces_nodes_L, midList_Faces_options_L);
 
@@ -3011,8 +2975,6 @@ class Modify3D {
 
     for (int q = Select3D.faceSelection.length - 1; q >= 0; q--) {
       int f = Select3D.faceSelection[q];
-      int OBJ_ID = this.findOwningGroupId(f);
-      if (OBJ_ID == -1) continue;
 
       float[][] base_Vertices = faceBaseVertices(f);
 
@@ -3030,7 +2992,7 @@ class Modify3D {
       if (midList_Faces_nodes_L.size() == 0) continue; // the pattern missed this face entirely - leave it untouched rather than deleting it with nothing to replace it
 
       int netShift = midList_Faces_nodes_L.size() - 1;
-      allGroups.inserted_nFaces(OBJ_ID, f, netShift);
+      allGroups.inserted_nFaces(f, netShift); // works whether or not f belongs to a group
 
       spliceFaceWithNewFaces(f, midList_Faces_nodes_L, midList_Faces_options_L);
 
@@ -3879,44 +3841,40 @@ class Modify3D {
     int[] primary_list = Select3D.faceSelection;
     ArrayList<Integer> newfaceSelection_L = new ArrayList<Integer>();
 
-    for (int o = Select3D.groupSelection.length - 1; o >= 0; o--) {
-      int OBJ_ID = Select3D.groupSelection[o];
+    for (int q = primary_list.length - 1; q >= 0; q--) {
+      int f = primary_list[q];
 
-      for (int q = primary_list.length - 1; q >= 0; q--) {
-        int f = primary_list[q];
+      if (allFaces.nodes[f].length > 3) { // <<<<<<<<<<< the condition to perform the process
+        allGroups.inserted_nFaces(f, allFaces.nodes[f].length - 1); // because adding the faces also changes the end pointer of the same object - works whether or not f belongs to a group
 
-        if ((allFaces.nodes[f].length > 3) && isFaceInGroupRange(f, OBJ_ID)) { // <<<<<<<<<<< the condition to perform the process
-          allGroups.inserted_nFaces(OBJ_ID, f, allFaces.nodes[f].length - 1); // because adding the faces also changes the end pointer of the same object
+        ArrayList<int[]> midList_Faces_nodes_L = new ArrayList<int[]>();
+        ArrayList<int[]> midList_Faces_options_L = new ArrayList<int[]>();
 
-          ArrayList<int[]> midList_Faces_nodes_L = new ArrayList<int[]>();
-          ArrayList<int[]> midList_Faces_options_L = new ArrayList<int[]>();
+        float[][] base_Vertices = faceBaseVertices(f);
+        float[] G_face = faceCentroid(base_Vertices);
+        int new_CenterVertex_number = allPoints.create(G_face[0], G_face[1], G_face[2]); // at the center
 
-          float[][] base_Vertices = faceBaseVertices(f);
-          float[] G_face = faceCentroid(base_Vertices);
-          int new_CenterVertex_number = allPoints.create(G_face[0], G_face[1], G_face[2]); // at the center
+        current_Material = allFaces.getMaterial(f);
+        current_Tessellation = allFaces.getTessellation(f);
+        current_Layer = allFaces.getLayer(f);
+        current_Visibility = allFaces.getVisibility(f);
 
-          current_Material = allFaces.getMaterial(f);
-          current_Tessellation = allFaces.getTessellation(f);
-          current_Layer = allFaces.getLayer(f);
-          current_Visibility = allFaces.getVisibility(f);
+        for (int s = 0; s < allFaces.nodes[f].length; s++) {
+          int s_next = (s + 1) % allFaces.nodes[f].length;
 
-          for (int s = 0; s < allFaces.nodes[f].length; s++) {
-            int s_next = (s + 1) % allFaces.nodes[f].length;
+          int[] newFace_nodes = { allFaces.nodes[f][s], allFaces.nodes[f][s_next], new_CenterVertex_number };
+          int[] newFace_options = { current_Material, current_Tessellation, current_Layer, current_Visibility, current_Weight, current_Closed };
 
-            int[] newFace_nodes = { allFaces.nodes[f][s], allFaces.nodes[f][s_next], new_CenterVertex_number };
-            int[] newFace_options = { current_Material, current_Tessellation, current_Layer, current_Visibility, current_Weight, current_Closed };
+          midList_Faces_nodes_L.add(newFace_nodes);
+          midList_Faces_options_L.add(newFace_options);
 
-            midList_Faces_nodes_L.add(newFace_nodes);
-            midList_Faces_options_L.add(newFace_options);
-
-            if (s > 0) { // the first tessellated face was replaced by the base face... so only add other items
-              newfaceSelection_L.add(f + s);
-            }
+          if (s > 0) { // the first tessellated face was replaced by the base face... so only add other items
+            newfaceSelection_L.add(f + s);
           }
-
-          spliceFaceWithNewFaces(f, midList_Faces_nodes_L, midList_Faces_options_L);
-          primary_list = this.remove_item_from_primary_list(q, primary_list);
         }
+
+        spliceFaceWithNewFaces(f, midList_Faces_nodes_L, midList_Faces_options_L);
+        primary_list = this.remove_item_from_primary_list(q, primary_list);
       }
     }
 
@@ -4028,11 +3986,23 @@ class Modify3D {
     // quad's own diagonal choice, and collect the full set of
     // (position-keyed) vertices that will need a pre-modifier averaged
     // normal (every corner of every quad about to be re-triangulated).
-    HashMap<Integer, Integer> face_OBJ_ID = new HashMap<Integer, Integer>(); // quad face id -> owning group id
     HashMap<Integer, Boolean> face_usesACDiagonal = new HashMap<Integer, Boolean>(); // quad face id -> true: A-C diagonal, false: B-D diagonal
     HashSet<String> touchedPositions = new HashSet<String>(); // ends up an endpoint of SOME chosen diagonal - a "hub", left in place
     HashSet<String> candidatePositions = new HashSet<String>(); // every corner position of every quad being re-triangulated
     HashMap<String, ArrayList<String>> untouchedPairAdj = new HashMap<String, ArrayList<String>>(); // untouched position -> every OTHER untouched position it was left opposite of, across the quad(s) that left both of them untouched - half of this graph's own 2-coloring gets its bump inverted, below
+
+    // Bucket every selected quad by which group (if any) owns it, so
+    // the checkerboard coloring below still runs once per connected
+    // bucket of quads, exactly as it always has for a real group's own
+    // quads - but a quad with no owning group at all is no longer
+    // skipped outright (the old behavior, via isFaceInGroupRange()
+    // never matching anything for it): every ungrouped quad in the
+    // selection is gathered into one shared "no group" bucket instead,
+    // and processed through the exact same per-bucket logic below.
+    // allGroups.inserted_nFaces(f, ...) in Pass 3 further down works out
+    // f's own owning group (if any) directly from f itself, so nothing
+    // here needs to track which bucket is which group anymore.
+    ArrayList<int[]> quadBuckets = new ArrayList<int[]>();
 
     for (int o = Select3D.groupSelection.length - 1; o >= 0; o--) {
       int OBJ_ID = Select3D.groupSelection[o];
@@ -4046,6 +4016,27 @@ class Modify3D {
 
       int[] groupFaces = new int[groupFaces_L.size()];
       for (int i = 0; i < groupFaces.length; i++) groupFaces[i] = groupFaces_L.get(i);
+      quadBuckets.add(groupFaces);
+    }
+
+    ArrayList<Integer> ungroupedFaces_L = new ArrayList<Integer>();
+    for (int q = 0; q < primary_list.length; q++) {
+      int f = primary_list[q];
+      if (allFaces.nodes[f].length != 4) continue;
+
+      boolean owned = false;
+      for (int o = 0; o < Select3D.groupSelection.length; o++) {
+        if (isFaceInGroupRange(f, Select3D.groupSelection[o])) { owned = true; break; }
+      }
+      if (!owned) ungroupedFaces_L.add(f);
+    }
+    if (ungroupedFaces_L.size() > 0) {
+      int[] arr = new int[ungroupedFaces_L.size()];
+      for (int i = 0; i < arr.length; i++) arr[i] = ungroupedFaces_L.get(i);
+      quadBuckets.add(arr);
+    }
+
+    for (int[] groupFaces : quadBuckets) {
 
       // this group's own per-corner position keys, cached once (also
       // feeding posGroupMembers above, so every raw index sharing a
@@ -4164,7 +4155,6 @@ class Modify3D {
         String keyC = posKeys[fi][2];
         String keyD = posKeys[fi][3];
 
-        face_OBJ_ID.put(cf, OBJ_ID);
         face_usesACDiagonal.put(cf, usesAC);
 
         candidatePositions.add(keyA);
@@ -4306,13 +4296,13 @@ class Modify3D {
     // remaining face id first means every face still waiting to be
     // processed always has a SMALLER id, so it's never disturbed by an
     // insertion that hasn't happened yet, and no running index-shift
-    // needs tracking during this loop at all (each face's own owning
-    // group was already resolved, once, in Pass 1's face_OBJ_ID above).
+    // needs tracking during this loop at all. allGroups.inserted_
+    // nFaces(f, ...) below works out f's own owning group (if any)
+    // directly, so there's no need to have resolved it ahead of time.
     Integer[] processedFaces = face_usesACDiagonal.keySet().toArray(new Integer[0]);
     java.util.Arrays.sort(processedFaces, java.util.Collections.reverseOrder());
 
     for (int f : processedFaces) {
-      int OBJ_ID = face_OBJ_ID.get(f);
       boolean usesAC = face_usesACDiagonal.get(f);
       int A = allFaces.nodes[f][0];
       int B = allFaces.nodes[f][1];
@@ -4333,7 +4323,7 @@ class Modify3D {
       midOptions.add(faceOptions);
       midOptions.add(faceOptions);
 
-      allGroups.inserted_nFaces(OBJ_ID, f, midNodes.size() - 1); // one quad becomes two triangles - one net extra face
+      allGroups.inserted_nFaces(f, midNodes.size() - 1); // one quad becomes two triangles - one net extra face - works whether or not f belongs to a group
       spliceFaceWithNewFaces(f, midNodes, midOptions);
     }
 
@@ -4403,31 +4393,26 @@ class Modify3D {
     this.selectFacesAndGroups_fromCurrentSelection();
     int[] primary_list = Select3D.faceSelection;
 
-    for (int o = Select3D.groupSelection.length - 1; o >= 0; o--) {
-      int OBJ_ID = Select3D.groupSelection[o];
+    for (int q = primary_list.length - 1; q >= 0; q--) {
+      int f = primary_list[q];
 
-      for (int q = primary_list.length - 1; q >= 0; q--) {
-        int f = primary_list[q];
-        if (!isFaceInGroupRange(f, OBJ_ID)) continue;
+      float[][] base_Vertices = faceBaseVertices(f);
+      float[][] new_Vertices = funcs.optimizeVertices(base_Vertices);
 
-        float[][] base_Vertices = faceBaseVertices(f);
-        float[][] new_Vertices = funcs.optimizeVertices(base_Vertices);
-
-        ArrayList<Integer> newList_L = new ArrayList<Integer>();
-        // finding ids of new vertices in old vertices
-        for (int k = 0; k < new_Vertices.length; k++) {
-          for (int s = 0; s < base_Vertices.length; s++) {
-            if (funcs.arePointsClose(new_Vertices[k], base_Vertices[s])) {
-              newList_L.add(allFaces.nodes[f][s]);
-              break;
-            }
+      ArrayList<Integer> newList_L = new ArrayList<Integer>();
+      // finding ids of new vertices in old vertices
+      for (int k = 0; k < new_Vertices.length; k++) {
+        for (int s = 0; s < base_Vertices.length; s++) {
+          if (funcs.arePointsClose(new_Vertices[k], base_Vertices[s])) {
+            newList_L.add(allFaces.nodes[f][s]);
+            break;
           }
         }
-
-        int[] newList = new int[newList_L.size()];
-        for (int k = 0; k < newList.length; k++) newList[k] = newList_L.get(k);
-        allFaces.nodes[f] = newList;
       }
+
+      int[] newList = new int[newList_L.size()];
+      for (int k = 0; k < newList.length; k++) newList[k] = newList_L.get(k);
+      allFaces.nodes[f] = newList;
     }
 
     selection_changed();
@@ -4460,14 +4445,45 @@ class Modify3D {
     ArrayList<Float> newFace_phaseRatio_all = new ArrayList<Float>();
     ArrayList<Integer> newfaceSelection_L = new ArrayList<Integer>();
 
+    // Bucket every selected face by which group (if any) owns it - one
+    // new destination group gets created per bucket below, exactly as
+    // before for each real selected group, but a face with no owning
+    // group at all is no longer skipped outright: every ungrouped face
+    // in the selection is gathered into one shared "no group" bucket,
+    // which still gets its own fresh destination group for its own
+    // extruded walls+cap, same as a real group's own bucket would.
+    ArrayList<int[]> faceBuckets = new ArrayList<int[]>();
     for (int o = Select3D.groupSelection.length - 1; o >= 0; o--) {
       int OBJ_ID = Select3D.groupSelection[o];
-      allGroups.beginNewGroup(0, 0, 0, 1, 1, 1, 0, 0, 0);
-
+      ArrayList<Integer> groupFaces_L = new ArrayList<Integer>();
       for (int q = primary_list.length - 1; q >= 0; q--) {
         int f = primary_list[q];
-        if (!isFaceInGroupRange(f, OBJ_ID)) continue;
+        if (isFaceInGroupRange(f, OBJ_ID)) groupFaces_L.add(f);
+      }
+      int[] groupFaces = new int[groupFaces_L.size()];
+      for (int i = 0; i < groupFaces.length; i++) groupFaces[i] = groupFaces_L.get(i);
+      faceBuckets.add(groupFaces);
+    }
 
+    ArrayList<Integer> ungroupedFaces_L = new ArrayList<Integer>();
+    for (int q = primary_list.length - 1; q >= 0; q--) {
+      int f = primary_list[q];
+      boolean owned = false;
+      for (int o = 0; o < Select3D.groupSelection.length; o++) {
+        if (isFaceInGroupRange(f, Select3D.groupSelection[o])) { owned = true; break; }
+      }
+      if (!owned) ungroupedFaces_L.add(f);
+    }
+    if (ungroupedFaces_L.size() > 0) {
+      int[] arr = new int[ungroupedFaces_L.size()];
+      for (int i = 0; i < arr.length; i++) arr[i] = ungroupedFaces_L.get(i);
+      faceBuckets.add(arr);
+    }
+
+    for (int[] bucketFaces : faceBuckets) {
+      allGroups.beginNewGroup(0, 0, 0, 1, 1, 1, 0, 0, 0);
+
+      for (int f : bucketFaces) {
         float[][] base_Vertices = faceBaseVertices(f);
         float[][] top_Vertices = new float[base_Vertices.length][3];
         for (int s = 0; s < base_Vertices.length; s++) {
@@ -4630,9 +4646,15 @@ class Modify3D {
     ArrayList<Float> newFace_phaseRatio_all = new ArrayList<Float>();
     ArrayList<Integer> newfaceSelection_L = new ArrayList<Integer>();
 
+    // Bucket every selected face by which group (if any) owns it - same
+    // reasoning as extrudeFaceEdges_Selection()'s own identical bucket-
+    // building above: a face with no owning group at all is no longer
+    // skipped outright, it's gathered into one shared "no group" bucket
+    // that gets its own fresh destination group and its own boundary-
+    // edge detection, same as a real group's own bucket would.
+    ArrayList<int[]> faceBuckets = new ArrayList<int[]>();
     for (int o = Select3D.groupSelection.length - 1; o >= 0; o--) {
       int OBJ_ID = Select3D.groupSelection[o];
-
       ArrayList<Integer> groupFaces_L = new ArrayList<Integer>();
       for (int q = 0; q < primary_list.length; q++) {
         int f = primary_list[q];
@@ -4642,7 +4664,25 @@ class Modify3D {
 
       int[] groupFaces = new int[groupFaces_L.size()];
       for (int i = 0; i < groupFaces.length; i++) groupFaces[i] = groupFaces_L.get(i);
+      faceBuckets.add(groupFaces);
+    }
 
+    ArrayList<Integer> ungroupedFaces_L = new ArrayList<Integer>();
+    for (int q = 0; q < primary_list.length; q++) {
+      int f = primary_list[q];
+      boolean owned = false;
+      for (int o = 0; o < Select3D.groupSelection.length; o++) {
+        if (isFaceInGroupRange(f, Select3D.groupSelection[o])) { owned = true; break; }
+      }
+      if (!owned) ungroupedFaces_L.add(f);
+    }
+    if (ungroupedFaces_L.size() > 0) {
+      int[] arr = new int[ungroupedFaces_L.size()];
+      for (int i = 0; i < arr.length; i++) arr[i] = ungroupedFaces_L.get(i);
+      faceBuckets.add(arr);
+    }
+
+    for (int[] groupFaces : faceBuckets) {
       allGroups.beginNewGroup(0, 0, 0, 1, 1, 1, 0, 0, 0);
 
       // pass 1: average unit face-normal per unique vertex, across every
@@ -4772,11 +4812,124 @@ class Modify3D {
     endScene3DChange();
   }
 
+  // The actual per-object hole-finding/capping work capHoles_Selection()
+  // below runs once per real selected group (over faceIds = that
+  // group's own contiguous startFace..endFace range) and once more for
+  // every ungrouped face actually in the selection (over faceIds = just
+  // those faces' own ids, since there's no group range to fall back on)
+  // - extracted here so both call sites share one copy rather than two
+  // near-duplicates. Appends directly into the caller's own accumulator
+  // lists; each new cap face's own final index is baseLen plus
+  // newFace_nodes_all's own size right after it's added, since every
+  // face appended by EITHER call site only ever grows that same shared
+  // list, in append order - so there's no separate running counter to
+  // keep in sync across the two call sites.
+  void capHolesForFaceIds (int[] faceIds, int baseLen,
+      ArrayList<int[]> newFace_nodes_all, ArrayList<int[]> newFace_options_all,
+      ArrayList<String> newFace_extraParams_all, ArrayList<Float> newFace_phaseRatio_all,
+      ArrayList<Integer> newfaceSelection_L) {
+
+    allGroups.beginNewGroup(0, 0, 0, 1, 1, 1, 0, 0, 0);
+
+    // undirected-edge usage count across every face in this candidate
+    // set, remembering one directed occurrence (+ its owning face, for
+    // the new cap's material/tessellation/etc) for every edge used
+    // exactly once - the boundary of any hole across these faces
+    HashMap<String, Integer> edgeCount = new HashMap<String, Integer>();
+    HashMap<String, int[]> edgeDirected = new HashMap<String, int[]>(); // key -> {fromVertex, toVertex, ownerFace}
+
+    for (int f : faceIds) {
+      int n = allFaces.nodes[f].length;
+      if (n < 3) continue;
+      for (int s = 0; s < n; s++) {
+        int s_next = (s + 1) % n;
+        int a = allFaces.nodes[f][s];
+        int b = allFaces.nodes[f][s_next];
+        String key = min(a, b) + "_" + max(a, b);
+        Integer prevCount = edgeCount.get(key);
+        edgeCount.put(key, (prevCount == null ? 0 : prevCount) + 1);
+        edgeDirected.put(key, new int[] { a, b, f });
+      }
+    }
+
+    // one naked edge, by its "from" vertex, maps to where it leads and
+    // which face it came from
+    HashMap<Integer, int[]> nextFromVertex = new HashMap<Integer, int[]>(); // fromVertex -> {toVertex, ownerFace}
+    for (String key : edgeCount.keySet()) {
+      if (edgeCount.get(key) != 1) continue;
+      int[] d = edgeDirected.get(key);
+      nextFromVertex.put(d[0], new int[] { d[1], d[2] });
+    }
+
+    HashSet<Integer> consumedStarts = new HashSet<Integer>();
+
+    for (Integer startVertex : nextFromVertex.keySet()) {
+      if (consumedStarts.contains(startVertex)) continue;
+
+      ArrayList<Integer> loop_L = new ArrayList<Integer>();
+      int ownerFaceForOptions = -1;
+      int current = startVertex;
+      boolean closed = false;
+
+      for (int guard = 0; guard <= nextFromVertex.size(); guard++) {
+        if (consumedStarts.contains(current) && current != startVertex) break; // walked into another loop already in progress - not a clean boundary, bail
+
+        loop_L.add(current);
+        consumedStarts.add(current);
+
+        int[] nxt = nextFromVertex.get(current);
+        if (nxt == null) break; // dead end - not a closed loop, bail
+
+        if (ownerFaceForOptions == -1) ownerFaceForOptions = nxt[1];
+        current = nxt[0];
+
+        if (current == startVertex) {
+          closed = true;
+          break;
+        }
+      }
+
+      if (!closed || loop_L.size() < 3) continue; // not a real, closed hole boundary
+
+      int[] capFace_nodes = new int[loop_L.size()]; // reversed - see capHoles_Selection()'s own comment above
+      for (int i = 0; i < loop_L.size(); i++) capFace_nodes[i] = loop_L.get(loop_L.size() - 1 - i);
+
+      int[] capFace_options;
+      String capFace_extraParams;
+      float capFace_phaseRatio;
+      if (ownerFaceForOptions >= 0) {
+        capFace_options = new int[] { allFaces.getMaterial(ownerFaceForOptions), allFaces.getTessellation(ownerFaceForOptions), allFaces.getLayer(ownerFaceForOptions), allFaces.getVisibility(ownerFaceForOptions), allFaces.getWeight(ownerFaceForOptions), allFaces.getClose(ownerFaceForOptions) };
+        // Same "copy the first/representative source" policy as its
+        // options above - mergeCoplanarFaces_Selection()'s own comment.
+        capFace_extraParams = allFaces.getExtraParams(ownerFaceForOptions);
+        capFace_phaseRatio = allFaces.getPhaseRatio(ownerFaceForOptions);
+      } else {
+        capFace_options = new int[] { current_Material, current_Tessellation, current_Layer, current_Visibility, current_Weight, current_Closed };
+        // No real source face at all (this method's own comment on
+        // the -1/degenerate case) - this field's own brand-new-item
+        // default, same as create()'s own policy.
+        capFace_extraParams = "";
+        capFace_phaseRatio = 1;
+      }
+
+      newFace_nodes_all.add(capFace_nodes);
+      newFace_options_all.add(capFace_options);
+      newFace_extraParams_all.add(capFace_extraParams);
+      newFace_phaseRatio_all.add(capFace_phaseRatio);
+      int lastFaceIndex = baseLen + newFace_nodes_all.size() - 1;
+      newfaceSelection_L.add(lastFaceIndex);
+      allGroups.Faces[allGroups.num - 1][1] = lastFaceIndex;
+    }
+  }
+
   // Closes any hole in a selected object's own surface - any boundary
   // loop of edges that are each used by exactly one of the GROUP's faces
   // (not just the selected ones; selecting any face of the object, or the
   // object itself, is enough to find and fill every hole it has) - with
-  // one new face per loop.
+  // one new face per loop. A selected face with no owning group at all
+  // has no "object" to scan this way, so it's treated as its own
+  // one-face "object" instead - see capHolesForFaceIds()'s own comment
+  // just above.
   //
   // The boundary loop is first walked in the direction its one owning
   // face's own edge already runs in, which is the SAME rotational sense
@@ -4804,7 +4957,6 @@ class Modify3D {
     Select3D.deselect_Faces();
 
     int baseLen = allFaces.nodes.length;
-    int runningCount = 0;
     ArrayList<int[]> newFace_nodes_all = new ArrayList<int[]>();
     ArrayList<int[]> newFace_options_all = new ArrayList<int[]>();
     ArrayList<String> newFace_extraParams_all = new ArrayList<String>();
@@ -4817,98 +4969,32 @@ class Modify3D {
       int endFace = allGroups.getStop_Face(OBJ_ID);
       if (endFace < startFace) continue; // this object currently has no faces at all
 
-      allGroups.beginNewGroup(0, 0, 0, 1, 1, 1, 0, 0, 0);
+      int[] faceIds = new int[endFace - startFace + 1];
+      for (int i = 0; i < faceIds.length; i++) faceIds[i] = startFace + i;
 
-      // undirected-edge usage count across every face this object
-      // currently has, remembering one directed occurrence (+ its owning
-      // face, for the new cap's material/tessellation/etc) for every edge
-      // used exactly once - the boundary of any hole in this object
-      HashMap<String, Integer> edgeCount = new HashMap<String, Integer>();
-      HashMap<String, int[]> edgeDirected = new HashMap<String, int[]>(); // key -> {fromVertex, toVertex, ownerFace}
+      capHolesForFaceIds(faceIds, baseLen, newFace_nodes_all, newFace_options_all, newFace_extraParams_all, newFace_phaseRatio_all, newfaceSelection_L);
+    }
 
-      for (int f = startFace; f <= endFace; f++) {
-        int n = allFaces.nodes[f].length;
-        if (n < 3) continue;
-        for (int s = 0; s < n; s++) {
-          int s_next = (s + 1) % n;
-          int a = allFaces.nodes[f][s];
-          int b = allFaces.nodes[f][s_next];
-          String key = min(a, b) + "_" + max(a, b);
-          Integer prevCount = edgeCount.get(key);
-          edgeCount.put(key, (prevCount == null ? 0 : prevCount) + 1);
-          edgeDirected.put(key, new int[] { a, b, f });
-        }
+    // A selected face with no owning group at all has no "object" face
+    // range to scan the way the loop above does - so instead of being
+    // skipped outright (the old behavior, via the loop above never
+    // reaching it), every ungrouped face actually in the selection is
+    // gathered into its own candidate set and run through the exact
+    // same hole-finding/capping logic, as if it were one more "object"
+    // of its own.
+    ArrayList<Integer> ungroupedFaces_L = new ArrayList<Integer>();
+    for (int f : Select3D.faceSelection) {
+      boolean owned = false;
+      for (int o = 0; o < Select3D.groupSelection.length; o++) {
+        if (isFaceInGroupRange(f, Select3D.groupSelection[o])) { owned = true; break; }
       }
+      if (!owned) ungroupedFaces_L.add(f);
+    }
+    if (ungroupedFaces_L.size() > 0) {
+      int[] faceIds = new int[ungroupedFaces_L.size()];
+      for (int i = 0; i < faceIds.length; i++) faceIds[i] = ungroupedFaces_L.get(i);
 
-      // one naked edge, by its "from" vertex, maps to where it leads and
-      // which face it came from
-      HashMap<Integer, int[]> nextFromVertex = new HashMap<Integer, int[]>(); // fromVertex -> {toVertex, ownerFace}
-      for (String key : edgeCount.keySet()) {
-        if (edgeCount.get(key) != 1) continue;
-        int[] d = edgeDirected.get(key);
-        nextFromVertex.put(d[0], new int[] { d[1], d[2] });
-      }
-
-      HashSet<Integer> consumedStarts = new HashSet<Integer>();
-
-      for (Integer startVertex : nextFromVertex.keySet()) {
-        if (consumedStarts.contains(startVertex)) continue;
-
-        ArrayList<Integer> loop_L = new ArrayList<Integer>();
-        int ownerFaceForOptions = -1;
-        int current = startVertex;
-        boolean closed = false;
-
-        for (int guard = 0; guard <= nextFromVertex.size(); guard++) {
-          if (consumedStarts.contains(current) && current != startVertex) break; // walked into another loop already in progress - not a clean boundary, bail
-
-          loop_L.add(current);
-          consumedStarts.add(current);
-
-          int[] nxt = nextFromVertex.get(current);
-          if (nxt == null) break; // dead end - not a closed loop, bail
-
-          if (ownerFaceForOptions == -1) ownerFaceForOptions = nxt[1];
-          current = nxt[0];
-
-          if (current == startVertex) {
-            closed = true;
-            break;
-          }
-        }
-
-        if (!closed || loop_L.size() < 3) continue; // not a real, closed hole boundary
-
-        int[] capFace_nodes = new int[loop_L.size()]; // reversed - see this method's own comment above
-        for (int i = 0; i < loop_L.size(); i++) capFace_nodes[i] = loop_L.get(loop_L.size() - 1 - i);
-
-        int[] capFace_options;
-        String capFace_extraParams;
-        float capFace_phaseRatio;
-        if (ownerFaceForOptions >= 0) {
-          capFace_options = new int[] { allFaces.getMaterial(ownerFaceForOptions), allFaces.getTessellation(ownerFaceForOptions), allFaces.getLayer(ownerFaceForOptions), allFaces.getVisibility(ownerFaceForOptions), allFaces.getWeight(ownerFaceForOptions), allFaces.getClose(ownerFaceForOptions) };
-          // Same "copy the first/representative source" policy as its
-          // options above - mergeCoplanarFaces_Selection()'s own comment.
-          capFace_extraParams = allFaces.getExtraParams(ownerFaceForOptions);
-          capFace_phaseRatio = allFaces.getPhaseRatio(ownerFaceForOptions);
-        } else {
-          capFace_options = new int[] { current_Material, current_Tessellation, current_Layer, current_Visibility, current_Weight, current_Closed };
-          // No real source face at all (this method's own comment on
-          // the -1/degenerate case) - this field's own brand-new-item
-          // default, same as create()'s own policy.
-          capFace_extraParams = "";
-          capFace_phaseRatio = 1;
-        }
-
-        newFace_nodes_all.add(capFace_nodes);
-        newFace_options_all.add(capFace_options);
-        newFace_extraParams_all.add(capFace_extraParams);
-        newFace_phaseRatio_all.add(capFace_phaseRatio);
-        runningCount++;
-        int lastFaceIndex = baseLen + runningCount - 1;
-        newfaceSelection_L.add(lastFaceIndex);
-        allGroups.Faces[allGroups.num - 1][1] = lastFaceIndex;
-      }
+      capHolesForFaceIds(faceIds, baseLen, newFace_nodes_all, newFace_options_all, newFace_extraParams_all, newFace_phaseRatio_all, newfaceSelection_L);
     }
 
     if (newFace_nodes_all.size() > 0) {
@@ -4999,6 +5085,17 @@ class Modify3D {
     ArrayList<Integer> toDelete_L = new ArrayList<Integer>(); // original faces consumed by some merge, everywhere in the whole selection
     ArrayList<Integer> keptOriginal_L = new ArrayList<Integer>(); // originally-selected faces left untouched - no coplanar neighbor, or a cluster the boundary walk couldn't close
 
+    // Bucket every selected face by which group (if any) owns it - same
+    // reasoning as corrugateFaces_Selection()'s own identical bucket-
+    // building above: a face with no owning group at all is no longer
+    // skipped outright, it's gathered into one shared "no group" bucket
+    // (OBJ_ID -1, a sentinel meaning "there is no group to extend" -
+    // guarded below wherever OBJ_ID would otherwise be used to grow a
+    // group's own face range) and run through the exact same coplanar-
+    // cluster flood-fill as a real group's own bucket.
+    ArrayList<int[]> faceBuckets = new ArrayList<int[]>();
+    ArrayList<Integer> bucketObjId = new ArrayList<Integer>(); // parallel to faceBuckets; -1 for the ungrouped bucket
+
     for (int o = Select3D.groupSelection.length - 1; o >= 0; o--) {
       int OBJ_ID = Select3D.groupSelection[o];
 
@@ -5011,6 +5108,29 @@ class Modify3D {
 
       int[] groupFaces = new int[groupFaces_L.size()];
       for (int i = 0; i < groupFaces.length; i++) groupFaces[i] = groupFaces_L.get(i);
+      faceBuckets.add(groupFaces);
+      bucketObjId.add(OBJ_ID);
+    }
+
+    ArrayList<Integer> ungroupedFaces_L = new ArrayList<Integer>();
+    for (int q = 0; q < primary_list.length; q++) {
+      int f = primary_list[q];
+      boolean owned = false;
+      for (int o = 0; o < Select3D.groupSelection.length; o++) {
+        if (isFaceInGroupRange(f, Select3D.groupSelection[o])) { owned = true; break; }
+      }
+      if (!owned) ungroupedFaces_L.add(f);
+    }
+    if (ungroupedFaces_L.size() > 0) {
+      int[] arr = new int[ungroupedFaces_L.size()];
+      for (int i = 0; i < arr.length; i++) arr[i] = ungroupedFaces_L.get(i);
+      faceBuckets.add(arr);
+      bucketObjId.add(-1);
+    }
+
+    for (int bi = 0; bi < faceBuckets.size(); bi++) {
+      int[] groupFaces = faceBuckets.get(bi);
+      int OBJ_ID = bucketObjId.get(bi);
 
       HashMap<Integer, Integer> faceToIndex = new HashMap<Integer, Integer>();
       for (int fi = 0; fi < groupFaces.length; fi++) faceToIndex.put(groupFaces[fi], fi);
@@ -5164,7 +5284,10 @@ class Modify3D {
             int newIndex = allFaces.nodes.length - 1;
 
             newFacePreDeleteIndex_L.add(newIndex);
-            if (allGroups.getStop_Face(OBJ_ID) < newIndex) allGroups.setStop_Face(OBJ_ID, newIndex);
+            // OBJ_ID -1 (the ungrouped bucket) has no group to extend -
+            // the merged face simply stays as ungrouped as its own
+            // source faces were.
+            if (OBJ_ID != -1 && allGroups.getStop_Face(OBJ_ID) < newIndex) allGroups.setStop_Face(OBJ_ID, newIndex);
 
             mergedAny = true;
           }

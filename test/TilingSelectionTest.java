@@ -412,4 +412,31 @@ class TilingSelectionTest {
     }
     assertTrue(foundUnselectedFourVertexFace, "setup check - this face size should produce at least one clipped-but-still-4-vertex boundary fragment to tell apart from a true whole square");
   }
+
+  // --- a face that belongs to no group at all --------------------------
+
+  // Reproduces command/test/tiling_area.svs: a Mesh4 face created and
+  // selected ("Select faces last") without ever being added to a group -
+  // add_Mesh4() (create3D.pde) never calls allGroups.beginNewGroup(), so
+  // allGroups.num stays 0 here, unlike setUpOneFace()'s one-face/one-group
+  // fixture above. Before the fix, every Pattern-A call site in
+  // modify3D.pde (applyTiling_Selection() included) skipped a face
+  // findOwningGroupId() couldn't resolve to a group, so a face like this
+  // one was silently left untiled.
+  @Test
+  void tilingSquare_stillTilesAFaceThatBelongsToNoGroupAtAll () {
+    app.allVertices = new float[][]{{0, 0, 0}, {2, 0, 0}, {2, 2, 0}, {0, 2, 0}};
+    app.allFaces.nodes = new int[][]{{0, 1, 2, 3}};
+    app.allFaces.options = new int[][]{{0, 0, 0, 0, 0, 0}};
+    assertEquals(0, app.allGroups.num, "setup check - no group should exist for this face, same as a freshly created, never-grouped Mesh4 face");
+    app.Select3D.faceSelection = new int[]{0};
+    app.currentObjectCategory = app.ObjectCategory.FACE;
+    app.User3D.tileEdgeSize = 1.0f;
+    app.User3D.tileRotation = 0;
+
+    app.Modify3D.tilingSquare_Selection();
+
+    assertEquals(4, app.allFaces.nodes.length, "a 2x2 face at edgeSize=1 should tile into 4 whole squares even though it belongs to no group");
+    assertEquals(4.0f, totalFacesArea(), 0.0001f, "the 4 tiles should still add up to the original 2x2 = 4 area");
+  }
 }

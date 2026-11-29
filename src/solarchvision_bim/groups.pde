@@ -195,6 +195,56 @@ class Groups {
     }
   }
 
+  // Same job as inserted_nFaces(n, fromFace, howMany) above - keeping
+  // every group's own Faces[][start,stop] bookkeeping correct after
+  // fromFace gains howMany new faces - but without requiring the
+  // caller to already know which group (if any) owns fromFace. Useful
+  // wherever a face-splicing modifier (Tiling, Tessellate, Insert
+  // Openings, Corrugate, Cap Holes, Merge Coplanar Faces, Force
+  // Triangulate, ...) runs on a face that may or may not belong to a
+  // group - modify3D.pde used to resolve an owning group id first via
+  // findOwningGroupId()/isFaceInGroupRange() and skip the face
+  // entirely when there wasn't one (-1), which silently did nothing
+  // for every ungrouped face. This overload instead looks at each
+  // group's own [start,stop] range directly against fromFace:
+  //   - a range starting after fromFace lies entirely past the
+  //     insertion point, so both ends shift by howMany;
+  //   - a range that actually contains fromFace (start <= fromFace <=
+  //     stop) owns it, so only its own stop grows by howMany, exactly
+  //     like the n-based overload's own "owning group" branch;
+  //   - every other range (entirely before fromFace, or itself empty -
+  //     see beginNewGroup()'s own start>stop "null" convention) is
+  //     untouched.
+  // This also sidesteps a hidden assumption the n-based overload still
+  // makes - that group ids are already in ascending face-range order,
+  // so "every id after n" means "every range after fromFace" - which
+  // selectFacesAndGroupsFromCurrentSelection_sortsBothBeforeAndAfterConversion()
+  // (ModifyGeometryTest.java) shows isn't always true. When fromFace IS
+  // known to belong to group n already, prefer the simpler n-based
+  // overload above; this one is for when that isn't known, or there is
+  // no owning group at all.
+  void inserted_nFaces (int fromFace, int howMany) {
+    for (int g = 0; g < this.num; g++) {
+      int start = this.getStart_Face(g);
+      int stop = this.getStop_Face(g);
+
+      if (start > fromFace) {
+        this.setStart_Face(g, start + howMany);
+        this.setStop_Face(g, stop + howMany);
+      } else if (stop >= fromFace) {
+        this.setStop_Face(g, stop + howMany);
+      }
+    }
+
+    for (int k = 0; k < Select3D.faceSelection.length; k++) {
+      if (Select3D.faceSelection[k] != 0) {
+        if (Select3D.faceSelection[k] > fromFace) {
+          Select3D.faceSelection[k] += howMany;
+        }
+      }
+    }
+  }
+
 
   int beginNewGroup (float x, float y, float z, float sx, float sy, float sz, float rx, float ry, float rz) {
 

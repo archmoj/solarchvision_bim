@@ -2636,7 +2636,7 @@ class ModifyGeometryTest {
     app.allGroups.makeEmpty(1);
     app.allGroups.Faces[0] = new int[]{0, 0};
 
-    app.Modify3D.insetAndRecedeFace(0, 0, 0.5f, 0.3f);
+    app.Modify3D.insetAndRecedeFace(0, 0.5f, 0.3f);
 
     assertEquals(5, app.allFaces.nodes.length); // the receded inner face + 4 new ring quads
     assertEquals(8, app.allVertices.length);    // 4 original + 4 new inner corners
@@ -2682,7 +2682,7 @@ class ModifyGeometryTest {
     float[] originalNormal = app.Modify3D.faceNormalUnit(app.Modify3D.faceBaseVertices(0));
     assertArrayEquals(new float[]{0, 0, 1}, originalNormal, 0.0001f);
 
-    app.Modify3D.insetAndRecedeFace(0, 0, 0.5f, 0.3f);
+    app.Modify3D.insetAndRecedeFace(0, 0.5f, 0.3f);
 
     // Face 0 is the receded inner face - same winding as the original,
     // so the exact same normal.
