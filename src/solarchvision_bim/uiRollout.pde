@@ -4886,27 +4886,25 @@ class UI_rollout {
       // responsibility, same as scheduleModifyActivityDateField()'s.
       int n = this.currentWbsNodeIndex;
 
+      // scheduleSetWbsCode()/scheduleSetWbsName() (scheduleMenuActions.pde) -
+      // shared with the command-line "SetWbsCode"/"SetWbsName" actions.
       this._SpinnerText(X_control, Y_control, "Code", allWbsNodes.getCode(n));
       if (this.textEditJustCommitted) {
-        beginScheduleChange();
-        allWbsNodes.setCode(n, this.textEditCommittedValue);
-        endScheduleChange();
-        UI_rollout.revise();
+        scheduleSetWbsCode(this.textEditCommittedValue);
       }
 
       this._SpinnerText(X_control, Y_control, "Name", allWbsNodes.getName(n));
       if (this.textEditJustCommitted) {
-        beginScheduleChange();
-        allWbsNodes.setName(n, this.textEditCommittedValue);
-        endScheduleChange();
-        UI_rollout.revise();
+        scheduleSetWbsName(this.textEditCommittedValue);
       }
 
       // Reparent - toggles a flat picker of every other WBS node plus a
-      // "(root)" option. reparent() (wbsNodes.pde) itself wraps the
-      // write and refuses a move that would make n its own ancestor, so
-      // this panel doesn't need to pre-filter n's own descendants out of
-      // the list to stay safe - a refused click just does nothing.
+      // "(root)" option. scheduleReparentCurrentWbs() (scheduleMenuActions.pde,
+      // shared with the command-line "ReparentWbs" action) itself calls
+      // reparent() (wbsNodes.pde), which refuses a move that would make
+      // n its own ancestor, so this panel doesn't need to pre-filter n's
+      // own descendants out of the list to stay safe - a refused click
+      // just prints why (printError) and leaves the panel open.
       Y_control += 20 * this.view_S;
       if (this.drawScheduleTextButton(X_control, Y_control, this.scheduleReparentingWbs ? "- Reparent" : "Reparent")) {
         this.scheduleReparentingWbs = !this.scheduleReparentingWbs;
@@ -4917,19 +4915,13 @@ class UI_rollout {
         Y_control += 16 * this.view_S;
         int rootSelectionState = (allWbsNodes.getParentIndex(n) == -1) ? ExtraParamsSelectionState.ALL : ExtraParamsSelectionState.NONE;
         if (this.drawSceneExplorerRow(this.cX + 10 * this.view_S, Y_control, "(root)", 0, rootSelectionState, false, false, null, null)) {
-          if (allWbsNodes.reparent(n, -1)) {
-            this.scheduleReparentingWbs = false;
-            UI_rollout.revise();
-          }
+          scheduleReparentCurrentWbs(-1);
         }
         for (int w2 = 0; w2 < allWbsNodes.num; w2++) {
           if (w2 == n) continue;
           int selectionState = (allWbsNodes.getParentIndex(n) == w2) ? ExtraParamsSelectionState.ALL : ExtraParamsSelectionState.NONE;
           if (this.drawSceneExplorerRow(this.cX + 10 * this.view_S, Y_control, allWbsNodes.getName(w2), 0, selectionState, false, false, null, null)) {
-            if (allWbsNodes.reparent(n, w2)) {
-              this.scheduleReparentingWbs = false;
-              UI_rollout.revise();
-            }
+            scheduleReparentCurrentWbs(w2);
           }
         }
       }
@@ -5031,35 +5023,31 @@ class UI_rollout {
       return;
     }
 
+    // scheduleSetActivityName()/scheduleSetActivityStatus()/
+    // scheduleSetActivityCompletion() (scheduleMenuActions.pde) - shared
+    // with the command-line "SetActivityName"/"SetActivityStatus"/
+    // "SetActivityCompletion" actions.
     this._SpinnerText(X_control, Y_control, "Name", allActivities.getName(n));
     if (this.textEditJustCommitted) {
-      beginScheduleChange();
-      allActivities.setName(n, this.textEditCommittedValue);
-      endScheduleChange();
-      UI_rollout.revise();
+      scheduleSetActivityName(this.textEditCommittedValue);
     }
 
     this._SpinnerText(X_control, Y_control, "Status", allActivities.getStatus(n));
     if (this.textEditJustCommitted) {
-      beginScheduleChange();
-      allActivities.setStatus(n, this.textEditCommittedValue);
-      endScheduleChange();
-      UI_rollout.revise();
+      scheduleSetActivityStatus(this.textEditCommittedValue);
     }
 
     // Not modifySelectedFloatField() (uiRollout.pde, just above) - that
     // helper hard-codes beginScene3DChange()/endScene3DChange() around
     // its own write, which is the WRONG history for a Schedule entity
-    // (this tab's own header comment). Written out directly instead,
-    // same "compare before writing" shape as scheduleModifyActivityDateField()
-    // just above.
+    // (this tab's own header comment). Compared before writing, same
+    // shape scheduleModifyActivityDateField() just above uses, since
+    // Spinner() returns a value every draw frame regardless of whether
+    // it actually changed.
     float oldCompletion = allActivities.getCompletion(n);
     float newCompletion = this.Spinner(X_control, Y_control, 0, 0, 0, "Completion", oldCompletion, 0, 1, 0.01, 0.01);
     if (newCompletion != oldCompletion) {
-      beginScheduleChange();
-      allActivities.setCompletion(n, newCompletion);
-      endScheduleChange();
-      UI_rollout.revise();
+      scheduleSetActivityCompletion(newCompletion);
     }
 
     Y_control += 10 * this.view_S;
@@ -5104,9 +5092,10 @@ class UI_rollout {
       text("(none)", X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
     }
 
+    // scheduleRemoveLinkAt() (scheduleMenuActions.pde) - shared with the
+    // command-line "RemoveLink" action.
     if (pendingRemoveLinkIndex >= 0) {
-      allLinks.removeAt(pendingRemoveLinkIndex); // wraps its own begin/endScheduleChange() (links.pde)
-      UI_rollout.revise();
+      scheduleRemoveLinkAt(pendingRemoveLinkIndex);
     }
 
     // "+ Add Link" toggle panel - creates a new Link between this
@@ -5170,14 +5159,13 @@ class UI_rollout {
 
         this.pendingLinkLag = this.Spinner(X_control + 10 * this.view_S, Y_control, 0, 0, 0, "Lag (days)", this.pendingLinkLag, -3650, 3650, 1, 1);
 
+        // scheduleAddLinkFromCurrentActivity() (scheduleMenuActions.pde) -
+        // shared with the command-line "AddLink" action. pendingLinkType
+        // is already constrained to FS/SS/FF/SF by the Type button's own
+        // cycling just above, so this always succeeds.
         Y_control += 20 * this.view_S;
         if (this.drawScheduleTextButton(X_control + 10 * this.view_S, Y_control, "Create Link")) {
-          int from = this.pendingLinkIsFromCurrent ? n : target;
-          int to = this.pendingLinkIsFromCurrent ? target : n;
-          allLinks.create(from, to, this.pendingLinkType, this.pendingLinkLag); // wraps its own begin/endScheduleChange() (links.pde)
-          this.scheduleAddingLink = false;
-          this.pendingLinkTargetActivity = -1;
-          UI_rollout.revise();
+          scheduleAddLinkFromCurrentActivity(target, this.pendingLinkIsFromCurrent, this.pendingLinkType, this.pendingLinkLag);
         }
       }
     }

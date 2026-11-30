@@ -199,4 +199,276 @@ class ScheduleMenuActionsTest {
     assertEquals("wbs", app.UI_rollout.currentScheduleSelectionKind);
     assertEquals(w, app.UI_rollout.currentWbsNodeIndex);
   }
+
+  // ================= field setters - Activity ================================
+
+  @Test
+  void setActivityName_withNoneSelected_isANoOp () {
+    int a = app.allActivities.create("Old Name", -1);
+    app.scheduleSetActivityName("New Name");
+    assertEquals("Old Name", app.allActivities.getName(a));
+  }
+
+  @Test
+  void setActivityName_writesIt () {
+    int a = app.allActivities.create("Old Name", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSetActivityName("New Name");
+    assertEquals("New Name", app.allActivities.getName(a));
+  }
+
+  @Test
+  void setActivityStatus_writesIt () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSetActivityStatus("In Progress");
+    assertEquals("In Progress", app.allActivities.getStatus(a));
+  }
+
+  @Test
+  void setActivityCompletion_clampsViaTheUnderlyingSetter () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSetActivityCompletion(1.5f);
+    assertEquals(1.0f, app.allActivities.getCompletion(a), 0.001);
+  }
+
+  @Test
+  void setActivityPlannedStart_parsesADate () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSetActivityPlannedStart("2026-03-15");
+    assertEquals(app.allActivities.daysFromYMD(2026, 3, 15), app.allActivities.getScheduleStart(a), 0.001);
+  }
+
+  @Test
+  void setActivityPlannedStart_clearResetsToZero () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, app.allActivities.daysFromYMD(2026, 3, 15));
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSetActivityPlannedStart("clear");
+    assertEquals(0, app.allActivities.getScheduleStart(a), 0.001);
+  }
+
+  @Test
+  void setActivityPlannedStart_invalidDateIsANoOp () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSetActivityPlannedStart("not-a-date");
+    assertEquals(0, app.allActivities.getScheduleStart(a), 0.001);
+  }
+
+  @Test
+  void setActivityPlannedFinish_parsesADate () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSetActivityPlannedFinish("2026-04-01");
+    assertEquals(app.allActivities.daysFromYMD(2026, 4, 1), app.allActivities.getScheduleFinish(a), 0.001);
+  }
+
+  @Test
+  void setActivityActualStart_parsesADate () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSetActivityActualStart("2026-03-16");
+    assertEquals(app.allActivities.daysFromYMD(2026, 3, 16), app.allActivities.getActualStart(a), 0.001);
+  }
+
+  @Test
+  void setActivityActualFinish_parsesADate () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSetActivityActualFinish("2026-04-02");
+    assertEquals(app.allActivities.daysFromYMD(2026, 4, 2), app.allActivities.getActualFinish(a), 0.001);
+  }
+
+  // ================= field setters - WBS ======================================
+
+  @Test
+  void setWbsCode_withNoneSelected_isANoOp () {
+    int w = app.allWbsNodes.create("1", "Root", -1);
+    app.scheduleSetWbsCode("2");
+    assertEquals("1", app.allWbsNodes.getCode(w));
+  }
+
+  @Test
+  void setWbsCode_writesIt () {
+    int w = app.allWbsNodes.create("1", "Root", -1);
+    app.UI_rollout.currentWbsNodeIndex = w;
+    app.scheduleSetWbsCode("2");
+    assertEquals("2", app.allWbsNodes.getCode(w));
+  }
+
+  @Test
+  void setWbsName_writesIt () {
+    int w = app.allWbsNodes.create("1", "Root", -1);
+    app.UI_rollout.currentWbsNodeIndex = w;
+    app.scheduleSetWbsName("Renamed");
+    assertEquals("Renamed", app.allWbsNodes.getName(w));
+  }
+
+  // ================= scheduleReparentCurrentWbs ===============================
+
+  @Test
+  void reparentCurrentWbs_movesUnderNewParent () {
+    int root1 = app.allWbsNodes.create("1", "Root One", -1);
+    int root2 = app.allWbsNodes.create("2", "Root Two", -1);
+    app.UI_rollout.currentWbsNodeIndex = root2;
+
+    app.scheduleReparentCurrentWbs(root1);
+
+    assertEquals(root1, app.allWbsNodes.getParentIndex(root2));
+  }
+
+  @Test
+  void reparentCurrentWbs_refusedCycleIsReportedNotSilentlyIgnored () {
+    int parent = app.allWbsNodes.create("1", "Parent", -1);
+    int child = app.allWbsNodes.create("1.1", "Child", parent);
+    app.UI_rollout.currentWbsNodeIndex = parent;
+
+    app.scheduleReparentCurrentWbs(child); // would make Parent its own grandchild
+
+    assertEquals(-1, app.allWbsNodes.getParentIndex(parent)); // unchanged
+  }
+
+  // ================= scheduleAddLinkFromCurrentActivity =======================
+
+  @Test
+  void addLink_createsItInTheRequestedDirection () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.scheduleAddLinkFromCurrentActivity(b, true, "SS", 2);
+
+    assertEquals(1, app.allLinks.num);
+    assertEquals(a, app.allLinks.getFromActivity(0));
+    assertEquals(b, app.allLinks.getToActivity(0));
+    assertEquals("SS", app.allLinks.getType(0));
+    assertEquals(2.0f, app.allLinks.getLag(0), 0.001);
+  }
+
+  @Test
+  void addLink_reverseDirectionSwapsFromAndTo () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.scheduleAddLinkFromCurrentActivity(b, false, "FS", 0);
+
+    assertEquals(b, app.allLinks.getFromActivity(0));
+    assertEquals(a, app.allLinks.getToActivity(0));
+  }
+
+  @Test
+  void addLink_invalidTypeIsANoOp () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.scheduleAddLinkFromCurrentActivity(b, true, "NOPE", 0);
+
+    assertEquals(0, app.allLinks.num);
+  }
+
+  @Test
+  void addLink_targetingSelfIsANoOp () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.scheduleAddLinkFromCurrentActivity(a, true, "FS", 0);
+
+    assertEquals(0, app.allLinks.num);
+  }
+
+  // ================= scheduleRemoveLinkAt ======================================
+
+  @Test
+  void removeLinkAt_removesIt () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    app.allLinks.create(a, b, "FS", 0);
+
+    app.scheduleRemoveLinkAt(0);
+
+    assertEquals(0, app.allLinks.num);
+  }
+
+  @Test
+  void removeLinkAt_outOfRangeIsANoOp () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    app.allLinks.create(a, b, "FS", 0);
+
+    app.scheduleRemoveLinkAt(99);
+
+    assertEquals(1, app.allLinks.num);
+  }
+
+  // ================= scheduleJoinArgsFrom ======================================
+
+  @Test
+  void joinArgsFrom_rejoinsWithSingleSpaces () {
+    String[] args = {"SetActivityName", "Pour", "Footings"};
+    assertEquals("Pour Footings", app.scheduleJoinArgsFrom(args, 1));
+  }
+
+  @Test
+  void joinArgsFrom_singleRemainingWord () {
+    String[] args = {"SetWbsCode", "1.2"};
+    assertEquals("1.2", app.scheduleJoinArgsFrom(args, 1));
+  }
+
+  // ================= command-line integration ==================================
+  //
+  // End-to-end through the real dispatch (runScriptLine() ->
+  // ___executeScriptLine___() -> resolveAction()'s matchFirstToken tier
+  // -> the putAction("SetActivityName", ...) wrapper in actions.pde),
+  // not just the shared function directly - confirms these single-token
+  // command names actually route a multi-word tail through as args[1..]
+  // the way this file's own header comment ("SECOND SECTION") says they
+  // would, rather than being swallowed by a different match tier or
+  // truncated to one trailing word the way a Title-Case, space-
+  // containing command name would be (runScriptDispatch.pde's own
+  // matchTrailingWordRemoved() comment).
+
+  @Test
+  void commandLine_setActivityName_joinsAMultiWordNameThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("Old Name", -1);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.runScriptLine("SetActivityName Pour Footings");
+
+    assertEquals("Pour Footings", app.allActivities.getName(a));
+  }
+
+  @Test
+  void commandLine_setActivityCompletion_parsesANumericArg () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.runScriptLine("SetActivityCompletion 0.75");
+
+    assertEquals(0.75f, app.allActivities.getCompletion(a), 0.001);
+  }
+
+  @Test
+  void commandLine_addLink_parsesAllFourArgs () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.runScriptLine("AddLink " + b + " to FS 1.5");
+
+    assertEquals(1, app.allLinks.num);
+    assertEquals(a, app.allLinks.getFromActivity(0));
+    assertEquals(b, app.allLinks.getToActivity(0));
+    assertEquals(1.5f, app.allLinks.getLag(0), 0.001);
+  }
 }

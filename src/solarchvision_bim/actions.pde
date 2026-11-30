@@ -681,6 +681,102 @@ void build_allActions() {
     schedulePurgeDeletedActivities();
   });
 
+  // Command-line-only Schedule actions (no menu entry - a menu click
+  // supplies no text/number/target) - scheduleMenuActions.pde's own
+  // "SECOND SECTION" header comment explains why each is registered
+  // under a single, space-free token (e.g. "SetActivityName") rather
+  // than a Title Case caption: that's what lets runScriptDispatch.pde's
+  // matchFirstToken tier pass every later word through as this action's
+  // own args[1..], instead of the other two match tiers' "at most one
+  // trailing word" rule truncating a multi-word name. Each wrapper here
+  // only parses/validates args shape - the actual guard (an
+  // Activity/WBS actually selected) and write live in the shared
+  // function it calls, same split putValueAction() (above) already uses
+  // between arg-parsing and the field write itself.
+
+  putAction("SetActivityName", (args) -> {
+    if (args.length < 2) { printError("SetActivityName <text>"); return; }
+    scheduleSetActivityName(scheduleJoinArgsFrom(args, 1));
+  });
+
+  putAction("SetActivityStatus", (args) -> {
+    if (args.length < 2) { printError("SetActivityStatus <text>"); return; }
+    scheduleSetActivityStatus(scheduleJoinArgsFrom(args, 1));
+  });
+
+  putAction("SetActivityCompletion", (args) -> {
+    if (args.length < 2) { printError("SetActivityCompletion <0..1>"); return; }
+    float v;
+    try { v = Float.parseFloat(args[1]); }
+    catch (Exception ex) { printError("Invalid value for SetActivityCompletion: " + args[1]); return; }
+    scheduleSetActivityCompletion(v);
+  });
+
+  putAction("SetActivityPlannedStart", (args) -> {
+    if (args.length < 2) { printError("SetActivityPlannedStart <yyyy-MM-dd|clear>"); return; }
+    scheduleSetActivityPlannedStart(args[1]);
+  });
+
+  putAction("SetActivityPlannedFinish", (args) -> {
+    if (args.length < 2) { printError("SetActivityPlannedFinish <yyyy-MM-dd|clear>"); return; }
+    scheduleSetActivityPlannedFinish(args[1]);
+  });
+
+  putAction("SetActivityActualStart", (args) -> {
+    if (args.length < 2) { printError("SetActivityActualStart <yyyy-MM-dd|clear>"); return; }
+    scheduleSetActivityActualStart(args[1]);
+  });
+
+  putAction("SetActivityActualFinish", (args) -> {
+    if (args.length < 2) { printError("SetActivityActualFinish <yyyy-MM-dd|clear>"); return; }
+    scheduleSetActivityActualFinish(args[1]);
+  });
+
+  putAction("SetWbsCode", (args) -> {
+    if (args.length < 2) { printError("SetWbsCode <text>"); return; }
+    scheduleSetWbsCode(scheduleJoinArgsFrom(args, 1));
+  });
+
+  putAction("SetWbsName", (args) -> {
+    if (args.length < 2) { printError("SetWbsName <text>"); return; }
+    scheduleSetWbsName(scheduleJoinArgsFrom(args, 1));
+  });
+
+  putAction("ReparentWbs", (args) -> {
+    if (args.length < 2) { printError("ReparentWbs <root|wbsIndex>"); return; }
+    int target;
+    if (args[1].equalsIgnoreCase("root")) {
+      target = -1;
+    } else {
+      try { target = Integer.parseInt(args[1]); }
+      catch (Exception ex) { printError("Invalid target for ReparentWbs: " + args[1]); return; }
+    }
+    scheduleReparentCurrentWbs(target);
+  });
+
+  putAction("AddLink", (args) -> {
+    if (args.length < 5) { printError("AddLink <targetActivityIndex> <to|from> <FS|SS|FF|SF> <lagDays>"); return; }
+    int target;
+    try { target = Integer.parseInt(args[1]); }
+    catch (Exception ex) { printError("Invalid target Activity index for AddLink: " + args[1]); return; }
+    boolean isFromCurrent;
+    if (args[2].equalsIgnoreCase("to")) isFromCurrent = true;
+    else if (args[2].equalsIgnoreCase("from")) isFromCurrent = false;
+    else { printError("AddLink direction must be \"to\" or \"from\", not: " + args[2]); return; }
+    float lag;
+    try { lag = Float.parseFloat(args[4]); }
+    catch (Exception ex) { printError("Invalid lag for AddLink: " + args[4]); return; }
+    scheduleAddLinkFromCurrentActivity(target, isFromCurrent, args[3], lag);
+  });
+
+  putAction("RemoveLink", (args) -> {
+    if (args.length < 2) { printError("RemoveLink <linkIndex>"); return; }
+    int idx;
+    try { idx = Integer.parseInt(args[1]); }
+    catch (Exception ex) { printError("Invalid link index for RemoveLink: " + args[1]); return; }
+    scheduleRemoveLinkAt(idx);
+  });
+
   putAction("Export 3D > KML", () -> {
     exportKml();
   });

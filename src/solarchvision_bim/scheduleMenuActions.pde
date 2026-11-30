@@ -22,11 +22,22 @@
 // (undoRedoSchedule.pde) already use at their own history-boundary
 // no-op.
 //
-// NOT HERE - stay rollout-only (uiRollout.pde): WBS reparenting, Link
-// creation/removal, and Activity/WBS field editing (Name/Status/
-// Completion/dates/Code) - each needs either a second, separately-chosen
-// target or free-text/numeric entry mid-action, which nothing in the top
-// menu bar supports (no existing menu item works that way either).
+// SECOND SECTION, further down: field-setting/Reparent/Link actions -
+// Activity Name/Status/Completion/dates, WBS Code/Name, WBS Reparent,
+// Add Link, Remove Link. These still have no PLAIN menu item (a menu
+// click supplies no text/number/target, and nothing else in this app's
+// menu bar works that way either - see uiMenuBar.pde's own Items), but
+// ARE reachable from the command line/scripts (runScriptDispatch.pde's
+// own matchFirstToken tier - putAction(), below each one's own comment,
+// registers a single-token name like "SetActivityName" specifically so
+// every later token becomes that action's own args[1..], since the
+// tokenizer's other two match tiers only ever pass through exactly one
+// trailing word as a value - see runScriptDispatch.pde's own
+// matchTrailingWordRemoved() comment on why that doesn't fit free text).
+// Each one's own actions.pde wrapper parses args and reports a usage
+// error (printError); the function here does the actual guard+write,
+// same split of responsibility putValueAction() (actions.pde) already
+// uses for every other command-line-settable field.
 
 void scheduleCreateRootWbs () {
   int created = allWbsNodes.create("", "New WBS", -1);
@@ -117,4 +128,256 @@ void schedulePurgeDeletedActivities () {
   UI_rollout.currentActivityIndex = -1;
   if (UI_rollout.currentScheduleSelectionKind.equals("activity")) UI_rollout.currentScheduleSelectionKind = "";
   UI_rollout.revise();
+}
+
+// =============================================================================
+// Field-setting / Reparent / Link actions - this file's own header
+// comment, "SECOND SECTION". Shared by uiRollout.pde's own text/Spinner
+// commit handlers and the command-line actions registered in actions.pde.
+// =============================================================================
+
+void scheduleSetActivityName (String name) {
+  int n = UI_rollout.currentActivityIndex;
+  if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+    printError("SetActivityName: select an Activity first.");
+    return;
+  }
+  beginScheduleChange();
+  allActivities.setName(n, name);
+  endScheduleChange();
+  UI_rollout.revise();
+}
+
+void scheduleSetActivityStatus (String status) {
+  int n = UI_rollout.currentActivityIndex;
+  if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+    printError("SetActivityStatus: select an Activity first.");
+    return;
+  }
+  beginScheduleChange();
+  allActivities.setStatus(n, status);
+  endScheduleChange();
+  UI_rollout.revise();
+}
+
+// No range validation here - Activities.setCompletion() (activities.pde)
+// already clamps to 0..1 on write, same "clamp rather than reject"
+// policy Phase Ratio's own setter uses.
+void scheduleSetActivityCompletion (float completion) {
+  int n = UI_rollout.currentActivityIndex;
+  if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+    printError("SetActivityCompletion: select an Activity first.");
+    return;
+  }
+  beginScheduleChange();
+  allActivities.setCompletion(n, completion);
+  endScheduleChange();
+  UI_rollout.revise();
+}
+
+// Parses "yyyy-MM-dd" (or longer, "yyyy-MM-ddT...") the same way
+// importP6xml.pde's own p6xmlParseDateToDays() does, plus "clear"/"none"/
+// empty as an explicit reset to 0 (Activities' own "not set" sentinel -
+// activities.pde's own header comment) - unlike p6xmlParseDateToDays()
+// (which folds "unparseable" and "0" into the same return value, fine
+// for a tolerant file importer), this returns a distinct sentinel
+// (Integer.MIN_VALUE) for genuinely bad input, so a command-line typo
+// gets a real error instead of silently clearing the date.
+static final int SCHEDULE_DATE_ARG_INVALID = Integer.MIN_VALUE;
+
+int scheduleParseDateArgOrClear (String raw) {
+  if (raw == null) return SCHEDULE_DATE_ARG_INVALID;
+  String trimmed = raw.trim();
+  if (trimmed.length() == 0 || trimmed.equalsIgnoreCase("clear") || trimmed.equalsIgnoreCase("none")) return 0;
+  if (trimmed.length() < 10) return SCHEDULE_DATE_ARG_INVALID;
+  try {
+    int year = Integer.parseInt(trimmed.substring(0, 4));
+    int month = Integer.parseInt(trimmed.substring(5, 7));
+    int day = Integer.parseInt(trimmed.substring(8, 10));
+    return allActivities.daysFromYMD(year, month, day);
+  }
+  catch (Exception e) {
+    return SCHEDULE_DATE_ARG_INVALID;
+  }
+}
+
+void scheduleSetActivityPlannedStart (String dateOrClear) {
+  int n = UI_rollout.currentActivityIndex;
+  if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+    printError("SetActivityPlannedStart: select an Activity first.");
+    return;
+  }
+  int days = scheduleParseDateArgOrClear(dateOrClear);
+  if (days == SCHEDULE_DATE_ARG_INVALID) {
+    printError("SetActivityPlannedStart: invalid date \"" + dateOrClear + "\" - use yyyy-MM-dd, or \"clear\".");
+    return;
+  }
+  beginScheduleChange();
+  allActivities.setScheduleStart(n, days);
+  endScheduleChange();
+  UI_rollout.revise();
+}
+
+void scheduleSetActivityPlannedFinish (String dateOrClear) {
+  int n = UI_rollout.currentActivityIndex;
+  if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+    printError("SetActivityPlannedFinish: select an Activity first.");
+    return;
+  }
+  int days = scheduleParseDateArgOrClear(dateOrClear);
+  if (days == SCHEDULE_DATE_ARG_INVALID) {
+    printError("SetActivityPlannedFinish: invalid date \"" + dateOrClear + "\" - use yyyy-MM-dd, or \"clear\".");
+    return;
+  }
+  beginScheduleChange();
+  allActivities.setScheduleFinish(n, days);
+  endScheduleChange();
+  UI_rollout.revise();
+}
+
+void scheduleSetActivityActualStart (String dateOrClear) {
+  int n = UI_rollout.currentActivityIndex;
+  if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+    printError("SetActivityActualStart: select an Activity first.");
+    return;
+  }
+  int days = scheduleParseDateArgOrClear(dateOrClear);
+  if (days == SCHEDULE_DATE_ARG_INVALID) {
+    printError("SetActivityActualStart: invalid date \"" + dateOrClear + "\" - use yyyy-MM-dd, or \"clear\".");
+    return;
+  }
+  beginScheduleChange();
+  allActivities.setActualStart(n, days);
+  endScheduleChange();
+  UI_rollout.revise();
+}
+
+void scheduleSetActivityActualFinish (String dateOrClear) {
+  int n = UI_rollout.currentActivityIndex;
+  if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+    printError("SetActivityActualFinish: select an Activity first.");
+    return;
+  }
+  int days = scheduleParseDateArgOrClear(dateOrClear);
+  if (days == SCHEDULE_DATE_ARG_INVALID) {
+    printError("SetActivityActualFinish: invalid date \"" + dateOrClear + "\" - use yyyy-MM-dd, or \"clear\".");
+    return;
+  }
+  beginScheduleChange();
+  allActivities.setActualFinish(n, days);
+  endScheduleChange();
+  UI_rollout.revise();
+}
+
+void scheduleSetWbsCode (String code) {
+  int n = UI_rollout.currentWbsNodeIndex;
+  if (n < 0 || n >= allWbsNodes.num) {
+    printError("SetWbsCode: select a WBS node first.");
+    return;
+  }
+  beginScheduleChange();
+  allWbsNodes.setCode(n, code);
+  endScheduleChange();
+  UI_rollout.revise();
+}
+
+void scheduleSetWbsName (String name) {
+  int n = UI_rollout.currentWbsNodeIndex;
+  if (n < 0 || n >= allWbsNodes.num) {
+    printError("SetWbsName: select a WBS node first.");
+    return;
+  }
+  beginScheduleChange();
+  allWbsNodes.setName(n, name);
+  endScheduleChange();
+  UI_rollout.revise();
+}
+
+// newParentIndex: -1 for root, else another WbsNode's own index.
+// allWbsNodes.reparent() (wbsNodes.pde) itself refuses a move that would
+// make the current node its own ancestor (returns false, nothing
+// written) - reported here rather than silently doing nothing, an
+// improvement over the rollout panel's own click handler this replaces,
+// which had no way to surface that refusal to the person at all.
+void scheduleReparentCurrentWbs (int newParentIndex) {
+  int n = UI_rollout.currentWbsNodeIndex;
+  if (n < 0 || n >= allWbsNodes.num) {
+    printError("ReparentWbs: select a WBS node first.");
+    return;
+  }
+  boolean ok = allWbsNodes.reparent(n, newParentIndex);
+  if (!ok) {
+    printError("ReparentWbs: refused (target not found, or would make this WBS node its own ancestor).");
+    return;
+  }
+  UI_rollout.scheduleReparentingWbs = false;
+  UI_rollout.revise();
+}
+
+// Validates typeRaw against links.pde's own FS/SS/FF/SF vocabulary
+// (case-insensitive) - UNLIKE importP6xml.pde's own p6xmlRelationshipType()
+// (which tolerantly defaults an unrecognized P6 file value to "FS" rather
+// than reject the whole import), a command-line value is something the
+// person just typed, so a typo is reported back rather than silently
+// substituted.
+String scheduleNormalizeLinkType (String typeRaw) {
+  if (typeRaw == null) return null;
+  String t = typeRaw.toUpperCase();
+  if (t.equals("FS") || t.equals("SS") || t.equals("FF") || t.equals("SF")) return t;
+  return null;
+}
+
+// isFromCurrent: true = the currently-selected Activity is the
+// predecessor (current -> targetActivityIndex); false = the reverse.
+// Mirrors the rollout's own "+ Add Link" panel exactly (uiRollout.pde),
+// just taking its 4 inputs as plain parameters instead of reading them
+// off this.pendingLinkTargetActivity/pendingLinkIsFromCurrent/
+// pendingLinkType/pendingLinkLag.
+void scheduleAddLinkFromCurrentActivity (int targetActivityIndex, boolean isFromCurrent, String typeRaw, float lagDays) {
+  int n = UI_rollout.currentActivityIndex;
+  if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+    printError("AddLink: select an Activity first.");
+    return;
+  }
+  if (targetActivityIndex < 0 || targetActivityIndex >= allActivities.num || allActivities.isDeleted(targetActivityIndex) || targetActivityIndex == n) {
+    printError("AddLink: invalid target Activity index " + targetActivityIndex + ".");
+    return;
+  }
+  String type = scheduleNormalizeLinkType(typeRaw);
+  if (type == null) {
+    printError("AddLink: type must be one of FS/SS/FF/SF, not \"" + typeRaw + "\".");
+    return;
+  }
+
+  int from = isFromCurrent ? n : targetActivityIndex;
+  int to = isFromCurrent ? targetActivityIndex : n;
+  allLinks.create(from, to, type, lagDays); // wraps its own begin/endScheduleChange() (links.pde)
+  UI_rollout.scheduleAddingLink = false;
+  UI_rollout.pendingLinkTargetActivity = -1;
+  UI_rollout.revise();
+}
+
+void scheduleRemoveLinkAt (int linkIndex) {
+  if (linkIndex < 0 || linkIndex >= allLinks.num) {
+    printError("RemoveLink: invalid link index " + linkIndex + ".");
+    return;
+  }
+  allLinks.removeAt(linkIndex); // wraps its own begin/endScheduleChange() (links.pde)
+  UI_rollout.revise();
+}
+
+// Reconstructs the free-text tail of a command (e.g. SetActivityName's
+// own Activity name, which may contain spaces) from args[startIndex..] -
+// runScriptDispatch.pde's own matchFirstToken tier passes the full,
+// still space-split token array through unchanged (its own comment on
+// why this file's own commands are registered as a single token rather
+// than a multi-word caption), so every word after the command name
+// itself arrives as a separate element that needs rejoining here.
+String scheduleJoinArgsFrom (String[] args, int startIndex) {
+  StringBuilder sb = new StringBuilder();
+  for (int i = startIndex; i < args.length; i++) {
+    if (i > startIndex) sb.append(' ');
+    sb.append(args[i]);
+  }
+  return sb.toString();
 }
