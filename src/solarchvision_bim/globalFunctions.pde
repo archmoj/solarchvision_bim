@@ -53,6 +53,17 @@ void deleteAll () {
 
   endScene3DChange();
 
+  // A genuinely fresh project has no schedule either - same "New means
+  // start over" reasoning as every class above, just under its own
+  // separate begin/end pair (beginScheduleChange()/endScheduleChange(),
+  // not beginScene3DChange()/endScene3DChange()) since this is a
+  // separate history - see undoRedoSchedule.pde's own header comment.
+  beginScheduleChange();
+  allWbsNodes.makeEmpty(0);
+  allActivities.makeEmpty(0);
+  allLinks.makeEmpty(0);
+  endScheduleChange();
+
   // Resolves undoRedo.pde's own previously-open question for this path
   // too (load_project()'s own comment covers the Open/Fetch side of the
   // same question) - "New" means a genuinely fresh project, so the undo
@@ -63,6 +74,10 @@ void deleteAll () {
   // Same reasoning, Viewport3D's own side - see
   // undoRedoViewport3D.pde's own comment on seedViewport3DHistory().
   seedViewport3DHistory();
+
+  // Same reasoning, the Schedule's own side - see undoRedoSchedule.pde's
+  // own comment on seedScheduleHistory().
+  seedScheduleHistory();
 }
 
 void model_added () {
@@ -286,6 +301,45 @@ void endScene3DChange () {
   }
 
   view_changed();
+}
+
+// Nesting depth for beginScheduleChange()/endScheduleChange() pairs -
+// same role scene3DChangeDepth plays for beginScene3DChange()/
+// endScene3DChange() above, kept as an entirely separate counter
+// because this is a separate, independently-undoable history
+// (undoRedoSchedule.pde) - a WbsNodes/Activities/Links edit must never
+// coalesce with, or be mistaken for depth-tracking purposes as, a
+// Scene3D edit, and vice versa. See undoRedoSchedule.pde's own header
+// comment for why Schedule gets its own history at all rather than
+// folding into Scene3D's.
+int scheduleChangeDepth = 0;
+
+// Called at the start of any block that's about to edit WbsNodes/
+// Activities/Links (wbsNodes.pde/activities.pde/links.pde) - every one
+// of those three classes' own makeEmpty()/create()/mutator methods
+// wraps itself in this and a matching endScheduleChange() (below),
+// exactly the same begin/end-around-every-mutation-site discipline
+// beginScene3DChange() established for Scene3D, applied to this
+// separate history instead. Nestable the same way too: only the
+// outermost (0 -> 1) transition actually touches the undo history, so
+// a composite Schedule operation that calls several of these classes'
+// own already-wrapped methods (Activities.purgeDeleted() calling into
+// Links.removeLinksTouchingActivity()/reindexActivities(), in
+// particular) still records as one step, not three.
+void beginScheduleChange () {
+  if (scheduleChangeDepth == 0) {
+    beginUndoableScheduleEdit();
+  }
+  scheduleChangeDepth++;
+}
+
+void endScheduleChange () {
+  scheduleChangeDepth--;
+  if (scheduleChangeDepth < 0) scheduleChangeDepth = 0; // a stray call with no matching begin - don't let it go negative and throw off every later pairing
+
+  if (scheduleChangeDepth == 0) {
+    commitUndoableScheduleEdit();
+  }
 }
 
 void reviseAll () {

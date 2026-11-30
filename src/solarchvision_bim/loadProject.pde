@@ -138,6 +138,15 @@ void load_project (String myFile) {
     // see undoRedoViewport2D.pde's own comment on
     // seedViewport2DHistory().
     seedViewport2DHistory();
+
+    // Same reasoning, the Schedule's own side: parse_XML_variables()
+    // above already replaced WbsNodes/Activities/Links wholesale too
+    // (via its own allWbsNodes/allActivities/allLinks.from_XML() calls,
+    // or makeEmpty(0) for an older file with no "schedule" group at
+    // all), so this history needs to start fresh from exactly that
+    // state too - see undoRedoSchedule.pde's own comment on
+    // seedScheduleHistory().
+    seedScheduleHistory();
   }
 
   isFileOperationInProgress = false;

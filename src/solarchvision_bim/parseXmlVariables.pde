@@ -156,6 +156,17 @@ void parse_XML_variables (XML xml, boolean desired_diag, boolean restoreViewport
   XML impactsGroup = xml.getChild("impacts");
   if (impactsGroup == null) impactsGroup = xml;
 
+  // Unlike the four groups above, "schedule" has no older flat location
+  // to fall back to - WbsNodes/Activities/Links never existed before
+  // this group did, so a file written before it existed has no
+  // "wbsNode"/"activity"/"link" children anywhere at all, not even
+  // directly on xml. Each class's own from_XML() expects to find its
+  // own CLASS_STAMP child under whatever it's handed and would throw
+  // reaching for "ni" on a null parent otherwise - so for that specific
+  // case, skip from_XML() entirely and just reset all three to empty,
+  // same end state a brand new project already starts from.
+  XML scheduleGroup = xml.getChild("schedule");
+
   STATION.from_XML(xml);
 
   allPoints.from_XML(geometryGroup);
@@ -175,6 +186,16 @@ void parse_XML_variables (XML xml, boolean desired_diag, boolean restoreViewport
   allModel2Ds.from_XML(geometryGroup);
 
   allGroups.from_XML(geometryGroup); // Note: Groups should be inputted after Faces, Polylines, Model1Ds, Model2Ds, etc.
+
+  if (scheduleGroup != null) {
+    allWbsNodes.from_XML(scheduleGroup);
+    allActivities.from_XML(scheduleGroup); // after allWbsNodes, same reason as saveProject.pde's own call-order comment
+    allLinks.from_XML(scheduleGroup); // after allActivities, same reason
+  } else {
+    allWbsNodes.makeEmpty(0);
+    allActivities.makeEmpty(0);
+    allLinks.makeEmpty(0);
+  }
 
   Terrain.from_XML(environmentGroup);
 

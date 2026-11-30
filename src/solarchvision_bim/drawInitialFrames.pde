@@ -227,6 +227,11 @@ boolean draw_initial_frames () {
     // reasoning again - see undoRedoViewport2D.pde's own comment on
     // seedViewport2DHistory().
     seedViewport2DHistory();
+
+    // The Schedule's own baseline (WbsNodes/Activities/Links), same
+    // moment and same reasoning again - see undoRedoSchedule.pde's own
+    // comment on seedScheduleHistory().
+    seedScheduleHistory();
   } else {
     return false;
   }

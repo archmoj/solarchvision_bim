@@ -453,6 +453,12 @@ Polylines allPolylines = new Polylines();
 
 Groups allGroups = new Groups();
 
+WbsNodes allWbsNodes = new WbsNodes();
+
+Activities allActivities = new Activities();
+
+Links allLinks = new Links();
+
 SolidImpacts allSolidImpacts = new SolidImpacts();
 
 SolarImpacts allSolarImpacts = new SolarImpacts();

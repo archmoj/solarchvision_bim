@@ -1,0 +1,258 @@
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import static org.junit.jupiter.api.Assertions.*;
+
+// Covers WbsNodes/Activities/Links (wbsNodes.pde/activities.pde/
+// links.pde) - the Schedule data model, independent of its own undo
+// history (undoRedoSchedule.pde) and of the UI/linking work that comes
+// later. Three things get the most attention here because they're the
+// least obvious to get right, and were the actual subject of the
+// design discussion that produced this file: persistentId staying
+// stable and unique, completion's clamp-on-write (same policy as Phase
+// Ratio's own field), and purgeDeleted()'s Links reindexing - the one
+// place a bug would silently corrupt the project network rather than
+// just throw.
+class ScheduleTest {
+
+  private solarchvision_bim app;
+
+  @BeforeEach
+  void setUp () {
+    app = new solarchvision_bim();
+  }
+
+  // ================= WbsNodes ===========================================
+
+  @Test
+  void wbsNodes_makeEmpty_startsAtZero () {
+    assertEquals(0, app.allWbsNodes.num);
+  }
+
+  @Test
+  void wbsNodes_create_appendsAndIncrementsNum () {
+    int id = app.allWbsNodes.create("1", "Site Work", -1);
+
+    assertEquals(1, app.allWbsNodes.num);
+    assertEquals(0, id);
+    assertEquals("1", app.allWbsNodes.getCode(id));
+    assertEquals("Site Work", app.allWbsNodes.getName(id));
+    assertEquals(-1, app.allWbsNodes.getParentIndex(id));
+  }
+
+  @Test
+  void wbsNodes_create_childReferencesParentByIndex () {
+    int parent = app.allWbsNodes.create("1", "Site Work", -1);
+    int child = app.allWbsNodes.create("1.1", "Excavation", parent);
+
+    assertEquals(parent, app.allWbsNodes.getParentIndex(child));
+  }
+
+  @Test
+  void wbsNodes_toXmlFromXml_roundTrips () {
+    app.allWbsNodes.create("1", "Site Work", -1);
+    app.allWbsNodes.create("1.1", "Excavation", 0);
+
+    XML xml = new XML("wrapper");
+    app.allWbsNodes.to_XML(xml);
+
+    app.allWbsNodes.makeEmpty(0);
+    assertEquals(0, app.allWbsNodes.num);
+
+    app.allWbsNodes.from_XML(xml);
+
+    assertEquals(2, app.allWbsNodes.num);
+    assertEquals("1.1", app.allWbsNodes.getCode(1));
+    assertEquals(0, app.allWbsNodes.getParentIndex(1));
+  }
+
+  // ================= Activities =========================================
+
+  @Test
+  void activities_create_generatesANonEmptyUniquePersistentId () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    int b = app.allActivities.create("Frame Walls", -1);
+
+    String idA = app.allActivities.getPersistentId(a);
+    String idB = app.allActivities.getPersistentId(b);
+
+    assertNotNull(idA);
+    assertTrue(idA.length() > 0);
+    assertNotEquals(idA, idB);
+  }
+
+  @Test
+  void activities_findByPersistentId_resolvesAndMissesCleanly () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    String id = app.allActivities.getPersistentId(a);
+
+    assertEquals(a, app.allActivities.findByPersistentId(id));
+    assertEquals(-1, app.allActivities.findByPersistentId("not-a-real-id"));
+    assertEquals(-1, app.allActivities.findByPersistentId(""));
+    assertEquals(-1, app.allActivities.findByPersistentId(null));
+  }
+
+  @Test
+  void activities_setCompletion_clampsToZeroOneSamePolicyAsPhaseRatio () {
+    int a = app.allActivities.create("Pour Footings", -1);
+
+    app.allActivities.setCompletion(a, 1.5f);
+    assertEquals(1f, app.allActivities.getCompletion(a), 0.0001f);
+
+    app.allActivities.setCompletion(a, -0.3f);
+    assertEquals(0f, app.allActivities.getCompletion(a), 0.0001f);
+
+    app.allActivities.setCompletion(a, 0.42f);
+    assertEquals(0.42f, app.allActivities.getCompletion(a), 0.0001f);
+  }
+
+  @Test
+  void activities_markDeleted_tombstonesWithoutRemoving () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    int b = app.allActivities.create("Frame Walls", -1);
+
+    app.allActivities.markDeleted(a);
+
+    // Still present, still resolvable by id - only purgeDeleted() (below)
+    // actually removes it.
+    assertEquals(2, app.allActivities.num);
+    assertTrue(app.allActivities.isDeleted(a));
+    assertFalse(app.allActivities.isDeleted(b));
+  }
+
+  @Test
+  void activities_daysFromYMD_ymdFromDays_roundTrip () {
+    int days = app.allActivities.daysFromYMD(2027, 3, 15);
+    int[] out = new int[3];
+    app.allActivities.ymdFromDays(days, out);
+
+    assertEquals(2027, out[0]);
+    assertEquals(3, out[1]);
+    assertEquals(15, out[2]);
+  }
+
+  @Test
+  void activities_daysFromYMD_isMonotonicAcrossAYearBoundary () {
+    // The one thing a cyclical day-of-year representation (TIME.pde's
+    // own "date" field) explicitly can't give a schedule - see
+    // activities.pde's own header comment on why dates are stored this
+    // way instead of reusing TIME's.
+    int dec31 = app.allActivities.daysFromYMD(2026, 12, 31);
+    int jan1 = app.allActivities.daysFromYMD(2027, 1, 1);
+
+    assertEquals(1, jan1 - dec31);
+  }
+
+  @Test
+  void activities_toXmlFromXml_roundTripsEveryField () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setStatus(a, "In Progress");
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+    app.allActivities.setActualStart(a, 101);
+    app.allActivities.setCompletion(a, 0.75f);
+    String id = app.allActivities.getPersistentId(a);
+
+    XML xml = new XML("wrapper");
+    app.allActivities.to_XML(xml);
+
+    app.allActivities.makeEmpty(0);
+    app.allActivities.from_XML(xml);
+
+    assertEquals(1, app.allActivities.num);
+    assertEquals(id, app.allActivities.getPersistentId(0)); // persistentId itself must survive a round trip, not just regenerate
+    assertEquals("In Progress", app.allActivities.getStatus(0));
+    assertEquals(100f, app.allActivities.getScheduleStart(0), 0.0001f);
+    assertEquals(110f, app.allActivities.getScheduleFinish(0), 0.0001f);
+    assertEquals(101f, app.allActivities.getActualStart(0), 0.0001f);
+    assertEquals(0.75f, app.allActivities.getCompletion(0), 0.0001f);
+    assertFalse(app.allActivities.isDeleted(0));
+  }
+
+  // ================= Links / purgeDeleted ================================
+
+  @Test
+  void links_create_referencesActivitiesByIndex () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    int b = app.allActivities.create("Frame Walls", -1);
+
+    int link = app.allLinks.create(a, b, "FS", 0);
+
+    assertEquals(a, app.allLinks.getFromActivity(link));
+    assertEquals(b, app.allLinks.getToActivity(link));
+    assertEquals("FS", app.allLinks.getType(link));
+  }
+
+  @Test
+  void purgeDeleted_removesOnlyTombstonedActivitiesAndReindexesLinks () {
+    int a = app.allActivities.create("Pour Footings", -1); // will be deleted
+    int b = app.allActivities.create("Frame Walls", -1);
+    int c = app.allActivities.create("Roof", -1);
+
+    int linkAB = app.allLinks.create(a, b, "FS", 0); // touches the deleted one - must be dropped
+    int linkBC = app.allLinks.create(b, c, "FS", 0); // untouched - must survive, reindexed
+
+    String idB = app.allActivities.getPersistentId(b);
+    String idC = app.allActivities.getPersistentId(c);
+
+    app.allActivities.markDeleted(a);
+    app.allActivities.purgeDeleted();
+
+    assertEquals(2, app.allActivities.num);
+    assertEquals(1, app.allLinks.num); // only linkBC should survive
+
+    // b and c shifted down by one slot each (a's own slot was removed) -
+    // persistentId is what actually identifies them now, not their old
+    // index, exactly the distinction this class's own header comment
+    // draws.
+    int newB = app.allActivities.findByPersistentId(idB);
+    int newC = app.allActivities.findByPersistentId(idC);
+    assertEquals(0, newB);
+    assertEquals(1, newC);
+
+    assertEquals(newB, app.allLinks.getFromActivity(0));
+    assertEquals(newC, app.allLinks.getToActivity(0));
+  }
+
+  @Test
+  void purgeDeleted_doesNothingWhenNoActivityIsDeleted () {
+    app.allActivities.create("Pour Footings", -1);
+    app.allActivities.create("Frame Walls", -1);
+    app.allLinks.create(0, 1, "FS", 0);
+
+    app.allActivities.purgeDeleted();
+
+    assertEquals(2, app.allActivities.num);
+    assertEquals(1, app.allLinks.num);
+  }
+
+  // ================= Schedule undo/redo (undoRedoSchedule.pde) ===========
+
+  @Test
+  void scheduleUndoRedo_undoesAndRedoesAnActivityCreate () {
+    app.seedScheduleHistory();
+
+    app.allActivities.create("Pour Footings", -1);
+    assertEquals(1, app.allActivities.num);
+
+    app.undoScheduleChange();
+    assertEquals(0, app.allActivities.num);
+
+    app.redoScheduleChange();
+    assertEquals(1, app.allActivities.num);
+  }
+
+  @Test
+  void scheduleUndoRedo_isIndependentOfScene3DUndoRedo () {
+    app.seedScheduleHistory();
+    app.seedScene3DHistory();
+
+    app.allActivities.create("Pour Footings", -1);
+
+    // A Scene3D-history undo must never move the Schedule - see
+    // undoRedoSchedule.pde's own header comment on why this is a
+    // separate history in the first place.
+    app.undoScene3DChange();
+
+    assertEquals(1, app.allActivities.num);
+  }
+}

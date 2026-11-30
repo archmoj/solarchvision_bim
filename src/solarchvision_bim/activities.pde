@@ -1,0 +1,384 @@
+// Activities: the flat activity list of the project network (P6's own
+// split, confirmed at length in discussion before this file existed -
+// WBS is the hierarchy, Activities are flat and each just reference a
+// WbsNode - see wbsNodes.pde). Scheduling fields here mirror IFC's own
+// IfcTaskTime as closely as this app's existing conventions allow:
+// ScheduleStart/ScheduleFinish/ActualStart/ActualFinish map directly,
+// and completion is IfcTaskTime.Completion (an IfcPositiveRatioMeasure,
+// i.e. a plain 0..1 ratio) - same shape Phase Ratio (faces.pde's own
+// phaseRatio field) already uses, including the same clamp-on-write
+// policy (see setCompletion() below).
+//
+// Dates are stored as a plain day-count float (days since 1970-01-01,
+// proleptic Gregorian - see daysFromYMD()/ymdFromDays() below), not
+// TIME.pde's own "date" field: that field is deliberately cyclical
+// (day-of-year + hour, wrapping every year, driven by a separate "year"
+// int) because it only ever needs to express a sun-position moment
+// within one year. A schedule needs the opposite - an absolute point
+// that can land anywhere across several years with no wraparound - so
+// it gets its own independent representation rather than reusing
+// TIME's. A day-count, not a calendar string, so scheduling math
+// (duration, "is this date inside that window") is plain float
+// arithmetic, same as every other numeric field in this codebase.
+//
+// TOMBSTONE + MANUAL PURGE, persistentId: this is the one class external
+// code will eventually reference from OUTSIDE the Schedule undo history
+// (the future object<->Activity link, Faces/Polylines/Solids/Model1Ds/
+// Model2Ds on the Scene3D side - not built yet, see this field's own
+// comment below). A reference crossing from one independently-stepped
+// undo history into another can't safely use this array's own index:
+// Scene3D and Schedule undo/redo independently, so an index valid at
+// one moment can point at the wrong Activity (or nothing) after either
+// history steps on its own. persistentId is a stable identity,
+// generated once at create() and never reused or reassigned, that
+// survives exactly that - a cross-history reference holds the id, not
+// the index, and resolves it by lookup (findByPersistentId() below)
+// each time it's needed.
+//
+// Deleting an Activity therefore can't simply remove it from this
+// array and shift every later index down - any live cross-history
+// reference (or a same-history Links entry, see purgeDeleted() below)
+// would silently end up pointing at the wrong entry. markDeleted()
+// instead just flags it dead (deleted[n] = true) and every reader of
+// this class is expected to skip deleted entries (ensure any future
+// WBS tree/UI/shading consumer checks isDeleted() - same discipline
+// extraParams's own "" sentinel already relies on elsewhere). The slot
+// only actually goes away, compacting the array and fixing up every
+// Links entry that referenced it, when purgeDeleted() is called
+// explicitly - a separate, deliberate action, not automatic - which is
+// also the only thing that actually invalidates persistentId-based
+// references still held from outside.
+class Activities {
+
+  final static String CLASS_STAMP = "activity";
+
+  Activities () { // constructor
+    makeEmpty(0);
+  }
+
+  int num;
+
+  String[] persistentId; // stable identity - see this class's own header comment; never reused
+  String[] name;
+  int[] wbsNodeIndex; // index into allWbsNodes, -1 = unassigned (same-snapshot reference, safe - see wbsNodes.pde's own header comment)
+  String[] status; // free-text, same shape as IfcTask.Status (no enum in IFC either)
+
+  // Day-counts (see this class's own header comment) - 0 (1970-01-01)
+  // is this field's own "not set" default, same as every other numeric
+  // field in this codebase that doesn't bother with a richer sentinel.
+  float[] scheduleStart;
+  float[] scheduleFinish;
+  float[] actualStart;
+  float[] actualFinish;
+
+  float[] completion; // IfcTaskTime.Completion - 0..1, clamp-on-write (setCompletion() below)
+
+  boolean[] deleted; // tombstone - see this class's own header comment
+
+  // Opaque, caller-defined JSON metadata, one entry per activity - same
+  // convention as every other class's own extraParams.
+  String[] extraParams;
+
+  void makeEmpty (int n) {
+    beginScheduleChange();
+
+    this.num = n;
+    this.persistentId = new String[n];
+    this.name = new String[n];
+    this.wbsNodeIndex = new int[n];
+    this.status = new String[n];
+    this.scheduleStart = new float[n];
+    this.scheduleFinish = new float[n];
+    this.actualStart = new float[n];
+    this.actualFinish = new float[n];
+    this.completion = new float[n];
+    this.deleted = new boolean[n];
+    java.util.Arrays.fill(this.persistentId, "");
+    java.util.Arrays.fill(this.name, "");
+    java.util.Arrays.fill(this.wbsNodeIndex, -1);
+    java.util.Arrays.fill(this.status, "");
+    this.extraParams = new String[n];
+    java.util.Arrays.fill(this.extraParams, "");
+
+    endScheduleChange();
+  }
+
+  // Generates a fresh persistentId - java.util.UUID, not this class's
+  // own array index (that's exactly the thing persistentId exists to
+  // be independent of - see this class's own header comment).
+  String newPersistentId () {
+    return java.util.UUID.randomUUID().toString();
+  }
+
+  int create (String name, int wbsNodeIndex) {
+    beginScheduleChange();
+
+    this.persistentId = (String[]) append(this.persistentId, this.newPersistentId());
+    this.name = (String[]) append(this.name, name);
+    this.wbsNodeIndex = append(this.wbsNodeIndex, wbsNodeIndex);
+    this.status = (String[]) append(this.status, "");
+    this.scheduleStart = append(this.scheduleStart, 0);
+    this.scheduleFinish = append(this.scheduleFinish, 0);
+    this.actualStart = append(this.actualStart, 0);
+    this.actualFinish = append(this.actualFinish, 0);
+    this.completion = append(this.completion, 0);
+
+    // append()/concat() have no boolean[] overload (Processing's own
+    // built-ins only cover int[]/float[]/String[]/Object[]) - grown by
+    // hand instead.
+    boolean[] newDeletedArray = new boolean[this.deleted.length + 1];
+    arrayCopy(this.deleted, newDeletedArray, this.deleted.length);
+    newDeletedArray[this.deleted.length] = false;
+    this.deleted = newDeletedArray;
+
+    this.extraParams = (String[]) append(this.extraParams, "");
+    this.num += 1;
+
+    endScheduleChange();
+    return this.num - 1;
+  }
+
+  String getPersistentId (int n) { return this.persistentId[n]; }
+  String getName (int n) { return this.name[n]; }
+  int getWbsNodeIndex (int n) { return this.wbsNodeIndex[n]; }
+  String getStatus (int n) { return this.status[n]; }
+  float getScheduleStart (int n) { return this.scheduleStart[n]; }
+  float getScheduleFinish (int n) { return this.scheduleFinish[n]; }
+  float getActualStart (int n) { return this.actualStart[n]; }
+  float getActualFinish (int n) { return this.actualFinish[n]; }
+  float getCompletion (int n) { return this.completion[n]; }
+  boolean isDeleted (int n) { return this.deleted[n]; }
+
+  void setName (int n, String v) { this.name[n] = v; }
+  void setWbsNodeIndex (int n, int v) { this.wbsNodeIndex[n] = v; }
+  void setStatus (int n, String v) { this.status[n] = v; }
+  void setScheduleStart (int n, float v) { this.scheduleStart[n] = v; }
+  void setScheduleFinish (int n, float v) { this.scheduleFinish[n] = v; }
+  void setActualStart (int n, float v) { this.actualStart[n] = v; }
+  void setActualFinish (int n, float v) { this.actualFinish[n] = v; }
+
+  // Same clamp-on-write policy as Phase Ratio's own field (faces.pde) -
+  // see this class's own header comment.
+  void setCompletion (int n, float v) {
+    this.completion[n] = constrain(v, 0, 1);
+  }
+
+  // Tombstones, doesn't remove - see this class's own header comment.
+  // Safe to call on an already-deleted entry (idempotent).
+  void markDeleted (int n) {
+    beginScheduleChange();
+    this.deleted[n] = true;
+    endScheduleChange();
+  }
+
+  void unmarkDeleted (int n) {
+    beginScheduleChange();
+    this.deleted[n] = false;
+    endScheduleChange();
+  }
+
+  // Linear scan - this class has no separate index/map structure yet
+  // (num is expected to stay small enough, per-project, that this is
+  // fine; revisit if that stops being true). Returns -1 for "not
+  // found", which every caller is expected to treat as "unassigned",
+  // never as an error - exactly the graceful-degradation outcome a
+  // cross-history reference is supposed to resolve to once its target
+  // has actually been purged (see this class's own header comment).
+  int findByPersistentId (String id) {
+    if (id == null || id.length() == 0) return -1;
+    for (int i = 0; i < this.num; i++) {
+      if (this.persistentId[i].equals(id)) return i;
+    }
+    return -1;
+  }
+
+  // Compacts out every tombstoned entry, fixing up every Links entry
+  // (links.pde) that referenced one of them by index - either end of a
+  // removed Link (whichever one pointed at a deleted Activity) is
+  // dropped entirely via allLinks.removeLinksTouchingActivity() first,
+  // then every surviving Links index above a removed slot is shifted
+  // down by however many deleted entries preceded it, same renumbering
+  // every Delete3D-style removal elsewhere in this codebase already
+  // does for its own index-array references.
+  //
+  // persistentId-based references (the future Scene3D-side object link)
+  // are NOT fixed up here and can't be - that's the whole point of
+  // using an id instead of an index for that one relationship (this
+  // class's own header comment). A purge is exactly the moment such a
+  // reference is meant to start resolving to "not found" permanently,
+  // not a moment that needs to preserve it.
+  void purgeDeleted () {
+    beginScheduleChange();
+
+    int survivingCount = 0;
+    for (int i = 0; i < this.num; i++) if (!this.deleted[i]) survivingCount++;
+
+    if (survivingCount < this.num) {
+
+      // oldToNew[i] = this deleted entry's own replacement index once
+      // compacted, or -1 if entry i itself didn't survive - exactly
+      // what allLinks.reindexActivities() below needs to fix up its
+      // own fromActivity/toActivity fields.
+      int[] oldToNew = new int[this.num];
+
+      allLinks.removeLinksTouchingActivity(this); // before compacting - needs this class's own (still full-length) isDeleted() to find them
+
+      String[] newPersistentId = new String[survivingCount];
+      String[] newName = new String[survivingCount];
+      int[] newWbsNodeIndex = new int[survivingCount];
+      String[] newStatus = new String[survivingCount];
+      float[] newScheduleStart = new float[survivingCount];
+      float[] newScheduleFinish = new float[survivingCount];
+      float[] newActualStart = new float[survivingCount];
+      float[] newActualFinish = new float[survivingCount];
+      float[] newCompletion = new float[survivingCount];
+      boolean[] newDeleted = new boolean[survivingCount];
+      String[] newExtraParams = new String[survivingCount];
+
+      int w = 0;
+      for (int i = 0; i < this.num; i++) {
+        if (this.deleted[i]) {
+          oldToNew[i] = -1;
+          continue;
+        }
+        oldToNew[i] = w;
+        newPersistentId[w] = this.persistentId[i];
+        newName[w] = this.name[i];
+        newWbsNodeIndex[w] = this.wbsNodeIndex[i];
+        newStatus[w] = this.status[i];
+        newScheduleStart[w] = this.scheduleStart[i];
+        newScheduleFinish[w] = this.scheduleFinish[i];
+        newActualStart[w] = this.actualStart[i];
+        newActualFinish[w] = this.actualFinish[i];
+        newCompletion[w] = this.completion[i];
+        newDeleted[w] = this.deleted[i];
+        newExtraParams[w] = this.extraParams[i];
+        w++;
+      }
+
+      this.num = survivingCount;
+      this.persistentId = newPersistentId;
+      this.name = newName;
+      this.wbsNodeIndex = newWbsNodeIndex;
+      this.status = newStatus;
+      this.scheduleStart = newScheduleStart;
+      this.scheduleFinish = newScheduleFinish;
+      this.actualStart = newActualStart;
+      this.actualFinish = newActualFinish;
+      this.completion = newCompletion;
+      this.deleted = newDeleted;
+      this.extraParams = newExtraParams;
+
+      allLinks.reindexActivities(oldToNew);
+    }
+
+    endScheduleChange();
+  }
+
+  JSONObject getExtraParamsObject (int n) {
+    return extraParamsToJSONObject(this.getExtraParams(n));
+  }
+
+  void setExtraParamsObject (int n, JSONObject obj) {
+    this.setExtraParams(n, extraParamsFromJSONObject(obj));
+  }
+
+  String getExtraParams (int n) {
+    if (this.extraParams == null || n < 0 || n >= this.extraParams.length) return "";
+    return this.extraParams[n];
+  }
+
+  void setExtraParams (int n, String json) {
+    this.extraParams[n] = json;
+  }
+
+  // days_from_civil / civil_from_days - the standard, widely-used
+  // (Howard Hinnant, public domain) proleptic-Gregorian day-count
+  // algorithm, correct for any y/m/d without relying on Java's own
+  // Calendar/LocalDate (kept dependency-free, same spirit as this
+  // codebase's existing TIME.pde doing its own date arithmetic by
+  // hand). Returns days since 1970-01-01 (negative for earlier dates).
+  // Not static - Processing wraps every sketch class (this one
+  // included) as a non-static inner class of the sketch's own main
+  // class, which can't itself declare static methods (only static
+  // final constants, like CLASS_STAMP above, are allowed) - so this
+  // is a plain instance method despite not touching this.* at all.
+  int daysFromYMD (int y, int m, int d) {
+    y -= (m <= 2) ? 1 : 0;
+    long era = (y >= 0 ? y : y - 399) / 400;
+    long yoe = y - era * 400; // [0, 399]
+    long doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1; // [0, 365]
+    long doe = yoe * 365 + yoe / 4 - yoe / 100 + doy; // [0, 146096]
+    return (int) (era * 146097 + doe - 719468);
+  }
+
+  // Inverse of daysFromYMD() above - out[] = {year, month, day}. Not
+  // static, same reason as daysFromYMD() just above.
+  void ymdFromDays (int days, int[] out) {
+    long z = days + 719468;
+    long era = (z >= 0 ? z : z - 146096) / 146097;
+    long doe = z - era * 146097; // [0, 146096]
+    long yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365; // [0, 399]
+    long y = yoe + era * 400;
+    long doy = doe - (365 * yoe + yoe / 4 - yoe / 100); // [0, 365]
+    long mp = (5 * doy + 2) / 153; // [0, 11]
+    long d = doy - (153 * mp + 2) / 5 + 1; // [1, 31]
+    long m = mp + (mp < 10 ? 3 : -9); // [1, 12]
+    out[0] = (int) (y + (m <= 2 ? 1 : 0));
+    out[1] = (int) m;
+    out[2] = (int) d;
+  }
+
+  public void to_XML (XML xml) {
+
+    XML parent = xml.addChild(this.CLASS_STAMP);
+    XML_setInt(parent, "ni", this.num);
+
+    for (int i = 0; i < this.num; i++) {
+      XML child = parent.addChild("item");
+      XML_setInt(child, "id", i);
+      XML_setString(child, "persistentId", this.persistentId[i]);
+      XML_setString(child, "name", this.name[i]);
+      XML_setInt(child, "wbsNodeIndex", this.wbsNodeIndex[i]);
+      XML_setString(child, "status", this.status[i]);
+      XML_setFloat(child, "scheduleStart", this.scheduleStart[i]);
+      XML_setFloat(child, "scheduleFinish", this.scheduleFinish[i]);
+      XML_setFloat(child, "actualStart", this.actualStart[i]);
+      XML_setFloat(child, "actualFinish", this.actualFinish[i]);
+      XML_setFloat(child, "completion", this.completion[i]);
+      XML_setBoolean(child, "deleted", this.deleted[i]);
+      XML_setString(child, "extraParams", this.getExtraParams(i));
+    }
+  }
+
+  public void from_XML (XML xml) {
+
+    XML parent = xml.getChild(this.CLASS_STAMP);
+
+    int ni = XML_getInt(parent, "ni");
+
+    this.makeEmpty(ni);
+
+    XML[] children = parent.getChildren("item");
+    for (int i = 0; i < ni; i++) {
+      // Falls back to a freshly-generated id for a file written before
+      // persistentId existed at all, rather than leaving every such
+      // Activity with "" (every one of them would then collide at the
+      // very first findByPersistentId("") call, which treats "" as "no
+      // id given" - see that method's own guard).
+      String id = XML_getString(children[i], "persistentId", "");
+      this.persistentId[i] = (id.length() > 0) ? id : this.newPersistentId();
+
+      this.name[i] = XML_getString(children[i], "name", "");
+      this.wbsNodeIndex[i] = XML_getInt(children[i], "wbsNodeIndex", -1);
+      this.status[i] = XML_getString(children[i], "status", "");
+      this.scheduleStart[i] = XML_getFloat(children[i], "scheduleStart", 0);
+      this.scheduleFinish[i] = XML_getFloat(children[i], "scheduleFinish", 0);
+      this.actualStart[i] = XML_getFloat(children[i], "actualStart", 0);
+      this.actualFinish[i] = XML_getFloat(children[i], "actualFinish", 0);
+      this.completion[i] = constrain(XML_getFloat(children[i], "completion", 0), 0, 1);
+      this.deleted[i] = XML_getBoolean(children[i], "deleted");
+      this.setExtraParams(i, XML_getString(children[i], "extraParams", ""));
+    }
+  }
+}

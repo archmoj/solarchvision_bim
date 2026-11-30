@@ -149,6 +149,17 @@ XML buildProjectSnapshot (boolean copyTexturesAlongside) {
   XML viewGroup = xml.addChild("view");
   XML impactsGroup = xml.addChild("impacts");
 
+  // A fifth named group, added alongside the four above rather than
+  // folded into geometryGroup - WBS/Activities/Links are project
+  // structure, not 3D modeling content (they're not part of
+  // undoRedoScene3D.pde's own Scene3DSnapshot either - see
+  // undoRedoSchedule.pde's own header comment for why they get an
+  // entirely separate undo history). A save file written before this
+  // group existed has none of it at all; parse_XML_variables()'s own
+  // matching comment covers how that's handled on load (makeEmpty(0)
+  // for all three, same as a brand new project).
+  XML scheduleGroup = xml.addChild("schedule");
+
   STATION.to_XML(xml);
 
   allPoints.to_XML(geometryGroup);
@@ -168,6 +179,12 @@ XML buildProjectSnapshot (boolean copyTexturesAlongside) {
   allModel2Ds.to_XML(geometryGroup);
 
   allGroups.to_XML(geometryGroup);
+
+  allWbsNodes.to_XML(scheduleGroup);
+
+  allActivities.to_XML(scheduleGroup); // after allWbsNodes - Activities reference a WbsNode by index (activities.pde's own wbsNodeIndex), same "referenced class first" ordering Groups follows relative to Faces/Polylines/...
+
+  allLinks.to_XML(scheduleGroup); // after allActivities - Links reference two Activities by index (links.pde)
 
   Terrain.to_XML(environmentGroup, copyTexturesAlongside);
 
