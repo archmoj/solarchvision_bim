@@ -193,6 +193,57 @@ class Select3DTest {
     assertArrayEquals(new int[]{2}, app.Select3D.groupSelection);
   }
 
+  // ============ selectLastN ==============================================
+  // selectLast() above is just selectLastN(1) - these exercise the
+  // general N case directly, the backing method for "Select <category>
+  // last <N>" (extraCommands.pde's own __SELECT__): collapsing what used
+  // to be N separate create -> Select <category> Last -> link cycles
+  // (e.g. one per column just created) into a single select-and-link
+  // pass over all N at once.
+
+  @Test
+  void selectLastN_picksTheNMostRecentIndicesInAscendingOrder () {
+    app.allGroups.makeEmpty(6);
+    app.currentObjectCategory = app.ObjectCategory.GROUP;
+    app.Select3D.selectLastN(4);
+    assertArrayEquals(new int[]{2, 3, 4, 5}, app.Select3D.groupSelection);
+  }
+
+  @Test
+  void selectLastN_ofOne_matchesSelectLast () {
+    app.allFaces.nodes = new int[][]{{0}, {0}, {0}};
+    app.currentObjectCategory = app.ObjectCategory.FACE;
+    app.Select3D.selectLastN(1);
+    assertArrayEquals(new int[]{2}, app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectLastN_greaterThanTheTotal_clampsToSelectingEverything () {
+    app.allGroups.makeEmpty(3);
+    app.currentObjectCategory = app.ObjectCategory.GROUP;
+    app.Select3D.selectLastN(10);
+    assertArrayEquals(new int[]{0, 1, 2}, app.Select3D.groupSelection);
+  }
+
+  @Test
+  void selectLastN_zeroOrNegative_selectsNothing () {
+    app.allGroups.makeEmpty(3);
+    app.currentObjectCategory = app.ObjectCategory.GROUP;
+    app.Select3D.selectLastN(0);
+    assertEquals(0, app.Select3D.groupSelection.length);
+
+    app.Select3D.groupSelection = new int[]{1};
+    app.Select3D.selectLastN(-2);
+    assertEquals(0, app.Select3D.groupSelection.length);
+  }
+
+  @Test
+  void selectLastN_withNothingCreatedYet_selectsNothing () {
+    app.currentObjectCategory = app.ObjectCategory.GROUP;
+    app.Select3D.selectLastN(4);
+    assertEquals(0, app.Select3D.groupSelection.length);
+  }
+
   // ============ convert_* family =====================================
 
   @Test

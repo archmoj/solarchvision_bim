@@ -573,6 +573,29 @@ Modifier Inset Depth 0.08
 Inset Faces
 ```
 
+    `last` also takes an optional trailing count, e.g. `Select groups
+    last 4` - selects the N most-recently-created objects **in that
+    category** (clamped to however many actually exist; asking for more
+    than exist just selects all of them, the same as `Select all`
+    would), in ascending creation order. This is the one-call
+    replacement for what otherwise takes N separate `create -> Select
+    <category> Last -> link` cycles - e.g. placing 4 columns one at a
+    time and then needing all 4 linked to a single Activity:
+
+```
+Cylinder m:12 d:0.6 h:12.3 x:3 y:3
+Cylinder m:12 d:0.6 h:12.3 x:-3 y:3
+Cylinder m:12 d:0.6 h:12.3 x:-3 y:-3
+Cylinder m:12 d:0.6 h:12.3 x:3 y:-3
+Select groups last 4
+Link Current Selection
+```
+
+    The count has to come immediately after `last` (`Select groups last
+    4`, not `Select last groups 4`) - a number anywhere else on the line
+    is ignored rather than read as a count, so it can't be
+    misinterpreted as some other category/action word's own argument.
+
 ```
 Select all/last/nothing/invert/groups/model2ds/model1ds/vertices/faces/solids/sections/cameras/terrainpoint
 ```

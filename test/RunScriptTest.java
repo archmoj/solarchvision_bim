@@ -268,6 +268,46 @@ class RunScriptTest {
     assertEquals(app.ObjectCategory.CAMERA, app.currentObjectCategory);
   }
 
+  // ================= Select <Category> Last <N> ==============================
+  // "last" takes an optional trailing count, collapsing what used to be
+  // N separate "create -> Select <category> Last -> link" cycles (the
+  // friction this was added to fix) into one "Select <category> last
+  // N" call. See Select3DTest.java's own selectLastN tests for the
+  // underlying method covered directly; these are dispatch-level only -
+  // confirming the tokenizer/__SELECT__ wiring reaches it correctly
+  // from an actual script line, count and all.
+
+  @Test
+  void selectGroupsLastN_selectsTheNMostRecentGroups () {
+    app.build_allActions();
+    app.allGroups.makeEmpty(6);
+
+    app.runScriptLine("Select groups last 4");
+
+    assertEquals(app.ObjectCategory.GROUP, app.currentObjectCategory);
+    assertArrayEquals(new int[]{2, 3, 4, 5}, app.Select3D.groupSelection);
+  }
+
+  @Test
+  void selectFacesLast_withNoCount_stillSelectsJustOne () {
+    app.build_allActions();
+    app.allFaces.nodes = new int[][]{{0}, {0}, {0}};
+
+    app.runScriptLine("Select faces last");
+
+    assertArrayEquals(new int[]{2}, app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectGroupsLastN_greaterThanTotal_selectsEverything () {
+    app.build_allActions();
+    app.allGroups.makeEmpty(3);
+
+    app.runScriptLine("Select groups last 10");
+
+    assertArrayEquals(new int[]{0, 1, 2}, app.Select3D.groupSelection);
+  }
+
   // ================= other renamed "All *" actions ===========================
 
   @Test

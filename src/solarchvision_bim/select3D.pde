@@ -149,6 +149,23 @@ class Select3D {
     return new int[0];
   }
 
+  // Generalizes lastId() above from "the single most recent object" to
+  // "the N most recent objects" (ascending index order) - the backing
+  // helper for selectLastN()/"Select <category> last N", collapsing a
+  // create->select-last->link cycle repeated N times (once per
+  // column/row/etc. just created) into a single select-and-link pass.
+  // n <= 0 selects nothing, same as lastId(total) would for a total of
+  // 0; n >= total selects every object of the category, same as
+  // selectAll() - there's no error case here, just clamping, since "the
+  // last N" has an obvious, unsurprising meaning either way.
+  int[] lastNIds (int total, int n) {
+    if (total <= 0 || n <= 0) return new int[0];
+    int count = min(n, total);
+    int[] ids = new int[count];
+    for (int i = 0; i < count; i++) ids[i] = total - count + i;
+    return ids;
+  }
+
   String idsToXML (int[] ids) {
     String txt = "";
     int ni = ids.length;
@@ -1892,43 +1909,55 @@ class Select3D {
 
 
 
+  // Kept as its own entry point (rather than inlining selectLastN(1)
+  // everywhere) since it's the far more common case and every existing
+  // call site (globalFunctions.pde, the "last" action word with no
+  // trailing count) already reads naturally this way.
   void selectLast () {
+    selectLastN(1);
+  }
+
+  // "Select the N most recently created objects of the current
+  // category" - see lastNIds() above for why N is clamped rather than
+  // rejected. Drives both "Select <category> last <N>" (extraCommands
+  // .pde's own __SELECT__) and selectLast() (n=1) above.
+  void selectLastN (int n) {
 
     if (currentObjectCategory == ObjectCategory.SECTION) {
-      this.sectionSelection = lastId(allSections.num);
+      this.sectionSelection = lastNIds(allSections.num, n);
     }
 
     if (currentObjectCategory == ObjectCategory.CAMERA) {
-      this.cameraSelection = lastId(allCameras.num);
+      this.cameraSelection = lastNIds(allCameras.num, n);
     }
 
     if (currentObjectCategory == ObjectCategory.SOLID) {
-      this.solidSelection = lastId(allSolids.DEF.length);
+      this.solidSelection = lastNIds(allSolids.DEF.length, n);
     }
 
     if (currentObjectCategory == ObjectCategory.MODEL1D) {
-      this.model1DSelection = lastId(allModel1Ds.num);
+      this.model1DSelection = lastNIds(allModel1Ds.num, n);
     }
 
     if (currentObjectCategory == ObjectCategory.MODEL2D) {
-      this.model2DSelection = lastId(allModel2Ds.num);
+      this.model2DSelection = lastNIds(allModel2Ds.num, n);
     }
 
     if (currentObjectCategory == ObjectCategory.GROUP) {
-      this.groupSelection = lastId(allGroups.num);
+      this.groupSelection = lastNIds(allGroups.num, n);
     }
 
     if (currentObjectCategory == ObjectCategory.FACE) {
-      this.faceSelection = lastId(allFaces.nodes.length);
+      this.faceSelection = lastNIds(allFaces.nodes.length, n);
     }
 
     if (currentObjectCategory == ObjectCategory.VERTEX) {
-      this.vertexSelection = lastId(allPoints.getLength());
+      this.vertexSelection = lastNIds(allPoints.getLength(), n);
     }
 
 
     if (currentObjectCategory == ObjectCategory.POLYLINE) {
-      this.polylineSelection = lastId(allPolylines.nodes.length);
+      this.polylineSelection = lastNIds(allPolylines.nodes.length, n);
     }
 
     selection_changed();

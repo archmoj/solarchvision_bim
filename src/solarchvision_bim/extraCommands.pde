@@ -1282,13 +1282,34 @@ String __SELECT__ (String[] parts) {
             if (low_case.equals("all")) Select3D.selectAll();
         else if (low_case.equals("invert")) Select3D.invertSelection();
         else if (low_case.equals("nothing")) Select3D.deselectAll();
-        else if (low_case.equals("last")) Select3D.selectLast();
+        else if (low_case.equals("last")) {
+            // Optional trailing count - "Select groups last 4" selects
+            // the 4 most-recently-created Groups in one call instead of
+            // 4 separate create -> Select Groups Last -> link cycles
+            // (one per column/row/etc. just created). No count, or a
+            // non-numeric next token (most commonly none at all, the
+            // ordinary "Select faces last" case, but also a category
+            // word landing right after "last" instead of before it,
+            // e.g. "Select last groups") falls back to the existing
+            // single-object behavior unchanged - consumed only when it
+            // actually parses as a count, so it's never misread as a
+            // second, unrelated category/action word of its own.
+            int n = 1;
+            if (q + 1 < parts.length) {
+                try {
+                    n = Integer.parseInt(parts[q + 1]);
+                    q++; // consume the count so the outer loop doesn't also re-examine it
+                }
+                catch (NumberFormatException e) { /* no count given - just "last" */ }
+            }
+            Select3D.selectLastN(n);
+        }
     }
 
     view_changed();
     }
     else {
-    hint = "Select all/last/nothing/invert/groups/model2ds/model1ds/vertices/faces/solids/sections/cameras/terrainpoint";
+    hint = "Select all/last/nothing/invert/groups/model2ds/model1ds/vertices/faces/solids/sections/cameras/terrainpoint - 'last' may take a trailing count, e.g. 'Select groups last 4'";
     }
     return hint;
 }
