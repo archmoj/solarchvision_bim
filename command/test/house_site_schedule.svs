@@ -1,0 +1,299 @@
+# A single, more elaborate scenario exercising several systems together
+# at once rather than in isolation (unlike every other command/test/*.svs
+# script, which each targets one feature): a 3x3-tessellated site plane,
+# trees restricting site access from two sides, a House2 shell with a
+# tessellated/inset/thickened window facade and an extruded door frame,
+# a Cairo-tiled access path threading the gap the trees leave open, a
+# WBS/Activities/Links schedule whose dependencies follow the actual
+# build sequence (and the access constraint the trees create), a
+# Baseline/As-Of-Date/Reschedule pass, Compute Critical Path, and both a
+# Gantt-chart and a "4D" (schedule-driven shading) screenshot. Two
+# REC.png calls (see command/test/views.svs for the precedent of several
+# screenshots from one script), so two baseline PNGs come out of this
+# one script.
+
+# set test time
+# Year is pinned (not left at TIME's own wall-clock default) so nothing
+# date/time-dependent (Sun3D, Moon3D - both still drawn every frame
+# regardless of shading mode) can drift from one baseline regeneration
+# to the next - same pinned 2026-01-15 10:00 every other command/test/
+# *.svs script uses. The Schedule tab's own dates below (Calendars,
+# Activities, As-Of Date) are a completely separate day-count system
+# (Activities.daysFromYMD()/ymdFromDays(), activities.pde) from this
+# wall-clock TIME, so pinning this has no bearing on them.
+Year 2026
+Month 1
+Day 15
+Hour 10
+
+# clear default model - the Schedule tree is separate state from Scene3D
+# and "Delete all" doesn't touch it, but every other image test starts
+# this way, so this one does too for consistency even though nothing
+# here needs it (this script's own Schedule state starts empty anyway,
+# a fresh USER=AUTO run).
+Delete all
+
+# --- Site: one 30x30 plane, tessellated into a real 3x3 grid -------------
+#
+# A single Mesh4 face (corners SW/SE/NE/NW, in that order - a face's
+# own first edge runs node0->node1, used below to reason about which
+# grid cell ends up where), then Grid Tessellate (Modifier Tessellate
+# Rows/Columns) actually splits it into 9 faces - fulfilling "tessellate
+# it into a 3x3 grid" literally, rather than building 9 separate
+# explicit squares by hand the way tiling_area.svs's own grid does.
+#
+# tessellateRowsColumns_Selection() (modify3D.pde) is deterministic and
+# was read before relying on it: the ORIGINAL face keeps its own index
+# and becomes grid cell (i=0,j=0) - the first entry of its own output -
+# and the other 8 are appended straight after it, in increasing (i,j)
+# order, where i walks node0->node1 (u, this script's own X/West->East)
+# and j walks node0->node3 (v, this script's own Y/South->North). Since
+# this is the very first Face this fresh scene creates, that's also
+# just "face indices 0..8, in West->East then South->North order" - not
+# that this script ever needs to select one of those 9 faces by index:
+# every tree/house/path/facade placement below uses its own explicit
+# world-space coordinates instead, independent of this tessellation,
+# the same way every other object in this whole script is placed. The
+# tessellated result stays selected (Face category, all 9 cells) right
+# after Grid Tessellate below - exactly what "Site Survey & Clearing"'s
+# own Link Current Selection, right after, wants linked to it.
+Modifier Tessellate Rows 3
+Modifier Tessellate Columns 3
+Mesh4 m:7 tes:0 lyr:0 x1:-15 y1:-15 z1:0 x2:15 y2:-15 z2:0 x3:15 y3:15 z3:0 x4:-15 y4:15 z4:0
+Select faces last
+Grid Tessellate
+
+New Root WBS
+SetWbsName Site Works
+New Activity
+SetActivityName Site Survey and Clearing
+SetActivityPlannedStart 2026-03-02
+SetActivityPlannedFinish 2026-03-04
+Link Current Selection
+
+# --- Landscaping: trees on the North and West sides -----------------------
+#
+# Grid cell centers are 10m apart or (-10, 0, 10) along each axis (the
+# 30x30 site above, divided 3x3) - North row (y=10) and West column
+# (x=-10) together cover 5 of the 9 cells (NW shared by both), leaving
+# only the South/South-East/East cells, plus the center cell the house
+# itself sits on, actually open - the access constraint "Pave Access
+# Path" below exists for. Select All Model1Ds right after these 5 (and
+# before any other Model1D - a Tree1/Tree2/Person/pole/... - exists
+# anywhere else in this script) is what makes it safe to use here
+# instead of a more surgical per-tree selection: at this point in the
+# script it can only mean these 5.
+Tree2 m=4 x=-10 y=10  z=0 h=6
+Tree2 m=4 x=0   y=10  z=0 h=6
+Tree2 m=4 x=10  y=10  z=0 h=6
+Tree2 m=4 x=-10 y=0   z=0 h=6
+Tree2 m=4 x=-10 y=-10 z=0 h=6
+Select All Model1Ds
+
+New Root WBS
+SetWbsName Landscaping
+New Activity
+SetActivityName Plant Perimeter Trees
+SetActivityPlannedStart 2026-03-05
+SetActivityPlannedFinish 2026-03-10
+Link Current Selection
+AddLink 0 from FS 0
+
+# --- Access path: Cairo-tiled, through the one gap the trees leave open --
+#
+# A 3m-wide strip from the South cell's own center up to the house's
+# south wall (the house itself is placed just below, at the site's own
+# center cell - its south wall sits at y=-2.55, see the facade panel's
+# own comment below for that same number) - the one route that never
+# crosses a tree cell. z=0.01, not 0, to sit just above the site plane's
+# own ground faces instead of exactly coplanar with them (avoids
+# z-fighting flicker between the two overlapping flat faces).
+Tile Edge Size 0.8
+Mesh4 m:6 tes:0 lyr:0 x1:-1.5 y1:-10 z1:0.01 x2:1.5 y2:-10 z2:0.01 x3:1.5 y3:-2.55 z3:0.01 x4:-1.5 y4:-2.55 z4:0.01
+Select faces last
+Cairo Tiling
+
+New Root WBS
+SetWbsName Site Access
+New Activity
+SetActivityName Pave Access Path
+SetActivityPlannedStart 2026-03-11
+SetActivityPlannedFinish 2026-03-12
+Link Current Selection
+AddLink 1 from FS 0
+
+# --- Foundation: no geometry of its own below grade, nothing to link ----
+New Root WBS
+SetWbsName Foundations
+New Activity
+SetActivityName Pour House Foundation
+SetActivityPlannedStart 2026-03-13
+SetActivityPlannedFinish 2026-03-16
+AddLink 2 from FS 0
+
+# --- House shell: House2, centered on the site's own middle cell --------
+#
+# dx=dy=5/dz=4 (House2's own dx/dy/dz are full dimensions - 2*rx/2*ry/
+# 2*rz, see create3D.pde's own comment on this) comfortably inside the
+# 10x10 center cell, h=2.5 ridge rise above the dz=4 eave height. House2
+# (like Box/Cylinder/...) wraps its own output in a fresh Group each
+# call (create3D.pde's own BEGINNEWGROUP comment), so "Select Groups" +
+# "Select last" after it is the same idiom as "Select Faces" + "Select
+# last" after a Mesh4, just one category over.
+House2 m=2 tes=0 lyr=0 vsb=1 wgt=0 clz=0 x=0 y=0 z=0 dx=5 dy=5 dz=4 h=2.5 r=0
+Select Groups
+Select last
+
+New Root WBS
+SetWbsName House Shell
+New Activity
+SetActivityName Erect House Walls and Roof
+SetActivityPlannedStart 2026-03-17
+SetActivityPlannedFinish 2026-03-24
+Link Current Selection
+AddLink 3 from FS 0
+
+# --- Facade detailing: Grid Tessellate + Inset Faces + Thicken ----------
+#
+# A separate flat panel flush with the house's own south wall (y=-2.5,
+# the house's own -dy/2 edge, nudged 0.05 further south to -2.55 so it
+# doesn't sit exactly coplanar with the wall underneath it - the same
+# z-fighting concern the access path's own z=0.01 comment above has, in
+# the Y axis instead of Z here), rather than trying to select and
+# tessellate specific pre-existing faces out of the House2 shell itself
+# (House2 is a single BEGINNEWGROUP-style shape with no documented way
+# to select just its south wall's own face and not its roof/gables/
+# other walls too - the same reasoning command/test/schedule_shading_*
+# .svs's own header comments already apply to those scripts' own
+# single-face Mesh4 panels, reused here). x from -0.9 to 2.5 - the
+# right 3.4m of the wall's own 5m width, leaving the left 1.4m for the
+# door panel below so the two never overlap. 3x2 Grid Tessellate (three
+# window columns, two rows) then Inset Faces (shrinks each of those 6
+# cells inward, reading as a window pane within its own frame) then
+# Thicken Selected Faces (extrudes the whole tessellated, inset grid
+# outward, giving the frame between panes real depth) - exactly the
+# "inset/Thicken Selected Faces" combination suggested for this.
+Modifier Tessellate Rows 2
+Modifier Tessellate Columns 3
+Mesh4 m:3 tes:0 lyr:0 x1:-0.9 y1:-2.55 z1:0 x2:2.5 y2:-2.55 z2:0 x3:2.5 y3:-2.55 z3:2 x4:-0.9 y4:-2.55 z4:2
+Select faces last
+Grid Tessellate
+Modifier Inset Depth 0.12
+Inset Faces
+Modifier Opening Depth 0.08
+Thicken Selected Faces
+
+New Root WBS
+SetWbsName Facade Detailing
+New Activity
+SetActivityName Tessellate and Window Facade
+SetActivityPlannedStart 2026-03-25
+SetActivityPlannedFinish 2026-03-29
+Link Current Selection
+AddLink 4 from FS 0
+
+# Set Baseline 1 right here, Facade Detailing still the one currently-
+# selected Activity (not after Door Frame Detailing/Project Closeout
+# are created below - there's no by-index "Select Activity" command to
+# get back to this one afterward, only whichever Activity the most
+# recent New Activity left selected) - captures every Activity's own
+# CURRENT Planned Start/Finish, Facade Detailing's own 2026-03-29
+# included, before the deliberate slip right after. Door Frame
+# Detailing/Project Closeout don't exist yet at this point, so they end
+# up with no Baseline 1 of their own (no outline bar for either on the
+# Gantt chart below) - fine, since Facade Detailing's own divergence
+# (the one Activity this is actually demonstrating) is captured either
+# way, the same technique schedule_gantt.svs's own Set Baseline 1
+# comment already explains in full, just moved earlier in this script
+# than its own equivalent line is in that one.
+Set Baseline 1
+SetActivityPlannedFinish 2026-04-02
+
+# --- Entrance detailing: Extrude Face Edges for a door frame -----------
+#
+# The door's own 1.4m-wide zone left open by the facade panel above
+# (x -2.5..-1.1, the house's own south wall left edge), full eave
+# height. Extrude Face Edges on a single flat quad reads as a raised
+# door frame/surround standing proud of the wall behind it - no Grid
+# Tessellate/Inset first, unlike the facade above, since a door frame
+# is one continuous opening, not a grid of panes.
+Mesh4 m:1 tes:0 lyr:0 x1:-2.5 y1:-2.55 z1:0 x2:-1.1 y2:-2.55 z2:0 x3:-1.1 y3:-2.55 z3:2 x4:-2.5 y4:-2.55 z4:2
+Select faces last
+Modifier Opening Depth 0.15
+Extrude Face Edges
+
+New Root WBS
+SetWbsName Entrance Detailing
+New Activity
+SetActivityName Door Frame Detailing
+SetActivityPlannedStart 2026-03-25
+SetActivityPlannedFinish 2026-03-26
+Link Current Selection
+AddLink 4 from FS 0
+
+# --- Closeout: converges both Facade Detailing and Door Frame Detailing -
+New Root WBS
+SetWbsName Project Closeout
+New Activity
+SetActivityName Final Walkthrough and Handover
+SetActivityPlannedStart 2026-03-30
+SetActivityPlannedFinish 2026-03-31
+AddLink 5 from FS 0
+AddLink 6 from FS 0
+
+# --- As-Of Date inside House Shell: Site/Trees/Path/Foundation done, ----
+# --- House Shell partial, Facade/Door/Closeout still in the future -----
+SetAsOfDate 2026-03-20
+Reschedule
+
+Compute Critical Path
+
+# Pushes each linked entity's own Phase Ratio from its Activity's own
+# just-Rescheduled completion - see Sync Shading to Activities' own
+# README entry - so the shading captured below actually reflects the
+# schedule above instead of whatever Phase Ratio happened to be left
+# over from each object's own creation.
+Sync Shading to Activities
+
+# A frame to let every change above (the tessellation/inset/thicken/
+# extrude edits, the WBS/Activity/Link tree, Baseline 1, Reschedule's
+# own completion sweep, Compute Critical Path, Sync Shading to
+# Activities) actually settle and the rollout panel redraw before
+# switching to the Gantt tab and capturing it - same "=" divider
+# mechanism schedule_gantt.svs's own comment explains in full; without
+# it REC.png below would risk capturing a stale/unpopulated render.
+=======
+
+Show Schedule Gantt
+
+REC.png house_site_schedule_gantt
+
+=======
+
+# Shade Face Phase Ratio Overlay, not plain Shade Face Phase Ratio - the
+# plain mode shrinks each face toward its own center by its own Phase
+# Ratio, so Facade Detailing/Door Frame Detailing/Project Closeout
+# (still genuinely 0% at this As-Of Date) would shrink to nothing and
+# read as missing geometry rather than "not started yet" - the exact
+# false negative command/test/schedule_shading_as_of_date.svs's own
+# header comment already covers in full, and the reason this script
+# uses the Overlay mode too.
+#
+# ENLARGE3D (not Enlarge 3D Viewport - same command, see "Viewports"
+# in the main README) needs its own frame to actually apply before
+# S.E./3DModelSize/REC.png below run, same reasoning as the "=" divider
+# right after it just above - see tiling_area.svs's own ENLARGE3D
+# comment for why. S.E. (not Top) is the viewpoint: looking from the
+# south-east shows the open, tree-free approach, the paved access path,
+# and the house's own windowed south facade and door all at once,
+# without the North/West trees blocking any of it the way a Top-down or
+# North-facing view would.
+ENLARGE3D
+=======
+
+S.E.
+3DModelSize
+
+Shade Face Phase Ratio Overlay
+
+REC.png house_site_schedule_3d4d
