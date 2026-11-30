@@ -4891,6 +4891,7 @@ class UI_rollout {
       textAlign(LEFT, CENTER);
       textSize(12 * this.view_S);
       text("As-Of Date" + (asOfDays == 0 ? " (not set)" : ""), panelX0, Y_control - 8 * this.view_S);
+      Y_control += 10 * this.view_S; // clears the label just drawn - Spinner()'s own first action is Y_control += 20*view_S, so without this gap its row starts right where the label's own band ends, reading as under/overlapping it rather than below it
 
       int newAsOfYear = this.Spinner(X_control, Y_control, 0, 0, 0, "Year", asOfYmd[0], 1, 9999, 1);
       int newAsOfMonth = this.Spinner(X_control, Y_control, 0, 0, 0, "Month", asOfYmd[1], 1, 12, 1);
@@ -5129,6 +5130,7 @@ class UI_rollout {
     textAlign(LEFT, CENTER);
     textSize(12 * this.view_S);
     text(caption + (days == 0 ? " (not set)" : ""), panelX0, Y_control - 8 * this.view_S);
+    Y_control += 10 * this.view_S; // see drawScheduleActivitiesTab()'s own "As-Of Date" comment on this same gap, right above its matching Spinner() trio
 
     int newYear = this.Spinner(X_control, Y_control, 0, 0, 0, "Year", ymd[0], 1, 9999, 1);
     int newMonth = this.Spinner(X_control, Y_control, 0, 0, 0, "Month", ymd[1], 1, 12, 1);
@@ -5246,6 +5248,7 @@ class UI_rollout {
       ? ("default" + ((effectiveCalendar >= 0) ? " = Calendar " + effectiveCalendar : " (none set)"))
       : ("Calendar " + allActivities.getCalendarIndex(n));
     text("Calendar: " + effectiveCalendarLabel, panelX0, Y_control - 8 * this.view_S);
+    Y_control += 10 * this.view_S; // see drawScheduleActivitiesTab()'s own "As-Of Date" comment on this same gap
 
     int oldCalendarIndex = allActivities.getCalendarIndex(n);
     int maxCalendarIndex = max(-1, allCalendars.num - 1); // -1..-1 (effectively static) when there are no Calendars yet, rather than a misleading -1..0 range with no Calendar 0 to actually pick
@@ -5617,6 +5620,7 @@ class UI_rollout {
     textAlign(LEFT, CENTER);
     textSize(12 * this.view_S);
     text("Exception day to add (pick, then use a Calendar's own Add Exception Day button below)", panelX0, Y_control - 8 * this.view_S);
+    Y_control += 10 * this.view_S; // see drawScheduleActivitiesTab()'s own "As-Of Date" comment on this same gap
 
     int newYear = this.Spinner(X_control, Y_control, 0, 0, 0, "Exception Day Year", stagingYmd[0], 1, 9999, 1);
     int newMonth = this.Spinner(X_control, Y_control, 0, 0, 0, "Exception Day Month", stagingYmd[1], 1, 12, 1);
@@ -5643,6 +5647,7 @@ class UI_rollout {
       textSize(12 * this.view_S);
       Y_control += 16 * this.view_S;
       text("Calendar " + c + (isDefault ? " (project default)" : ""), panelX0, Y_control - 8 * this.view_S);
+      Y_control += 10 * this.view_S; // see drawScheduleActivitiesTab()'s own "As-Of Date" comment on this same gap
 
       this._SpinnerText(X_control, Y_control, "Calendar " + c + " Name", allCalendars.getName(c));
       if (this.textEditJustCommitted) {
@@ -5844,6 +5849,7 @@ class UI_rollout {
         textSize(12 * this.view_S);
         Y_control += 16 * this.view_S;
         text("Resource " + r, panelX0, Y_control - 8 * this.view_S);
+        Y_control += 10 * this.view_S; // see drawScheduleActivitiesTab()'s own "As-Of Date" comment on this same gap
 
         this._SpinnerText(X_control, Y_control, "Resource " + r + " Name", allResources.getName(r));
         if (this.textEditJustCommitted) {
