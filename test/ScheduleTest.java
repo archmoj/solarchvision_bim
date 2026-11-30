@@ -329,4 +329,63 @@ class ScheduleTest {
     assertEquals("group", linkedToA.get(0).category);
     assertEquals(0, linkedToA.get(0).index);
   }
+
+  // ================= scheduleShading.pde (Phase Ratio <- Activity) ======
+
+  @Test
+  void shading_unlinkedFaceIsLeftAlone () {
+    app.allFaces.makeEmpty(1);
+    ExtraParamsSelectionTarget target = new ExtraParamsSelectionTarget("face", 0);
+
+    boolean synced = app.syncPhaseRatioFromLinkedActivity(target);
+
+    assertFalse(synced);
+    assertEquals(1f, app.allFaces.getPhaseRatio(0), 0.0001f); // untouched default
+  }
+
+  @Test
+  void shading_linkedFacePicksUpItsActivitysCompletion () {
+    app.allFaces.makeEmpty(1);
+    int activity = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setCompletion(activity, 0.3f);
+    ExtraParamsSelectionTarget target = new ExtraParamsSelectionTarget("face", 0);
+    app.setLinkedActivityForTarget(target, activity);
+
+    boolean synced = app.syncPhaseRatioFromLinkedActivity(target);
+
+    assertTrue(synced);
+    assertEquals(0.3f, app.allFaces.getPhaseRatio(0), 0.0001f);
+  }
+
+  @Test
+  void shading_groupCategoryHasNoPhaseRatioToSync () {
+    // scheduleLinking.pde lets a "group" be linked, but groups.pde has
+    // no phaseRatio field of its own to drive (groupsHasPhaseRatio ==
+    // false) - see this file's own header comment on why cascading to
+    // member geometry is future work, not this step's.
+    app.allGroups.makeEmpty(1);
+    int activity = app.allActivities.create("Pour Footings", -1);
+    ExtraParamsSelectionTarget target = new ExtraParamsSelectionTarget("group", 0);
+    app.setLinkedActivityForTarget(target, activity);
+
+    assertFalse(app.syncPhaseRatioFromLinkedActivity(target));
+  }
+
+  @Test
+  void shading_syncAll_onlyTouchesLinkedPhaseRatioEntities () {
+    app.allFaces.makeEmpty(2);
+    app.allGroups.makeEmpty(1);
+    int activityA = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setCompletion(activityA, 0.6f);
+
+    app.setLinkedActivityForTarget(new ExtraParamsSelectionTarget("face", 0), activityA);
+    // face index 1 left unlinked; the group link (no phaseRatio) must not count either.
+    app.setLinkedActivityForTarget(new ExtraParamsSelectionTarget("group", 0), activityA);
+
+    int syncedCount = app.syncAllPhaseRatiosFromActivities();
+
+    assertEquals(1, syncedCount);
+    assertEquals(0.6f, app.allFaces.getPhaseRatio(0), 0.0001f);
+    assertEquals(1f, app.allFaces.getPhaseRatio(1), 0.0001f); // unlinked - left at default
+  }
 }
