@@ -1715,6 +1715,21 @@ click can't supply any extra target/text/number of its own:
     selected WBS node if one is selected (unassigned otherwise - an
     Activity currently selected instead of a WBS node does not count),
     and selects it
+-   `Reschedule`: re-derives and writes every non-deleted Activity's own
+    completion from the project-wide As-Of Date (set via the Activities
+    tab's own As-Of Date field; `0`/not set leaves every Activity's
+    completion unchanged). Prefers Actual Start over Planned Start when
+    both are set; an Activity with Actual Finish set already reads as
+    100% regardless of the As-Of Date. Deliberately scoped to
+    completion only - this is NOT a full CPM reschedule: it never moves
+    an Activity's own Planned/Actual dates, and never touches Status
+    (set that by hand via `SetActivityStatus <text>` below).
+    Project-wide, like `Set Baseline 1`/`Set Baseline 2` and `Purge
+    Deleted Activities`, not limited to the current selection. Every
+    run snapshots each Activity's own completion, as it stood right
+    before this run, into a single "previous completion" slot -
+    automatic and always one Reschedule back, unlike the deliberately
+    person-triggered Baseline slots below
 -   `Set Baseline 1`, `Set Baseline 2`: snapshots every non-deleted
     Activity's own CURRENT Planned Start/Finish dates into one of two
     independent baseline slots, overwriting whatever was captured there

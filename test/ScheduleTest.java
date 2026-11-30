@@ -154,6 +154,7 @@ class ScheduleTest {
     app.allActivities.setBaseline2Start(a, 98);
     app.allActivities.setBaseline2Finish(a, 112);
     app.allActivities.setCompletion(a, 0.75f);
+    app.allActivities.setPreviousCompletion(a, 0.5f);
     String id = app.allActivities.getPersistentId(a);
 
     processing.data.XML xml = new processing.data.XML("wrapper");
@@ -173,6 +174,7 @@ class ScheduleTest {
     assertEquals(98f, app.allActivities.getBaseline2Start(0), 0.0001f);
     assertEquals(112f, app.allActivities.getBaseline2Finish(0), 0.0001f);
     assertEquals(0.75f, app.allActivities.getCompletion(0), 0.0001f);
+    assertEquals(0.5f, app.allActivities.getPreviousCompletion(0), 0.0001f);
     assertFalse(app.allActivities.isDeleted(0));
   }
 
@@ -214,6 +216,120 @@ class ScheduleTest {
     assertEquals(210f, app.allActivities.getScheduleFinish(a), 0.0001f);
   }
 
+  // ================= previousCompletion (activities.pde's own          =
+  // ================= "one step back" field) ==============================
+
+  @Test
+  void activities_previousCompletion_defaultsToZeroOnANewActivity () {
+    int a = app.allActivities.create("Pour Footings", -1);
+
+    assertEquals(0f, app.allActivities.getPreviousCompletion(a), 0.0001f);
+  }
+
+  @Test
+  void activities_previousCompletion_isIndependentOfCompletion () {
+    int a = app.allActivities.create("Pour Footings", -1);
+
+    app.allActivities.setCompletion(a, 0.9f);
+    app.allActivities.setPreviousCompletion(a, 0.3f);
+
+    assertEquals(0.9f, app.allActivities.getCompletion(a), 0.0001f);
+    assertEquals(0.3f, app.allActivities.getPreviousCompletion(a), 0.0001f);
+  }
+
+  @Test
+  void activities_setPreviousCompletion_clampsToZeroOneSamePolicyAsCompletion () {
+    int a = app.allActivities.create("Pour Footings", -1);
+
+    app.allActivities.setPreviousCompletion(a, 1.5f);
+    assertEquals(1f, app.allActivities.getPreviousCompletion(a), 0.0001f);
+
+    app.allActivities.setPreviousCompletion(a, -0.3f);
+    assertEquals(0f, app.allActivities.getPreviousCompletion(a), 0.0001f);
+  }
+
+  // ================= completionFromAsOfDate (activities.pde) ============
+
+  @Test
+  void completionFromAsOfDate_actualFinishSet_isAlwaysOneRegardlessOfAsOfDate () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+    app.allActivities.setActualFinish(a, 105);
+
+    // Even an as-of date well before the Activity ever started - once
+    // actualFinish is set it reads as done, no ramping (this method's
+    // own header comment).
+    assertEquals(1f, app.allActivities.completionFromAsOfDate(a, 50), 0.0001f);
+  }
+
+  @Test
+  void completionFromAsOfDate_eitherEndpointUnset_returnsCurrentCompletionUnchanged () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setCompletion(a, 0.42f);
+
+    // Neither Start nor Finish set at all.
+    assertEquals(0.42f, app.allActivities.completionFromAsOfDate(a, 500), 0.0001f);
+
+    // Only Finish set - Start (Planned and Actual both) still 0. This is
+    // the case the method's own header comment calls out: ramping
+    // against a fabricated day-0 Start would be wrong, so it must bail
+    // out the same as the fully-unset case above.
+    app.allActivities.setScheduleFinish(a, 110);
+    assertEquals(0.42f, app.allActivities.completionFromAsOfDate(a, 500), 0.0001f);
+  }
+
+  @Test
+  void completionFromAsOfDate_beforeStart_isZero () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+
+    assertEquals(0f, app.allActivities.completionFromAsOfDate(a, 100), 0.0001f);
+    assertEquals(0f, app.allActivities.completionFromAsOfDate(a, 90), 0.0001f);
+  }
+
+  @Test
+  void completionFromAsOfDate_atOrAfterFinish_isOne () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+
+    assertEquals(1f, app.allActivities.completionFromAsOfDate(a, 110), 0.0001f);
+    assertEquals(1f, app.allActivities.completionFromAsOfDate(a, 200), 0.0001f);
+  }
+
+  @Test
+  void completionFromAsOfDate_midway_rampsLinearlyBetweenStartAndFinish () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+
+    assertEquals(0.5f, app.allActivities.completionFromAsOfDate(a, 105), 0.0001f);
+    assertEquals(0.3f, app.allActivities.completionFromAsOfDate(a, 103), 0.0001f);
+  }
+
+  @Test
+  void completionFromAsOfDate_zeroDurationMilestone_isAStepFunctionNotADivideByZero () {
+    int a = app.allActivities.create("Submit Permit", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 100);
+
+    assertEquals(0f, app.allActivities.completionFromAsOfDate(a, 99), 0.0001f);
+    assertEquals(1f, app.allActivities.completionFromAsOfDate(a, 100), 0.0001f);
+    assertEquals(1f, app.allActivities.completionFromAsOfDate(a, 101), 0.0001f);
+  }
+
+  @Test
+  void completionFromAsOfDate_prefersActualStartOverPlannedStart () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 100); // Planned - would put asOfDays=105 at the very start, 0%
+    app.allActivities.setActualStart(a, 90);    // Actual - same asOfDays is now 15 of 20 days in
+    app.allActivities.setScheduleFinish(a, 110);
+
+    assertEquals(0.75f, app.allActivities.completionFromAsOfDate(a, 105), 0.0001f);
+  }
+
   // ================= Links / purgeDeleted ================================
 
   @Test
@@ -248,6 +364,7 @@ class ScheduleTest {
     app.allActivities.setBaseline1Finish(b, 60);
     app.allActivities.setBaseline2Start(b, 55);
     app.allActivities.setBaseline2Finish(b, 65);
+    app.allActivities.setPreviousCompletion(b, 0.33f);
 
     app.allActivities.markDeleted(a);
     app.allActivities.purgeDeleted();
@@ -271,6 +388,7 @@ class ScheduleTest {
     assertEquals(60f, app.allActivities.getBaseline1Finish(newB), 0.0001f);
     assertEquals(55f, app.allActivities.getBaseline2Start(newB), 0.0001f);
     assertEquals(65f, app.allActivities.getBaseline2Finish(newB), 0.0001f);
+    assertEquals(0.33f, app.allActivities.getPreviousCompletion(newB), 0.0001f);
   }
 
   @Test

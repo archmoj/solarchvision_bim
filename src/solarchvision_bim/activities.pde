@@ -97,6 +97,21 @@ class Activities {
 
   float[] completion; // IfcTaskTime.Completion - 0..1, clamp-on-write (setCompletion() below)
 
+  // "One step back" - automatically overwritten by scheduleReschedule()
+  // (scheduleMenuActions.pde) every time it runs, right before it writes
+  // a newly-derived completion: whatever completion held immediately
+  // before the most recent reschedule. Unlike the two baseline slots
+  // above, this is a single slot and nothing deliberately triggers it -
+  // it always reflects "one reschedule ago", not a person-picked
+  // snapshot - the distinction settled in discussion before this was
+  // added: a Baseline must NOT move just because the live schedule
+  // does, while this is meant to always be exactly that, moved every
+  // time. Scoped to completion only, matching scheduleReschedule()'s
+  // own scope (it never touches dates or Status) - not a full
+  // Start/Finish pair like the baselines, since there's nothing else
+  // to snapshot yet.
+  float[] previousCompletion;
+
   boolean[] deleted; // tombstone - see this class's own header comment
 
   // Opaque, caller-defined JSON metadata, one entry per activity - same
@@ -119,6 +134,7 @@ class Activities {
     this.baseline1Finish = new float[n];
     this.baseline2Start = new float[n];
     this.baseline2Finish = new float[n];
+    this.previousCompletion = new float[n];
     this.completion = new float[n];
     this.deleted = new boolean[n];
     java.util.Arrays.fill(this.persistentId, "");
@@ -153,6 +169,7 @@ class Activities {
     this.baseline1Finish = append(this.baseline1Finish, 0);
     this.baseline2Start = append(this.baseline2Start, 0);
     this.baseline2Finish = append(this.baseline2Finish, 0);
+    this.previousCompletion = append(this.previousCompletion, 0);
     this.completion = append(this.completion, 0);
 
     // append()/concat() have no boolean[] overload (Processing's own
@@ -182,6 +199,7 @@ class Activities {
   float getBaseline1Finish (int n) { return this.baseline1Finish[n]; }
   float getBaseline2Start (int n) { return this.baseline2Start[n]; }
   float getBaseline2Finish (int n) { return this.baseline2Finish[n]; }
+  float getPreviousCompletion (int n) { return this.previousCompletion[n]; }
   float getCompletion (int n) { return this.completion[n]; }
   boolean isDeleted (int n) { return this.deleted[n]; }
 
@@ -197,10 +215,60 @@ class Activities {
   void setBaseline2Start (int n, float v) { this.baseline2Start[n] = v; }
   void setBaseline2Finish (int n, float v) { this.baseline2Finish[n] = v; }
 
+  // Same clamp-on-write policy as setCompletion() just below - always
+  // written from an already-clamped completion value in practice
+  // (scheduleReschedule()'s own call), but defensive here too, same
+  // reasoning as every other clamp-on-write field in this codebase.
+  void setPreviousCompletion (int n, float v) { this.previousCompletion[n] = constrain(v, 0, 1); }
+
   // Same clamp-on-write policy as Phase Ratio's own field (faces.pde) -
   // see this class's own header comment.
   void setCompletion (int n, float v) {
     this.completion[n] = constrain(v, 0, 1);
+  }
+
+  // Derives what this Activity's own completion "should" be given an
+  // as-of date - the ramp settled in design discussion before
+  // scheduleReschedule() (scheduleMenuActions.pde, the only caller)
+  // existed: prefer Actual dates, falling back to Planned, per
+  // endpoint:
+  //  - An Activity that has actually finished (actualFinish set) reads
+  //    as fully done, 1, regardless of where the as-of date falls -
+  //    there's no ramping an Activity that's already over.
+  //  - effectiveStart is actualStart if set, else scheduleStart.
+  //    effectiveFinish is always scheduleFinish here, since
+  //    actualFinish being set already returned above.
+  //  - If EITHER effectiveStart or effectiveFinish is still unset (0),
+  //    there's nothing solid to ratio against - this returns the
+  //    Activity's own CURRENT completion unchanged rather than ramping
+  //    against a fabricated 1970-01-01 (day 0, this codebase's "not
+  //    set" sentinel for every date field) as if it were a real date.
+  //    scheduleReschedule() is expected to treat "same as before" the
+  //    same way its own no-op guards elsewhere already do.
+  //  - Otherwise: 0 strictly before effectiveStart, 1 at/after
+  //    effectiveFinish, a linear ramp between them - with a guard
+  //    against effectiveFinish <= effectiveStart (a milestone where
+  //    start==finish, or just bad data) treated as a single instant
+  //    rather than dividing by zero.
+  float completionFromAsOfDate (int n, float asOfDays) {
+    if (this.actualFinish[n] != 0) return 1;
+
+    float effectiveStart = (this.actualStart[n] != 0) ? this.actualStart[n] : this.scheduleStart[n];
+    float effectiveFinish = this.scheduleFinish[n];
+
+    if (effectiveStart == 0 || effectiveFinish == 0) return this.completion[n];
+
+    // Zero/negative-duration guard goes BEFORE the "before start" check
+    // below, not after - a milestone's own effectiveFinish equals its
+    // effectiveStart, and reaching that single instant (asOfDays >=
+    // effectiveStart) is what "done" means for it; checking "before
+    // start" first would catch asOfDays == effectiveStart and return 0
+    // even though the milestone's own date has arrived.
+    if (effectiveFinish <= effectiveStart) return (asOfDays >= effectiveStart) ? 1 : 0;
+
+    if (asOfDays <= effectiveStart) return 0;
+    if (asOfDays >= effectiveFinish) return 1;
+    return (asOfDays - effectiveStart) / (effectiveFinish - effectiveStart);
   }
 
   // Tombstones, doesn't remove - see this class's own header comment.
@@ -275,6 +343,7 @@ class Activities {
       float[] newBaseline1Finish = new float[survivingCount];
       float[] newBaseline2Start = new float[survivingCount];
       float[] newBaseline2Finish = new float[survivingCount];
+      float[] newPreviousCompletion = new float[survivingCount];
       float[] newCompletion = new float[survivingCount];
       boolean[] newDeleted = new boolean[survivingCount];
       String[] newExtraParams = new String[survivingCount];
@@ -298,6 +367,7 @@ class Activities {
         newBaseline1Finish[w] = this.baseline1Finish[i];
         newBaseline2Start[w] = this.baseline2Start[i];
         newBaseline2Finish[w] = this.baseline2Finish[i];
+        newPreviousCompletion[w] = this.previousCompletion[i];
         newCompletion[w] = this.completion[i];
         newDeleted[w] = this.deleted[i];
         newExtraParams[w] = this.extraParams[i];
@@ -317,6 +387,7 @@ class Activities {
       this.baseline1Finish = newBaseline1Finish;
       this.baseline2Start = newBaseline2Start;
       this.baseline2Finish = newBaseline2Finish;
+      this.previousCompletion = newPreviousCompletion;
       this.completion = newCompletion;
       this.deleted = newDeleted;
       this.extraParams = newExtraParams;
@@ -401,6 +472,7 @@ class Activities {
       XML_setFloat(child, "baseline1Finish", this.baseline1Finish[i]);
       XML_setFloat(child, "baseline2Start", this.baseline2Start[i]);
       XML_setFloat(child, "baseline2Finish", this.baseline2Finish[i]);
+      XML_setFloat(child, "previousCompletion", this.previousCompletion[i]);
       XML_setFloat(child, "completion", this.completion[i]);
       XML_setBoolean(child, "deleted", this.deleted[i]);
       XML_setString(child, "extraParams", this.getExtraParams(i));
@@ -439,6 +511,7 @@ class Activities {
       this.baseline1Finish[i] = XML_getFloat(children[i], "baseline1Finish", 0);
       this.baseline2Start[i] = XML_getFloat(children[i], "baseline2Start", 0);
       this.baseline2Finish[i] = XML_getFloat(children[i], "baseline2Finish", 0);
+      this.previousCompletion[i] = constrain(XML_getFloat(children[i], "previousCompletion", 0), 0, 1);
       this.completion[i] = constrain(XML_getFloat(children[i], "completion", 0), 0, 1);
       this.deleted[i] = XML_getBoolean(children[i], "deleted");
       this.setExtraParams(i, XML_getString(children[i], "extraParams", ""));

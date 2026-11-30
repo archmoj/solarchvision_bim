@@ -191,10 +191,12 @@ void parse_XML_variables (XML xml, boolean desired_diag, boolean restoreViewport
     allWbsNodes.from_XML(scheduleGroup);
     allActivities.from_XML(scheduleGroup); // after allWbsNodes, same reason as saveProject.pde's own call-order comment
     allLinks.from_XML(scheduleGroup); // after allActivities, same reason
+    scheduleAsOfDate = XML_getFloat(scheduleGroup, "asOfDate", 0); // absent (a file saved before this existed) reads back as 0, same "not set" default a brand new project already starts from
   } else {
     allWbsNodes.makeEmpty(0);
     allActivities.makeEmpty(0);
     allLinks.makeEmpty(0);
+    scheduleAsOfDate = 0;
   }
 
   Terrain.from_XML(environmentGroup);

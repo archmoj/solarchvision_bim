@@ -186,6 +186,8 @@ XML buildProjectSnapshot (boolean copyTexturesAlongside) {
 
   allLinks.to_XML(scheduleGroup); // after allActivities - Links reference two Activities by index (links.pde)
 
+  XML_setFloat(scheduleGroup, "asOfDate", scheduleAsOfDate); // globalVariables.pde's own scalar, not any one class's own field - see that declaration's own comment
+
   Terrain.to_XML(environmentGroup, copyTexturesAlongside);
 
   Earth3D.to_XML(environmentGroup);

@@ -4783,6 +4783,61 @@ class UI_rollout {
       scheduleCreateActivityUnderCurrentSelection();
     }
 
+    // As-Of Date - globalVariables.pde's own scheduleAsOfDate, the
+    // project-wide status date Reschedule (just below) derives
+    // completion from. Same Year/Month/Day Spinner layout
+    // scheduleModifyActivityDateField() already uses for every
+    // per-Activity date field, but written directly rather than
+    // through that shared helper - scheduleAsOfDate is a plain global,
+    // not an Activities field, and (see its own declaration comment)
+    // deliberately isn't wrapped in beginScheduleChange()/
+    // endScheduleChange() the way that helper always does.
+    {
+      int asOfDays = (int) scheduleAsOfDate;
+      int[] asOfYmd = new int[3];
+      allActivities.ymdFromDays(asOfDays, asOfYmd);
+
+      Y_control += 16 * this.view_S;
+      fill(0);
+      textAlign(LEFT, CENTER);
+      textSize(12 * this.view_S);
+      text("As-Of Date" + (asOfDays == 0 ? " (not set)" : ""), X_control, Y_control - 8 * this.view_S);
+
+      int newAsOfYear = this.Spinner(X_control, Y_control, 0, 0, 0, "Year", asOfYmd[0], 1, 9999, 1);
+      int newAsOfMonth = this.Spinner(X_control, Y_control, 0, 0, 0, "Month", asOfYmd[1], 1, 12, 1);
+      int newAsOfDay = this.Spinner(X_control, Y_control, 0, 0, 0, "Day", asOfYmd[2], 1, 31, 1);
+
+      if (newAsOfYear != asOfYmd[0] || newAsOfMonth != asOfYmd[1] || newAsOfDay != asOfYmd[2]) {
+        scheduleAsOfDate = allActivities.daysFromYMD(newAsOfYear, newAsOfMonth, newAsOfDay);
+        UI_rollout.revise();
+      }
+
+      float asOfClearX0 = X_control;
+      float asOfClearY0 = Y_control + 16 * this.view_S;
+      float asOfClearW = 50 * this.view_S;
+      float asOfClearH = 16 * this.view_S;
+      Y_control = asOfClearY0 + asOfClearH;
+      fill(asOfDays == 0 ? 180 : 0);
+      textAlign(LEFT, CENTER);
+      textSize(11 * this.view_S);
+      text("[Clear]", asOfClearX0, Y_control - asOfClearH / 2.0);
+      if (asOfDays != 0 && isInside(X_clicked, Y_clicked, asOfClearX0, asOfClearY0, asOfClearX0 + asOfClearW, asOfClearY0 + asOfClearH)) {
+        X_clicked = -1;
+        Y_clicked = -1;
+        scheduleAsOfDate = 0;
+        UI_rollout.revise();
+      }
+    }
+
+    // Reschedule - scheduleMenuActions.pde's own scheduleReschedule(),
+    // shared with the top menu bar's own Schedule tab. Re-derives every
+    // non-deleted Activity's own completion from the As-Of Date just
+    // above (completion only - never moves dates, never touches
+    // Status, see that function's own header comment).
+    if (this.drawScheduleTextButton(X_control, Y_control, "Reschedule")) {
+      scheduleReschedule();
+    }
+
     // Set Baseline 1 / Set Baseline 2 - scheduleMenuActions.pde's own
     // scheduleSetBaseline1()/scheduleSetBaseline2(), shared with the top
     // menu bar's own Schedule tab. Project-wide snapshots, not tied to

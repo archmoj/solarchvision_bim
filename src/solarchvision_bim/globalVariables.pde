@@ -2,6 +2,24 @@ String RunStamp = nf(year(), 4) + nf(month(), 2) + nf(day(), 2) + "_" + nf(hour(
 String ProjectName = "Revision_" + RunStamp;
 String HoldStamp = "";
 
+// The Schedule's own status/data date - a project-wide day-count
+// (activities.pde's own daysFromYMD() representation, same "0 == not
+// set" convention as every per-Activity date field), read by
+// scheduleReschedule() (scheduleMenuActions.pde) as "as of" when
+// deriving completion. Persisted in saveProject.pde/parseXmlVariables.pde's
+// own "schedule" XML group, alongside WbsNodes/Activities/Links, but
+// kept as a plain global rather than a field on any one of those three
+// classes - it's a property of the whole schedule, not of any single
+// WBS node/Activity/Link. Deliberately NOT wrapped in beginScheduleChange()/
+// endScheduleChange() when changed (uiRollout.pde's own As-Of Date
+// field) - that pair drives the separate Schedule undo/redo history
+// (undoRedoSchedule.pde), which only ever snapshots WbsNodes/Activities/
+// Links; wrapping a change to this alone would push a spurious history
+// entry whose own snapshot is identical to the one before it, wasting
+// one of that history's 50 slots for an "undo" that visibly does
+// nothing.
+float scheduleAsOfDate = 0;
+
 String Subfolder_exportMaps = "maps/";
 
 STATION STATION = new STATION(

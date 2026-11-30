@@ -669,6 +669,10 @@ void build_allActions() {
     scheduleCreateActivityUnderCurrentSelection();
   });
 
+  putAction("Reschedule", () -> {
+    scheduleReschedule();
+  });
+
   putAction("Set Baseline 1", () -> {
     scheduleSetBaseline1();
   });

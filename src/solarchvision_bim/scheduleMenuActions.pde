@@ -430,6 +430,40 @@ void scheduleSetBaseline1 () {
   UI_rollout.revise();
 }
 
+// =============================================================================
+// Reschedule - the project's own status-update action. Scope settled
+// explicitly in discussion before this was built: completion-only. It
+// NEVER moves an Activity's own Planned/Actual dates (no dependency/
+// CPM awareness - P6's own "Reschedule" pushes remaining work against
+// the network; this one plain does not), and it NEVER touches Status
+// either - Status stays whatever it was, set by hand via
+// SetActivityStatus. All it does is re-derive and write completion
+// (activities.pde's own completionFromAsOfDate()) from the project's
+// current scheduleAsOfDate (globalVariables.pde).
+//
+// Snapshots the CURRENT completion into previousCompletion
+// (activities.pde) before overwriting it, every single time this runs -
+// "one step back", automatic, not a deliberate picked slot the way Set
+// Baseline 1/Set Baseline 2 are. That's the distinction discussion
+// settled: a Baseline must never move just because the live schedule
+// does; previousCompletion is meant to always be exactly what
+// completion held one Reschedule ago, moved every time.
+//
+// Deleted Activities are skipped, same reason every other Schedule
+// sweep in this file already skips them - a reschedule is a status
+// update to the active plan, not to the tombstone list.
+void scheduleReschedule () {
+  beginScheduleChange();
+  for (int a = 0; a < allActivities.num; a++) {
+    if (allActivities.isDeleted(a)) continue;
+    float derived = allActivities.completionFromAsOfDate(a, scheduleAsOfDate);
+    allActivities.setPreviousCompletion(a, allActivities.getCompletion(a));
+    allActivities.setCompletion(a, derived);
+  }
+  endScheduleChange();
+  UI_rollout.revise();
+}
+
 void scheduleSetBaseline2 () {
   beginScheduleChange();
   for (int a = 0; a < allActivities.num; a++) {

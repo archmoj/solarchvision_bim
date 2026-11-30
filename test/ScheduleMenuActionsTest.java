@@ -270,6 +270,97 @@ class ScheduleMenuActionsTest {
     assertEquals(330f, app.allActivities.getBaseline2Finish(a), 0.0001f);
   }
 
+  // ================= scheduleReschedule ======================================
+
+  @Test
+  void reschedule_writesDerivedCompletionFromTheAsOfDate () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+    app.scheduleAsOfDate = 105;
+
+    app.scheduleReschedule();
+
+    assertEquals(0.5f, app.allActivities.getCompletion(a), 0.0001f);
+  }
+
+  @Test
+  void reschedule_snapshotsThePriorCompletionIntoPreviousCompletionEveryTime () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+    app.allActivities.setCompletion(a, 0.2f);
+    app.scheduleAsOfDate = 105;
+
+    app.scheduleReschedule();
+
+    // completion moved to the newly-derived 0.5; previousCompletion
+    // captured what completion held right before - the "one step back"
+    // distinction from Set Baseline 1/2 (this method's own header
+    // comment).
+    assertEquals(0.5f, app.allActivities.getCompletion(a), 0.0001f);
+    assertEquals(0.2f, app.allActivities.getPreviousCompletion(a), 0.0001f);
+
+    app.scheduleAsOfDate = 110;
+    app.scheduleReschedule();
+
+    // A second run must move previousCompletion again, even though the
+    // derived value moved only a little - "always exactly one
+    // Reschedule ago", not a one-time capture.
+    assertEquals(1f, app.allActivities.getCompletion(a), 0.0001f);
+    assertEquals(0.5f, app.allActivities.getPreviousCompletion(a), 0.0001f);
+  }
+
+  @Test
+  void reschedule_snapshotsPreviousCompletionEvenWhenDerivedCompletionIsUnchanged () {
+    // completionFromAsOfDate()'s own "either endpoint unset" guard
+    // returns the current completion unchanged - scheduleReschedule()
+    // must still snapshot that same unchanged value into
+    // previousCompletion, not skip the snapshot just because nothing
+    // about completion itself moved.
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setCompletion(a, 0.37f);
+    app.scheduleAsOfDate = 500;
+
+    app.scheduleReschedule();
+
+    assertEquals(0.37f, app.allActivities.getCompletion(a), 0.0001f);
+    assertEquals(0.37f, app.allActivities.getPreviousCompletion(a), 0.0001f);
+  }
+
+  @Test
+  void reschedule_skipsDeletedActivities () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+    app.allActivities.setCompletion(a, 0.2f);
+    app.allActivities.markDeleted(a);
+    app.scheduleAsOfDate = 105;
+
+    app.scheduleReschedule();
+
+    assertEquals(0.2f, app.allActivities.getCompletion(a), 0.0001f);
+    assertEquals(0f, app.allActivities.getPreviousCompletion(a), 0.0001f);
+  }
+
+  @Test
+  void reschedule_neverMovesPlannedOrActualDatesOrStatus () {
+    // Scope guardrail explicitly settled in discussion before this was
+    // built - completion-only, see scheduleReschedule()'s own header
+    // comment.
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+    app.allActivities.setStatus(a, "Not Started");
+    app.scheduleAsOfDate = 105;
+
+    app.scheduleReschedule();
+
+    assertEquals(100f, app.allActivities.getScheduleStart(a), 0.0001f);
+    assertEquals(110f, app.allActivities.getScheduleFinish(a), 0.0001f);
+    assertEquals("Not Started", app.allActivities.getStatus(a));
+  }
+
   // ================= field setters - Activity ================================
 
   @Test
@@ -822,6 +913,22 @@ class ScheduleMenuActionsTest {
     app.runScriptLine("New Activity");
 
     assertEquals(1, app.allActivities.num);
+  }
+
+  @Test
+  void commandLine_reschedule_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+    app.allActivities.setCompletion(a, 0.1f);
+    app.scheduleAsOfDate = 105;
+
+    app.runScriptLine("Reschedule");
+
+    assertEquals(0.5f, app.allActivities.getCompletion(a), 0.0001f);
+    assertEquals(0.1f, app.allActivities.getPreviousCompletion(a), 0.0001f);
   }
 
   @Test

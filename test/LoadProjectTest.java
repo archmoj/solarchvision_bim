@@ -257,6 +257,45 @@ class LoadProjectTest {
   }
 
   @Test
+  void loadProject_roundTripsScheduleAsOfDate () throws IOException {
+    // scheduleAsOfDate (globalVariables.pde) - a plain global, not part
+    // of any of the "schedule" group's own three classes (WbsNodes/
+    // Activities/Links, each already round-tripped on their own in
+    // ScheduleTest.java), written directly against the "schedule" XML
+    // group the same way globalAlbedo/impactDisplayDay are written
+    // directly against "display" (the scalars test above).
+    app.scheduleAsOfDate = app.allActivities.daysFromYMD(2027, 6, 15);
+
+    Path saved = saveToTempFile("load-project-scheduleasofdate-test");
+
+    app.scheduleAsOfDate = 0;
+
+    loadExpectingTheKnownFrameLayoutNPE(saved);
+
+    assertEquals((float) app.allActivities.daysFromYMD(2027, 6, 15), app.scheduleAsOfDate, 0.0001f);
+  }
+
+  @Test
+  void parseXmlVariables_scheduleAsOfDate_defaultsToZero_onAFileSavedBeforeItExisted () {
+    // Same "absent means not set" fallback as
+    // parseXmlVariables_keepsFaceToSectionLiftsCompiledDefault... above,
+    // but for the whole "schedule" group being absent outright (a file
+    // saved before the Schedule feature existed at all) rather than one
+    // missing attribute within a group that is present - exercises
+    // parse_XML_variables()'s own "else" branch for scheduleAsOfDate.
+    processing.data.XML xml = app.buildProjectSnapshot(true);
+    processing.data.XML scheduleGroup = xml.getChild("schedule");
+    assertNotNull(scheduleGroup, "sanity check: a current save really does have a schedule group");
+    xml.removeChild(scheduleGroup);
+
+    app.scheduleAsOfDate = 12345; // sanity: a clearly-non-default value before parsing the schedule-less file
+
+    app.parse_XML_variables(xml, false, true);
+
+    assertEquals(0f, app.scheduleAsOfDate, 0.0001f);
+  }
+
+  @Test
   void loadProject_roundTripsALayerVariable () throws IOException {
     // Covers the "layer" sub-element of "variable".
     app.developLayerOption = 2;
