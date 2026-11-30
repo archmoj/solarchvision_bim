@@ -1766,6 +1766,30 @@ click can't supply any extra target/text/number of its own:
     depends on B which depends on A, however many hops), nothing is
     computed and the Critical Path sub-tab names which Activities are
     caught in it instead
+-   `New Resource`: creates a new Resource named "Resource N" with a
+    default max availability of 1 unit, from the Schedule tab's own
+    Resources sub-tab. Resources are master data, like Calendars - not
+    part of a WBS/Activity/Link, and not undoable via `Undo Schedule
+    Change`/`Redo Schedule Change`. A Resource is assigned to one or
+    more Activities (with a per-assignment unit count) from the
+    Activities tab's own Selected Activity panel, or via `AssignResource`
+    below
+-   `Check Resource Overallocation`: a one-shot, non-mutating sweep over
+    every Resource and its assignments, calendar-aware the same way
+    `Compute Critical Path` is (each assignment is checked against its
+    own Activity's effective Calendar, not a per-Resource calendar -
+    Resources have none). For each Resource, every day any assigned
+    Activity occupies (its own Planned Start through Planned Finish,
+    inclusive of both ends - deliberately not the "duration" convention
+    `Compute Critical Path` uses) has the `units` from every assignment
+    working that day summed; a day whose summed demand exceeds the
+    Resource's own max availability is flagged. Never saved to the
+    project file and never changes any assignment - it only computes
+    and displays, from the Schedule tab's own Resources sub-tab, which
+    Resources are overallocated, their peak demand, and the specific
+    overallocated days. The result is cleared by the next Schedule,
+    Calendar, or Resource edit of any kind - run this again any time to
+    see current numbers
 -   `Delete Activity`: tombstones (soft-deletes) the currently selected
     Activity and clears the selection; a no-op if nothing, or an
     already-deleted Activity, is selected. Does not remove it from the
@@ -1842,6 +1866,29 @@ Calendar has no "currently selected" concept of its own):
     Calendar applies to the currently selected Activity; `default`
     clears the override back to "use the project's own default
     Calendar"
+
+Command-line/script only, Resources - `<resourceIndex>` below is the
+same 0-based index `allResources` uses internally, not tied to any
+current selection (a Resource has no "currently selected" concept of
+its own, the same as a Calendar); `<assignmentIndex>` is the same
+0-based index `allResourceAssignments` uses internally:
+
+-   `SetResourceName <resourceIndex> <text>`: same rejoining as
+    `SetActivityName` above
+-   `SetResourceMaxAvailability <resourceIndex> <units>`: sets how many
+    units of that Resource are available on any given working day; used
+    as the threshold `Check Resource Overallocation` compares summed
+    demand against
+-   `AssignResource <resourceIndex> <units>`: creates a
+    ResourceAssignment between the currently selected Activity and
+    `<resourceIndex>`, at the given unit count. Refused (with an error,
+    nothing changed) if no Activity is currently selected or
+    `<resourceIndex>` doesn't exist
+-   `RemoveResourceAssignment <assignmentIndex>`: removes the
+    ResourceAssignment at that index
+-   `SetResourceAssignmentUnits <assignmentIndex> <units>`: changes the
+    unit count on an existing ResourceAssignment without removing and
+    recreating it
 
 ### Show, hide and show/hide
 

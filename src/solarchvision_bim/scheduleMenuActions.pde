@@ -501,6 +501,7 @@ int scheduleCreateCalendar () {
   // explicit SetDefaultCalendar changes it from then on.
   if (allDefaultCalendarIndex < 0) allDefaultCalendarIndex = n;
   UI_rollout.invalidateCriticalPathResult();
+  UI_rollout.invalidateResourceOverallocationResult();
   UI_rollout.revise();
   return n;
 }
@@ -512,6 +513,7 @@ void scheduleSetDefaultCalendar (int calendarIndex) {
   }
   allDefaultCalendarIndex = calendarIndex;
   UI_rollout.invalidateCriticalPathResult();
+  UI_rollout.invalidateResourceOverallocationResult();
   UI_rollout.revise();
 }
 
@@ -522,6 +524,7 @@ void scheduleSetCalendarName (int calendarIndex, String name) {
   }
   allCalendars.setName(calendarIndex, name);
   UI_rollout.invalidateCriticalPathResult(); // a Calendar name change alone doesn't affect its own numbers, invalidated anyway for the same "err toward too often" reasoning endScheduleChange() documents (globalFunctions.pde)
+  UI_rollout.invalidateResourceOverallocationResult();
   UI_rollout.revise();
 }
 
@@ -538,6 +541,7 @@ void scheduleToggleCalendarWorkingDay (int calendarIndex, int dayOfWeek) {
   }
   allCalendars.toggleWorkingDay(calendarIndex, dayOfWeek);
   UI_rollout.invalidateCriticalPathResult();
+  UI_rollout.invalidateResourceOverallocationResult();
   UI_rollout.revise();
 }
 
@@ -570,6 +574,7 @@ void scheduleAddCalendarExceptionDay (int calendarIndex, String date) {
   }
   allCalendars.addExceptionDay(calendarIndex, days);
   UI_rollout.invalidateCriticalPathResult();
+  UI_rollout.invalidateResourceOverallocationResult();
   UI_rollout.revise();
 }
 
@@ -585,6 +590,7 @@ void scheduleRemoveCalendarExceptionDay (int calendarIndex, String date) {
   }
   allCalendars.removeExceptionDay(calendarIndex, days);
   UI_rollout.invalidateCriticalPathResult();
+  UI_rollout.invalidateResourceOverallocationResult();
   UI_rollout.revise();
 }
 
@@ -638,4 +644,119 @@ int scheduleComputeCriticalPath () {
   int criticalCount = 0;
   for (int a = 0; a < result.num; a++) if (result.critical[a]) criticalCount++;
   return criticalCount;
+}
+
+// =============================================================================
+// Resources / ResourceAssignments (resources.pde) - step 3 of
+// "Calendars -> Critical Path -> Resource Overallocation".
+//
+// Resources itself (create/rename/set max availability) follows
+// Calendars' own action-function convention exactly, including NOT
+// wrapping these in beginScheduleChange()/endScheduleChange() -
+// Resources sits outside the Schedule undo-history snapshot, same
+// reasoning (resources.pde's own header comment). Each one invalidates
+// both cached one-shot results (Critical Path never actually depends on
+// Resources, but see endScheduleChange()'s own comment, globalFunctions.pde,
+// on why this file already errs toward invalidating Critical Path too
+// liberally elsewhere - Resources' own actions below keep that same
+// margin rather than trying to prove Critical Path truly can't change).
+
+int scheduleCreateResource () {
+  int r = allResources.create("Resource " + (allResources.num + 1));
+  UI_rollout.invalidateResourceOverallocationResult();
+  UI_rollout.revise();
+  return r;
+}
+
+void scheduleSetResourceName (int resourceIndex, String name) {
+  if (resourceIndex < 0 || resourceIndex >= allResources.num) {
+    printError("SetResourceName: invalid Resource index " + resourceIndex + ".");
+    return;
+  }
+  allResources.setName(resourceIndex, name);
+  UI_rollout.invalidateResourceOverallocationResult();
+  UI_rollout.revise();
+}
+
+void scheduleSetResourceMaxAvailability (int resourceIndex, float maxAvailability) {
+  if (resourceIndex < 0 || resourceIndex >= allResources.num) {
+    printError("SetResourceMaxAvailability: invalid Resource index " + resourceIndex + ".");
+    return;
+  }
+  allResources.setMaxAvailability(resourceIndex, maxAvailability);
+  UI_rollout.invalidateResourceOverallocationResult();
+  UI_rollout.revise();
+}
+
+// ResourceAssignments DOES live inside the Schedule undo-history
+// snapshot (resources.pde's own header comment), so every one of these
+// three wraps its own write in beginScheduleChange()/endScheduleChange() -
+// same split scheduleSetActivityCalendar() above already follows for
+// the same reason, and endScheduleChange() itself (globalFunctions.pde)
+// is what actually invalidates both cached results here, same as every
+// other Schedule-history-wrapped write in this file.
+
+// Assigns the currently selected Activity (UI_rollout.currentActivityIndex)
+// to consume units of resourceIndex - same "acts on whatever's
+// currently selected" convention scheduleAddLinkFromCurrentActivity()
+// above already uses. Returns the new assignment's own index, or -1 on
+// a validation failure.
+int scheduleAssignResourceToCurrentActivity (int resourceIndex, float units) {
+  int n = UI_rollout.currentActivityIndex;
+  if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+    printError("AssignResourceToCurrentActivity: select an Activity first.");
+    return -1;
+  }
+  if (resourceIndex < 0 || resourceIndex >= allResources.num) {
+    printError("AssignResourceToCurrentActivity: invalid Resource index " + resourceIndex + ".");
+    return -1;
+  }
+  beginScheduleChange();
+  int a = allResourceAssignments.create(n, resourceIndex, units);
+  endScheduleChange();
+  UI_rollout.revise();
+  return a;
+}
+
+void scheduleRemoveResourceAssignment (int assignmentIndex) {
+  if (assignmentIndex < 0 || assignmentIndex >= allResourceAssignments.num) {
+    printError("RemoveResourceAssignment: invalid assignment index " + assignmentIndex + ".");
+    return;
+  }
+  beginScheduleChange();
+  allResourceAssignments.removeAt(assignmentIndex);
+  endScheduleChange();
+  UI_rollout.revise();
+}
+
+void scheduleSetResourceAssignmentUnits (int assignmentIndex, float units) {
+  if (assignmentIndex < 0 || assignmentIndex >= allResourceAssignments.num) {
+    printError("SetResourceAssignmentUnits: invalid assignment index " + assignmentIndex + ".");
+    return;
+  }
+  beginScheduleChange();
+  allResourceAssignments.setUnits(assignmentIndex, units);
+  endScheduleChange();
+  UI_rollout.revise();
+}
+
+// Thin action wrapper around computeResourceOverallocation()
+// (resources.pde's own pure algorithm) - same split
+// scheduleComputeCriticalPath() just above already follows. Never
+// wrapped in beginScheduleChange()/endScheduleChange() for the same
+// reason that one isn't: non-mutating by design (computeResourceOverallocation()'s
+// own header comment).
+//
+// Returns the number of Resources found overallocated (at least one
+// day over their own max availability) - same "count, not the whole
+// result object" return convention scheduleComputeCriticalPath() above
+// already uses for its own tests/callers.
+int scheduleCheckResourceOverallocation () {
+  ResourceOverallocationResult result = computeResourceOverallocation();
+  UI_rollout.resourceOverallocationResult = result;
+  UI_rollout.revise();
+
+  int overallocatedCount = 0;
+  for (int r = 0; r < result.numResources; r++) if (result.overallocated[r]) overallocatedCount++;
+  return overallocatedCount;
 }

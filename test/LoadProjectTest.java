@@ -347,6 +347,60 @@ class LoadProjectTest {
   }
 
   @Test
+  void loadProject_roundTripsResourcesAndResourceAssignments () throws IOException {
+    // allResources (outside the Schedule undo-history snapshot, like
+    // allCalendars above) and allResourceAssignments (inside it, like
+    // allLinks) - both resources.pde's own classes, written into the
+    // same "schedule" XML group, same pattern as Calendars above.
+    int a = app.allActivities.create("Pour Footings", -1);
+    int r = app.allResources.create("Crew A");
+    app.allResources.setMaxAvailability(r, 4);
+    app.allResourceAssignments.create(a, r, 2.5f);
+
+    Path saved = saveToTempFile("load-project-resources-test");
+
+    app.allResources.makeEmpty(0);
+    app.allResourceAssignments.makeEmpty(0);
+
+    loadExpectingTheKnownFrameLayoutNPE(saved);
+
+    assertEquals(1, app.allResources.num);
+    assertEquals("Crew A", app.allResources.getName(0));
+    assertEquals(4f, app.allResources.getMaxAvailability(0), 0.0001f);
+    assertEquals(1, app.allResourceAssignments.num);
+    assertEquals(a, app.allResourceAssignments.getActivityIndex(0));
+    assertEquals(r, app.allResourceAssignments.getResourceIndex(0));
+    assertEquals(2.5f, app.allResourceAssignments.getUnits(0), 0.0001f);
+  }
+
+  @Test
+  void parseXmlVariables_resources_defaultEmpty_onAFileSavedBeforeResourcesExisted () {
+    // Same "no CLASS_STAMP child to find" case the Calendars test above
+    // covers, one step later in the project's own history - a file
+    // saved between Critical Path and Resources existing has a
+    // "schedule" group but no "resource"/"resourceAssignment" child
+    // inside it yet.
+    processing.data.XML xml = app.buildProjectSnapshot(true);
+    processing.data.XML scheduleGroup = xml.getChild("schedule");
+    assertNotNull(scheduleGroup, "sanity check: a current save really does have a schedule group");
+    processing.data.XML resourceChild = scheduleGroup.getChild(app.allResources.CLASS_STAMP);
+    assertNotNull(resourceChild, "sanity check: a current save really does have a resource child");
+    scheduleGroup.removeChild(resourceChild);
+    processing.data.XML assignmentChild = scheduleGroup.getChild(app.allResourceAssignments.CLASS_STAMP);
+    assertNotNull(assignmentChild, "sanity check: a current save really does have a resourceAssignment child");
+    scheduleGroup.removeChild(assignmentChild);
+
+    app.allResources.create("Should be wiped by the load below");
+    int a = app.allActivities.create("Should also be wiped", -1);
+    app.allResourceAssignments.create(a, 0, 1);
+
+    app.parse_XML_variables(xml, false, true);
+
+    assertEquals(0, app.allResources.num);
+    assertEquals(0, app.allResourceAssignments.num);
+  }
+
+  @Test
   void loadProject_roundTripsALayerVariable () throws IOException {
     // Covers the "layer" sub-element of "variable".
     app.developLayerOption = 2;

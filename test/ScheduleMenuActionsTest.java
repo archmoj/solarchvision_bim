@@ -996,6 +996,173 @@ class ScheduleMenuActionsTest {
     assertNull(app.UI_rollout.criticalPathResult);
   }
 
+  // ================= Resources / ResourceAssignments (resources.pde) =====
+
+  @Test
+  void createResource_createsWithANumberedName () {
+    int r = app.scheduleCreateResource();
+
+    assertEquals(1, app.allResources.num);
+    assertEquals("Resource 1", app.allResources.getName(r));
+  }
+
+  @Test
+  void setResourceName_rejoinsMultiWordNamesLikeEveryOtherTextSetter () {
+    int r = app.scheduleCreateResource();
+
+    app.scheduleSetResourceName(r, "Night Shift Crew");
+
+    assertEquals("Night Shift Crew", app.allResources.getName(r));
+  }
+
+  @Test
+  void setResourceName_invalidIndexIsANoOp () {
+    app.scheduleSetResourceName(0, "Nope"); // no Resource 0 exists yet
+    assertEquals(0, app.allResources.num);
+  }
+
+  @Test
+  void setResourceMaxAvailability_changesIt () {
+    int r = app.scheduleCreateResource();
+
+    app.scheduleSetResourceMaxAvailability(r, 4);
+
+    assertEquals(4f, app.allResources.getMaxAvailability(r), 0.0001f);
+  }
+
+  @Test
+  void assignResourceToCurrentActivity_withNoCurrentActivity_isRejected () {
+    int r = app.scheduleCreateResource();
+
+    int result = app.scheduleAssignResourceToCurrentActivity(r, 2);
+
+    assertEquals(-1, result);
+    assertEquals(0, app.allResourceAssignments.num);
+  }
+
+  @Test
+  void assignResourceToCurrentActivity_invalidResourceIndexIsRejected () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+
+    int result = app.scheduleAssignResourceToCurrentActivity(99, 2);
+
+    assertEquals(-1, result);
+    assertEquals(0, app.allResourceAssignments.num);
+  }
+
+  @Test
+  void assignResourceToCurrentActivity_createsAnAssignment () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    int r = app.scheduleCreateResource();
+
+    int asg = app.scheduleAssignResourceToCurrentActivity(r, 2.5f);
+
+    assertEquals(0, asg);
+    assertEquals(1, app.allResourceAssignments.num);
+    assertEquals(a, app.allResourceAssignments.getActivityIndex(asg));
+    assertEquals(r, app.allResourceAssignments.getResourceIndex(asg));
+    assertEquals(2.5f, app.allResourceAssignments.getUnits(asg), 0.0001f);
+  }
+
+  @Test
+  void removeResourceAssignment_removesIt () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    int r = app.scheduleCreateResource();
+    int asg = app.scheduleAssignResourceToCurrentActivity(r, 1);
+
+    app.scheduleRemoveResourceAssignment(asg);
+
+    assertEquals(0, app.allResourceAssignments.num);
+  }
+
+  @Test
+  void removeResourceAssignment_invalidIndexIsANoOp () {
+    app.scheduleRemoveResourceAssignment(0); // no assignment 0 exists yet
+    assertEquals(0, app.allResourceAssignments.num); // nothing crashed
+  }
+
+  @Test
+  void setResourceAssignmentUnits_changesIt () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    int r = app.scheduleCreateResource();
+    int asg = app.scheduleAssignResourceToCurrentActivity(r, 1);
+
+    app.scheduleSetResourceAssignmentUnits(asg, 7);
+
+    assertEquals(7f, app.allResourceAssignments.getUnits(asg), 0.0001f);
+  }
+
+  @Test
+  void checkResourceOverallocation_storesResultOnUiRollout () {
+    int c = app.scheduleCreateCalendar();
+    int r = app.scheduleCreateResource();
+    app.allResources.setMaxAvailability(r, 1);
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 4); // not day 0 - activities.pde's own "not set" sentinel when both ends are 0
+    app.allActivities.setScheduleFinish(a, 4);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleAssignResourceToCurrentActivity(r, 5);
+
+    assertNull(app.UI_rollout.resourceOverallocationResult);
+
+    int overallocatedCount = app.scheduleCheckResourceOverallocation();
+
+    assertEquals(1, overallocatedCount);
+    assertNotNull(app.UI_rollout.resourceOverallocationResult);
+    assertTrue(app.UI_rollout.resourceOverallocationResult.overallocated[r]);
+  }
+
+  @Test
+  void checkResourceOverallocation_resultIsInvalidatedByALaterAssignmentEdit () {
+    int c = app.scheduleCreateCalendar();
+    int r = app.scheduleCreateResource();
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 0);
+    app.UI_rollout.currentActivityIndex = a;
+    int asg = app.scheduleAssignResourceToCurrentActivity(r, 1);
+    app.scheduleCheckResourceOverallocation();
+    assertNotNull(app.UI_rollout.resourceOverallocationResult);
+
+    // ResourceAssignments lives inside the Schedule undo history
+    // (resources.pde's own header comment), so endScheduleChange()
+    // itself is what invalidates this, same as every other
+    // Schedule-history-wrapped write.
+    app.scheduleSetResourceAssignmentUnits(asg, 9);
+
+    assertNull(app.UI_rollout.resourceOverallocationResult);
+  }
+
+  @Test
+  void checkResourceOverallocation_resultIsInvalidatedByALaterResourceEdit () {
+    int r = app.scheduleCreateResource();
+    app.scheduleCheckResourceOverallocation();
+    assertNotNull(app.UI_rollout.resourceOverallocationResult);
+
+    // Resources itself sits outside the Schedule undo history
+    // (resources.pde's own header comment) - its own action function
+    // invalidates the cached result instead.
+    app.scheduleSetResourceMaxAvailability(r, 9);
+
+    assertNull(app.UI_rollout.resourceOverallocationResult);
+  }
+
+  @Test
+  void checkResourceOverallocation_resultIsInvalidatedByALaterCalendarEdit () {
+    int c = app.scheduleCreateCalendar();
+    int r = app.scheduleCreateResource();
+    app.scheduleCheckResourceOverallocation();
+    assertNotNull(app.UI_rollout.resourceOverallocationResult);
+
+    app.scheduleToggleCalendarWorkingDay(c, 6);
+
+    assertNull(app.UI_rollout.resourceOverallocationResult);
+  }
+
   // ================= command-line integration ==================================
   //
   // End-to-end through the real dispatch (runScriptLine() ->
@@ -1297,6 +1464,101 @@ class ScheduleMenuActionsTest {
 
     assertNotNull(app.UI_rollout.criticalPathResult);
     assertTrue(app.UI_rollout.criticalPathResult.critical[a]);
+  }
+
+  @Test
+  void commandLine_newResource_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+
+    app.runScriptLine("New Resource");
+
+    assertEquals(1, app.allResources.num);
+  }
+
+  @Test
+  void commandLine_setResourceName_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int r = app.scheduleCreateResource();
+
+    app.runScriptLine("SetResourceName " + r + " Night Shift Crew");
+
+    assertEquals("Night Shift Crew", app.allResources.getName(r));
+  }
+
+  @Test
+  void commandLine_setResourceMaxAvailability_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int r = app.scheduleCreateResource();
+
+    app.runScriptLine("SetResourceMaxAvailability " + r + " 4");
+
+    assertEquals(4f, app.allResources.getMaxAvailability(r), 0.0001f);
+  }
+
+  @Test
+  void commandLine_assignResource_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    int r = app.scheduleCreateResource();
+
+    app.runScriptLine("AssignResource " + r + " 2.5");
+
+    assertEquals(1, app.allResourceAssignments.num);
+    assertEquals(a, app.allResourceAssignments.getActivityIndex(0));
+    assertEquals(r, app.allResourceAssignments.getResourceIndex(0));
+    assertEquals(2.5f, app.allResourceAssignments.getUnits(0), 0.0001f);
+  }
+
+  @Test
+  void commandLine_removeResourceAssignment_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    int r = app.scheduleCreateResource();
+    int asg = app.scheduleAssignResourceToCurrentActivity(r, 1);
+
+    app.runScriptLine("RemoveResourceAssignment " + asg);
+
+    assertEquals(0, app.allResourceAssignments.num);
+  }
+
+  @Test
+  void commandLine_setResourceAssignmentUnits_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    int r = app.scheduleCreateResource();
+    int asg = app.scheduleAssignResourceToCurrentActivity(r, 1);
+
+    app.runScriptLine("SetResourceAssignmentUnits " + asg + " 6");
+
+    assertEquals(6f, app.allResourceAssignments.getUnits(asg), 0.0001f);
+  }
+
+  @Test
+  void commandLine_checkResourceOverallocation_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int c = app.scheduleCreateCalendar();
+    int r = app.scheduleCreateResource();
+    app.allResources.setMaxAvailability(r, 1);
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 4); // not day 0 - activities.pde's own "not set" sentinel when both ends are 0
+    app.allActivities.setScheduleFinish(a, 4);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleAssignResourceToCurrentActivity(r, 5);
+
+    app.runScriptLine("Check Resource Overallocation");
+
+    assertNotNull(app.UI_rollout.resourceOverallocationResult);
+    assertTrue(app.UI_rollout.resourceOverallocationResult.overallocated[r]);
   }
 
   @Test

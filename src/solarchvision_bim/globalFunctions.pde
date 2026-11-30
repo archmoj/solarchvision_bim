@@ -361,6 +361,14 @@ void endScheduleChange () {
     // time), so no null guard is needed here, same as every other
     // UI_rollout.* call already made from deep inside Schedule code.
     UI_rollout.invalidateCriticalPathResult();
+
+    // Same reasoning, same call site, for Resource Overallocation
+    // (resources.pde) - ResourceAssignments itself lives inside this
+    // same Schedule undo history (unlike Resources, resources.pde's own
+    // header comment), so any Activity/Link/ResourceAssignment edit can
+    // change a Resource's own computed demand just as much as it can
+    // change Critical Path's own numbers.
+    UI_rollout.invalidateResourceOverallocationResult();
   }
 }
 

@@ -701,6 +701,14 @@ void build_allActions() {
     scheduleComputeCriticalPath();
   });
 
+  putAction("New Resource", () -> {
+    scheduleCreateResource();
+  });
+
+  putAction("Check Resource Overallocation", () -> {
+    scheduleCheckResourceOverallocation();
+  });
+
   // Command-line-only Schedule actions (no menu entry - a menu click
   // supplies no text/number/target) - scheduleMenuActions.pde's own
   // "SECOND SECTION" header comment explains why each is registered
@@ -858,6 +866,61 @@ void build_allActions() {
       catch (Exception ex) { printError("Invalid Calendar index for SetActivityCalendar: " + args[1]); return; }
     }
     scheduleSetActivityCalendar(idx);
+  });
+
+  // Command-line-only Resource/ResourceAssignment actions (resources.pde) -
+  // no menu entry beyond the plain "New Resource"/"Check Resource
+  // Overallocation" above, same reason every other command here has
+  // none: each of these needs a Resource/assignment index (and, for
+  // most, further text/number args) a menu click can't supply.
+
+  putAction("SetResourceName", (args) -> {
+    if (args.length < 3) { printError("SetResourceName <resourceIndex> <text>"); return; }
+    int idx;
+    try { idx = Integer.parseInt(args[1]); }
+    catch (Exception ex) { printError("Invalid Resource index for SetResourceName: " + args[1]); return; }
+    scheduleSetResourceName(idx, scheduleJoinArgsFrom(args, 2));
+  });
+
+  putAction("SetResourceMaxAvailability", (args) -> {
+    if (args.length < 3) { printError("SetResourceMaxAvailability <resourceIndex> <units>"); return; }
+    int idx;
+    try { idx = Integer.parseInt(args[1]); }
+    catch (Exception ex) { printError("Invalid Resource index for SetResourceMaxAvailability: " + args[1]); return; }
+    float v;
+    try { v = Float.parseFloat(args[2]); }
+    catch (Exception ex) { printError("Invalid units for SetResourceMaxAvailability: " + args[2]); return; }
+    scheduleSetResourceMaxAvailability(idx, v);
+  });
+
+  putAction("AssignResource", (args) -> {
+    if (args.length < 3) { printError("AssignResource <resourceIndex> <units>"); return; }
+    int idx;
+    try { idx = Integer.parseInt(args[1]); }
+    catch (Exception ex) { printError("Invalid Resource index for AssignResource: " + args[1]); return; }
+    float units;
+    try { units = Float.parseFloat(args[2]); }
+    catch (Exception ex) { printError("Invalid units for AssignResource: " + args[2]); return; }
+    scheduleAssignResourceToCurrentActivity(idx, units);
+  });
+
+  putAction("RemoveResourceAssignment", (args) -> {
+    if (args.length < 2) { printError("RemoveResourceAssignment <assignmentIndex>"); return; }
+    int idx;
+    try { idx = Integer.parseInt(args[1]); }
+    catch (Exception ex) { printError("Invalid assignment index for RemoveResourceAssignment: " + args[1]); return; }
+    scheduleRemoveResourceAssignment(idx);
+  });
+
+  putAction("SetResourceAssignmentUnits", (args) -> {
+    if (args.length < 3) { printError("SetResourceAssignmentUnits <assignmentIndex> <units>"); return; }
+    int idx;
+    try { idx = Integer.parseInt(args[1]); }
+    catch (Exception ex) { printError("Invalid assignment index for SetResourceAssignmentUnits: " + args[1]); return; }
+    float units;
+    try { units = Float.parseFloat(args[2]); }
+    catch (Exception ex) { printError("Invalid units for SetResourceAssignmentUnits: " + args[2]); return; }
+    scheduleSetResourceAssignmentUnits(idx, units);
   });
 
   putAction("Export 3D > KML", () -> {

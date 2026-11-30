@@ -188,6 +188,10 @@ XML buildProjectSnapshot (boolean copyTexturesAlongside) {
 
   allLinks.to_XML(scheduleGroup); // after allActivities - Links reference two Activities by index (links.pde)
 
+  allResources.to_XML(scheduleGroup); // master data, like allCalendars above - resources.pde's own header comment on why it (unlike allResourceAssignments just below) sits outside the Schedule undo-history snapshot
+
+  allResourceAssignments.to_XML(scheduleGroup); // after allActivities/allResources - references an Activity and a Resource by index (resources.pde)
+
   XML_setFloat(scheduleGroup, "asOfDate", scheduleAsOfDate); // globalVariables.pde's own scalar, not any one class's own field - see that declaration's own comment
 
   XML_setInt(scheduleGroup, "defaultCalendarIndex", allDefaultCalendarIndex); // globalVariables.pde's own scalar, same reasoning as asOfDate just above

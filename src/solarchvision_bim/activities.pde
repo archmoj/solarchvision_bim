@@ -353,6 +353,7 @@ class Activities {
       int[] oldToNew = new int[this.num];
 
       allLinks.removeLinksTouchingActivity(this); // before compacting - needs this class's own (still full-length) isDeleted() to find them
+      allResourceAssignments.removeAssignmentsTouchingActivity(this); // same reason, same moment - resources.pde's own header comment
 
       String[] newPersistentId = new String[survivingCount];
       String[] newName = new String[survivingCount];
@@ -419,6 +420,7 @@ class Activities {
       this.extraParams = newExtraParams;
 
       allLinks.reindexActivities(oldToNew);
+      allResourceAssignments.reindexActivities(oldToNew);
     }
 
     endScheduleChange();

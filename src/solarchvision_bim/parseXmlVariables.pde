@@ -202,6 +202,23 @@ void parse_XML_variables (XML xml, boolean desired_diag, boolean restoreViewport
     allWbsNodes.from_XML(scheduleGroup);
     allActivities.from_XML(scheduleGroup); // after allWbsNodes/allCalendars, same reason as saveProject.pde's own call-order comment
     allLinks.from_XML(scheduleGroup); // after allActivities, same reason
+
+    // Same "no CLASS_STAMP child to find" problem Calendars' own guard
+    // just above solves, one step later in the project's own history -
+    // a file saved between Critical Path and Resources/ResourceAssignments
+    // existing has a "schedule" group but no "resource"/
+    // "resourceAssignment" child inside it yet.
+    if (scheduleGroup.getChild(allResources.CLASS_STAMP) != null) {
+      allResources.from_XML(scheduleGroup);
+    } else {
+      allResources.makeEmpty(0);
+    }
+    if (scheduleGroup.getChild(allResourceAssignments.CLASS_STAMP) != null) {
+      allResourceAssignments.from_XML(scheduleGroup); // after allActivities/allResources, same reason as saveProject.pde's own call-order comment
+    } else {
+      allResourceAssignments.makeEmpty(0);
+    }
+
     scheduleAsOfDate = XML_getFloat(scheduleGroup, "asOfDate", 0); // absent (a file saved before this existed) reads back as 0, same "not set" default a brand new project already starts from
     allDefaultCalendarIndex = XML_getInt(scheduleGroup, "defaultCalendarIndex", -1); // absent reads back as -1, same "none chosen yet" default a brand new project already starts from
   } else {
@@ -209,6 +226,8 @@ void parse_XML_variables (XML xml, boolean desired_diag, boolean restoreViewport
     allWbsNodes.makeEmpty(0);
     allActivities.makeEmpty(0);
     allLinks.makeEmpty(0);
+    allResources.makeEmpty(0);
+    allResourceAssignments.makeEmpty(0);
     scheduleAsOfDate = 0;
     allDefaultCalendarIndex = -1;
   }

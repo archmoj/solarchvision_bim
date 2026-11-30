@@ -836,6 +836,9 @@ class UI_menuBar {
       ___divider___,
       "Compute Critical Path",
       ___divider___,
+      "New Resource",
+      "Check Resource Overallocation",
+      ___divider___,
       "Delete Activity",
       "Delete WBS",
       "Purge Deleted Activities"

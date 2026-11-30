@@ -211,6 +211,17 @@ class UI_rollout {
     // lives on its own project-wide tab rather than the per-Activity
     // detail one.
     CHILD_SCHEDULE_CRITICAL_PATH = pushChild("Critical Path");
+    // "Calendars -> Critical Path -> Resource Overallocation" step 3 -
+    // the Resources master list (create/rename/set max availability)
+    // and the one-shot "Check Resource Overallocation" trigger/results,
+    // from one project-wide tab, same reason Calendars/Critical Path
+    // just above each have their own project-wide tab rather than
+    // living on the per-Activity detail one. Assigning a Resource TO a
+    // specific Activity (resources.pde's own ResourceAssignments) lives
+    // on the Selected Activity tab instead, alongside that Activity's
+    // own Links list - the same "acts on the selected Activity" split
+    // that tab's own Links section already follows.
+    CHILD_SCHEDULE_RESOURCES = pushChild("Resources");
   }
 
   int PARENT_PERIOD_SCENARIOS;
@@ -274,6 +285,7 @@ class UI_rollout {
   int CHILD_SCHEDULE_LINK_SELECTION;
   int CHILD_SCHEDULE_CALENDARS;
   int CHILD_SCHEDULE_CRITICAL_PATH;
+  int CHILD_SCHEDULE_RESOURCES;
 
   ArrayList<ArrayList<String>> allRollouts = new ArrayList<ArrayList<String>>();
   int _lastParentIndex = -1; // which category pushChild() appends into
@@ -1310,6 +1322,8 @@ class UI_rollout {
         this.drawScheduleCalendarsTab();
       } else if (this.child == CHILD_SCHEDULE_CRITICAL_PATH) {
         this.drawScheduleCriticalPathTab();
+      } else if (this.child == CHILD_SCHEDULE_RESOURCES) {
+        this.drawScheduleResourcesTab();
       }
     }
 
@@ -4497,6 +4511,23 @@ class UI_rollout {
     this.criticalPathResult = null;
   }
 
+  // drawScheduleResourcesTab()'s own cached result - same "one-shot,
+  // recompute on demand, cleared by the next relevant edit" shape
+  // criticalPathResult just above already follows; see resources.pde's
+  // own header comment for the full design.
+  ResourceOverallocationResult resourceOverallocationResult = null;
+
+  void invalidateResourceOverallocationResult () {
+    this.resourceOverallocationResult = null;
+  }
+
+  // drawScheduleSelectedActivityTab()'s own "+ Assign Resource" panel
+  // state - same role scheduleAddingLink/pendingLinkTargetActivity/...
+  // already play for that tab's own "+ Add Link" panel, just below.
+  boolean scheduleAssigningResource = false;
+  int pendingAssignResourceIndex = -1;
+  float pendingAssignResourceUnits = 1;
+
   // drawScheduleSelectedActivityTab()'s own "+ Add Link" panel state -
   // a Link is created against whatever Activity is currently selected
   // (currentActivityIndex) and a second, separately-chosen target
@@ -5318,6 +5349,75 @@ class UI_rollout {
       }
     }
 
+    // Resource Assignments list (resources.pde's own ResourceAssignments) -
+    // same "list with an inline x Remove, deferred until after the
+    // loop" shape the Links list just above already uses, for the same
+    // reason (removeAt() compacts allResourceAssignments and would
+    // shift every later index the loop hasn't visited yet).
+    Y_control += 10 * this.view_S;
+    fill(0);
+    textAlign(LEFT, CENTER);
+    textSize(12 * this.view_S);
+    Y_control += 16 * this.view_S;
+    text("Resource Assignments:", X_control, Y_control - 8 * this.view_S);
+
+    int pendingRemoveAssignmentIndex = -1;
+    boolean anyAssignment = false;
+    for (int asg = 0; asg < allResourceAssignments.num; asg++) {
+      if (allResourceAssignments.getActivityIndex(asg) != n) continue;
+      anyAssignment = true;
+      int r = allResourceAssignments.getResourceIndex(asg);
+      String resourceLabel = (r >= 0 && r < allResources.num) ? allResources.getName(r) : ("Resource " + r);
+      Y_control += 16 * this.view_S;
+      text(resourceLabel + " x " + nf(allResourceAssignments.getUnits(asg), 0, 1), X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
+      if (this.drawScheduleTextButton(X_control + 220 * this.view_S, Y_control - 16 * this.view_S, "x")) {
+        pendingRemoveAssignmentIndex = asg;
+      }
+    }
+    if (!anyAssignment) {
+      Y_control += 16 * this.view_S;
+      fill(127);
+      text("(none)", X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
+    }
+
+    // scheduleRemoveResourceAssignment() (scheduleMenuActions.pde).
+    if (pendingRemoveAssignmentIndex >= 0) {
+      scheduleRemoveResourceAssignment(pendingRemoveAssignmentIndex);
+    }
+
+    // "+ Assign Resource" toggle panel - same shape as "+ Add Link"
+    // just above, picking one Resource (not another Activity) plus how
+    // many units of it this Activity consumes.
+    Y_control += 10 * this.view_S;
+    if (this.drawScheduleTextButton(X_control, Y_control, this.scheduleAssigningResource ? "- Assign Resource" : "+ Assign Resource")) {
+      this.scheduleAssigningResource = !this.scheduleAssigningResource;
+      if (this.scheduleAssigningResource) {
+        this.pendingAssignResourceIndex = -1;
+        this.pendingAssignResourceUnits = 1;
+      }
+      UI_rollout.revise();
+    }
+
+    if (this.scheduleAssigningResource) {
+
+      if (allResources.num == 0) {
+        Y_control += 16 * this.view_S;
+        fill(127);
+        text("No Resources yet - create one on the Resources tab first.", X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
+      } else {
+        int maxResourceIndex = max(0, allResources.num - 1);
+        int clampedPending = constrain(this.pendingAssignResourceIndex < 0 ? 0 : this.pendingAssignResourceIndex, 0, maxResourceIndex);
+        int newPendingResourceIndex = this.Spinner(X_control + 10 * this.view_S, Y_control, 0, 0, 0, "Resource Index", clampedPending, 0, maxResourceIndex, 1);
+        this.pendingAssignResourceIndex = newPendingResourceIndex;
+
+        this.pendingAssignResourceUnits = this.Spinner(X_control + 10 * this.view_S, Y_control, 0, 0, 0, "Units", this.pendingAssignResourceUnits, 0, 1000, 1, 0.5);
+
+        if (this.drawScheduleTextButton(X_control + 10 * this.view_S, Y_control, "Assign")) {
+          scheduleAssignResourceToCurrentActivity(this.pendingAssignResourceIndex, this.pendingAssignResourceUnits);
+        }
+      }
+    }
+
     // Tombstone-delete (Activities.markDeleted(), activities.pde) - NOT
     // Purge: this only hides n from the Activities tab's own tree
     // (scheduleExplorer.pde's own "deleted Activity is left out of the
@@ -5641,6 +5741,77 @@ class UI_rollout {
 
       Y_control += 14 * this.view_S;
       text("Total Float: " + nf(result.totalFloat[a], 0, 0) + " day(s)", X_control, Y_control - 7 * this.view_S);
+    }
+  }
+
+  // "Calendars -> Critical Path -> Resource Overallocation" step 3 -
+  // Resources master list plus the one-shot "Check Resource
+  // Overallocation" trigger/results. Assigning a Resource to a specific
+  // Activity happens on the Selected Activity tab instead (this file's
+  // own CHILD_SCHEDULE_RESOURCES push comment on why).
+  void drawScheduleResourcesTab () {
+
+    if (this.drawScheduleTextButton(X_control, Y_control, "New Resource")) {
+      scheduleCreateResource();
+    }
+
+    if (allResources.num == 0) {
+      this.modifySelectedMessage(
+        "No Resources yet - click New Resource above.", 30 * this.view_S
+      );
+    } else {
+      for (int r = 0; r < allResources.num; r++) {
+
+        Y_control += 14 * this.view_S;
+        strokeWeight(1);
+        stroke(150);
+        line(X_control, Y_control, X_control + this.dX - 20 * this.view_S, Y_control);
+
+        fill(0);
+        textAlign(LEFT, CENTER);
+        textSize(12 * this.view_S);
+        Y_control += 16 * this.view_S;
+        text("Resource " + r, X_control, Y_control - 8 * this.view_S);
+
+        this._SpinnerText(X_control, Y_control, "Resource " + r + " Name", allResources.getName(r));
+        if (this.textEditJustCommitted) {
+          this.textEditJustCommitted = false; // consumed - see drawScheduleSelectedActivityTab()'s own header comment on why every _SpinnerText() call site must reset this
+          scheduleSetResourceName(r, this.textEditCommittedValue);
+        }
+
+        float oldMax = allResources.getMaxAvailability(r);
+        float newMax = this.Spinner(X_control, Y_control, 0, 0, 0, "Max Availability", oldMax, 0, 1000, 1, 0.5);
+        if (newMax != oldMax) {
+          scheduleSetResourceMaxAvailability(r, newMax);
+        }
+      }
+    }
+
+    Y_control += 20 * this.view_S;
+    if (this.drawScheduleTextButton(X_control, Y_control, "Check Resource Overallocation")) {
+      scheduleCheckResourceOverallocation();
+    }
+
+    ResourceOverallocationResult result = this.resourceOverallocationResult;
+    if (result == null) {
+      this.modifySelectedMessage(
+        "Not yet checked this session - click Check Resource Overallocation above. " +
+        "Results are never saved and are cleared by the next Schedule, Calendar, or Resource edit.",
+        30 * this.view_S
+      );
+      return;
+    }
+
+    for (int r = 0; r < result.numResources; r++) {
+      Y_control += 16 * this.view_S;
+      fill(result.overallocated[r] ? color(180, 0, 0) : 0);
+      textAlign(LEFT, CENTER);
+      textSize(12 * this.view_S);
+      String name = allResources.getName(r).length() > 0 ? allResources.getName(r) : ("Resource " + r);
+      String status = result.overallocated[r]
+        ? (" - OVERALLOCATED on " + result.overallocatedDays.get(r).size() + " day(s), peak demand " + nf(result.peakDemand[r], 0, 1))
+        : (" - OK, peak demand " + nf(result.peakDemand[r], 0, 1));
+      text(name + status, X_control, Y_control - 8 * this.view_S);
     }
   }
 

@@ -35,12 +35,13 @@
 // whose state didn't actually change since the one it's superseding
 // reuses that same XML object rather than paying for a duplicate.
 
-final int MAX_UNDO_SCHEDULE = 50; // a Schedule snapshot is three small per-record XML trees, not a scene graph with vertex-heavy geometry - comfortably affords the same depth undoRedoStation.pde's/undoRedoViewport2D.pde's own MAX_UNDO_STATION/MAX_UNDO_VIEWPORT2D already use
+final int MAX_UNDO_SCHEDULE = 50; // a Schedule snapshot is four small per-record XML trees, not a scene graph with vertex-heavy geometry - comfortably affords the same depth undoRedoStation.pde's/undoRedoViewport2D.pde's own MAX_UNDO_STATION/MAX_UNDO_VIEWPORT2D already use
 
 class ScheduleSnapshot {
   XML wbsNodes;
   XML activities;
   XML links;
+  XML resourceAssignments; // resources.pde's own header comment on why ResourceAssignments (unlike Resources itself) lives inside this snapshot, same as Links
 }
 
 ArrayList<ScheduleSnapshot> scheduleHistory = new ArrayList<ScheduleSnapshot>();
@@ -66,6 +67,7 @@ ScheduleSnapshot buildScheduleSnapshot () {
   snapshot.wbsNodes = buildOrReuseSubtree(allWbsNodes::to_XML, (previous == null) ? null : previous.wbsNodes);
   snapshot.activities = buildOrReuseSubtree(allActivities::to_XML, (previous == null) ? null : previous.activities);
   snapshot.links = buildOrReuseSubtree(allLinks::to_XML, (previous == null) ? null : previous.links);
+  snapshot.resourceAssignments = buildOrReuseSubtree(allResourceAssignments::to_XML, (previous == null) ? null : previous.resourceAssignments);
 
   return snapshot;
 }
@@ -136,6 +138,7 @@ void restoreScheduleSnapshot (ScheduleSnapshot snapshot) {
   allWbsNodes.from_XML(snapshot.wbsNodes);
   allActivities.from_XML(snapshot.activities); // before Links, same "referenced class first" ordering Groups follows relative to Faces/Polylines/...
   allLinks.from_XML(snapshot.links);
+  allResourceAssignments.from_XML(snapshot.resourceAssignments); // after Activities, same reason - resourceAssignments reference an Activity by index
 }
 
 // try/finally so isRestoringScheduleSnapshot can't get stuck true and

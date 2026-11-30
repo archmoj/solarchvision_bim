@@ -718,6 +718,258 @@ class ScheduleTest {
     assertEquals(1, app.allLinks.num);
   }
 
+  // ================= Resources / ResourceAssignments (resources.pde) =====
+
+  @Test
+  void resources_makeEmpty_startsAtZero () {
+    assertEquals(0, app.allResources.num);
+  }
+
+  @Test
+  void resources_create_appendsWithDefaultMaxAvailabilityOfOne () {
+    int r = app.allResources.create("Crew A");
+
+    assertEquals(1, app.allResources.num);
+    assertEquals(0, r);
+    assertEquals("Crew A", app.allResources.getName(r));
+    assertEquals(1f, app.allResources.getMaxAvailability(r), 0.0001f);
+  }
+
+  @Test
+  void resources_setName_setMaxAvailability () {
+    int r = app.allResources.create("Crew A");
+
+    app.allResources.setName(r, "Night Shift Crew");
+    app.allResources.setMaxAvailability(r, 4);
+
+    assertEquals("Night Shift Crew", app.allResources.getName(r));
+    assertEquals(4f, app.allResources.getMaxAvailability(r), 0.0001f);
+  }
+
+  @Test
+  void resources_toXmlFromXml_roundTrips () {
+    int r = app.allResources.create("Crew A");
+    app.allResources.setMaxAvailability(r, 3);
+
+    processing.data.XML xml = new processing.data.XML("wrapper");
+    app.allResources.to_XML(xml);
+
+    app.allResources.makeEmpty(0);
+    assertEquals(0, app.allResources.num);
+
+    app.allResources.from_XML(xml);
+
+    assertEquals(1, app.allResources.num);
+    assertEquals("Crew A", app.allResources.getName(0));
+    assertEquals(3f, app.allResources.getMaxAvailability(0), 0.0001f);
+  }
+
+  @Test
+  void resourceAssignments_makeEmpty_startsAtZero () {
+    assertEquals(0, app.allResourceAssignments.num);
+  }
+
+  @Test
+  void resourceAssignments_create_referencesActivityAndResourceByIndex () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    int r = app.allResources.create("Crew A");
+
+    int asg = app.allResourceAssignments.create(a, r, 2.5f);
+
+    assertEquals(a, app.allResourceAssignments.getActivityIndex(asg));
+    assertEquals(r, app.allResourceAssignments.getResourceIndex(asg));
+    assertEquals(2.5f, app.allResourceAssignments.getUnits(asg), 0.0001f);
+  }
+
+  @Test
+  void resourceAssignments_setUnits () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    int r = app.allResources.create("Crew A");
+    int asg = app.allResourceAssignments.create(a, r, 1);
+
+    app.allResourceAssignments.setUnits(asg, 5);
+
+    assertEquals(5f, app.allResourceAssignments.getUnits(asg), 0.0001f);
+  }
+
+  @Test
+  void resourceAssignments_removeAt_compactsArray () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    int r = app.allResources.create("Crew A");
+    app.allResourceAssignments.create(a, r, 1);
+    int second = app.allResourceAssignments.create(a, r, 2);
+
+    app.allResourceAssignments.removeAt(0);
+
+    assertEquals(1, app.allResourceAssignments.num);
+    assertEquals(2f, app.allResourceAssignments.getUnits(0), 0.0001f); // the surviving (former second) entry shifted down
+  }
+
+  @Test
+  void resourceAssignments_toXmlFromXml_roundTrips () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    int r = app.allResources.create("Crew A");
+    app.allResourceAssignments.create(a, r, 2.5f);
+
+    processing.data.XML xml = new processing.data.XML("wrapper");
+    app.allResourceAssignments.to_XML(xml);
+
+    app.allResourceAssignments.makeEmpty(0);
+    assertEquals(0, app.allResourceAssignments.num);
+
+    app.allResourceAssignments.from_XML(xml);
+
+    assertEquals(1, app.allResourceAssignments.num);
+    assertEquals(a, app.allResourceAssignments.getActivityIndex(0));
+    assertEquals(r, app.allResourceAssignments.getResourceIndex(0));
+    assertEquals(2.5f, app.allResourceAssignments.getUnits(0), 0.0001f);
+  }
+
+  @Test
+  void purgeDeleted_removesAssignmentsTouchingDeletedActivityAndReindexesSurvivors () {
+    int a = app.allActivities.create("Pour Footings", -1); // will be deleted
+    int b = app.allActivities.create("Frame Walls", -1);
+    int r = app.allResources.create("Crew A");
+
+    app.allResourceAssignments.create(a, r, 1); // touches the deleted one - must be dropped
+    int survivingAssignment = app.allResourceAssignments.create(b, r, 3); // untouched - must survive, reindexed
+
+    String idB = app.allActivities.getPersistentId(b);
+
+    app.allActivities.markDeleted(a);
+    app.allActivities.purgeDeleted();
+
+    assertEquals(1, app.allActivities.num);
+    assertEquals(1, app.allResourceAssignments.num); // only the assignment on b survives
+
+    int newB = app.allActivities.findByPersistentId(idB);
+    assertEquals(0, newB);
+    assertEquals(newB, app.allResourceAssignments.getActivityIndex(0));
+    assertEquals(3f, app.allResourceAssignments.getUnits(0), 0.0001f);
+  }
+
+  // ================= computeResourceOverallocation (resources.pde) =======
+  //
+  // Same pure-function shape computeCriticalPath() (criticalPath.pde)
+  // already establishes - every test calls it directly. Day 0 is
+  // Thursday 1970-01-01, same epoch/weekday anchor the Calendars tests
+  // above already rely on.
+
+  @Test
+  void computeResourceOverallocation_noResources_returnsEmptyResult () {
+    solarchvision_bim.ResourceOverallocationResult result = app.computeResourceOverallocation();
+
+    assertEquals(0, result.numResources);
+  }
+
+  @Test
+  void computeResourceOverallocation_resourceWithNoAssignments_isNeverOverallocated () {
+    app.allResources.create("Idle Crew");
+
+    solarchvision_bim.ResourceOverallocationResult result = app.computeResourceOverallocation();
+
+    assertFalse(result.overallocated[0]);
+    assertEquals(0, result.overallocatedDays.get(0).size());
+  }
+
+  @Test
+  void computeResourceOverallocation_demandAtOrUnderMax_isNotOverallocated () {
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+    int r = app.allResources.create("Crew A");
+    app.allResources.setMaxAvailability(r, 2);
+
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 0); // Thu
+    app.allActivities.setScheduleFinish(a, 1); // Fri
+    app.allResourceAssignments.create(a, r, 2); // exactly at max, not over
+
+    solarchvision_bim.ResourceOverallocationResult result = app.computeResourceOverallocation();
+
+    assertFalse(result.overallocated[r]);
+    assertEquals(2f, result.peakDemand[r], 0.0001f);
+  }
+
+  @Test
+  void computeResourceOverallocation_demandOverMax_flagsOnlyTheWorkingDaysInRange () {
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+    int r = app.allResources.create("Crew A");
+    app.allResources.setMaxAvailability(r, 1);
+
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 0); // Thu
+    app.allActivities.setScheduleFinish(a, 3); // Sun - spans the Sat/Sun weekend
+    app.allResourceAssignments.create(a, r, 2); // over the max of 1
+
+    solarchvision_bim.ResourceOverallocationResult result = app.computeResourceOverallocation();
+
+    assertTrue(result.overallocated[r]);
+    assertEquals(2f, result.peakDemand[r], 0.0001f);
+    // Only Thu (0) and Fri (1) are working days in this range - Sat (2)
+    // and Sun (3) never demand the Resource at all, so they're never
+    // flagged even though they fall inside the Activity's own date span.
+    assertEquals(java.util.Arrays.asList(0, 1), result.overallocatedDays.get(r));
+  }
+
+  @Test
+  void computeResourceOverallocation_twoOverlappingAssignments_demandSums () {
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+    int r = app.allResources.create("Crew A");
+    app.allResources.setMaxAvailability(r, 1);
+
+    int x = app.allActivities.create("X", -1);
+    app.allActivities.setScheduleStart(x, 4); // Mon - not day 0, which activities.pde's own convention treats as "not set" when both ends are 0
+    app.allActivities.setScheduleFinish(x, 4);
+    app.allResourceAssignments.create(x, r, 1);
+
+    int y = app.allActivities.create("Y", -1);
+    app.allActivities.setScheduleStart(y, 4); // same day
+    app.allActivities.setScheduleFinish(y, 4);
+    app.allResourceAssignments.create(y, r, 1);
+
+    solarchvision_bim.ResourceOverallocationResult result = app.computeResourceOverallocation();
+
+    assertTrue(result.overallocated[r]);
+    assertEquals(2f, result.peakDemand[r], 0.0001f); // 1 + 1, both demanding the same day
+  }
+
+  @Test
+  void computeResourceOverallocation_deletedActivity_ignoredEntirely () {
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+    int r = app.allResources.create("Crew A");
+    app.allResources.setMaxAvailability(r, 1);
+
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 4);
+    app.allActivities.setScheduleFinish(a, 4);
+    app.allResourceAssignments.create(a, r, 5); // would hugely overallocate if counted
+    app.allActivities.markDeleted(a);
+
+    solarchvision_bim.ResourceOverallocationResult result = app.computeResourceOverallocation();
+
+    assertFalse(result.overallocated[r]);
+  }
+
+  @Test
+  void computeResourceOverallocation_milestone_demandsExactlyThatOneDay () {
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+    int r = app.allResources.create("Crew A");
+    app.allResources.setMaxAvailability(r, 1);
+
+    int a = app.allActivities.create("Inspection", -1);
+    app.allActivities.setScheduleStart(a, 4); // Mon - not day 0, which activities.pde's own convention treats as "not set" when both ends are 0
+    app.allActivities.setScheduleFinish(a, 4); // same day - a milestone
+    app.allResourceAssignments.create(a, r, 2);
+
+    solarchvision_bim.ResourceOverallocationResult result = app.computeResourceOverallocation();
+
+    assertEquals(java.util.Arrays.asList(4), result.overallocatedDays.get(r));
+  }
+
   // ================= Schedule undo/redo (undoRedoSchedule.pde) ===========
 
   @Test
@@ -747,6 +999,26 @@ class ScheduleTest {
     app.undoScene3DChange();
 
     assertEquals(1, app.allActivities.num);
+  }
+
+  @Test
+  void scheduleUndoRedo_undoesAndRedoesAResourceAssignmentCreate () {
+    // ResourceAssignments (resources.pde) lives inside this same
+    // snapshot, unlike Resources itself - this file's own header
+    // comment on why - so an assignment create/undo/redo must behave
+    // exactly like the Activity create test just above.
+    int a = app.allActivities.create("Pour Footings", -1);
+    int r = app.allResources.create("Crew A");
+    app.seedScheduleHistory();
+
+    app.allResourceAssignments.create(a, r, 2);
+    assertEquals(1, app.allResourceAssignments.num);
+
+    app.undoScheduleChange();
+    assertEquals(0, app.allResourceAssignments.num);
+
+    app.redoScheduleChange();
+    assertEquals(1, app.allResourceAssignments.num);
   }
 
   // ================= scheduleLinking.pde (object <-> Activity) ==========

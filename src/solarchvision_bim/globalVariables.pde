@@ -477,7 +477,19 @@ Activities allActivities = new Activities();
 
 Links allLinks = new Links();
 
+// "Calendars -> Critical Path -> Resource Overallocation" step 3's own
+// cross-reference class (resources.pde's own header comment on why it
+// lives inside the Schedule undo history, next to allLinks, unlike
+// allResources just below).
+ResourceAssignments allResourceAssignments = new ResourceAssignments();
+
 Calendars allCalendars = new Calendars();
+
+// "Calendars -> Critical Path -> Resource Overallocation" step 3's own
+// master-data class - resources.pde's own header comment on why this
+// sits outside the Schedule undo history, same reasoning allCalendars
+// just above already follows.
+Resources allResources = new Resources();
 
 // Names which entry of allCalendars (calendars.pde) is the project's
 // own default working calendar - -1 means "none chosen yet" (a
