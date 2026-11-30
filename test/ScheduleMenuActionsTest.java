@@ -897,6 +897,105 @@ class ScheduleMenuActionsTest {
     assertEquals("", app.scheduleJoinArgsFrom(args, 1));
   }
 
+  // ================= scheduleComputeCriticalPath (criticalPath.pde) ==========
+  //
+  // computeCriticalPath() itself (the pure algorithm) is covered in
+  // ScheduleTest.java - these tests are scoped to this file's own
+  // responsibility, the thin wrapper: storing the result on
+  // UI_rollout.criticalPathResult, UI_rollout.revise(), and the
+  // critical-count/-1-on-cycle return value.
+
+  @Test
+  void computeCriticalPath_storesResultOnUiRollout () {
+    int c = app.scheduleCreateCalendar();
+    int a = app.allActivities.create("Solo", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, app.allCalendars.addWorkingDays(c, 0, 3));
+
+    assertNull(app.UI_rollout.criticalPathResult);
+
+    app.scheduleComputeCriticalPath();
+
+    assertNotNull(app.UI_rollout.criticalPathResult);
+    assertTrue(app.UI_rollout.criticalPathResult.critical[a]);
+  }
+
+  @Test
+  void computeCriticalPath_returnsTheCriticalActivityCount () {
+    int c = app.scheduleCreateCalendar();
+    int longPath = app.allActivities.create("Long", -1);
+    app.allActivities.setScheduleStart(longPath, 0);
+    app.allActivities.setScheduleFinish(longPath, app.allCalendars.addWorkingDays(c, 0, 5));
+    int shortPath = app.allActivities.create("Short", -1);
+    app.allActivities.setScheduleStart(shortPath, 0);
+    app.allActivities.setScheduleFinish(shortPath, app.allCalendars.addWorkingDays(c, 0, 2));
+    int join = app.allActivities.create("Join", -1);
+    app.allActivities.setScheduleStart(join, 2000);
+    app.allActivities.setScheduleFinish(join, app.allCalendars.addWorkingDays(c, 2000, 1));
+    app.allLinks.create(longPath, join, "FS", 0);
+    app.allLinks.create(shortPath, join, "FS", 0);
+
+    int criticalCount = app.scheduleComputeCriticalPath();
+
+    assertEquals(2, criticalCount); // longPath and join; shortPath has float
+  }
+
+  @Test
+  void computeCriticalPath_cycle_returnsMinusOneAndStillStoresTheResult () {
+    int a1 = app.allActivities.create("A1", -1);
+    int a2 = app.allActivities.create("A2", -1);
+    app.allLinks.create(a1, a2, "FS", 0);
+    app.allLinks.create(a2, a1, "FS", 0);
+
+    int returned = app.scheduleComputeCriticalPath();
+
+    assertEquals(-1, returned);
+    assertNotNull(app.UI_rollout.criticalPathResult);
+    assertTrue(app.UI_rollout.criticalPathResult.hasCycle);
+  }
+
+  @Test
+  void computeCriticalPath_resultIsInvalidatedByALaterScheduleEdit () {
+    int c = app.scheduleCreateCalendar();
+    int a = app.allActivities.create("Solo", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, app.allCalendars.addWorkingDays(c, 0, 3));
+    app.scheduleComputeCriticalPath();
+    assertNotNull(app.UI_rollout.criticalPathResult);
+
+    // ANY top-level Schedule edit invalidates it, not just a structural
+    // one - endScheduleChange()'s own comment (globalFunctions.pde) on
+    // why this is deliberately unconditional. A plain completion edit
+    // is as good a probe of that as a structural create/delete - driven
+    // through the real scheduleSetActivityCompletion() action wrapper,
+    // not allActivities.setCompletion() directly, since (same as every
+    // other Activities field setter) that plain setter doesn't itself
+    // wrap beginScheduleChange()/endScheduleChange() - only its own
+    // action wrapper does (same split scheduleSetActivityCalendar()
+    // already follows, scheduleMenuActions.pde).
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSetActivityCompletion(0.5f);
+
+    assertNull(app.UI_rollout.criticalPathResult);
+  }
+
+  @Test
+  void computeCriticalPath_resultIsInvalidatedByALaterCalendarEdit () {
+    int c = app.scheduleCreateCalendar();
+    int a = app.allActivities.create("Solo", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, app.allCalendars.addWorkingDays(c, 0, 3));
+    app.scheduleComputeCriticalPath();
+    assertNotNull(app.UI_rollout.criticalPathResult);
+
+    // Calendars sit outside the Schedule undo history/endScheduleChange()
+    // (calendars.pde's own header comment) - each Calendar action
+    // function invalidates the cached result itself instead.
+    app.scheduleToggleCalendarWorkingDay(c, 6);
+
+    assertNull(app.UI_rollout.criticalPathResult);
+  }
+
   // ================= command-line integration ==================================
   //
   // End-to-end through the real dispatch (runScriptLine() ->
@@ -1183,6 +1282,21 @@ class ScheduleMenuActionsTest {
     app.runScriptLine("SetActivityCalendar default");
 
     assertEquals(-1, app.allActivities.getCalendarIndex(a));
+  }
+
+  @Test
+  void commandLine_computeCriticalPath_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int c = app.scheduleCreateCalendar();
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, app.allCalendars.addWorkingDays(c, 0, 3));
+
+    app.runScriptLine("Compute Critical Path");
+
+    assertNotNull(app.UI_rollout.criticalPathResult);
+    assertTrue(app.UI_rollout.criticalPathResult.critical[a]);
   }
 
   @Test

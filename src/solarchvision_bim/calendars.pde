@@ -46,6 +46,21 @@ class Calendars {
   final static String CLASS_STAMP = "calendar";
   final static int DEFAULT_WORKING_DAYS_MASK = 0b0111110; // Mon-Fri: bits 1..5 set, Sun (bit 0) and Sat (bit 6) clear
 
+  // Iteration cap for addWorkingDays()/subtractWorkingDays()/
+  // snapForwardToWorkingDay()/snapBackwardToWorkingDay() below - a
+  // Calendar whose workingDaysMask is 0 (every weekday toggled off, a
+  // person can reach this through the rollout's own checkboxes) has no
+  // working day at all, which would otherwise spin those methods'
+  // day-by-day loops forever. 100 years of calendar days is comfortably
+  // past any real project's own duration, so hitting this cap only ever
+  // happens against exactly that degenerate all-days-off calendar - at
+  // which point these methods give up and return their own input
+  // unchanged (same "fail toward not crashing" stance isWorkingDay()
+  // above already takes for an out-of-range Calendar index) rather than
+  // hang whatever one-shot sweep (critical path, criticalPath.pde) was
+  // mid-pass over every Activity.
+  final static int MAX_CALENDAR_STEP_DAYS = 36600;
+
   Calendars () { // constructor
     makeEmpty(0);
   }
@@ -168,11 +183,68 @@ class Calendars {
 
     int days = startDays;
     int stepped = 0;
-    while (stepped < workingDuration) {
+    int guard = 0;
+    while (stepped < workingDuration && guard < MAX_CALENDAR_STEP_DAYS) {
       days++;
       if (isWorkingDay(n, days)) stepped++;
+      guard++;
     }
     return days;
+  }
+
+  // Inverse direction of addWorkingDays() above - steps BACKWARD from
+  // finishDays by workingDuration working days on Calendar n, returning
+  // the resulting day-count. The critical path backward pass
+  // (criticalPath.pde) is this method's own first caller: it derives a
+  // predecessor's own Late Start from a Late Finish it already has,
+  // the same way addWorkingDays() derives an Early Finish from an Early
+  // Start going forward. Same workingDuration <= 0 no-op convention as
+  // addWorkingDays().
+  int subtractWorkingDays (int n, int finishDays, int workingDuration) {
+    if (workingDuration <= 0) return finishDays;
+
+    int days = finishDays;
+    int stepped = 0;
+    int guard = 0;
+    while (stepped < workingDuration && guard < MAX_CALENDAR_STEP_DAYS) {
+      days--;
+      if (isWorkingDay(n, days)) stepped++;
+      guard++;
+    }
+    return days;
+  }
+
+  // Rounds days FORWARD to the nearest working day on Calendar n (days
+  // itself, if it's already working) - criticalPath.pde's own forward
+  // pass uses this after deriving a candidate Early Start from a Link
+  // constraint, since a predecessor's own Early Finish + lag can easily
+  // land on a weekend/holiday that this Activity's own calendar doesn't
+  // work. Bounded by MAX_CALENDAR_STEP_DAYS, same reason addWorkingDays()
+  // above now is - falls back to returning days unchanged (not snapped
+  // at all) if a working day genuinely can't be found within the cap,
+  // rather than hanging.
+  int snapForwardToWorkingDay (int n, int days) {
+    int d = days;
+    int guard = 0;
+    while (!isWorkingDay(n, d) && guard < MAX_CALENDAR_STEP_DAYS) {
+      d++;
+      guard++;
+    }
+    return isWorkingDay(n, d) ? d : days;
+  }
+
+  // Inverse direction of snapForwardToWorkingDay() above - rounds days
+  // BACKWARD to the nearest working day on Calendar n. criticalPath.pde's
+  // own backward pass uses this the same way the forward pass uses
+  // snapForwardToWorkingDay(), after deriving a candidate Late Finish.
+  int snapBackwardToWorkingDay (int n, int days) {
+    int d = days;
+    int guard = 0;
+    while (!isWorkingDay(n, d) && guard < MAX_CALENDAR_STEP_DAYS) {
+      d--;
+      guard++;
+    }
+    return isWorkingDay(n, d) ? d : days;
   }
 
   // Inverse of addWorkingDays() above: counts the working days

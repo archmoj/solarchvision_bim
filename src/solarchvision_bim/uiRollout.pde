@@ -204,6 +204,13 @@ class UI_rollout {
     // project-wide Activities tab rather than the per-Activity detail
     // tab.
     CHILD_SCHEDULE_CALENDARS = pushChild("Calendars");
+    // "Calendars -> Critical Path -> Resource Overallocation" step 2
+    // (design discussion before this was built) - one explicit "Compute
+    // Critical Path" trigger and, once run, its own read-only results
+    // list, from a project-wide tab, same reason Calendars (just above)
+    // lives on its own project-wide tab rather than the per-Activity
+    // detail one.
+    CHILD_SCHEDULE_CRITICAL_PATH = pushChild("Critical Path");
   }
 
   int PARENT_PERIOD_SCENARIOS;
@@ -266,6 +273,7 @@ class UI_rollout {
   int CHILD_SCHEDULE_SELECTED_ACTIVITY;
   int CHILD_SCHEDULE_LINK_SELECTION;
   int CHILD_SCHEDULE_CALENDARS;
+  int CHILD_SCHEDULE_CRITICAL_PATH;
 
   ArrayList<ArrayList<String>> allRollouts = new ArrayList<ArrayList<String>>();
   int _lastParentIndex = -1; // which category pushChild() appends into
@@ -1300,6 +1308,8 @@ class UI_rollout {
         this.drawScheduleLinkSelectionTab();
       } else if (this.child == CHILD_SCHEDULE_CALENDARS) {
         this.drawScheduleCalendarsTab();
+      } else if (this.child == CHILD_SCHEDULE_CRITICAL_PATH) {
+        this.drawScheduleCriticalPathTab();
       }
     }
 
@@ -4475,6 +4485,18 @@ class UI_rollout {
   // rather than once per Calendar row.
   float calendarExceptionDayStaging = 0;
 
+  // drawScheduleCriticalPathTab()'s own cached result - null until
+  // scheduleComputeCriticalPath() (scheduleMenuActions.pde) has run at
+  // least once, then held transiently (never saved to the project file)
+  // until the next Schedule or Calendar edit discards it via
+  // invalidateCriticalPathResult() below - see criticalPath.pde's own
+  // header comment for the full "one-shot, recompute on demand" design.
+  CriticalPathResult criticalPathResult = null;
+
+  void invalidateCriticalPathResult () {
+    this.criticalPathResult = null;
+  }
+
   // drawScheduleSelectedActivityTab()'s own "+ Add Link" panel state -
   // a Link is created against whatever Activity is currently selected
   // (currentActivityIndex) and a second, separately-chosen target
@@ -5538,6 +5560,87 @@ class UI_rollout {
       if (this.drawScheduleTextButton(X_control, Y_control, "Add Exception Day")) {
         scheduleAddCalendarExceptionDay(c, stagedDateText);
       }
+    }
+  }
+
+  // "Calendars -> Critical Path -> Resource Overallocation" step 2 -
+  // one "Compute Critical Path" trigger (scheduleComputeCriticalPath(),
+  // scheduleMenuActions.pde) plus, once this.criticalPathResult is
+  // non-null, a read-only results list - Early/Late Start/Finish, Total
+  // Float, and which Activities came out Critical. Never edits anything
+  // itself (criticalPath.pde's own header comment: the whole feature is
+  // non-mutating) - every row here is plain text, no Spinners/_SpinnerText.
+  void drawScheduleCriticalPathTab () {
+
+    if (this.drawScheduleTextButton(X_control, Y_control, "Compute Critical Path")) {
+      scheduleComputeCriticalPath();
+    }
+
+    CriticalPathResult result = this.criticalPathResult;
+    if (result == null) {
+      this.modifySelectedMessage(
+        "Not yet computed this session - click Compute Critical Path above. " +
+        "Results are never saved and are cleared by the next Schedule or Calendar edit.",
+        30 * this.view_S
+      );
+      return;
+    }
+
+    if (result.hasCycle) {
+      StringBuilder names = new StringBuilder();
+      for (int a : result.cycleActivities) {
+        if (names.length() > 0) names.append(", ");
+        names.append(allActivities.getName(a).length() > 0 ? allActivities.getName(a) : ("Activity " + a));
+      }
+      this.modifySelectedMessage(
+        "Cannot compute - a cycle exists among: " + names.toString(),
+        30 * this.view_S
+      );
+      return;
+    }
+
+    Y_control += 16 * this.view_S;
+    fill(0);
+    textAlign(LEFT, CENTER);
+    textSize(12 * this.view_S);
+    int[] pfYmd = new int[3];
+    allActivities.ymdFromDays((int) result.projectFinish, pfYmd);
+    text("Project Finish: " + nf(pfYmd[0], 4) + "-" + nf(pfYmd[1], 2) + "-" + nf(pfYmd[2], 2), X_control, Y_control - 8 * this.view_S);
+
+    for (int a = 0; a < result.num; a++) {
+      if (allActivities.isDeleted(a)) continue;
+
+      Y_control += 14 * this.view_S;
+      strokeWeight(1);
+      stroke(150);
+      line(X_control, Y_control, X_control + this.dX - 20 * this.view_S, Y_control);
+
+      String name = allActivities.getName(a).length() > 0 ? allActivities.getName(a) : ("Activity " + a);
+
+      fill(result.critical[a] ? color(180, 0, 0) : 0);
+      textAlign(LEFT, CENTER);
+      textSize(12 * this.view_S);
+      Y_control += 16 * this.view_S;
+      text(name + (result.critical[a] ? " (Critical)" : ""), X_control, Y_control - 8 * this.view_S);
+
+      int[] esYmd = new int[3]; allActivities.ymdFromDays((int) result.earlyStart[a], esYmd);
+      int[] efYmd = new int[3]; allActivities.ymdFromDays((int) result.earlyFinish[a], efYmd);
+      int[] lsYmd = new int[3]; allActivities.ymdFromDays((int) result.lateStart[a], lsYmd);
+      int[] lfYmd = new int[3]; allActivities.ymdFromDays((int) result.lateFinish[a], lfYmd);
+
+      fill(0);
+      textAlign(LEFT, CENTER);
+      textSize(11 * this.view_S);
+      Y_control += 14 * this.view_S;
+      text("ES " + nf(esYmd[0], 4) + "-" + nf(esYmd[1], 2) + "-" + nf(esYmd[2], 2) +
+        "   EF " + nf(efYmd[0], 4) + "-" + nf(efYmd[1], 2) + "-" + nf(efYmd[2], 2), X_control, Y_control - 7 * this.view_S);
+
+      Y_control += 14 * this.view_S;
+      text("LS " + nf(lsYmd[0], 4) + "-" + nf(lsYmd[1], 2) + "-" + nf(lsYmd[2], 2) +
+        "   LF " + nf(lfYmd[0], 4) + "-" + nf(lfYmd[1], 2) + "-" + nf(lfYmd[2], 2), X_control, Y_control - 7 * this.view_S);
+
+      Y_control += 14 * this.view_S;
+      text("Total Float: " + nf(result.totalFloat[a], 0, 0) + " day(s)", X_control, Y_control - 7 * this.view_S);
     }
   }
 

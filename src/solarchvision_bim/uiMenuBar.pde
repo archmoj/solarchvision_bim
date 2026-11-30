@@ -834,6 +834,8 @@ class UI_menuBar {
       ___divider___,
       "New Calendar",
       ___divider___,
+      "Compute Critical Path",
+      ___divider___,
       "Delete Activity",
       "Delete WBS",
       "Purge Deleted Activities"

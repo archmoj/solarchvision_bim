@@ -1749,10 +1749,23 @@ click can't supply any extra target/text/number of its own:
     project's own default outright; every later one leaves the current
     default alone until `SetDefaultCalendar` below explicitly changes
     it. Project-wide, like `Set Baseline 1`/`Set Baseline 2` above.
-    Calendars exist for working-day-aware scheduling math (a planned
-    Critical Path feature, not yet built) - a Calendar's own working
-    days and exception days can be edited with the command-line-only
-    actions below, or from the Schedule tab's own Calendars sub-tab
+    Calendars exist for working-day-aware scheduling math - `Compute
+    Critical Path` just below is their own main consumer - a Calendar's
+    own working days and exception days can be edited with the
+    command-line-only actions below, or from the Schedule tab's own
+    Calendars sub-tab
+-   `Compute Critical Path`: a one-shot, non-mutating forward/backward
+    pass over every Activity and Relationship, calendar-aware via the
+    Calendars just above. Never saved to the project file and never
+    moves any Activity's own dates - it only computes and displays,
+    from the Schedule tab's own Critical Path sub-tab, each Activity's
+    Early/Late Start/Finish, Total Float, and whether it's Critical
+    (zero or negative float). The result is cleared by the next
+    Schedule or Calendar edit of any kind - run this again any time to
+    see current numbers. If the Relationships contain a cycle (A
+    depends on B which depends on A, however many hops), nothing is
+    computed and the Critical Path sub-tab names which Activities are
+    caught in it instead
 -   `Delete Activity`: tombstones (soft-deletes) the currently selected
     Activity and clears the selection; a no-op if nothing, or an
     already-deleted Activity, is selected. Does not remove it from the

@@ -339,6 +339,28 @@ void endScheduleChange () {
 
   if (scheduleChangeDepth == 0) {
     commitUndoableScheduleEdit();
+
+    // Invalidates any cached Critical Path result (criticalPath.pde) -
+    // same "piggyback on the one place every mutation already funnels
+    // through" idiom endScene3DChange() above already uses for its own
+    // invalidateWin3DRetainedCaches() call, applied to this separate
+    // history instead. Deliberately unconditional - on EVERY top-level
+    // WbsNodes/Activities/Links edit, not narrowed to only "structural"
+    // ones (an Activity/WBS/Link created, deleted, purged, reparented):
+    // a plain date or lag edit changes the critical-path numbers just
+    // as much as a structural one does, and distinguishing the two here
+    // would need every one of this file's many call sites to say which
+    // kind of edit it just made. Cheap to recompute (scheduleComputeCriticalPath(),
+    // scheduleMenuActions.pde) and the result is already "recompute on
+    // demand" by design (discussion before Critical Path was built), so
+    // there's no real cost to erring toward invalidating too often
+    // rather than too rarely. UI_rollout already exists by the time this
+    // first fires (globalVariables.pde constructs it before allWbsNodes/
+    // allActivities/allLinks/allCalendars, the only things whose own
+    // makeEmpty() could otherwise call this during field-initializer
+    // time), so no null guard is needed here, same as every other
+    // UI_rollout.* call already made from deep inside Schedule code.
+    UI_rollout.invalidateCriticalPathResult();
   }
 }
 

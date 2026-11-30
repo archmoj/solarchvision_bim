@@ -500,6 +500,7 @@ int scheduleCreateCalendar () {
   // Every later Calendar leaves allDefaultCalendarIndex alone - only an
   // explicit SetDefaultCalendar changes it from then on.
   if (allDefaultCalendarIndex < 0) allDefaultCalendarIndex = n;
+  UI_rollout.invalidateCriticalPathResult();
   UI_rollout.revise();
   return n;
 }
@@ -510,6 +511,7 @@ void scheduleSetDefaultCalendar (int calendarIndex) {
     return;
   }
   allDefaultCalendarIndex = calendarIndex;
+  UI_rollout.invalidateCriticalPathResult();
   UI_rollout.revise();
 }
 
@@ -519,6 +521,7 @@ void scheduleSetCalendarName (int calendarIndex, String name) {
     return;
   }
   allCalendars.setName(calendarIndex, name);
+  UI_rollout.invalidateCriticalPathResult(); // a Calendar name change alone doesn't affect its own numbers, invalidated anyway for the same "err toward too often" reasoning endScheduleChange() documents (globalFunctions.pde)
   UI_rollout.revise();
 }
 
@@ -534,6 +537,7 @@ void scheduleToggleCalendarWorkingDay (int calendarIndex, int dayOfWeek) {
     return;
   }
   allCalendars.toggleWorkingDay(calendarIndex, dayOfWeek);
+  UI_rollout.invalidateCriticalPathResult();
   UI_rollout.revise();
 }
 
@@ -565,6 +569,7 @@ void scheduleAddCalendarExceptionDay (int calendarIndex, String date) {
     return;
   }
   allCalendars.addExceptionDay(calendarIndex, days);
+  UI_rollout.invalidateCriticalPathResult();
   UI_rollout.revise();
 }
 
@@ -579,6 +584,7 @@ void scheduleRemoveCalendarExceptionDay (int calendarIndex, String date) {
     return;
   }
   allCalendars.removeExceptionDay(calendarIndex, days);
+  UI_rollout.invalidateCriticalPathResult();
   UI_rollout.revise();
 }
 
@@ -599,4 +605,37 @@ void scheduleSetActivityCalendar (int calendarIndex) {
   allActivities.setCalendarIndex(n, calendarIndex);
   endScheduleChange();
   UI_rollout.revise();
+}
+
+// =============================================================================
+// Critical Path (criticalPath.pde) - step 2 of "Calendars -> Critical
+// Path -> Resource Overallocation". Thin action wrapper around
+// computeCriticalPath() (criticalPath.pde's own pure algorithm),
+// following this file's own split between arg-parsing/orchestration
+// here and the actual computation living in its own feature file - same
+// split Calendars itself uses (the Calendars class lives in
+// calendars.pde, every scheduleXxx() action wrapper around it lives
+// here).
+//
+// Never wrapped in beginScheduleChange()/endScheduleChange() - it
+// writes nothing to WbsNodes/Activities/Links at all (computeCriticalPath()'s
+// own header comment: non-mutating by design), so there's nothing for
+// that history to capture, same reasoning Calendars' own action
+// functions above already follow for their own (different) reason.
+//
+// Returns the number of Activities found critical (float <= 0), or -1
+// if a cycle was detected - lets a caller (and this file's own tests)
+// tell "ran cleanly, found N critical Activities" apart from "couldn't
+// run at all" without having to re-read UI_rollout.criticalPathResult
+// itself just to check which happened.
+int scheduleComputeCriticalPath () {
+  CriticalPathResult result = computeCriticalPath();
+  UI_rollout.criticalPathResult = result;
+  UI_rollout.revise();
+
+  if (result.hasCycle) return -1;
+
+  int criticalCount = 0;
+  for (int a = 0; a < result.num; a++) if (result.critical[a]) criticalCount++;
+  return criticalCount;
 }

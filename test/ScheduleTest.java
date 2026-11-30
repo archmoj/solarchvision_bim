@@ -358,6 +358,82 @@ class ScheduleTest {
   }
 
   @Test
+  void calendars_subtractWorkingDays_isTheReverseOfAddWorkingDays () {
+    int c = app.allCalendars.create("Standard");
+
+    int finish = app.allCalendars.addWorkingDays(c, 0, 2); // day 4, per calendars_addWorkingDays_skipsNonWorkingDaysInBetween
+    assertEquals(0, app.allCalendars.subtractWorkingDays(c, finish, 2));
+  }
+
+  @Test
+  void calendars_subtractWorkingDays_skipsNonWorkingDaysInBetween () {
+    int c = app.allCalendars.create("Standard");
+
+    // Day 4 is Monday. One working day back is Friday (day 1), skipping
+    // the Sat/Sun weekend (days 2-3) it would otherwise land inside.
+    assertEquals(1, app.allCalendars.subtractWorkingDays(c, 4, 1));
+  }
+
+  @Test
+  void calendars_subtractWorkingDays_zeroOrNegativeDurationIsANoOp () {
+    int c = app.allCalendars.create("Standard");
+
+    assertEquals(100, app.allCalendars.subtractWorkingDays(c, 100, 0));
+    assertEquals(100, app.allCalendars.subtractWorkingDays(c, 100, -5));
+  }
+
+  @Test
+  void calendars_snapForwardToWorkingDay_leavesAnAlreadyWorkingDayUnchanged () {
+    int c = app.allCalendars.create("Standard");
+
+    assertEquals(0, app.allCalendars.snapForwardToWorkingDay(c, 0)); // Thu, already working
+  }
+
+  @Test
+  void calendars_snapForwardToWorkingDay_stepsForwardOffAWeekend () {
+    int c = app.allCalendars.create("Standard");
+
+    assertEquals(4, app.allCalendars.snapForwardToWorkingDay(c, 2)); // Sat -> Mon
+    assertEquals(4, app.allCalendars.snapForwardToWorkingDay(c, 3)); // Sun -> Mon
+  }
+
+  @Test
+  void calendars_snapBackwardToWorkingDay_leavesAnAlreadyWorkingDayUnchanged () {
+    int c = app.allCalendars.create("Standard");
+
+    assertEquals(1, app.allCalendars.snapBackwardToWorkingDay(c, 1)); // Fri, already working
+  }
+
+  @Test
+  void calendars_snapBackwardToWorkingDay_stepsBackwardOffAWeekend () {
+    int c = app.allCalendars.create("Standard");
+
+    assertEquals(1, app.allCalendars.snapBackwardToWorkingDay(c, 2)); // Sat -> Fri
+    assertEquals(1, app.allCalendars.snapBackwardToWorkingDay(c, 3)); // Sun -> Fri
+  }
+
+  @Test
+  void calendars_addWorkingDays_allDaysOffDoesNotHangAndReturnsCappedResult () {
+    // Every weekday toggled off - the degenerate calendar
+    // MAX_CALENDAR_STEP_DAYS (calendars.pde's own field comment) guards
+    // against. Only claim here is that this returns (doesn't loop
+    // forever) - the exact capped value isn't itself meaningful.
+    int c = app.allCalendars.create("Never Working");
+    app.allCalendars.setWorkingDaysMask(c, 0);
+
+    int result = app.allCalendars.addWorkingDays(c, 0, 5);
+    assertTrue(result > 0); // stepped forward up to the cap, didn't hang
+  }
+
+  @Test
+  void calendars_snapForwardToWorkingDay_allDaysOffFallsBackToInputUnchanged () {
+    int c = app.allCalendars.create("Never Working");
+    app.allCalendars.setWorkingDaysMask(c, 0);
+
+    assertEquals(50, app.allCalendars.snapForwardToWorkingDay(c, 50));
+  }
+
+  @Test
   void calendars_effectiveCalendarIndexForActivity_usesOwnOverrideWhenSet () {
     int cal0 = app.allCalendars.create("A");
     int cal1 = app.allCalendars.create("B");
@@ -804,5 +880,307 @@ class ScheduleTest {
     assertEquals(1, syncedCount);
     assertEquals(0.6f, app.allFaces.getPhaseRatio(0), 0.0001f);
     assertEquals(1f, app.allFaces.getPhaseRatio(1), 0.0001f); // unlinked - left at default
+  }
+
+  // ================= Critical Path (criticalPath.pde) =====================
+  //
+  // computeCriticalPath() is a pure function (no UI_rollout, no
+  // beginScheduleChange()/endScheduleChange()), so every test below
+  // calls it directly and inspects the returned CriticalPathResult -
+  // scheduleComputeCriticalPath()'s own thin wrapper (storing the
+  // result on UI_rollout, returning a critical count) is covered
+  // separately in ScheduleMenuActionsTest.java. Day 0 is Thursday
+  // 1970-01-01, same epoch/weekday anchor the Calendars tests above
+  // already rely on.
+
+  @Test
+  void computeCriticalPath_noActivities_returnsEmptyResult () {
+    solarchvision_bim.CriticalPathResult result = app.computeCriticalPath();
+
+    assertFalse(result.hasCycle);
+    assertEquals(0, result.num);
+    assertEquals(0f, result.projectFinish, 0.001f);
+  }
+
+  @Test
+  void computeCriticalPath_singleActivityNoLinks_hasZeroFloatAndIsCritical () {
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+
+    int start = 0;
+    int finish = app.allCalendars.addWorkingDays(c, start, 5);
+    int a = app.allActivities.create("Solo", -1);
+    app.allActivities.setScheduleStart(a, start);
+    app.allActivities.setScheduleFinish(a, finish);
+
+    solarchvision_bim.CriticalPathResult result = app.computeCriticalPath();
+
+    assertFalse(result.hasCycle);
+    assertEquals(start, result.earlyStart[a], 0.001f);
+    assertEquals(finish, result.earlyFinish[a], 0.001f);
+    assertEquals(start, result.lateStart[a], 0.001f);
+    assertEquals(finish, result.lateFinish[a], 0.001f);
+    assertEquals(0f, result.totalFloat[a], 0.001f);
+    assertTrue(result.critical[a]);
+    assertEquals(finish, result.projectFinish, 0.001f);
+  }
+
+  @Test
+  void computeCriticalPath_fsLinkZeroLag_chainHasNoFloatAndBothCritical () {
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+
+    int predStart = 0;
+    int predFinish = app.allCalendars.addWorkingDays(c, predStart, 3);
+    int pred = app.allActivities.create("Pred", -1);
+    app.allActivities.setScheduleStart(pred, predStart);
+    app.allActivities.setScheduleFinish(pred, predFinish);
+
+    int succStart = 1000; // irrelevant - overridden entirely by the FS Link below
+    int succDuration = 2;
+    int succFinish = app.allCalendars.addWorkingDays(c, succStart, succDuration);
+    int succ = app.allActivities.create("Succ", -1);
+    app.allActivities.setScheduleStart(succ, succStart);
+    app.allActivities.setScheduleFinish(succ, succFinish);
+
+    app.allLinks.create(pred, succ, "FS", 0);
+
+    solarchvision_bim.CriticalPathResult result = app.computeCriticalPath();
+
+    assertFalse(result.hasCycle);
+    assertEquals(predFinish, result.earlyStart[succ], 0.001f); // FS, zero lag - starts exactly when the predecessor finishes
+    float expectedSuccFinish = app.allCalendars.addWorkingDays(c, predFinish, succDuration);
+    assertEquals(expectedSuccFinish, result.earlyFinish[succ], 0.001f);
+    assertEquals(expectedSuccFinish, result.projectFinish, 0.001f);
+    assertEquals(0f, result.totalFloat[pred], 0.001f);
+    assertEquals(0f, result.totalFloat[succ], 0.001f);
+    assertTrue(result.critical[pred]);
+    assertTrue(result.critical[succ]);
+  }
+
+  @Test
+  void computeCriticalPath_parallelPaths_shorterPathHasPositiveFloatAndIsNotCritical () {
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+
+    int start = 0;
+    int longPath = app.allActivities.create("Long", -1);
+    app.allActivities.setScheduleStart(longPath, start);
+    app.allActivities.setScheduleFinish(longPath, app.allCalendars.addWorkingDays(c, start, 5));
+
+    int shortPath = app.allActivities.create("Short", -1);
+    app.allActivities.setScheduleStart(shortPath, start);
+    app.allActivities.setScheduleFinish(shortPath, app.allCalendars.addWorkingDays(c, start, 2));
+
+    int join = app.allActivities.create("Join", -1);
+    app.allActivities.setScheduleStart(join, 2000); // irrelevant, overridden by its two FS predecessors
+    app.allActivities.setScheduleFinish(join, app.allCalendars.addWorkingDays(c, 2000, 1));
+
+    app.allLinks.create(longPath, join, "FS", 0);
+    app.allLinks.create(shortPath, join, "FS", 0);
+
+    solarchvision_bim.CriticalPathResult result = app.computeCriticalPath();
+
+    assertFalse(result.hasCycle);
+    assertEquals(0f, result.totalFloat[longPath], 0.001f);
+    assertTrue(result.critical[longPath]);
+    assertTrue(result.totalFloat[shortPath] > 0f); // slack equal to how much shorter it is than the Long path
+    assertFalse(result.critical[shortPath]);
+    assertEquals(0f, result.totalFloat[join], 0.001f);
+    assertTrue(result.critical[join]);
+  }
+
+  @Test
+  void computeCriticalPath_ssLink_successorStartsSameDayAsPredecessor () {
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+
+    int pred = app.allActivities.create("Pred", -1);
+    app.allActivities.setScheduleStart(pred, 0);
+    app.allActivities.setScheduleFinish(pred, app.allCalendars.addWorkingDays(c, 0, 5));
+
+    int succ = app.allActivities.create("Succ", -1);
+    app.allActivities.setScheduleStart(succ, 1000);
+    app.allActivities.setScheduleFinish(succ, app.allCalendars.addWorkingDays(c, 1000, 2));
+
+    app.allLinks.create(pred, succ, "SS", 0);
+
+    solarchvision_bim.CriticalPathResult result = app.computeCriticalPath();
+
+    assertEquals(result.earlyStart[pred], result.earlyStart[succ], 0.001f);
+  }
+
+  @Test
+  void computeCriticalPath_ffLink_successorFinishesSameDayAsPredecessor () {
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+
+    int predFinish = app.allCalendars.addWorkingDays(c, 0, 5);
+    int pred = app.allActivities.create("Pred", -1);
+    app.allActivities.setScheduleStart(pred, 0);
+    app.allActivities.setScheduleFinish(pred, predFinish);
+
+    int succ = app.allActivities.create("Succ", -1);
+    app.allActivities.setScheduleStart(succ, 1000);
+    app.allActivities.setScheduleFinish(succ, app.allCalendars.addWorkingDays(c, 1000, 2));
+
+    app.allLinks.create(pred, succ, "FF", 0);
+
+    solarchvision_bim.CriticalPathResult result = app.computeCriticalPath();
+
+    assertEquals(predFinish, result.earlyFinish[succ], 0.001f);
+  }
+
+  @Test
+  void computeCriticalPath_sfLink_successorFinishesWhenPredecessorStarts () {
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+
+    int predStart = 0;
+    int pred = app.allActivities.create("Pred", -1);
+    app.allActivities.setScheduleStart(pred, predStart);
+    app.allActivities.setScheduleFinish(pred, app.allCalendars.addWorkingDays(c, predStart, 5));
+
+    int succ = app.allActivities.create("Succ", -1);
+    app.allActivities.setScheduleStart(succ, 1000);
+    app.allActivities.setScheduleFinish(succ, app.allCalendars.addWorkingDays(c, 1000, 2));
+
+    app.allLinks.create(pred, succ, "SF", 0);
+
+    solarchvision_bim.CriticalPathResult result = app.computeCriticalPath();
+
+    assertEquals(predStart, result.earlyFinish[succ], 0.001f);
+  }
+
+  @Test
+  void computeCriticalPath_positiveFsLag_pushesSuccessorStartOutByThatManyDays () {
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+
+    int pred = app.allActivities.create("Pred", -1);
+    app.allActivities.setScheduleStart(pred, 0); // Thu
+    app.allActivities.setScheduleFinish(pred, app.allCalendars.addWorkingDays(c, 0, 1)); // Fri (day 1)
+
+    int succ = app.allActivities.create("Succ", -1);
+    app.allActivities.setScheduleStart(succ, 1000);
+    app.allActivities.setScheduleFinish(succ, app.allCalendars.addWorkingDays(c, 1000, 1));
+
+    app.allLinks.create(pred, succ, "FS", 3); // Fri (1) + 3 = day 4, Monday - no weekend snap needed
+
+    solarchvision_bim.CriticalPathResult result = app.computeCriticalPath();
+
+    assertEquals(4f, result.earlyStart[succ], 0.001f);
+  }
+
+  @Test
+  void computeCriticalPath_negativeSsLag_allowsSuccessorToStartBeforePredecessor () {
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+
+    int pred = app.allActivities.create("Pred", -1);
+    app.allActivities.setScheduleStart(pred, 0); // Thu
+    app.allActivities.setScheduleFinish(pred, app.allCalendars.addWorkingDays(c, 0, 5));
+
+    int succ = app.allActivities.create("Succ", -1);
+    app.allActivities.setScheduleStart(succ, 1000);
+    app.allActivities.setScheduleFinish(succ, app.allCalendars.addWorkingDays(c, 1000, 1));
+
+    app.allLinks.create(pred, succ, "SS", -2); // day -2, a Tuesday - still a working day, no snap
+
+    solarchvision_bim.CriticalPathResult result = app.computeCriticalPath();
+
+    assertEquals(-2f, result.earlyStart[succ], 0.001f);
+  }
+
+  @Test
+  void computeCriticalPath_calendarAware_snapsAConstraintThatLandsOnAWeekendForward () {
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+
+    int pred = app.allActivities.create("Pred", -1);
+    app.allActivities.setScheduleStart(pred, 0); // Thu
+    app.allActivities.setScheduleFinish(pred, app.allCalendars.addWorkingDays(c, 0, 1)); // Fri (day 1)
+
+    int succ = app.allActivities.create("Succ", -1);
+    app.allActivities.setScheduleStart(succ, 1000);
+    app.allActivities.setScheduleFinish(succ, app.allCalendars.addWorkingDays(c, 1000, 1));
+
+    app.allLinks.create(pred, succ, "FS", 1); // Fri (1) + 1 = day 2, Saturday - must snap forward to Monday (day 4)
+
+    solarchvision_bim.CriticalPathResult result = app.computeCriticalPath();
+
+    assertEquals(4f, result.earlyStart[succ], 0.001f);
+  }
+
+  @Test
+  void computeCriticalPath_zeroDurationMilestone_earlyAndLateStartEqualFinish () {
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+
+    int a = app.allActivities.create("Milestone", -1);
+    app.allActivities.setScheduleStart(a, 5);
+    app.allActivities.setScheduleFinish(a, 5); // same day - zero duration
+
+    solarchvision_bim.CriticalPathResult result = app.computeCriticalPath();
+
+    assertEquals(result.earlyStart[a], result.earlyFinish[a], 0.001f);
+    assertEquals(result.lateStart[a], result.lateFinish[a], 0.001f);
+    assertEquals(result.earlyStart[a], result.lateStart[a], 0.001f);
+  }
+
+  @Test
+  void computeCriticalPath_cycle_detectedAndNoNumbersComputed () {
+    int a1 = app.allActivities.create("A1", -1);
+    app.allActivities.setScheduleStart(a1, 0);
+    app.allActivities.setScheduleFinish(a1, 1);
+    int a2 = app.allActivities.create("A2", -1);
+    app.allActivities.setScheduleStart(a2, 0);
+    app.allActivities.setScheduleFinish(a2, 1);
+
+    app.allLinks.create(a1, a2, "FS", 0);
+    app.allLinks.create(a2, a1, "FS", 0); // closes the cycle
+
+    solarchvision_bim.CriticalPathResult result = app.computeCriticalPath();
+
+    assertTrue(result.hasCycle);
+    assertTrue(result.cycleActivities.contains(a1));
+    assertTrue(result.cycleActivities.contains(a2));
+    // No partial numbers for either Activity caught in the cycle - this
+    // class's own header comment on why.
+    assertEquals(0f, result.earlyStart[a1], 0.001f);
+    assertEquals(0f, result.earlyFinish[a1], 0.001f);
+    assertFalse(result.critical[a1]);
+  }
+
+  @Test
+  void computeCriticalPath_deletedActivity_excludedFromTheNetworkEntirely () {
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+
+    int a1 = app.allActivities.create("Keep", -1);
+    app.allActivities.setScheduleStart(a1, 0);
+    app.allActivities.setScheduleFinish(a1, app.allCalendars.addWorkingDays(c, 0, 3));
+
+    int a2 = app.allActivities.create("Deleted", -1);
+    app.allActivities.setScheduleStart(a2, 0);
+    app.allActivities.setScheduleFinish(a2, app.allCalendars.addWorkingDays(c, 0, 3));
+    app.allActivities.markDeleted(a2);
+
+    // A Link still exists pointing at the deleted Activity (only
+    // purgeDeleted() would actually remove it, same reason
+    // Links.removeLinksTouchingActivity()'s own header comment gives) -
+    // computeCriticalPath() must treat it as if it weren't there, not
+    // let it drag a1's own result off from what it'd be standalone.
+    app.allLinks.create(a1, a2, "FS", 0);
+
+    solarchvision_bim.CriticalPathResult result = app.computeCriticalPath();
+
+    assertFalse(result.hasCycle);
+    assertEquals(0f, result.totalFloat[a1], 0.001f);
+    assertTrue(result.critical[a1]);
+    // The deleted Activity's own slot is left at the all-zero/false default.
+    assertEquals(0f, result.earlyStart[a2], 0.001f);
+    assertEquals(0f, result.earlyFinish[a2], 0.001f);
+    assertFalse(result.critical[a2]);
   }
 }

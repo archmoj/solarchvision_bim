@@ -697,6 +697,10 @@ void build_allActions() {
     scheduleCreateCalendar();
   });
 
+  putAction("Compute Critical Path", () -> {
+    scheduleComputeCriticalPath();
+  });
+
   // Command-line-only Schedule actions (no menu entry - a menu click
   // supplies no text/number/target) - scheduleMenuActions.pde's own
   // "SECOND SECTION" header comment explains why each is registered
