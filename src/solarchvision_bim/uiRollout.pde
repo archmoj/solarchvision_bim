@@ -18,6 +18,13 @@ interface IntFieldSetter { void set (int index, int value); }
 interface FloatFieldGetter { float get (int index); }
 interface FloatFieldSetter { void set (int index, float value); }
 
+// Same file-scope reasoning as the 4 interfaces just above, for
+// scheduleModifyActivityDateField() (further down this file) - singular
+// (no entity index), since that helper only ever edits ONE Activity's
+// own day-count field at a time (this.currentActivityIndex), not a
+// multi-entity Scene3D selection.
+interface ActivityDateSetter { void set (int days); }
+
 class UI_rollout {
 
   final static String CLASS_STAMP = "uiRollout";
@@ -181,6 +188,14 @@ class UI_rollout {
     // unchanged, not a replacement for it.
     PARENT_SCHEDULE = pushParent("Schedule");
     CHILD_SCHEDULE_ACTIVITIES = pushChild("Activities");
+    // Phase B - editable fields for whichever Activity the Activities
+    // tab's own tree last selected (currentActivityIndex), and the
+    // object<->Activity linking panel (scheduleLinking.pde) for it.
+    // Relationship (Links) creation between two Activities is
+    // deliberately NOT here yet - held off per discussion, a later
+    // increment on top of this same tab, not a blocker for it.
+    CHILD_SCHEDULE_SELECTED_ACTIVITY = pushChild("Selected Activity");
+    CHILD_SCHEDULE_LINK_SELECTION = pushChild("Link Selection");
   }
 
   int PARENT_PERIOD_SCENARIOS;
@@ -240,6 +255,8 @@ class UI_rollout {
 
   int PARENT_SCHEDULE;
   int CHILD_SCHEDULE_ACTIVITIES;
+  int CHILD_SCHEDULE_SELECTED_ACTIVITY;
+  int CHILD_SCHEDULE_LINK_SELECTION;
 
   ArrayList<ArrayList<String>> allRollouts = new ArrayList<ArrayList<String>>();
   int _lastParentIndex = -1; // which category pushChild() appends into
@@ -1268,6 +1285,10 @@ class UI_rollout {
 
       if (this.child == CHILD_SCHEDULE_ACTIVITIES) {
         this.drawScheduleActivitiesTab();
+      } else if (this.child == CHILD_SCHEDULE_SELECTED_ACTIVITY) {
+        this.drawScheduleSelectedActivityTab();
+      } else if (this.child == CHILD_SCHEDULE_LINK_SELECTION) {
+        this.drawScheduleLinkSelectionTab();
       }
     }
 
@@ -4755,6 +4776,270 @@ class UI_rollout {
         text(line, this.cX + 10 * this.view_S, Y_control - 8 * this.view_S);
       }
     }
+  }
+
+  // One date field, drawn as a caption line plus Year/Month/Day
+  // Spinners (Activities.daysFromYMD()/ymdFromDays() - activities.pde)
+  // and a "Clear" button that resets it back to 0 (this field's own
+  // "not set" default - activities.pde's own header comment) - without
+  // Clear, 0 could only ever be seen, never returned to once a person
+  // had set a real date, since every Spinner drag necessarily lands on
+  // SOME valid Y/M/D rather than being able to express "nothing". Only
+  // writes (beginScheduleChange()/endScheduleChange(), same as every
+  // other Schedule-history field) when a Spinner's own returned value
+  // actually differs from what's currently stored - Spinner() itself
+  // returns a value every single draw frame regardless of whether the
+  // person touched it, so comparing first is what keeps this from
+  // recording a no-op undo step on every frame it's merely shown.
+  // Takes the current value directly (daysFloat), not a getter lambda -
+  // only setter needs to be a callback, since the caller already has the
+  // current value in hand (it just read it to decide whether to call
+  // this at all); one fewer lambda is one fewer thing for the Processing/
+  // Java compiler's own overload-resolution to trip on. daysFloat, not
+  // int: Activities' own scheduleStart/scheduleFinish/actualStart/
+  // actualFinish fields are float[] (activities.pde), even though every
+  // value they ever actually hold is a whole day-count (daysFromYMD()'s
+  // own return type is a plain int) - truncated to int here only for
+  // ymdFromDays()'s own call, which is itself int-only.
+  void scheduleModifyActivityDateField (String caption, float daysFloat, ActivityDateSetter setter) {
+    int days = (int) daysFloat;
+    int[] ymd = new int[3];
+    allActivities.ymdFromDays(days, ymd);
+
+    Y_control += 16 * this.view_S;
+    fill(0);
+    textAlign(LEFT, CENTER);
+    textSize(12 * this.view_S);
+    text(caption + (days == 0 ? " (not set)" : ""), X_control, Y_control - 8 * this.view_S);
+
+    int newYear = this.Spinner(X_control, Y_control, 0, 0, 0, "Year", ymd[0], 1, 9999, 1);
+    int newMonth = this.Spinner(X_control, Y_control, 0, 0, 0, "Month", ymd[1], 1, 12, 1);
+    int newDay = this.Spinner(X_control, Y_control, 0, 0, 0, "Day", ymd[2], 1, 31, 1);
+
+    if (newYear != ymd[0] || newMonth != ymd[1] || newDay != ymd[2]) {
+      int newDays = allActivities.daysFromYMD(newYear, newMonth, newDay);
+      beginScheduleChange();
+      setter.set(newDays);
+      endScheduleChange();
+      UI_rollout.revise();
+    }
+
+    float clearX0 = X_control;
+    float clearY0 = Y_control;
+    float clearW = 50 * this.view_S;
+    float clearH = 16 * this.view_S;
+    Y_control += clearH;
+    fill(days == 0 ? 180 : 0);
+    textAlign(LEFT, CENTER);
+    textSize(11 * this.view_S);
+    text("[Clear]", clearX0, Y_control - clearH / 2.0);
+    if (days != 0 && isInside(X_clicked, Y_clicked, clearX0, clearY0, clearX0 + clearW, clearY0 + clearH)) {
+      X_clicked = -1;
+      Y_clicked = -1;
+      beginScheduleChange();
+      setter.set(0);
+      endScheduleChange();
+      UI_rollout.revise();
+    }
+  }
+
+  // CHILD_SCHEDULE_SELECTED_ACTIVITY - editable Name/Status/Completion/
+  // dates for whichever Activity the Activities tab's own tree last
+  // selected (this.currentActivityIndex). Every write goes through
+  // beginScheduleChange()/endScheduleChange() (Activities is a
+  // Schedule-history entity, never a Scene3D one - undoRedoSchedule.pde's
+  // own header comment on why these two histories are independent).
+  // Relationship (Links) creation is deliberately not here yet - held
+  // off per discussion; this tab only shows the current Activity's
+  // already-existing Links (e.g. from a P6 XML import) read-only, by
+  // name, so an import's own relationships are at least visible before
+  // there's a way to add more by hand.
+  void drawScheduleSelectedActivityTab () {
+
+    int n = this.currentActivityIndex;
+    if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+      this.modifySelectedMessage(
+        "Select an Activity in the Activities tab first.", 50 * this.view_S
+      );
+      return;
+    }
+
+    this._SpinnerText(X_control, Y_control, "Name", allActivities.getName(n));
+    if (this.textEditJustCommitted) {
+      beginScheduleChange();
+      allActivities.setName(n, this.textEditCommittedValue);
+      endScheduleChange();
+      UI_rollout.revise();
+    }
+
+    this._SpinnerText(X_control, Y_control, "Status", allActivities.getStatus(n));
+    if (this.textEditJustCommitted) {
+      beginScheduleChange();
+      allActivities.setStatus(n, this.textEditCommittedValue);
+      endScheduleChange();
+      UI_rollout.revise();
+    }
+
+    // Not modifySelectedFloatField() (uiRollout.pde, just above) - that
+    // helper hard-codes beginScene3DChange()/endScene3DChange() around
+    // its own write, which is the WRONG history for a Schedule entity
+    // (this tab's own header comment). Written out directly instead,
+    // same "compare before writing" shape as scheduleModifyActivityDateField()
+    // just above.
+    float oldCompletion = allActivities.getCompletion(n);
+    float newCompletion = this.Spinner(X_control, Y_control, 0, 0, 0, "Completion", oldCompletion, 0, 1, 0.01, 0.01);
+    if (newCompletion != oldCompletion) {
+      beginScheduleChange();
+      allActivities.setCompletion(n, newCompletion);
+      endScheduleChange();
+      UI_rollout.revise();
+    }
+
+    Y_control += 10 * this.view_S;
+    this.scheduleModifyActivityDateField("Planned Start", allActivities.getScheduleStart(n), (d) -> allActivities.setScheduleStart(n, d));
+    this.scheduleModifyActivityDateField("Planned Finish", allActivities.getScheduleFinish(n), (d) -> allActivities.setScheduleFinish(n, d));
+    this.scheduleModifyActivityDateField("Actual Start", allActivities.getActualStart(n), (d) -> allActivities.setActualStart(n, d));
+    this.scheduleModifyActivityDateField("Actual Finish", allActivities.getActualFinish(n), (d) -> allActivities.setActualFinish(n, d));
+
+    // Read-only Links list (Relationship creation UI held off per
+    // discussion - see this method's own header comment).
+    Y_control += 10 * this.view_S;
+    fill(0);
+    textAlign(LEFT, CENTER);
+    textSize(12 * this.view_S);
+    Y_control += 16 * this.view_S;
+    text("Links:", X_control, Y_control - 8 * this.view_S);
+
+    boolean anyLink = false;
+    for (int l = 0; l < allLinks.num; l++) {
+      if (allLinks.getFromActivity(l) == n) {
+        anyLink = true;
+        Y_control += 16 * this.view_S;
+        text("-> " + allActivities.getName(allLinks.getToActivity(l)) + " (" + allLinks.getType(l) + ")", X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
+      } else if (allLinks.getToActivity(l) == n) {
+        anyLink = true;
+        Y_control += 16 * this.view_S;
+        text("<- " + allActivities.getName(allLinks.getFromActivity(l)) + " (" + allLinks.getType(l) + ")", X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
+      }
+    }
+    if (!anyLink) {
+      Y_control += 16 * this.view_S;
+      fill(127);
+      text("(none)", X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
+    }
+  }
+
+  // CHILD_SCHEDULE_LINK_SELECTION - links/unlinks whatever's currently
+  // selected in the 3D viewport (any of the 8 EXTRAPARAMS_CATEGORIES,
+  // via ordinary selection - no dedicated pick-tool needed, since
+  // linking is just an extraParams write - scheduleLinking.pde's own
+  // header comment on why) to this.currentActivityIndex, and shows
+  // what's already linked. Clicking an already-linked row re-selects
+  // just that object in the 3D view (selectSceneExplorerTargets(),
+  // below - reused unchanged, same as Scene Explorer's own row clicks).
+  void drawScheduleLinkSelectionTab () {
+
+    int n = this.currentActivityIndex;
+    if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+      this.modifySelectedMessage(
+        "Select an Activity in the Activities tab first.", 50 * this.view_S
+      );
+      return;
+    }
+
+    fill(0);
+    textAlign(LEFT, CENTER);
+    textSize(12 * this.view_S);
+    Y_control += 20 * this.view_S;
+    text("Linked to: " + allActivities.getName(n), X_control, Y_control - 10 * this.view_S);
+
+    ArrayList<ExtraParamsSelectionTarget> linked = targetsLinkedToActivity(n);
+
+    if (linked.size() == 0) {
+      Y_control += 16 * this.view_S;
+      fill(127);
+      text("(nothing linked yet)", X_control, Y_control - 8 * this.view_S);
+    } else {
+      for (ExtraParamsSelectionTarget target : linked) {
+        String displayName = sceneExplorerDisplayName(target.category, target.index, sceneExplorerCategorySingular(target.category) + " " + target.index);
+        ArrayList<ExtraParamsSelectionTarget> single = new ArrayList<ExtraParamsSelectionTarget>();
+        single.add(target);
+        int selectionState = extraParamsSelectionStateFor(single);
+        boolean clicked = this.drawSceneExplorerRow(
+          this.cX + 10 * this.view_S, Y_control, displayName, 0, selectionState, false, false, null, null
+        );
+        if (clicked) {
+          this.selectSceneExplorerTargets(single);
+        }
+      }
+
+      Y_control += 20 * this.view_S;
+      if (this.drawScheduleTextButton(X_control, Y_control, "Unlink All")) {
+        for (ExtraParamsSelectionTarget target : linked) {
+          setLinkedActivityForTarget(target, -1);
+        }
+        UI_rollout.revise();
+      }
+    }
+
+    Y_control += 10 * this.view_S;
+    ArrayList<ExtraParamsSelectionTarget> currentSelection = currentExtraParamsSelectionList();
+    if (currentSelection.size() == 0) {
+      fill(127);
+      textAlign(LEFT, CENTER);
+      textSize(12 * this.view_S);
+      Y_control += 16 * this.view_S;
+      text("Select objects in the viewport, then:", X_control, Y_control - 8 * this.view_S);
+      Y_control += 20 * this.view_S;
+      this.drawScheduleTextButton(X_control, Y_control, "Link Selected Objects"); // drawn disabled-looking but inert - nothing selected to link
+    } else {
+      Y_control += 16 * this.view_S;
+      fill(0);
+      textAlign(LEFT, CENTER);
+      textSize(12 * this.view_S);
+      text(currentSelection.size() + " object(s) currently selected", X_control, Y_control - 8 * this.view_S);
+      Y_control += 20 * this.view_S;
+      if (this.drawScheduleTextButton(X_control, Y_control, "Link Selected Objects")) {
+        for (ExtraParamsSelectionTarget target : currentSelection) {
+          setLinkedActivityForTarget(target, n);
+        }
+        UI_rollout.revise();
+      }
+    }
+  }
+
+  // Small, plain clickable text button, shared by drawScheduleLinkSelectionTab()'s
+  // own two actions - this tab has no real "primary action" button
+  // elsewhere in uiRollout.pde to reuse (every existing button-like
+  // control is either a checkbox - drawSceneExplorerShowOnlyVisibleToggle()'s
+  // own shape - or a full Spinner), so this is its own minimal widget:
+  // a bordered label, clicked the same isInside()-against-X_clicked/
+  // Y_clicked way every other click target in this file already is.
+  boolean drawScheduleTextButton (float x, float y, String label) {
+    float w = 160 * this.view_S;
+    float h = 20 * this.view_S;
+    Y_control += h;
+
+    float x0 = x;
+    float y0 = Y_control - h;
+
+    strokeWeight(1);
+    stroke(0);
+    fill(220);
+    rect(x0, y0, w, h);
+
+    fill(0);
+    textAlign(CENTER, CENTER);
+    textSize(12 * this.view_S);
+    text(label, x0 + w / 2.0, y0 + h / 2.0);
+
+    boolean clicked = false;
+    if (isInside(X_clicked, Y_clicked, x0, y0, x0 + w, y0 + h)) {
+      clicked = true;
+      X_clicked = -1;
+      Y_clicked = -1;
+    }
+    return clicked;
   }
 
   // A plain click on a Scene Explorer row (drawSceneExplorerSelectTab(),
