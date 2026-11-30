@@ -842,6 +842,8 @@ class UI_menuBar {
       "Sync Shading to Activities",
       "Sync Shading to As-Of Date",
       ___divider___,
+      "Link Current Selection",
+      ___divider___,
       "Delete Activity",
       "Delete WBS",
       "Purge Deleted Activities"

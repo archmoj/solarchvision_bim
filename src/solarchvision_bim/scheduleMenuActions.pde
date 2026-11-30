@@ -372,6 +372,56 @@ void scheduleRemoveLinkAt (int linkIndex) {
   UI_rollout.revise();
 }
 
+// =============================================================================
+// Linked Objects (scheduleLinking.pde) - the Selected Activity tab's own
+// "Link Current Selection" button (uiRollout.pde's own
+// drawScheduleSelectedActivityTab()) and this file's own "Link Current
+// Selection"/"UnlinkObject" actions below both call through here, same
+// "one function behind the button, the panel field, and the command
+// line" shape every other Schedule action in this file already follows.
+//
+// Links WHATEVER is currently selected in the 3D scene
+// (currentExtraParamsSelectionList(), extraParamsSelection.pde - the
+// same selection Bulk Edit/Assign Missing already act on) to the
+// currently selected Activity. No per-target parameter of its own to
+// stage (scheduleLinking.pde's own setLinkedActivityForTarget() takes
+// nothing beyond which Activity), so - unlike AddLink/AssignResource,
+// each of which needs a target/type/lag or a resource/units a menu
+// click can't supply - this needs no command-line-only args at all and
+// is a plain, no-argument menu item, same shape "New Activity" already
+// is. Returns how many targets it actually linked (0 both when nothing
+// is selected and when no Activity is - same "report back the count"
+// shape scheduleSyncShadingToActivities() above already returns).
+int scheduleLinkCurrentSelectionToCurrentActivity () {
+  int n = UI_rollout.currentActivityIndex;
+  if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+    printError("Link Current Selection: select an Activity first.");
+    return 0;
+  }
+  ArrayList<ExtraParamsSelectionTarget> targets = currentExtraParamsSelectionList();
+  for (ExtraParamsSelectionTarget target : targets) {
+    setLinkedActivityForTarget(target, n);
+  }
+  return targets.size();
+}
+
+// UnlinkObject <category> <index> - the command-line counterpart to the
+// Linked Objects list's own inline "x" button (uiRollout.pde), same
+// "every list's own x Remove also has a typed command" shape
+// RemoveLink/RemoveResourceAssignment above already establish. Category
+// validity is checked the same way extraParamsEntityCountForCategory()
+// itself already treats an unrecognized category - a count of 0, so any
+// index at all is out of range for it - rather than a separate,
+// duplicated whitelist of category names here.
+void scheduleUnlinkObject (String category, int index) {
+  int count = extraParamsEntityCountForCategory(category);
+  if (index < 0 || index >= count) {
+    printError("UnlinkObject: invalid " + category + " index " + index + ".");
+    return;
+  }
+  setLinkedActivityForTarget(new ExtraParamsSelectionTarget(category, index), -1);
+}
+
 // Reconstructs the free-text tail of a command (e.g. SetActivityName's
 // own Activity name, which may contain spaces) from args[startIndex..] -
 // runScriptDispatch.pde's own matchFirstToken tier passes the full,

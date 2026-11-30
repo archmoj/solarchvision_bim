@@ -1770,6 +1770,18 @@ click can't supply any extra target/text/number of its own:
     file as its own result (Phase Ratio itself already is, same as any
     hand-set value) and neither has anything to show on a project with
     no Activity-linked entities yet
+-   `Link Current Selection`: links every entity currently selected in
+    the 3D scene (the same selection the Extra Params panel's own Bulk
+    Edit/Assign Missing tabs act on) to the currently selected Activity,
+    from the Selected Activity tab's own "Linked Objects" panel - the
+    friendlier picker scheduleLinking.pde's own header comment always
+    expected as a later step, replacing having to find and type an
+    Activity's own raw persistentId by hand through Extra Params. A
+    no-op (with an error) if no Activity is currently selected; linking
+    an empty selection links nothing. The Linked Objects panel's own
+    list of what's currently linked, each with an inline `x` to unlink,
+    is read-only from the menu/command line - unlink a specific one with
+    `UnlinkObject` below
 -   `New Calendar`: creates a new Calendar named "Calendar N" with a
     default Monday-Friday working-days pattern and no exception days.
     The very first Calendar created in a project also becomes the
@@ -1886,6 +1898,14 @@ one endpoint, the other is the `<targetActivityIndex>` argument):
     command-line typo here is reported back rather than silently
     substituted
 -   `RemoveLink <linkIndex>`: removes the Relationship at that index
+-   `UnlinkObject <category> <index>`: removes an Activity link
+    (scheduleLinking.pde) from one scene entity, the command-line
+    counterpart to the Linked Objects panel's own inline `x` button -
+    `category` is one of `face`/`polyline`/`model1d`/`model2d`/`solid`/
+    `group`/`camera`/`section`, `index` its own 0-based index within
+    that category. A no-op (with an error) if `category`/`index` don't
+    resolve to a real entity; unlinking an entity with no link at all is
+    likewise a harmless no-op
 
 Command-line/script only, Calendars - `<calendarIndex>` below is the
 same 0-based index `allCalendars` uses internally, not tied to any

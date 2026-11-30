@@ -907,6 +907,59 @@ class ScheduleMenuActionsTest {
     assertEquals(1, app.allLinks.num);
   }
 
+  // ===== scheduleLinkCurrentSelectionToCurrentActivity / scheduleUnlinkObject =====
+
+  @Test
+  void linkCurrentSelection_noCurrentActivity_isANoOpThatReturnsZero () {
+    app.allFaces.makeEmpty(1);
+    app.Select3D.faceSelection = new int[]{ 0 };
+    app.UI_rollout.currentActivityIndex = -1;
+
+    assertEquals(0, app.scheduleLinkCurrentSelectionToCurrentActivity());
+    assertEquals(-1, app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("face", 0)));
+  }
+
+  @Test
+  void linkCurrentSelection_linksEveryCurrentlySelectedTarget () {
+    app.allFaces.makeEmpty(2);
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.Select3D.faceSelection = new int[]{ 0, 1 };
+
+    int linked = app.scheduleLinkCurrentSelectionToCurrentActivity();
+
+    assertEquals(2, linked);
+    assertEquals(a, app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("face", 0)));
+    assertEquals(a, app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("face", 1)));
+  }
+
+  @Test
+  void unlinkObject_removesAnExistingLink () {
+    app.allFaces.makeEmpty(1);
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a);
+
+    app.scheduleUnlinkObject("face", 0);
+
+    assertEquals(-1, app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("face", 0)));
+  }
+
+  @Test
+  void unlinkObject_outOfRangeIndexIsANoOp () {
+    app.allFaces.makeEmpty(1);
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a);
+
+    app.scheduleUnlinkObject("face", 99);
+
+    assertEquals(a, app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("face", 0))); // untouched
+  }
+
+  @Test
+  void unlinkObject_unknownCategoryIsANoOp () {
+    app.scheduleUnlinkObject("not-a-real-category", 0); // must not throw
+  }
+
   // ================= scheduleJoinArgsFrom ======================================
 
   @Test
@@ -1271,6 +1324,33 @@ class ScheduleMenuActionsTest {
     app.runScriptLine("RemoveLink 0");
 
     assertEquals(0, app.allLinks.num);
+  }
+
+  @Test
+  void commandLine_linkCurrentSelection_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    app.allFaces.makeEmpty(1);
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.Select3D.faceSelection = new int[]{ 0 };
+
+    app.runScriptLine("Link Current Selection");
+
+    assertEquals(a, app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("face", 0)));
+  }
+
+  @Test
+  void commandLine_unlinkObject_parsesCategoryAndIndexArgs () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    app.allFaces.makeEmpty(1);
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a);
+
+    app.runScriptLine("UnlinkObject face 0");
+
+    assertEquals(-1, app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("face", 0)));
   }
 
   @Test

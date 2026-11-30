@@ -813,6 +813,18 @@ void build_allActions() {
     scheduleRemoveLinkAt(idx);
   });
 
+  putAction("Link Current Selection", () -> {
+    scheduleLinkCurrentSelectionToCurrentActivity();
+  });
+
+  putAction("UnlinkObject", (args) -> {
+    if (args.length < 3) { printError("UnlinkObject <category> <index>"); return; }
+    int idx;
+    try { idx = Integer.parseInt(args[2]); }
+    catch (Exception ex) { printError("Invalid index for UnlinkObject: " + args[2]); return; }
+    scheduleUnlinkObject(args[1], idx);
+  });
+
   // Command-line-only Calendar actions (calendars.pde) - no menu entry
   // beyond the plain "New Calendar" above, same reason every other
   // command here has none: each of these needs a Calendar index (and,

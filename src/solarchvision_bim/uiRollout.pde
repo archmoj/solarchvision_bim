@@ -5434,6 +5434,55 @@ class UI_rollout {
       }
     }
 
+    // Linked Objects panel (scheduleLinking.pde) - the friendlier picker
+    // this feature area's own header comment ("No new UI is needed for
+    // a first cut: an entity can already be linked by hand through the
+    // Extra Params panel's Bulk Edit/Assign Missing tabs") always
+    // expected as a later step, now built: same "list with an inline x
+    // Remove" shape the Links/Resource Assignments lists just above
+    // already use, plus one button that links WHATEVER's currently
+    // selected in the 3D scene (currentExtraParamsSelectionList(),
+    // extraParamsSelection.pde - the exact same selection Bulk
+    // Edit/Assign Missing already act on) to this Activity, rather than
+    // requiring a person to go find and type out an Activity's own raw
+    // persistentId by hand. Unlike Links/Resource Assignments, a link
+    // carries no parameter of its own to stage (no direction, type, lag,
+    // or unit count) - every category setLinkedActivityForTarget()
+    // accepts (scheduleLinking.pde) is linked in the one click, no "+
+    // Link..." toggle/staging panel needed at all.
+    Y_control += 10 * this.view_S;
+    fill(0);
+    textAlign(LEFT, CENTER);
+    textSize(12 * this.view_S);
+    Y_control += 16 * this.view_S;
+    text("Linked Objects:", X_control, Y_control - 8 * this.view_S);
+
+    ArrayList<ExtraParamsSelectionTarget> linkedTargets = targetsLinkedToActivity(n);
+    ExtraParamsSelectionTarget pendingUnlinkTarget = null;
+    if (linkedTargets.size() == 0) {
+      Y_control += 16 * this.view_S;
+      fill(127);
+      text("(none)", X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
+    } else {
+      for (ExtraParamsSelectionTarget target : linkedTargets) {
+        Y_control += 16 * this.view_S;
+        fill(0);
+        text(target.category + " " + target.index, X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
+        if (this.drawScheduleTextButton(X_control + 220 * this.view_S, Y_control - 16 * this.view_S, "x")) {
+          pendingUnlinkTarget = target; // deferred until after the loop - same "removeAt()/setLinkedActivityForTarget() mid-loop would shift or invalidate what the loop hasn't visited yet" caution the Links/Resource Assignments lists above already follow, even though unlinking here never actually resizes anything itself
+        }
+      }
+    }
+    if (pendingUnlinkTarget != null) {
+      scheduleUnlinkObject(pendingUnlinkTarget.category, pendingUnlinkTarget.index); // scheduleMenuActions.pde - same function UnlinkObject's own command-line dispatch calls
+    }
+
+    Y_control += 10 * this.view_S;
+    int selectedCount = currentExtraParamsSelectionList().size();
+    if (this.drawScheduleTextButton(X_control, Y_control, "Link Current Selection (" + selectedCount + ")")) {
+      scheduleLinkCurrentSelectionToCurrentActivity(); // scheduleMenuActions.pde - same function "Link Current Selection"'s own menu/command dispatch calls
+    }
+
     // Tombstone-delete (Activities.markDeleted(), activities.pde) - NOT
     // Purge: this only hides n from the Activities tab's own tree
     // (scheduleExplorer.pde's own "deleted Activity is left out of the
