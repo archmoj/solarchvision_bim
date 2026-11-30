@@ -255,4 +255,78 @@ class ScheduleTest {
 
     assertEquals(1, app.allActivities.num);
   }
+
+  // ================= scheduleLinking.pde (object <-> Activity) ==========
+
+  @Test
+  void linking_unassignedTargetResolvesToMinusOne () {
+    app.allGroups.makeEmpty(1);
+    ExtraParamsSelectionTarget target = new ExtraParamsSelectionTarget("group", 0);
+
+    assertEquals(-1, app.linkedActivityIndexForTarget(target));
+  }
+
+  @Test
+  void linking_assignThenResolve_roundTrips () {
+    app.allGroups.makeEmpty(1);
+    int activity = app.allActivities.create("Pour Footings", -1);
+    ExtraParamsSelectionTarget target = new ExtraParamsSelectionTarget("group", 0);
+
+    app.setLinkedActivityForTarget(target, activity);
+
+    assertEquals(activity, app.linkedActivityIndexForTarget(target));
+    // Stored by persistentId, not by index - the actual value sitting
+    // in the entity's own extraParams must be the Activity's id string,
+    // never a bare array index (see this file's own header comment on
+    // why a cross-history reference can't be an index).
+    assertEquals(
+      app.allActivities.getPersistentId(activity),
+      app.allGroups.getExtraParamsObject(0).getString(app.ACTIVITY_LINK_KEY, "")
+    );
+  }
+
+  @Test
+  void linking_unassign_removesTheKeyEntirely () {
+    app.allGroups.makeEmpty(1);
+    int activity = app.allActivities.create("Pour Footings", -1);
+    ExtraParamsSelectionTarget target = new ExtraParamsSelectionTarget("group", 0);
+    app.setLinkedActivityForTarget(target, activity);
+
+    app.setLinkedActivityForTarget(target, -1);
+
+    assertEquals(-1, app.linkedActivityIndexForTarget(target));
+    assertFalse(app.allGroups.getExtraParamsObject(0).hasKey(app.ACTIVITY_LINK_KEY));
+  }
+
+  @Test
+  void linking_danglingLinkAfterPurgeResolvesToMinusOne () {
+    app.allGroups.makeEmpty(1);
+    int activity = app.allActivities.create("Pour Footings", -1);
+    ExtraParamsSelectionTarget target = new ExtraParamsSelectionTarget("group", 0);
+    app.setLinkedActivityForTarget(target, activity);
+
+    app.allActivities.markDeleted(activity);
+    app.allActivities.purgeDeleted();
+
+    // The link's own stale persistentId is left in place (purge only
+    // ever touches Activities/Links, never any scene entity's own
+    // extraParams) but must no longer resolve to a live Activity.
+    assertEquals(-1, app.linkedActivityIndexForTarget(target));
+  }
+
+  @Test
+  void linking_targetsLinkedToActivity_findsOnlyItsOwnLinks () {
+    app.allGroups.makeEmpty(2);
+    int activityA = app.allActivities.create("Pour Footings", -1);
+    int activityB = app.allActivities.create("Frame Walls", -1);
+
+    app.setLinkedActivityForTarget(new ExtraParamsSelectionTarget("group", 0), activityA);
+    app.setLinkedActivityForTarget(new ExtraParamsSelectionTarget("group", 1), activityB);
+
+    java.util.ArrayList<ExtraParamsSelectionTarget> linkedToA = app.targetsLinkedToActivity(activityA);
+
+    assertEquals(1, linkedToA.size());
+    assertEquals("group", linkedToA.get(0).category);
+    assertEquals(0, linkedToA.get(0).index);
+  }
 }
