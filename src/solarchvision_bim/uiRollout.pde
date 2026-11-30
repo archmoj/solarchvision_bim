@@ -5001,6 +5001,26 @@ class UI_rollout {
       fill(127);
       text("(none)", X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
     }
+
+    // Tombstone-delete (Activities.markDeleted(), activities.pde) - NOT
+    // Purge: this only hides n from the Activities tab's own tree
+    // (scheduleExplorer.pde's own "deleted Activity is left out of the
+    // tree" comment); any existing Link or object<->Activity extraParams
+    // link that still points at n keeps resolving correctly right up
+    // until an explicit, separate Purge actually compacts the array -
+    // activities.pde's own header comment on why tombstone+manual-purge
+    // is two steps, not one. markDeleted() already wraps its own write
+    // in beginScheduleChange()/endScheduleChange() (activities.pde), so
+    // this click handler doesn't need to. Resets currentActivityIndex/
+    // currentScheduleSelectionKind afterward since n no longer appears
+    // anywhere this tab's own tree would let a person click back onto it.
+    Y_control += 20 * this.view_S;
+    if (this.drawScheduleTextButton(X_control, Y_control, "Delete Activity")) {
+      allActivities.markDeleted(n);
+      this.currentActivityIndex = -1;
+      this.currentScheduleSelectionKind = "";
+      UI_rollout.revise();
+    }
   }
 
   // CHILD_SCHEDULE_LINK_SELECTION - links/unlinks whatever's currently
