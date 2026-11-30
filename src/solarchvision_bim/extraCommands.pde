@@ -171,6 +171,13 @@ String __IMPORT_GEOJSON__ (String[] parts) {
     return hint;
 }
 
+String __IMPORT_P6XML__ (String[] parts) {
+    String hint = "";
+    if (parts.length > 1) _fileSelected_ImportP6xml(new File(parts[1]));
+    else selectFile_ImportP6xml();
+    return hint;
+}
+
 String __IMPORT_TOPOJSON__ (String[] parts) {
     String hint = "";
     if (parts.length > 1) _fileSelected_ImportTopojson(new File(parts[1]));

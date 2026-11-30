@@ -132,6 +132,16 @@ void selectFile_ImportSvg () {
   selectInput("Select SVG file to import:", "_fileSelected_ImportSvg", new File(Folder_Import + "/_.svg"));
 }
 
+// No options dialog to arm, unlike the geometry importers above -
+// import_schedule_P6XML() (importP6xml.pde) has no material/
+// tessellation/layer/etc. choice to make; it is WBS/Activities/Links
+// data, not scene geometry.
+void selectFile_ImportP6xml () {
+  // Same reasoning as selectFile_ImportObj()'s own identical line above.
+  isImportingInProgress = true;
+  selectInput("Select P6 XML (PMXML) file to import:", "_fileSelected_ImportP6xml", new File(Folder_Import + "/_.xml"));
+}
+
 // Whether to rotate the file's own Y-up axis convention into this app's
 // own (commonly Z-up) one - see importObj.pde's own
 // "allPoints.create(x, -z, y)" vs "allPoints.create(x, y, z)" comment,
@@ -1311,6 +1321,44 @@ void _fileSelected_ImportGeojson (File selectedFile) {
 
     isImportingInProgress = false;
   }
+}
+
+void _fileSelected_ImportP6xml (File selectedFile) {
+
+  // Same reasoning as _fileSelected_ImportGeojson()'s own identical
+  // lines above - console's own IMPORT.P6XML command (extraCommands.pde)
+  // can reach this directly, bypassing selectFile_ImportP6xml()'s own
+  // dialog entirely.
+  isImportingInProgress = true;
+
+  if (selectedFile == null) {
+    isImportingInProgress = false;
+    return;
+  }
+
+  String Filename = _getSelectedFile(selectedFile);
+  println("\nImporting (P6 XML):", Filename);
+
+  P6XmlImportResult result = import_schedule_P6XML(Filename);
+
+  println("  WBS imported:", result.wbsImported);
+  println("  Activities imported:", result.activitiesImported);
+  println("  Links imported:", result.linksImported);
+  if (result.linksSkipped > 0) {
+    // See importP6xml.pde's own "Pass 3" comment - a predecessor/
+    // successor this file never defines (e.g. a cross-project
+    // relationship), not a parse failure.
+    println("  Links skipped (predecessor/successor not found in this file):", result.linksSkipped);
+  }
+  // See importP6xml.pde's own header "LAG UNITS" comment - repeated
+  // here since it's the one assumption in this importer most likely to
+  // need a person's own correction afterward, on a project whose
+  // calendar isn't an 8-hour day.
+  if (result.linksImported > 0) {
+    println("  (Link lag assumes an 8-hour working day - adjust by hand if this project's calendar differs.)");
+  }
+
+  isImportingInProgress = false;
 }
 
 void _fileSelected_ImportTopojson (File selectedFile) {
