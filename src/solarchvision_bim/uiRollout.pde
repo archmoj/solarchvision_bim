@@ -4769,6 +4769,50 @@ class UI_rollout {
       UI_rollout.revise();
     }
 
+    // Purge Deleted - the explicit, user-triggered action the "Manual
+    // purge" decision called for (activities.pde's own header comment
+    // on why tombstone+purge is deliberately two separate steps, the
+    // second never automatic). Only shown at all once there's actually
+    // something tombstoned to purge, same "nothing to act on" shape as
+    // the "New Child WBS" button just above being gated on hasCurrentWbs.
+    //
+    // No confirmation dialog: every other destructive action already in
+    // this app (ungrouping, deleting selected geometry, "Delete Scene
+    // Empty Groups" - actions.pde) relies on undo as its own safety net
+    // rather than a modal prompt, and purgeDeleted() is no different -
+    // it already wraps its own write in beginScheduleChange()/
+    // endScheduleChange() (activities.pde), so Ctrl+Z undoes a purge the
+    // same as any other Schedule edit, immediately after. The warning
+    // text below exists for what undo does NOT cover: once 50 further
+    // Schedule edits happen (MAX_UNDO_SCHEDULE, undoRedoSchedule.pde),
+    // or the project is saved and reopened, a purge is permanent -
+    // stated plainly here rather than behind a dialog, consistent with
+    // how the rest of this app treats its own undoable-for-now deletes.
+    int deletedCount = 0;
+    for (int a = 0; a < allActivities.num; a++) if (allActivities.isDeleted(a)) deletedCount++;
+    if (deletedCount > 0) {
+      Y_control += 16 * this.view_S;
+      fill(150, 60, 60);
+      textAlign(LEFT, CENTER);
+      textSize(11 * this.view_S);
+      text(
+        deletedCount + " deleted " + (deletedCount == 1 ? "Activity" : "Activities") + " not yet purged.\nPurging is undoable right now (Ctrl+Z), but not after further edits or a save/reload.",
+        X_control, Y_control
+      );
+      Y_control += 24 * this.view_S;
+      if (this.drawScheduleTextButton(X_control, Y_control, "Purge Deleted (" + deletedCount + ")")) {
+        allActivities.purgeDeleted();
+        // Every surviving Activity's own index may have shifted
+        // (purgeDeleted()'s own compaction) - WbsNodes is untouched by
+        // it (links.pde's own reindexActivities() only ever touches
+        // Links' fromActivity/toActivity, never any WbsNode), so only
+        // the Activity-side pointer needs clearing here.
+        this.currentActivityIndex = -1;
+        if (this.currentScheduleSelectionKind.equals("activity")) this.currentScheduleSelectionKind = "";
+        UI_rollout.revise();
+      }
+    }
+
     Y_control += 10 * this.view_S;
 
     ArrayList<ScheduleExplorerRow> rows = buildScheduleExplorerRows(this.scheduleExplorerExpandedKeys);
