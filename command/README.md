@@ -2081,17 +2081,26 @@ to working by a season:
     start month/day later than the end month/day (as in that example)
     is understood as crossing the year boundary, not an empty range
 -   `GenerateClimateSeason <calendarIndex> <layer> <stat> <below|above> <threshold> <name>`:
-    adds a season whose blocked days are derived from real, multi-year
-    CWEEDS historical data (`Download Climate Engineering`/`Update
-    Climate Engineering` above) rather than typed by hand. For every day
-    of year, pools that layer's own daily representative value (the
-    day's minimum hourly value for a `below` rule, its maximum for
-    `above` - whichever extreme that comparison direction actually
-    cares about) across every CWEEDS year currently in the `Sample Year
-    Start`/`Sample Year End` range, within a `Days Merged Count`-wide
-    window centered on that day (the same day-merging convention used
-    elsewhere in this app), then blocks that day if the pooled `<stat>`
-    crosses `<threshold>`. `<layer>` and `<stat>` are free-text phrases,
+    adds a season whose blocked days are derived from real climate data
+    rather than typed by hand - CWEEDS historical data by default
+    (`Download Climate Engineering`/`Update Climate Engineering`
+    above), or Climate Typical Year data instead (`Update Climate
+    Typical Year`/`Use Climate Typical Year`) if that's the currently
+    active data source when this command runs. For every day of year,
+    pools that layer's own daily representative value (the day's
+    minimum hourly value for a `below` rule, its maximum for `above` -
+    whichever extreme that comparison direction actually cares about)
+    within a `Days Merged Count`-wide window centered on that day (the
+    same day-merging convention used elsewhere in this app), then
+    blocks that day if the pooled `<stat>` crosses `<threshold>`. With
+    CWEEDS, that pool spans every year currently in the `Sample Year
+    Start`/`Sample Year End` range as well as the day window; Climate
+    Typical Year is a single composite year with no year-to-year spread
+    at all, so there `Sample Year Start`/`Sample Year End` play no part
+    and the pool comes purely from merging days within that one year -
+    a wider `Days Merged Count` is what gives it a real distribution to
+    compute `<stat>` from, not a bigger year range. `<layer>` and
+    `<stat>` are free-text phrases,
     not internal tokens - `<layer>` is one of the real layer names shown
     throughout this app (e.g. `Surface Air Temperature`, `Surface Wind
     Speed`), `<stat>` one of the real probability labels: `Leaning Low`,
@@ -2360,6 +2369,11 @@ around.
     map - there's no mouse to click from a script. Run before `Update
     Climate Engineering`/`Use Climate Engineering` above, which is what
     actually reads the file
+-   `SetClimateTypicalYearFilename <name>`: same gap, same fix, for the
+    TMY/CWEC station file instead (no `.epw`), e.g.
+    `SetClimateTypicalYearFilename CAN_ON_Toronto.716240_CWEC`. Run
+    before `Update Climate Typical Year`/`Use Climate Typical Year`
+    above
 -   `Load Terrain Mesh`, `Load Terrain Texture`, `Load Troposphere`
 -   `Use Climate Typical Year`, `Use Climate Engineering`,
     `Use Climate Archive`, `Use Ensemble Observation`,

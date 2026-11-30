@@ -19,6 +19,15 @@ class CalendarsTest {
   void setUp () {
     app = new solarchvision_bim();
     numLayers = app.allLayers.length;
+
+    // currentDataSource's own bare-construction default is actually
+    // dataID_climateTypicalYear (globalVariables.pde), not CWEEDS - all
+    // of this file's existing generateClimateSeason/
+    // refineWithForecast fixtures below populate climateEngineeringValues
+    // and were written assuming buildClimateMask() reads that array, so
+    // this is set explicitly here to keep them meaningful; the Typical
+    // Year-specific tests further down set it back for themselves.
+    app.currentDataSource = app.dataID_climateEngineering;
   }
 
   private float[][][][] freshArray (int kCount) {
@@ -209,6 +218,80 @@ class CalendarsTest {
     app.sampleYearEnd = 2000;
     app.STUDY.daysMergedCount = 1;
     app.climateEngineeringValues = freshArray(1); // entirely undefined
+
+    int cal = app.allCalendars.create("Site");
+    app.allCalendars.generateClimateSeason(cal, app.LAYER_drybulb.id, app.STAT_N_Ave, true, -10f, "Freeze risk");
+
+    solarchvision_bim.CalendarSeason s = app.allCalendars.getSeason(cal, 0);
+    for (int d = 0; d < 366; d++) assertFalse(s.mask[d]);
+  }
+
+  // ================= generateClimateSeason: Typical Year data source ========
+  // currentDataSource's own bare-construction default is actually
+  // dataID_climateTypicalYear (setUp()'s own comment above) - these
+  // tests set it explicitly anyway, both for clarity and because a
+  // couple of the tests above (removeSeason, etc.) don't care either
+  // way and others explicitly set it back to CWEEDS.
+
+  @Test
+  void generateClimateSeason_typicalYear_poolsAcrossDaysInsteadOfYears () {
+    app.currentDataSource = app.dataID_climateTypicalYear;
+    app.climateTypicalYearStart = 1;
+    app.climateTypicalYearEnd = 1; // a single composite year - no year axis to pool at all
+    app.climateTypicalYearValues = freshArray(1);
+    app.STUDY.daysMergedCount = 2; // window: [targetDay - 1, targetDay]
+
+    int targetDay = app.TIME.convert2Date(3, 10);
+    int dayBefore = targetDay - 1;
+
+    for (int i = 0; i < 24; i++) {
+      app.climateTypicalYearValues[i][dayBefore][app.LAYER_drybulb.id][0] = -20f; // cold
+      app.climateTypicalYearValues[i][targetDay][app.LAYER_drybulb.id][0] = 10f;  // the target day's OWN reading is mild
+    }
+
+    int cal = app.allCalendars.create("Site");
+    app.allCalendars.generateClimateSeason(cal, app.LAYER_drybulb.id, app.STAT_N_Ave, true, 0f, "Freeze risk");
+
+    solarchvision_bim.CalendarSeason s = app.allCalendars.getSeason(cal, 0);
+    // The target day's own reading (10) alone would never block at a
+    // below-0 threshold - it's only the merged-day window's average
+    // with the cold day right before it ((-20 + 10) / 2 = -5) that
+    // pulls it under, proving the "ensemble" genuinely comes from
+    // merging days (the single year's own day-to-day spread), not from
+    // a year axis Typical Year doesn't have.
+    assertTrue(s.mask[targetDay]);
+  }
+
+  @Test
+  void generateClimateSeason_typicalYear_ignoresSampleYearStartEnd () {
+    app.currentDataSource = app.dataID_climateTypicalYear;
+    app.climateTypicalYearStart = 1;
+    app.climateTypicalYearEnd = 1;
+    app.climateTypicalYearValues = freshArray(1);
+    app.STUDY.daysMergedCount = 1;
+
+    // Deliberately nonsensical for CWEEDS-style k-indexing (would
+    // resolve to a k well outside the Typical Year array's own [0, 1)
+    // range if buildClimateMask() mistakenly used these here) -
+    // confirms the Typical Year branch doesn't consult them at all.
+    app.sampleYearStart = 1999;
+    app.sampleYearEnd = 1999;
+
+    int targetDay = app.TIME.convert2Date(1, 20);
+    for (int i = 0; i < 24; i++) app.climateTypicalYearValues[i][targetDay][app.LAYER_drybulb.id][0] = -20f;
+
+    int cal = app.allCalendars.create("Site");
+    app.allCalendars.generateClimateSeason(cal, app.LAYER_drybulb.id, app.STAT_N_Ave, true, -10f, "Freeze risk");
+
+    solarchvision_bim.CalendarSeason s = app.allCalendars.getSeason(cal, 0);
+    assertTrue(s.mask[targetDay]);
+  }
+
+  @Test
+  void generateClimateSeason_typicalYear_nullArray_isLeftUnblockedNotACrash () {
+    app.currentDataSource = app.dataID_climateTypicalYear;
+    // climateTypicalYearValues never allocated - same "not loaded yet"
+    // guard buildClimateMask() already has for climateEngineeringValues.
 
     int cal = app.allCalendars.create("Site");
     app.allCalendars.generateClimateSeason(cal, app.LAYER_drybulb.id, app.STAT_N_Ave, true, -10f, "Freeze risk");

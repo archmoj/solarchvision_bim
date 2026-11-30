@@ -455,6 +455,15 @@ class RunScriptTest {
     assertEquals("CAN_ON_TORONTO-INTL-A_6158731_CWEEDS2011_1998-2017", app.STATION.getClimateEngineeringFilename());
   }
 
+  @Test
+  void setClimateTypicalYearFilename_dispatchStoresTheNameOnStation () {
+    app.build_allActions();
+
+    app.runScriptLine("SetClimateTypicalYearFilename CAN_ON_Toronto.716240_CWEC");
+
+    assertEquals("CAN_ON_Toronto.716240_CWEC", app.STATION.getClimateTypicalYearFilename());
+  }
+
   // ================= other renamed "All *" actions ===========================
 
   @Test

@@ -1362,6 +1362,18 @@ void build_allActions() {
     update_climateTypicalYear();
   });
 
+  // Same gap, same scripted fix, as SetClimateEngineeringFilename
+  // below, just for the TMY/CWEC station file (input/climate/TMYEPW/)
+  // instead - e.g. "CAN_ON_Toronto.716240_CWEC" for the real bundled
+  // Toronto station (no ".epw", update_climateTypicalYear() appends
+  // that itself). Run before "Update Climate Typical Year"/"Use
+  // Climate Typical Year" above, which is what actually reads the
+  // file.
+  putAction("SetClimateTypicalYearFilename", (args) -> {
+    if (args.length < 2) { printError("SetClimateTypicalYearFilename <name>"); return; }
+    STATION.setClimateTypicalYearFilename(args[1]);
+  });
+
   putAction("Update Climate Engineering", () -> {
     currentDataSource = dataID_climateEngineering;
 

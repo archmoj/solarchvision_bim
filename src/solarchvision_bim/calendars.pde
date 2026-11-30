@@ -359,38 +359,64 @@ class Calendars {
     return best;
   }
 
-  // Pools climateEngineeringValues across every currently-sampled
-  // CWEEDS year (Sample Year Start/End, i.e. sampleYearStart/
-  // sampleYearEnd) within a Days Merged Count-wide window centered on
-  // each of the 366 generic days of year - the same day-merging
-  // convention findScenarioCloseToDailyStatistic.pde's own "±15days"
-  // charts already use, just walked over every day of year instead of
-  // a handful of sparse representative ones (Day Increment itself only
-  // spaces out which days a CHART displays; it plays no part in how
-  // wide any one day's own pooling window is, so it has no place in
-  // this loop). Reads NORMAL()'s own [statId] off each day's pool and
-  // compares it to threshold to decide that day's mask bit.
-  // GenerateClimateSeason below is this method's only caller.
+  // Pools either climateEngineeringValues (multi-year CWEEDS, the
+  // default) or climateTypicalYearValues (TMY/CWEC, when "Use Climate
+  // Typical Year" is the currently active data source - currentDataSource
+  // == dataID_climateTypicalYear) within a Days Merged Count-wide
+  // window centered on each of the 366 generic days of year - the same
+  // day-merging convention findScenarioCloseToDailyStatistic.pde's own
+  // "±15days" charts already use, just walked over every day of year
+  // instead of a handful of sparse representative ones (Day Increment
+  // itself only spaces out which days a CHART displays; it plays no
+  // part in how wide any one day's own pooling window is, so it has no
+  // place in this loop).
+  //
+  // Typical Year is a single composite year
+  // (climateTypicalYearStart == climateTypicalYearEnd == 1,
+  // globalVariables.pde) - there is no year-to-year spread to pool at
+  // all, so every sample in that case comes from a DIFFERENT day
+  // within the merged-day window around each target day, all drawn
+  // from that one same year: the day axis does the "ensembling" that
+  // the year axis does for CWEEDS. This isn't a separate code path -
+  // it falls out of the exact same loop below just by kCount always
+  // being 1 for that source, so Sample Year Start/End (sampleYearStart/
+  // sampleYearEnd, CWEEDS-only) plays no part in it.
+  //
+  // Reads NORMAL()'s own [statId] off each day's pool and compares it
+  // to threshold to decide that day's mask bit. GenerateClimateSeason
+  // below is this method's only caller.
   boolean[] buildClimateMask (int layerId, int statId, boolean comparisonBelow, float threshold) {
     boolean[] mask = new boolean[366];
 
-    // climateEngineeringValues is only allocated once setup() has run
-    // updateClimateEngineering() (same reason every other reader of
-    // this array - postProcessClimaticSolarForecast.pde, dataUtils.pde -
-    // never has to guard against it, since by the time a person can
-    // type a script line it always has) - guarded here anyway, "fail
+    float[][][][] source;
+    int startK, endK, kCount;
+
+    if (currentDataSource == dataID_climateTypicalYear) {
+      source = climateTypicalYearValues;
+      startK = 0;
+      endK = climateTypicalYearEnd - climateTypicalYearStart;
+      kCount = 1 + climateTypicalYearEnd - climateTypicalYearStart;
+    } else {
+      source = climateEngineeringValues;
+      startK = sampleYearStart - climateEngineeringStart;
+      endK = sampleYearEnd - climateEngineeringStart;
+      kCount = 1 + climateEngineeringEnd - climateEngineeringStart;
+    }
+
+    // Neither array is allocated until setup() has run its own
+    // update_climateEngineering()/update_climateTypicalYear() (same
+    // reason every other reader of these arrays -
+    // postProcessClimaticSolarForecast.pde, dataUtils.pde - never has
+    // to guard against it, since by the time a person can type a
+    // script line one of them always has) - guarded here anyway, "fail
     // toward not crashing" the same stance isWorkingDay()'s own
     // out-of-range fallback and MAX_CALENDAR_STEP_DAYS already take, so
     // nothing to pool against just leaves every day unblocked rather
     // than throwing.
-    if (climateEngineeringValues == null) return mask;
+    if (source == null) return mask;
 
     int daysMergedCount = STUDY.daysMergedCount;
     int halfWindow = int(funcs.roundTo(0.5 * daysMergedCount, 1));
-
-    int startK = sampleYearStart - climateEngineeringStart;
-    int endK = sampleYearEnd - climateEngineeringStart;
-    int kCount = 1 + climateEngineeringEnd - climateEngineeringStart;
 
     for (int targetDay = 0; targetDay < 366; targetDay++) {
       java.util.ArrayList<Float> pooled = new java.util.ArrayList<Float>();
@@ -402,7 +428,7 @@ class Calendars {
 
         for (int k = startK; k <= endK; k++) {
           if (k < 0 || k >= kCount) continue;
-          float v = dailyRepresentativeValue(climateEngineeringValues, nowJ, layerId, k, comparisonBelow);
+          float v = dailyRepresentativeValue(source, nowJ, layerId, k, comparisonBelow);
           if (is_defined(v)) pooled.add(v);
         }
       }
