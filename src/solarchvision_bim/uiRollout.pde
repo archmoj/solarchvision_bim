@@ -172,6 +172,15 @@ class UI_rollout {
     CHILD_SCENE_EXPLORER_SELECT = pushChild("Select");
     CHILD_SCENE_EXPLORER_ISOLATE = pushChild("Isolate");
     CHILD_SCENE_EXPLORER_LOOK_AT = pushChild("Look At");
+
+    // Phase A (read-only tree) of the Activities-picker plan - see
+    // scheduleExplorer.pde's own header comment. "Selected Activity"
+    // detail editing (Phase B) and WBS/Activity create, tombstone and
+    // the separate, explicit Purge action (Phase C) are later children
+    // of this same PARENT_SCHEDULE tab, added on top of this one
+    // unchanged, not a replacement for it.
+    PARENT_SCHEDULE = pushParent("Schedule");
+    CHILD_SCHEDULE_ACTIVITIES = pushChild("Activities");
   }
 
   int PARENT_PERIOD_SCENARIOS;
@@ -228,6 +237,9 @@ class UI_rollout {
   int CHILD_SCENE_EXPLORER_SELECT;
   int CHILD_SCENE_EXPLORER_ISOLATE;
   int CHILD_SCENE_EXPLORER_LOOK_AT;
+
+  int PARENT_SCHEDULE;
+  int CHILD_SCHEDULE_ACTIVITIES;
 
   ArrayList<ArrayList<String>> allRollouts = new ArrayList<ArrayList<String>>();
   int _lastParentIndex = -1; // which category pushChild() appends into
@@ -1251,6 +1263,11 @@ class UI_rollout {
         this.drawSceneExplorerIsolateTab();
       } else if (this.child == CHILD_SCENE_EXPLORER_LOOK_AT) {
         this.drawSceneExplorerLookAtTab();
+      }
+    } else if (this.parent == PARENT_SCHEDULE) {
+
+      if (this.child == CHILD_SCHEDULE_ACTIVITIES) {
+        this.drawScheduleActivitiesTab();
       }
     }
 
@@ -4394,6 +4411,22 @@ class UI_rollout {
   float sceneExplorerPhaseRatioMin = 0;
   float sceneExplorerPhaseRatioMax = 1;
 
+  // CHILD_SCHEDULE_ACTIVITIES's own tree state - same "persists across
+  // frames, purely this tab's own UI state" treatment as
+  // sceneExplorerExpandedKeys above. currentActivityIndex/
+  // currentWbsNodeIndex are this tab's own single "current" pointer
+  // (deliberately not a Select3D-style array: Activities/WbsNodes are
+  // Schedule-history entities, never part of Select3D's own selection
+  // system - scheduleLinking.pde's own header comment on why linking an
+  // Activity to a scene entity goes through extraParams instead, not
+  // through adding Activities to EXTRAPARAMS_CATEGORIES). -1 means
+  // nothing is currently chosen. Phase B's own field-editing panel reads
+  // currentActivityIndex; nothing writes to either Activity/WbsNodes
+  // fields yet in this Phase A.
+  java.util.HashSet<String> scheduleExplorerExpandedKeys = new java.util.HashSet<String>();
+  int currentActivityIndex = -1;
+  int currentWbsNodeIndex = -1;
+
   // CHILD_SCENE_EXPLORER_SELECT/_ISOLATE/_LOOK_AT share this one tree
   // view - same rows, same expand/filter state (sceneExplorerExpandedKeys/
   // sceneExplorerShowOnlyVisible just above are deliberately NOT
@@ -4650,6 +4683,78 @@ class UI_rollout {
     }
 
     return rowClicked;
+  }
+
+  // CHILD_SCHEDULE_ACTIVITIES - the WBS/Activities tree (Phase A of the
+  // Activities-picker plan - scheduleExplorer.pde's own header comment).
+  // buildScheduleExplorerRows() does all the actual data work; this just
+  // walks its result and draws/clicks each row, reusing
+  // drawSceneExplorerRow() unchanged (that widget has no Scene3D-
+  // specific logic of its own - see its own comment) rather than
+  // duplicating a second near-identical row widget. A plain click
+  // replaces currentActivityIndex/currentWbsNodeIndex with whichever one
+  // the clicked row represents (a "bucket" row, i.e. "No WBS" itself,
+  // has nothing of its own to select, so a click on it is a no-op - the
+  // same "header row with nothing to represent" shape Scene Explorer's
+  // own Cameras/Sections header rows already have, just with
+  // targets.size()==0 there instead of a dedicated "bucket" kind).
+  //
+  // Read-only, deliberately: nothing here edits a WBS node's or
+  // Activity's own fields, creates, or deletes anything - that's
+  // Phase B/C, building on top of this same tree unchanged.
+  void drawScheduleActivitiesTab () {
+
+    ArrayList<ScheduleExplorerRow> rows = buildScheduleExplorerRows(this.scheduleExplorerExpandedKeys);
+
+    if (rows.size() == 0) {
+      this.modifySelectedMessage("No WBS or Activities yet.", 50 * this.view_S);
+      return;
+    }
+
+    for (ScheduleExplorerRow row : rows) {
+      int selectionState =
+        (row.kind.equals("activity") && row.index == this.currentActivityIndex) ? ExtraParamsSelectionState.ALL :
+        (row.kind.equals("wbs") && row.index == this.currentWbsNodeIndex) ? ExtraParamsSelectionState.ALL :
+        ExtraParamsSelectionState.NONE;
+
+      boolean clicked = this.drawSceneExplorerRow(
+        this.cX + 10 * this.view_S, Y_control, row.label, row.depth, selectionState,
+        row.hasToggle, row.expanded, this.scheduleExplorerExpandedKeys, row.expandKey
+      );
+
+      if (clicked) {
+        if (row.kind.equals("activity")) {
+          this.currentActivityIndex = row.index;
+        } else if (row.kind.equals("wbs")) {
+          this.currentWbsNodeIndex = row.index;
+        }
+        // "bucket" (the "No WBS" header) - nothing of its own to select.
+        UI_rollout.revise();
+      }
+    }
+
+    // A minimal, read-only look at whichever Activity is currently
+    // chosen - just enough to confirm a click landed on the right row;
+    // Phase B replaces this block with real editable fields (Spinner()/
+    // _SpinnerText() against allActivities' own setters, wrapped in
+    // beginScheduleChange()/endScheduleChange() the same way every other
+    // Schedule-history write already is).
+    if (this.currentActivityIndex >= 0 && this.currentActivityIndex < allActivities.num && !allActivities.isDeleted(this.currentActivityIndex)) {
+      Y_control += 10 * this.view_S;
+      fill(0);
+      textAlign(LEFT, CENTER);
+      textSize(12 * this.view_S);
+      int n = this.currentActivityIndex;
+      String[] lines = {
+        "Name: " + allActivities.getName(n),
+        "Status: " + allActivities.getStatus(n),
+        "Completion: " + round(allActivities.getCompletion(n) * 100) + "%"
+      };
+      for (String line : lines) {
+        Y_control += 16 * this.view_S;
+        text(line, this.cX + 10 * this.view_S, Y_control - 8 * this.view_S);
+      }
+    }
   }
 
   // A plain click on a Scene Explorer row (drawSceneExplorerSelectTab(),
