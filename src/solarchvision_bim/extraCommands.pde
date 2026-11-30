@@ -305,6 +305,12 @@ String __EXPORT_GEOJSON__ (String[] parts) {
     return hint;
 }
 
+String __EXPORT_P6XML__ (String[] parts) {
+    String hint = "";
+    exportP6xml();
+    return hint;
+}
+
 String __EXPORT_KML__ (String[] parts) {
     String hint = "";
     exportKml();

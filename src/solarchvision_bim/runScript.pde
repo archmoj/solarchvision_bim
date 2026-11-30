@@ -320,6 +320,7 @@ String ___executeScriptLine___ (String lineSTR) {
     case "+TARGETROLLXYZ": return  __$TARGETROLLXYZ__(parts);
     case "EXPORT.CITYGML": return  __EXPORT_CITYGML__(parts);
     case "EXPORT.GEOJSON": return  __EXPORT_GEOJSON__(parts);
+    case "EXPORT.P6XML": return  __EXPORT_P6XML__(parts);
     case "GROUP>POLYLINE": return  __GROUP$POLYLINE__(parts);
     case "IMPORT.CITYGML": return  __IMPORT_CITYGML__(parts);
     case "IMPORT.GEOJSON": return  __IMPORT_GEOJSON__(parts);
