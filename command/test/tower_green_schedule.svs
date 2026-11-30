@@ -1,0 +1,379 @@
+# A "large scale" follow-up to house_site_schedule.svs, scaled from a
+# single house to a 5-level green/sustainable tower, hand-authored (no
+# loops/variables exist in this script format) per the chosen plan:
+# - Real structural elements: a mat foundation, 4 steel columns, steel
+#   cross-beams and concrete slabs at every level, instead of a single
+#   House2 box.
+# - The building's own envelope is a genuine F(x,y) parametric surface
+#   (n=10 "Hyperboloid of Revolution" - the Shukhov/cooling-tower
+#   profile) rather than a boxy shell, with one accent glazing panel
+#   picked out via the same Inset Faces/Thicken Selected Faces recipe
+#   house_site_schedule.svs used on its flat window band (a single
+#   curved Parametric face, not a whole-surface treatment - "Select
+#   faces last" only ever grabs the single most-recently-created face,
+#   confirmed from extraCommands.pde's __SELECT__, so this is the
+#   largest "one feature" treatment the engine's selection model
+#   actually supports on a many-faced surface like this one).
+# - A spiral stair at the core is n=11 "Helicoid" - the engine's own
+#   comment on this preset literally calls it "a spiral ramp/parking-
+#   garage ramp", which is exactly the shape asked for, rather than a
+#   hand-rolled f(x,y) formula.
+# - The green/solar story: the roof is n=8 "Hyperbolic Disc" (z=x*y
+#   over a circular footprint - a genuine saddle, so it naturally
+#   funnels rain toward one low corner instead of pooling flat), capped
+#   with a small array of flat PV-panel boxes (material 16, MEP/
+#   Plastics - a serviceable glazed-cyan stand-in for photovoltaic
+#   glazing) positioned using that same z=x*y formula so each panel
+#   roughly sits on the saddle surface beneath it, and a translucent
+#   Water-material (19) cistern at grade near the disc's low corner for
+#   the rainwater-collection activity.
+# - Reduced to 5 structural levels (Ground + 3 typical + Roof) per the
+#   "4-6 floors, hand-authored" decision.
+# - Activities deliberately collapsed to 9 (not one-per-trade-per-floor,
+#   which would have run to 15+) after a first build showed the
+#   Schedule tab's Gantt panel has no row-collapse mechanism at all
+#   (uiRollout.pde's own buildGanttRows() comment: "always fully
+#   expanded") and only fits ~8-9 two-line WBS/Activity rows before it
+#   needs scrolling, at the default 1920x1080 capture size (no
+#   per-script window-size override is wired up in
+#   test/image/make_baseline.py to raise that). Rather than let a
+#   scrollbar hide the actual point of this test (the roof/solar/
+#   rainwater payoff) below the fold, the 5 structural floors are
+#   grouped into 2 Activities (Ground, then Upper Floors+Roof together)
+#   and the roof's 3 green-building trades (disc, panels, cistern) are
+#   grouped into 1 - still exercising every geometry/WBS/Link mechanism
+#   at a materially bigger scale than house_site_schedule.svs, just
+#   without a schedule row per sub-element.
+#
+# Materials used (materials.pde's own fixed IFC-style palette):
+#   11 Concrete (foundation, slabs) | 12 Steel (columns, beams, stair)
+#   9  Glass (hyperboloid facade)   | 16 MEP/Plastics (solar panels, roof)
+#   19 Water (rainwater cistern)    | 13 Timber (entrance canopy)
+#   18 Vegetation (lawn)            | 4  (perimeter trees, matching
+#                                        house_site_schedule.svs's own
+#                                        Tree2 material choice)
+Year 2026
+Month 1
+Day 15
+Hour 10
+Delete all
+
+# --- Site Works: a plain grass lawn (no tessellation puzzle this time
+# - that was specific to house_site_schedule.svs's own cell-access
+# narrative, not needed here) -----------------------------------------
+Mesh4 m:18 tes:0 lyr:0 x1:-15 y1:-15 z1:0 x2:15 y2:-15 z2:0 x3:15 y3:15 z3:0 x4:-15 y4:15 z4:0
+Select faces last
+
+New Root WBS
+SetWbsName Site Works
+New Activity
+SetActivityName Site Survey and Clearing
+SetActivityPlannedStart 2026-04-06
+SetActivityPlannedFinish 2026-04-08
+Link Current Selection
+
+# --- Foundations: a continuous mat/raft foundation (realistic for a
+# tower - simpler and more honest here than 4 isolated footings) ------
+Box m:11 tes:0 lyr:0 x:0 y:0 z:-0.5 dx:10 dy:10 dz:1 r:0
+Select Groups
+Select last
+
+New Root WBS
+SetWbsName Foundations
+New Activity
+SetActivityName Pour Mat Foundation
+SetActivityPlannedStart 2026-04-09
+SetActivityPlannedFinish 2026-04-15
+AddLink 0 from FS 0
+Link Current Selection
+
+# --- Structural Frame - Ground: all 4 steel columns are erected full-
+# height in this one activity (a continuously jump-formed/slipformed
+# core, a real technique - the alternative, splicing each column once
+# per floor, needs per-floor reselection this script format has no way
+# to do), plus the ground slab. Columns sit on a 3x3-echoing 6x6 grid
+# (x,y = +-3), comfortably inside the 8x8 floor plates (x,y = +-4). ---
+New Root WBS
+SetWbsName Structural Frame
+New Activity
+SetActivityName Erect Ground Floor Structure
+SetActivityPlannedStart 2026-04-16
+SetActivityPlannedFinish 2026-04-20
+AddLink 1 from FS 0
+
+Cylinder m:12 tes:0 lyr:0 x:3  y:3  z:6.15 d:0.6 h:12.3 deg:16 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Cylinder m:12 tes:0 lyr:0 x:-3 y:3  z:6.15 d:0.6 h:12.3 deg:16 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Cylinder m:12 tes:0 lyr:0 x:3  y:-3 z:6.15 d:0.6 h:12.3 deg:16 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Cylinder m:12 tes:0 lyr:0 x:-3 y:-3 z:6.15 d:0.6 h:12.3 deg:16 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:11 tes:0 lyr:0 x:0 y:0 z:0.15 dx:8 dy:8 dz:0.3 r:0
+Select Groups
+Select last
+Link Current Selection
+
+# --- Structural Frame - Upper Floors and Roof: Levels 2-4 plus the
+# roof deck, 4 slabs and 6 cross-beams, all linked to one Activity (see
+# the file header on why this isn't 4 separate per-floor Activities
+# the way the house test's own per-floor approach would suggest). The
+# facade's own waist (z=6, see below) lands right at Level 3. ---------
+New Root WBS
+SetWbsName Structural Frame
+New Activity
+SetActivityName Erect Upper Floors and Roof Structure
+SetActivityPlannedStart 2026-04-21
+SetActivityPlannedFinish 2026-05-02
+AddLink 2 from FS 0
+
+Box m:11 tes:0 lyr:0 x:0 y:0 z:3.15 dx:8 dy:8 dz:0.3 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:12 tes:0 lyr:0 x:0 y:0 z:3 dx:6 dy:0.4 dz:0.4 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:12 tes:0 lyr:0 x:0 y:0 z:3 dx:0.4 dy:6 dz:0.4 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:11 tes:0 lyr:0 x:0 y:0 z:6.15 dx:8 dy:8 dz:0.3 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:12 tes:0 lyr:0 x:0 y:0 z:6 dx:6 dy:0.4 dz:0.4 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:12 tes:0 lyr:0 x:0 y:0 z:6 dx:0.4 dy:6 dz:0.4 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:11 tes:0 lyr:0 x:0 y:0 z:9.15 dx:8 dy:8 dz:0.3 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:12 tes:0 lyr:0 x:0 y:0 z:9 dx:6 dy:0.4 dz:0.4 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:12 tes:0 lyr:0 x:0 y:0 z:9 dx:0.4 dy:6 dz:0.4 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:11 tes:0 lyr:0 x:0 y:0 z:12.15 dx:8 dy:8 dz:0.3 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:12 tes:0 lyr:0 x:0 y:0 z:12 dx:6 dy:0.4 dz:0.4 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:12 tes:0 lyr:0 x:0 y:0 z:12 dx:0.4 dy:6 dz:0.4 r:0
+Select Groups
+Select last
+Link Current Selection
+
+# --- Facade and Entrance: a genuine F(x,y) parametric surface, n=10
+# Hyperboloid of Revolution, centered on the building's own mid-height
+# (z=6, Level 3) where its waist (narrowest point, dx/dy=10 -> half-
+# extent 5) still clears the 8-wide floor plates by a full meter; it
+# flares gently wider toward both the ground and roof ends (hhyp left
+# at its tuned default of 0.5, matching r=1.118x the waist at the open
+# ends) rather than clipping through any slab at any height. One accent
+# glazing panel (the single most-recently-created face, same "Select
+# faces last" single-face granularity house_site_schedule.svs's own
+# window band used, just on a curved surface this time) is inset and
+# thickened for a protruding feature/signage blade. A mass-timber
+# canopy/signage blade over the ground-floor entrance (south face) uses
+# the same flat Mesh4 + Extrude Face Edges recipe
+# house_site_schedule.svs used for its own door frame - grouped into
+# this same Activity since both are envelope-finishing trades. --------
+Parametric m:9 tes:0 lyr:0 n:10 x:0 y:0 z:6 dx:10 dy:10 dz:13 u:16 v:24
+Select faces last
+Modifier Inset Depth 0.08
+Inset Faces
+Modifier Opening Depth 0.1
+Thicken Selected Faces
+
+New Root WBS
+SetWbsName Facade
+New Activity
+SetActivityName Install Hyperboloid Facade Shell and Entrance Canopy
+SetActivityPlannedStart 2026-05-03
+SetActivityPlannedFinish 2026-05-16
+AddLink 3 from FS 0
+
+Select Groups
+Select last
+Link Current Selection
+
+Mesh4 m:13 tes:0 lyr:0 x1:-1 y1:-4.3 z1:1 x2:1 y2:-4.3 z2:1 x3:1 y3:-4.3 z3:2.3 x4:-1 y4:-4.3 z4:2.3
+Select faces last
+Modifier Opening Depth 0.2
+Extrude Face Edges
+Link Current Selection
+
+# Deliberate baseline divergence (custom curved-glazing fabrication
+# delay) - must happen immediately, while this Activity is still
+# current; no by-index Activity reselect command exists (same
+# constraint documented at length in house_site_schedule.svs).
+Set Baseline 1
+SetActivityPlannedFinish 2026-05-20
+
+# --- Vertical Circulation: n=11 Helicoid - literally described in
+# actions.pde's own comment as "a spiral ramp", the engine's own
+# built-in spiral-stair/ramp primitive, so used directly rather than a
+# hand-rolled f(x,y) formula. 4 full turns over the full 12.3m height,
+# narrow enough (dx/dy=2.4, half-extent 1.2) to clear the center of the
+# column/beam grid untouched. Runs in parallel with the structural
+# climb above it (a real stair core is typically built alongside, not
+# after, the floors it serves), so it's expected to show up as non-
+# critical with float on the Gantt, the same role
+# house_site_schedule.svs's own Door Frame Detailing played. -----------
+Parametric m:12 tes:0 lyr:0 n:11 x:0 y:0 z:6 dx:2.4 dy:2.4 dz:12.3 turns:4 u:16 v:40
+Select Groups
+Select last
+
+New Root WBS
+SetWbsName Vertical Circulation
+New Activity
+SetActivityName Install Spiral Stair Core
+SetActivityPlannedStart 2026-04-21
+SetActivityPlannedFinish 2026-05-08
+AddLink 2 from FS 0
+Link Current Selection
+
+# --- Rooftop and Sustainability: n=8 Hyperbolic Disc (z=x*y over a
+# circular footprint - a genuine saddle, not a flat dish) floating
+# above the hyperboloid's own crown (hyperboloid spans z=-0.5..12.5 at
+# its widest; the disc is centered at z=14, clear of it) as a
+# cantilevered green-roof canopy, plus the solar panel array and
+# rainwater cistern it carries - all grouped into one Activity (the
+# same roof-trade crew), per the file header's row-budget note. -------
+Parametric m:16 tes:0 lyr:0 n:8 x:0 y:0 z:14 dx:14 dy:14 dz:3
+Select Groups
+Select last
+
+New Root WBS
+SetWbsName Rooftop and Sustainability
+New Activity
+SetActivityName Erect Hyperbolic Disc Roof, Solar Panels and Rainwater System
+SetActivityPlannedStart 2026-05-19
+SetActivityPlannedFinish 2026-05-28
+AddLink 4 from FS 0
+Link Current Selection
+
+# Solar panels: 4 flat PV modules, each positioned with the disc's own
+# z=x*y formula (rx=ry=7, rz=1.5 at this size) so it roughly sits on
+# the saddle surface beneath it instead of floating clear or clipping
+# through - same-sign (x,y) quadrants sit higher (z=14+1.5*(4/7)*(4/7)
+# =~14.49), opposite-sign quadrants sit lower (=~13.51).
+Box m:16 tes:0 lyr:0 x:4  y:4  z:14.49 dx:2 dy:2 dz:0.1 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:16 tes:0 lyr:0 x:-4 y:-4 z:14.49 dx:2 dy:2 dz:0.1 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:16 tes:0 lyr:0 x:4  y:-4 z:13.51 dx:2 dy:2 dz:0.1 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:16 tes:0 lyr:0 x:-4 y:4  z:13.51 dx:2 dy:2 dz:0.1 r:0
+Select Groups
+Select last
+Link Current Selection
+
+# Rainwater collection cistern - sits at grade near the disc's own low
+# (opposite-sign quadrant) corner, material 19 Water for the
+# translucent-pool-blue "visible contents" read.
+Cylinder m:19 tes:0 lyr:0 x:6 y:-6 z:0.75 d:2 h:1.5 deg:16 r:0
+Select Groups
+Select last
+Link Current Selection
+
+# --- Landscaping: perimeter trees, started once the foundation work
+# frees up the site edges, running with generous float through most of
+# the structural phase. Select All Model1Ds is safe here the same way
+# it was in house_site_schedule.svs - trees are the only Model1D-
+# category element anywhere in this script. ----------------------------
+Tree2 m=4 x=-10 y=10  z=0 h=6
+Tree2 m=4 x=10  y=10  z=0 h=6
+Tree2 m=4 x=-10 y=-10 z=0 h=6
+Tree2 m=4 x=10  y=-10 z=0 h=6
+Tree2 m=4 x=0   y=12  z=0 h=6
+Select All Model1Ds
+
+New Root WBS
+SetWbsName Landscaping
+New Activity
+SetActivityName Plant Perimeter Trees
+SetActivityPlannedStart 2026-04-16
+SetActivityPlannedFinish 2026-05-15
+AddLink 1 from FS 0
+Link Current Selection
+
+# --- Project Closeout: depends on every terminal branch (roof/solar/
+# rainwater, spiral stair, trees). -------------------------------------
+New Root WBS
+SetWbsName Project Closeout
+New Activity
+SetActivityName Final Walkthrough and Handover
+SetActivityPlannedStart 2026-05-29
+SetActivityPlannedFinish 2026-05-29
+AddLink 6 from FS 0
+AddLink 5 from FS 0
+AddLink 7 from FS 0
+
+# As-Of Date sits mid-way through the Facade activity's own (slipped)
+# span - structure and stair fully topped out, the facade (this test's
+# own thematic point, and the critical path) is the visible
+# construction frontier, with the roof/solar/rainwater package and
+# trees still ahead - matching the plan's own "As-Of Date positioned so
+# the sustainability scope is the frontier" intent.
+SetAsOfDate 2026-05-18
+Reschedule
+Compute Critical Path
+Sync Shading to Activities
+
+=======
+Show Schedule Gantt
+REC.png tower_green_schedule_gantt
+
+=======
+ENLARGE3D
+=======
+S.E.
+3DModelSize
+Shade Face Phase Ratio Overlay
+REC.png tower_green_schedule_3d4d
