@@ -4844,6 +4844,7 @@ class UI_rollout {
   // a later increment instead (not this tree tab) - see those methods'
   // own header comments.
   void drawScheduleActivitiesTab () {
+    float panelX0 = this.cX + 10 * this.view_S; // left margin for this tab's own full-width rows (buttons, headers, separator lines) - NOT X_control, which is the right edge of a label+Spinner-box's own 300px-wide column (this.Spinner()/this._SpinnerText() calls below keep using X_control directly - see drawScheduleGanttTab()'s own comment on this same X_control vs left-margin distinction).
 
     // "New Child WBS" only makes sense once some WBS node is already
     // chosen to be its parent; "New Root WBS"/"New Activity" are always
@@ -4856,18 +4857,18 @@ class UI_rollout {
     // scheduleCreateActivityUnderCurrentSelection()) - shared with the
     // top menu bar's own Schedule tab, so the two entry points can't
     // drift out of sync with each other.
-    if (this.drawScheduleTextButton(X_control, Y_control, "New Root WBS")) {
+    if (this.drawScheduleTextButton(panelX0, Y_control, "New Root WBS")) {
       scheduleCreateRootWbs();
     }
 
     boolean hasCurrentWbs = this.currentWbsNodeIndex >= 0 && this.currentWbsNodeIndex < allWbsNodes.num;
     if (hasCurrentWbs) {
-      if (this.drawScheduleTextButton(X_control, Y_control, "New Child WBS")) {
+      if (this.drawScheduleTextButton(panelX0, Y_control, "New Child WBS")) {
         scheduleCreateChildWbsUnderCurrent();
       }
     }
 
-    if (this.drawScheduleTextButton(X_control, Y_control, "New Activity")) {
+    if (this.drawScheduleTextButton(panelX0, Y_control, "New Activity")) {
       scheduleCreateActivityUnderCurrentSelection();
     }
 
@@ -4889,7 +4890,7 @@ class UI_rollout {
       fill(0);
       textAlign(LEFT, CENTER);
       textSize(12 * this.view_S);
-      text("As-Of Date" + (asOfDays == 0 ? " (not set)" : ""), X_control, Y_control - 8 * this.view_S);
+      text("As-Of Date" + (asOfDays == 0 ? " (not set)" : ""), panelX0, Y_control - 8 * this.view_S);
 
       int newAsOfYear = this.Spinner(X_control, Y_control, 0, 0, 0, "Year", asOfYmd[0], 1, 9999, 1);
       int newAsOfMonth = this.Spinner(X_control, Y_control, 0, 0, 0, "Month", asOfYmd[1], 1, 12, 1);
@@ -4900,7 +4901,7 @@ class UI_rollout {
         UI_rollout.revise();
       }
 
-      float asOfClearX0 = X_control;
+      float asOfClearX0 = panelX0;
       float asOfClearY0 = Y_control + 16 * this.view_S;
       float asOfClearW = 50 * this.view_S;
       float asOfClearH = 16 * this.view_S;
@@ -4922,7 +4923,7 @@ class UI_rollout {
     // non-deleted Activity's own completion from the As-Of Date just
     // above (completion only - never moves dates, never touches
     // Status, see that function's own header comment).
-    if (this.drawScheduleTextButton(X_control, Y_control, "Reschedule")) {
+    if (this.drawScheduleTextButton(panelX0, Y_control, "Reschedule")) {
       scheduleReschedule();
     }
 
@@ -4932,11 +4933,11 @@ class UI_rollout {
     // any current selection, same reason "New Root WBS"/"Purge Deleted"
     // live on this project-wide Activities tab rather than the
     // per-Activity detail tab.
-    if (this.drawScheduleTextButton(X_control, Y_control, "Set Baseline 1")) {
+    if (this.drawScheduleTextButton(panelX0, Y_control, "Set Baseline 1")) {
       scheduleSetBaseline1();
     }
 
-    if (this.drawScheduleTextButton(X_control, Y_control, "Set Baseline 2")) {
+    if (this.drawScheduleTextButton(panelX0, Y_control, "Set Baseline 2")) {
       scheduleSetBaseline2();
     }
 
@@ -4968,12 +4969,12 @@ class UI_rollout {
       textSize(11 * this.view_S);
       text(
         deletedCount + " deleted " + (deletedCount == 1 ? "Activity" : "Activities") + " not yet purged.\nPurging is undoable right now (Ctrl+Z), but not after further edits or a save/reload.",
-        X_control, Y_control
+        panelX0, Y_control
       );
       Y_control += 24 * this.view_S;
       // schedulePurgeDeletedActivities() (scheduleMenuActions.pde) -
       // shared with the top menu bar's own "Purge Deleted Activities".
-      if (this.drawScheduleTextButton(X_control, Y_control, "Purge Deleted (" + deletedCount + ")")) {
+      if (this.drawScheduleTextButton(panelX0, Y_control, "Purge Deleted (" + deletedCount + ")")) {
         schedulePurgeDeletedActivities();
       }
     }
@@ -5063,7 +5064,7 @@ class UI_rollout {
       // own descendants out of the list to stay safe - a refused click
       // just prints why (printError) and leaves the panel open.
       Y_control += 20 * this.view_S;
-      if (this.drawScheduleTextButton(X_control, Y_control, this.scheduleReparentingWbs ? "- Reparent" : "Reparent")) {
+      if (this.drawScheduleTextButton(panelX0, Y_control, this.scheduleReparentingWbs ? "- Reparent" : "Reparent")) {
         this.scheduleReparentingWbs = !this.scheduleReparentingWbs;
         UI_rollout.revise();
       }
@@ -5088,7 +5089,7 @@ class UI_rollout {
       // dialog, same established convention as "Purge Deleted"/"Delete
       // Activity" just above.
       Y_control += 20 * this.view_S;
-      if (this.drawScheduleTextButton(X_control, Y_control, "Delete WBS")) {
+      if (this.drawScheduleTextButton(panelX0, Y_control, "Delete WBS")) {
         scheduleDeleteCurrentWbs();
       }
     }
@@ -5118,6 +5119,7 @@ class UI_rollout {
   // own return type is a plain int) - truncated to int here only for
   // ymdFromDays()'s own call, which is itself int-only.
   void scheduleModifyActivityDateField (String caption, float daysFloat, ActivityDateSetter setter) {
+    float panelX0 = this.cX + 10 * this.view_S; // left margin for this field's own caption/Clear text - NOT X_control, see drawScheduleActivitiesTab()'s own panelX0 comment; this.Spinner() calls below keep using X_control directly.
     int days = (int) daysFloat;
     int[] ymd = new int[3];
     allActivities.ymdFromDays(days, ymd);
@@ -5126,7 +5128,7 @@ class UI_rollout {
     fill(0);
     textAlign(LEFT, CENTER);
     textSize(12 * this.view_S);
-    text(caption + (days == 0 ? " (not set)" : ""), X_control, Y_control - 8 * this.view_S);
+    text(caption + (days == 0 ? " (not set)" : ""), panelX0, Y_control - 8 * this.view_S);
 
     int newYear = this.Spinner(X_control, Y_control, 0, 0, 0, "Year", ymd[0], 1, 9999, 1);
     int newMonth = this.Spinner(X_control, Y_control, 0, 0, 0, "Month", ymd[1], 1, 12, 1);
@@ -5140,7 +5142,7 @@ class UI_rollout {
       UI_rollout.revise();
     }
 
-    float clearX0 = X_control;
+    float clearX0 = panelX0;
     float clearY0 = Y_control;
     float clearW = 50 * this.view_S;
     float clearH = 16 * this.view_S;
@@ -5179,6 +5181,7 @@ class UI_rollout {
   // otherwise also be read as true by every text field drawn after it
   // that same frame, misapplying its committed text to them too.
   void drawScheduleSelectedActivityTab () {
+    float panelX0 = this.cX + 10 * this.view_S; // left margin for this tab's own full-width rows (buttons, headers, separator lines) - NOT X_control, which is the right edge of a label+Spinner-box's own 300px-wide column (this.Spinner()/this._SpinnerText() calls below keep using X_control directly - see drawScheduleGanttTab()'s own comment on this same X_control vs left-margin distinction).
 
     int n = this.currentActivityIndex;
     if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
@@ -5242,7 +5245,7 @@ class UI_rollout {
     String effectiveCalendarLabel = (allActivities.getCalendarIndex(n) == -1)
       ? ("default" + ((effectiveCalendar >= 0) ? " = Calendar " + effectiveCalendar : " (none set)"))
       : ("Calendar " + allActivities.getCalendarIndex(n));
-    text("Calendar: " + effectiveCalendarLabel, X_control, Y_control - 8 * this.view_S);
+    text("Calendar: " + effectiveCalendarLabel, panelX0, Y_control - 8 * this.view_S);
 
     int oldCalendarIndex = allActivities.getCalendarIndex(n);
     int maxCalendarIndex = max(-1, allCalendars.num - 1); // -1..-1 (effectively static) when there are no Calendars yet, rather than a misleading -1..0 range with no Calendar 0 to actually pick
@@ -5261,7 +5264,7 @@ class UI_rollout {
     textAlign(LEFT, CENTER);
     textSize(12 * this.view_S);
     Y_control += 16 * this.view_S;
-    text("Links:", X_control, Y_control - 8 * this.view_S);
+    text("Links:", panelX0, Y_control - 8 * this.view_S);
 
     int pendingRemoveLinkIndex = -1;
     boolean anyLink = false;
@@ -5275,8 +5278,8 @@ class UI_rollout {
       if (rowLabel != null) {
         anyLink = true;
         Y_control += 16 * this.view_S;
-        text(rowLabel, X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
-        if (this.drawScheduleTextButton(X_control + 220 * this.view_S, Y_control - 16 * this.view_S, "x")) {
+        text(rowLabel, panelX0 + 10 * this.view_S, Y_control - 8 * this.view_S);
+        if (this.drawScheduleTextButton(panelX0 + 220 * this.view_S, Y_control - 16 * this.view_S, "x")) {
           pendingRemoveLinkIndex = l;
         }
       }
@@ -5284,7 +5287,7 @@ class UI_rollout {
     if (!anyLink) {
       Y_control += 16 * this.view_S;
       fill(127);
-      text("(none)", X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
+      text("(none)", panelX0 + 10 * this.view_S, Y_control - 8 * this.view_S);
     }
 
     // scheduleRemoveLinkAt() (scheduleMenuActions.pde) - shared with the
@@ -5299,7 +5302,7 @@ class UI_rollout {
     // toggle), same reuse already established for this tab's own Links
     // list and the Link Selection tab's object list.
     Y_control += 10 * this.view_S;
-    if (this.drawScheduleTextButton(X_control, Y_control, this.scheduleAddingLink ? "- Add Link" : "+ Add Link")) {
+    if (this.drawScheduleTextButton(panelX0, Y_control, this.scheduleAddingLink ? "- Add Link" : "+ Add Link")) {
       this.scheduleAddingLink = !this.scheduleAddingLink;
       if (this.scheduleAddingLink) {
         this.pendingLinkTargetActivity = -1;
@@ -5316,7 +5319,7 @@ class UI_rollout {
       fill(0);
       textAlign(LEFT, CENTER);
       textSize(12 * this.view_S);
-      text("Target Activity:", X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
+      text("Target Activity:", panelX0 + 10 * this.view_S, Y_control - 8 * this.view_S);
 
       for (int a = 0; a < allActivities.num; a++) {
         if (a == n || allActivities.isDeleted(a)) continue;
@@ -5338,13 +5341,13 @@ class UI_rollout {
         String directionLabel = this.pendingLinkIsFromCurrent
           ? (allActivities.getName(n) + " -> " + allActivities.getName(target))
           : (allActivities.getName(target) + " -> " + allActivities.getName(n));
-        if (this.drawScheduleTextButton(X_control + 10 * this.view_S, Y_control, "Direction: " + directionLabel)) {
+        if (this.drawScheduleTextButton(panelX0 + 10 * this.view_S, Y_control, "Direction: " + directionLabel)) {
           this.pendingLinkIsFromCurrent = !this.pendingLinkIsFromCurrent;
           UI_rollout.revise();
         }
 
         Y_control += 20 * this.view_S;
-        if (this.drawScheduleTextButton(X_control + 10 * this.view_S, Y_control, "Type: " + this.pendingLinkType)) {
+        if (this.drawScheduleTextButton(panelX0 + 10 * this.view_S, Y_control, "Type: " + this.pendingLinkType)) {
           if (this.pendingLinkType.equals("FS")) this.pendingLinkType = "SS";
           else if (this.pendingLinkType.equals("SS")) this.pendingLinkType = "FF";
           else if (this.pendingLinkType.equals("FF")) this.pendingLinkType = "SF";
@@ -5359,7 +5362,7 @@ class UI_rollout {
         // is already constrained to FS/SS/FF/SF by the Type button's own
         // cycling just above, so this always succeeds.
         Y_control += 20 * this.view_S;
-        if (this.drawScheduleTextButton(X_control + 10 * this.view_S, Y_control, "Create Link")) {
+        if (this.drawScheduleTextButton(panelX0 + 10 * this.view_S, Y_control, "Create Link")) {
           scheduleAddLinkFromCurrentActivity(target, this.pendingLinkIsFromCurrent, this.pendingLinkType, this.pendingLinkLag);
         }
       }
@@ -5375,7 +5378,7 @@ class UI_rollout {
     textAlign(LEFT, CENTER);
     textSize(12 * this.view_S);
     Y_control += 16 * this.view_S;
-    text("Resource Assignments:", X_control, Y_control - 8 * this.view_S);
+    text("Resource Assignments:", panelX0, Y_control - 8 * this.view_S);
 
     int pendingRemoveAssignmentIndex = -1;
     boolean anyAssignment = false;
@@ -5385,15 +5388,15 @@ class UI_rollout {
       int r = allResourceAssignments.getResourceIndex(asg);
       String resourceLabel = (r >= 0 && r < allResources.num) ? allResources.getName(r) : ("Resource " + r);
       Y_control += 16 * this.view_S;
-      text(resourceLabel + " x " + nf(allResourceAssignments.getUnits(asg), 0, 1), X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
-      if (this.drawScheduleTextButton(X_control + 220 * this.view_S, Y_control - 16 * this.view_S, "x")) {
+      text(resourceLabel + " x " + nf(allResourceAssignments.getUnits(asg), 0, 1), panelX0 + 10 * this.view_S, Y_control - 8 * this.view_S);
+      if (this.drawScheduleTextButton(panelX0 + 220 * this.view_S, Y_control - 16 * this.view_S, "x")) {
         pendingRemoveAssignmentIndex = asg;
       }
     }
     if (!anyAssignment) {
       Y_control += 16 * this.view_S;
       fill(127);
-      text("(none)", X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
+      text("(none)", panelX0 + 10 * this.view_S, Y_control - 8 * this.view_S);
     }
 
     // scheduleRemoveResourceAssignment() (scheduleMenuActions.pde).
@@ -5405,7 +5408,7 @@ class UI_rollout {
     // just above, picking one Resource (not another Activity) plus how
     // many units of it this Activity consumes.
     Y_control += 10 * this.view_S;
-    if (this.drawScheduleTextButton(X_control, Y_control, this.scheduleAssigningResource ? "- Assign Resource" : "+ Assign Resource")) {
+    if (this.drawScheduleTextButton(panelX0, Y_control, this.scheduleAssigningResource ? "- Assign Resource" : "+ Assign Resource")) {
       this.scheduleAssigningResource = !this.scheduleAssigningResource;
       if (this.scheduleAssigningResource) {
         this.pendingAssignResourceIndex = -1;
@@ -5419,7 +5422,7 @@ class UI_rollout {
       if (allResources.num == 0) {
         Y_control += 16 * this.view_S;
         fill(127);
-        text("No Resources yet - create one on the Resources tab first.", X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
+        text("No Resources yet - create one on the Resources tab first.", panelX0 + 10 * this.view_S, Y_control - 8 * this.view_S);
       } else {
         int maxResourceIndex = max(0, allResources.num - 1);
         int clampedPending = constrain(this.pendingAssignResourceIndex < 0 ? 0 : this.pendingAssignResourceIndex, 0, maxResourceIndex);
@@ -5428,7 +5431,7 @@ class UI_rollout {
 
         this.pendingAssignResourceUnits = this.Spinner(X_control + 10 * this.view_S, Y_control, 0, 0, 0, "Units", this.pendingAssignResourceUnits, 0, 1000, 1, 0.5);
 
-        if (this.drawScheduleTextButton(X_control + 10 * this.view_S, Y_control, "Assign")) {
+        if (this.drawScheduleTextButton(panelX0 + 10 * this.view_S, Y_control, "Assign")) {
           scheduleAssignResourceToCurrentActivity(this.pendingAssignResourceIndex, this.pendingAssignResourceUnits);
         }
       }
@@ -5455,20 +5458,20 @@ class UI_rollout {
     textAlign(LEFT, CENTER);
     textSize(12 * this.view_S);
     Y_control += 16 * this.view_S;
-    text("Linked Objects:", X_control, Y_control - 8 * this.view_S);
+    text("Linked Objects:", panelX0, Y_control - 8 * this.view_S);
 
     ArrayList<ExtraParamsSelectionTarget> linkedTargets = targetsLinkedToActivity(n);
     ExtraParamsSelectionTarget pendingUnlinkTarget = null;
     if (linkedTargets.size() == 0) {
       Y_control += 16 * this.view_S;
       fill(127);
-      text("(none)", X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
+      text("(none)", panelX0 + 10 * this.view_S, Y_control - 8 * this.view_S);
     } else {
       for (ExtraParamsSelectionTarget target : linkedTargets) {
         Y_control += 16 * this.view_S;
         fill(0);
-        text(target.category + " " + target.index, X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
-        if (this.drawScheduleTextButton(X_control + 220 * this.view_S, Y_control - 16 * this.view_S, "x")) {
+        text(target.category + " " + target.index, panelX0 + 10 * this.view_S, Y_control - 8 * this.view_S);
+        if (this.drawScheduleTextButton(panelX0 + 220 * this.view_S, Y_control - 16 * this.view_S, "x")) {
           pendingUnlinkTarget = target; // deferred until after the loop - same "removeAt()/setLinkedActivityForTarget() mid-loop would shift or invalidate what the loop hasn't visited yet" caution the Links/Resource Assignments lists above already follow, even though unlinking here never actually resizes anything itself
         }
       }
@@ -5479,7 +5482,7 @@ class UI_rollout {
 
     Y_control += 10 * this.view_S;
     int selectedCount = currentExtraParamsSelectionList().size();
-    if (this.drawScheduleTextButton(X_control, Y_control, "Link Current Selection (" + selectedCount + ")")) {
+    if (this.drawScheduleTextButton(panelX0, Y_control, "Link Current Selection (" + selectedCount + ")")) {
       scheduleLinkCurrentSelectionToCurrentActivity(); // scheduleMenuActions.pde - same function "Link Current Selection"'s own menu/command dispatch calls
     }
 
@@ -5494,7 +5497,7 @@ class UI_rollout {
     // (scheduleMenuActions.pde) - shared with the top menu bar's own
     // "Delete Activity".
     Y_control += 20 * this.view_S;
-    if (this.drawScheduleTextButton(X_control, Y_control, "Delete Activity")) {
+    if (this.drawScheduleTextButton(panelX0, Y_control, "Delete Activity")) {
       scheduleDeleteCurrentActivity();
     }
   }
@@ -5508,6 +5511,7 @@ class UI_rollout {
   // just that object in the 3D view (selectSceneExplorerTargets(),
   // below - reused unchanged, same as Scene Explorer's own row clicks).
   void drawScheduleLinkSelectionTab () {
+    float panelX0 = this.cX + 10 * this.view_S; // left margin for this tab's own full-width rows (buttons, headers, separator lines) - NOT X_control, which is the right edge of a label+Spinner-box's own 300px-wide column (this.Spinner()/this._SpinnerText() calls below keep using X_control directly - see drawScheduleGanttTab()'s own comment on this same X_control vs left-margin distinction).
 
     int n = this.currentActivityIndex;
     if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
@@ -5521,14 +5525,14 @@ class UI_rollout {
     textAlign(LEFT, CENTER);
     textSize(12 * this.view_S);
     Y_control += 20 * this.view_S;
-    text("Linked to: " + allActivities.getName(n), X_control, Y_control - 10 * this.view_S);
+    text("Linked to: " + allActivities.getName(n), panelX0, Y_control - 10 * this.view_S);
 
     ArrayList<ExtraParamsSelectionTarget> linked = targetsLinkedToActivity(n);
 
     if (linked.size() == 0) {
       Y_control += 16 * this.view_S;
       fill(127);
-      text("(nothing linked yet)", X_control, Y_control - 8 * this.view_S);
+      text("(nothing linked yet)", panelX0, Y_control - 8 * this.view_S);
     } else {
       for (ExtraParamsSelectionTarget target : linked) {
         String displayName = sceneExplorerDisplayName(target.category, target.index, sceneExplorerCategorySingular(target.category) + " " + target.index);
@@ -5544,7 +5548,7 @@ class UI_rollout {
       }
 
       Y_control += 20 * this.view_S;
-      if (this.drawScheduleTextButton(X_control, Y_control, "Unlink All")) {
+      if (this.drawScheduleTextButton(panelX0, Y_control, "Unlink All")) {
         for (ExtraParamsSelectionTarget target : linked) {
           setLinkedActivityForTarget(target, -1);
         }
@@ -5559,17 +5563,17 @@ class UI_rollout {
       textAlign(LEFT, CENTER);
       textSize(12 * this.view_S);
       Y_control += 16 * this.view_S;
-      text("Select objects in the viewport, then:", X_control, Y_control - 8 * this.view_S);
+      text("Select objects in the viewport, then:", panelX0, Y_control - 8 * this.view_S);
       Y_control += 20 * this.view_S;
-      this.drawScheduleTextButton(X_control, Y_control, "Link Selected Objects"); // drawn disabled-looking but inert - nothing selected to link
+      this.drawScheduleTextButton(panelX0, Y_control, "Link Selected Objects"); // drawn disabled-looking but inert - nothing selected to link
     } else {
       Y_control += 16 * this.view_S;
       fill(0);
       textAlign(LEFT, CENTER);
       textSize(12 * this.view_S);
-      text(currentSelection.size() + " object(s) currently selected", X_control, Y_control - 8 * this.view_S);
+      text(currentSelection.size() + " object(s) currently selected", panelX0, Y_control - 8 * this.view_S);
       Y_control += 20 * this.view_S;
-      if (this.drawScheduleTextButton(X_control, Y_control, "Link Selected Objects")) {
+      if (this.drawScheduleTextButton(panelX0, Y_control, "Link Selected Objects")) {
         for (ExtraParamsSelectionTarget target : currentSelection) {
           setLinkedActivityForTarget(target, n);
         }
@@ -5589,8 +5593,9 @@ class UI_rollout {
   // same reasoning the Activities tab's own As-Of Date field already
   // follows.
   void drawScheduleCalendarsTab () {
+    float panelX0 = this.cX + 10 * this.view_S; // left margin for this tab's own full-width rows (buttons, headers, separator lines) - NOT X_control, which is the right edge of a label+Spinner-box's own 300px-wide column (this.Spinner()/this._SpinnerText() calls below keep using X_control directly - see drawScheduleGanttTab()'s own comment on this same X_control vs left-margin distinction).
 
-    if (this.drawScheduleTextButton(X_control, Y_control, "New Calendar")) {
+    if (this.drawScheduleTextButton(panelX0, Y_control, "New Calendar")) {
       scheduleCreateCalendar();
     }
 
@@ -5611,7 +5616,7 @@ class UI_rollout {
     fill(0);
     textAlign(LEFT, CENTER);
     textSize(12 * this.view_S);
-    text("Exception day to add (pick, then use a Calendar's own Add Exception Day button below)", X_control, Y_control - 8 * this.view_S);
+    text("Exception day to add (pick, then use a Calendar's own Add Exception Day button below)", panelX0, Y_control - 8 * this.view_S);
 
     int newYear = this.Spinner(X_control, Y_control, 0, 0, 0, "Exception Day Year", stagingYmd[0], 1, 9999, 1);
     int newMonth = this.Spinner(X_control, Y_control, 0, 0, 0, "Exception Day Month", stagingYmd[1], 1, 12, 1);
@@ -5629,7 +5634,7 @@ class UI_rollout {
       Y_control += 14 * this.view_S;
       strokeWeight(1);
       stroke(150);
-      line(X_control, Y_control, X_control + this.dX - 20 * this.view_S, Y_control);
+      line(panelX0, Y_control, panelX0 + this.dX - 20 * this.view_S, Y_control);
 
       boolean isDefault = (c == allDefaultCalendarIndex);
 
@@ -5637,7 +5642,7 @@ class UI_rollout {
       textAlign(LEFT, CENTER);
       textSize(12 * this.view_S);
       Y_control += 16 * this.view_S;
-      text("Calendar " + c + (isDefault ? " (project default)" : ""), X_control, Y_control - 8 * this.view_S);
+      text("Calendar " + c + (isDefault ? " (project default)" : ""), panelX0, Y_control - 8 * this.view_S);
 
       this._SpinnerText(X_control, Y_control, "Calendar " + c + " Name", allCalendars.getName(c));
       if (this.textEditJustCommitted) {
@@ -5653,7 +5658,7 @@ class UI_rollout {
       int mask = allCalendars.getWorkingDaysMask(c);
       float dayBoxW = 14 * this.view_S;
       float dayRowH = 18 * this.view_S;
-      float dayX = X_control;
+      float dayX = panelX0;
       Y_control += dayRowH;
       for (int d = 0; d < 7; d++) {
         boolean working = ((mask >> d) & 1) != 0;
@@ -5687,7 +5692,7 @@ class UI_rollout {
       }
 
       if (!isDefault) {
-        if (this.drawScheduleTextButton(X_control, Y_control, "Make Default")) {
+        if (this.drawScheduleTextButton(panelX0, Y_control, "Make Default")) {
           scheduleSetDefaultCalendar(c);
         }
       }
@@ -5697,7 +5702,7 @@ class UI_rollout {
       textAlign(LEFT, CENTER);
       textSize(11 * this.view_S);
       Y_control += 16 * this.view_S;
-      text("Exception days (" + exceptions.size() + "):", X_control, Y_control - 8 * this.view_S);
+      text("Exception days (" + exceptions.size() + "):", panelX0, Y_control - 8 * this.view_S);
 
       for (int e = 0; e < exceptions.size(); e++) {
         int[] ymd = new int[3];
@@ -5708,9 +5713,9 @@ class UI_rollout {
         fill(0);
         textAlign(LEFT, CENTER);
         textSize(11 * this.view_S);
-        text(label, X_control, Y_control - 8 * this.view_S);
+        text(label, panelX0, Y_control - 8 * this.view_S);
 
-        float removeX0 = X_control + 80 * this.view_S;
+        float removeX0 = panelX0 + 80 * this.view_S;
         float removeY0 = Y_control - 16 * this.view_S;
         float removeW = 60 * this.view_S;
         float removeH = 16 * this.view_S;
@@ -5722,7 +5727,7 @@ class UI_rollout {
         }
       }
 
-      if (this.drawScheduleTextButton(X_control, Y_control, "Add Exception Day")) {
+      if (this.drawScheduleTextButton(panelX0, Y_control, "Add Exception Day")) {
         scheduleAddCalendarExceptionDay(c, stagedDateText);
       }
     }
@@ -5736,8 +5741,9 @@ class UI_rollout {
   // itself (criticalPath.pde's own header comment: the whole feature is
   // non-mutating) - every row here is plain text, no Spinners/_SpinnerText.
   void drawScheduleCriticalPathTab () {
+    float panelX0 = this.cX + 10 * this.view_S; // left margin for this tab's own full-width rows (buttons, headers, separator lines) - NOT X_control, which is the right edge of a label+Spinner-box's own 300px-wide column (this.Spinner()/this._SpinnerText() calls below keep using X_control directly - see drawScheduleGanttTab()'s own comment on this same X_control vs left-margin distinction).
 
-    if (this.drawScheduleTextButton(X_control, Y_control, "Compute Critical Path")) {
+    if (this.drawScheduleTextButton(panelX0, Y_control, "Compute Critical Path")) {
       scheduleComputeCriticalPath();
     }
 
@@ -5770,7 +5776,7 @@ class UI_rollout {
     textSize(12 * this.view_S);
     int[] pfYmd = new int[3];
     allActivities.ymdFromDays((int) result.projectFinish, pfYmd);
-    text("Project Finish: " + nf(pfYmd[0], 4) + "-" + nf(pfYmd[1], 2) + "-" + nf(pfYmd[2], 2), X_control, Y_control - 8 * this.view_S);
+    text("Project Finish: " + nf(pfYmd[0], 4) + "-" + nf(pfYmd[1], 2) + "-" + nf(pfYmd[2], 2), panelX0, Y_control - 8 * this.view_S);
 
     for (int a = 0; a < result.num; a++) {
       if (allActivities.isDeleted(a)) continue;
@@ -5778,7 +5784,7 @@ class UI_rollout {
       Y_control += 14 * this.view_S;
       strokeWeight(1);
       stroke(150);
-      line(X_control, Y_control, X_control + this.dX - 20 * this.view_S, Y_control);
+      line(panelX0, Y_control, panelX0 + this.dX - 20 * this.view_S, Y_control);
 
       String name = allActivities.getName(a).length() > 0 ? allActivities.getName(a) : ("Activity " + a);
 
@@ -5786,7 +5792,7 @@ class UI_rollout {
       textAlign(LEFT, CENTER);
       textSize(12 * this.view_S);
       Y_control += 16 * this.view_S;
-      text(name + (result.critical[a] ? " (Critical)" : ""), X_control, Y_control - 8 * this.view_S);
+      text(name + (result.critical[a] ? " (Critical)" : ""), panelX0, Y_control - 8 * this.view_S);
 
       int[] esYmd = new int[3]; allActivities.ymdFromDays((int) result.earlyStart[a], esYmd);
       int[] efYmd = new int[3]; allActivities.ymdFromDays((int) result.earlyFinish[a], efYmd);
@@ -5798,14 +5804,14 @@ class UI_rollout {
       textSize(11 * this.view_S);
       Y_control += 14 * this.view_S;
       text("ES " + nf(esYmd[0], 4) + "-" + nf(esYmd[1], 2) + "-" + nf(esYmd[2], 2) +
-        "   EF " + nf(efYmd[0], 4) + "-" + nf(efYmd[1], 2) + "-" + nf(efYmd[2], 2), X_control, Y_control - 7 * this.view_S);
+        "   EF " + nf(efYmd[0], 4) + "-" + nf(efYmd[1], 2) + "-" + nf(efYmd[2], 2), panelX0, Y_control - 7 * this.view_S);
 
       Y_control += 14 * this.view_S;
       text("LS " + nf(lsYmd[0], 4) + "-" + nf(lsYmd[1], 2) + "-" + nf(lsYmd[2], 2) +
-        "   LF " + nf(lfYmd[0], 4) + "-" + nf(lfYmd[1], 2) + "-" + nf(lfYmd[2], 2), X_control, Y_control - 7 * this.view_S);
+        "   LF " + nf(lfYmd[0], 4) + "-" + nf(lfYmd[1], 2) + "-" + nf(lfYmd[2], 2), panelX0, Y_control - 7 * this.view_S);
 
       Y_control += 14 * this.view_S;
-      text("Total Float: " + nf(result.totalFloat[a], 0, 0) + " day(s)", X_control, Y_control - 7 * this.view_S);
+      text("Total Float: " + nf(result.totalFloat[a], 0, 0) + " day(s)", panelX0, Y_control - 7 * this.view_S);
     }
   }
 
@@ -5815,8 +5821,9 @@ class UI_rollout {
   // Activity happens on the Selected Activity tab instead (this file's
   // own CHILD_SCHEDULE_RESOURCES push comment on why).
   void drawScheduleResourcesTab () {
+    float panelX0 = this.cX + 10 * this.view_S; // left margin for this tab's own full-width rows (buttons, headers, separator lines) - NOT X_control, which is the right edge of a label+Spinner-box's own 300px-wide column (this.Spinner()/this._SpinnerText() calls below keep using X_control directly - see drawScheduleGanttTab()'s own comment on this same X_control vs left-margin distinction).
 
-    if (this.drawScheduleTextButton(X_control, Y_control, "New Resource")) {
+    if (this.drawScheduleTextButton(panelX0, Y_control, "New Resource")) {
       scheduleCreateResource();
     }
 
@@ -5830,13 +5837,13 @@ class UI_rollout {
         Y_control += 14 * this.view_S;
         strokeWeight(1);
         stroke(150);
-        line(X_control, Y_control, X_control + this.dX - 20 * this.view_S, Y_control);
+        line(panelX0, Y_control, panelX0 + this.dX - 20 * this.view_S, Y_control);
 
         fill(0);
         textAlign(LEFT, CENTER);
         textSize(12 * this.view_S);
         Y_control += 16 * this.view_S;
-        text("Resource " + r, X_control, Y_control - 8 * this.view_S);
+        text("Resource " + r, panelX0, Y_control - 8 * this.view_S);
 
         this._SpinnerText(X_control, Y_control, "Resource " + r + " Name", allResources.getName(r));
         if (this.textEditJustCommitted) {
@@ -5853,7 +5860,7 @@ class UI_rollout {
     }
 
     Y_control += 20 * this.view_S;
-    if (this.drawScheduleTextButton(X_control, Y_control, "Check Resource Overallocation")) {
+    if (this.drawScheduleTextButton(panelX0, Y_control, "Check Resource Overallocation")) {
       scheduleCheckResourceOverallocation();
     }
 
@@ -5876,7 +5883,7 @@ class UI_rollout {
       String status = result.overallocated[r]
         ? (" - OVERALLOCATED on " + result.overallocatedDays.get(r).size() + " day(s), peak demand " + nf(result.peakDemand[r], 0, 1))
         : (" - OK, peak demand " + nf(result.peakDemand[r], 0, 1));
-      text(name + status, X_control, Y_control - 8 * this.view_S);
+      text(name + status, panelX0, Y_control - 8 * this.view_S);
     }
   }
 
