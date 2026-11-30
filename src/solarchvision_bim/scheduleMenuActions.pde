@@ -349,9 +349,15 @@ void scheduleAddLinkFromCurrentActivity (int targetActivityIndex, boolean isFrom
     return;
   }
 
-  int from = isFromCurrent ? n : targetActivityIndex;
-  int to = isFromCurrent ? targetActivityIndex : n;
-  allLinks.create(from, to, type, lagDays); // wraps its own begin/endScheduleChange() (links.pde)
+  // "from"/"to" named fromActivity/toActivity, not from/to - Processing
+  // 4.5.x's own preprocessor treats bare "to" as a reserved word (used
+  // by its own new range-literal syntax), so a local variable named
+  // "to" fails to parse there even though it compiles fine under
+  // Processing <=4.4.x; confirmed by actually building this file against
+  // both generations (test/README.md's own two-generations-in-CI setup).
+  int fromActivity = isFromCurrent ? n : targetActivityIndex;
+  int toActivity = isFromCurrent ? targetActivityIndex : n;
+  allLinks.create(fromActivity, toActivity, type, lagDays); // wraps its own begin/endScheduleChange() (links.pde)
   UI_rollout.scheduleAddingLink = false;
   UI_rollout.pendingLinkTargetActivity = -1;
   UI_rollout.revise();
