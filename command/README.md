@@ -1749,9 +1749,16 @@ click can't supply any extra target/text/number of its own:
     (`SHADE.Face_PhaseRatio` and friends), for every Face/Polyline/
     Model1D/Model2D/Solid an Activity has been linked to (see the Extra
     Params panel's Bulk Edit/Assign Missing tabs - typing the Activity's
-    own persistentId as the `activityId` key links an entity to it; a
-    `group` link is accepted too but has nothing of its own to shade
-    yet). `Sync Shading to Activities` reads each linked Activity's own
+    own persistentId as the `activityId` key links an entity to it). A
+    `group` link is accepted too, and - unlike the entity itself, which
+    has no Phase Ratio field of its own - now CASCADES: every Face/
+    Polyline/Model1D/Model2D/Solid the Group owns (its own member index
+    ranges, same ones Scene Explorer's "Ungrouped" bucket is computed
+    against) picks up the Group's own linked Activity's value, except
+    for any member that carries a more specific, direct link of its
+    own - that one wins over its Group's own cascade. Where two Groups'
+    own ranges overlap on the same member, the lower-indexed Group's
+    cascade wins. `Sync Shading to Activities` reads each linked Activity's own
     stored completion (the same value `Reschedule` above writes, or
     whatever was set by hand). `Sync Shading to As-Of Date` instead
     derives a fresh 0..1 ratio from the project's own current As-Of Date

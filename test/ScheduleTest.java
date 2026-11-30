@@ -1154,6 +1154,103 @@ class ScheduleTest {
     assertEquals(1f, app.allFaces.getPhaseRatio(1), 0.0001f); // unlinked - left at default
   }
 
+  // ===== Group-link cascade (scheduleShading.pde's own syncGroupCascade) =====
+
+  @Test
+  void shadingCascade_linkedGroupPushesItsActivitysCompletionToEveryMember () {
+    app.allFaces.makeEmpty(3);
+    app.allGroups.makeEmpty(1);
+    app.allGroups.setStart_Face(0, 0);
+    app.allGroups.setStop_Face(0, 1); // owns faces 0 and 1; face 2 is outside the group entirely
+
+    int activity = app.allActivities.create("Pour Slab", -1);
+    app.allActivities.setCompletion(activity, 0.75f);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), activity);
+
+    int syncedCount = app.syncAllPhaseRatiosFromActivities();
+
+    assertEquals(2, syncedCount);
+    assertEquals(0.75f, app.allFaces.getPhaseRatio(0), 0.0001f);
+    assertEquals(0.75f, app.allFaces.getPhaseRatio(1), 0.0001f);
+    assertEquals(1f, app.allFaces.getPhaseRatio(2), 0.0001f); // outside the group's own range - untouched
+  }
+
+  @Test
+  void shadingCascade_aDirectPerEntityLinkOutranksItsOwnGroupsCascade () {
+    app.allFaces.makeEmpty(2);
+    app.allGroups.makeEmpty(1);
+    app.allGroups.setStart_Face(0, 0);
+    app.allGroups.setStop_Face(0, 1); // owns both faces
+
+    int groupActivity = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setCompletion(groupActivity, 0.3f);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), groupActivity);
+
+    int faceActivity = app.allActivities.create("Install Window", -1);
+    app.allActivities.setCompletion(faceActivity, 0.9f);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), faceActivity); // more specific than the group's own cascade
+
+    int syncedCount = app.syncAllPhaseRatiosFromActivities();
+
+    assertEquals(2, syncedCount); // face 0 (direct) + face 1 (cascaded)
+    assertEquals(0.9f, app.allFaces.getPhaseRatio(0), 0.0001f); // its own direct link wins
+    assertEquals(0.3f, app.allFaces.getPhaseRatio(1), 0.0001f); // only the group's own cascade reaches it
+  }
+
+  @Test
+  void shadingCascade_twoOverlappingGroups_theLowerIndexedGroupWins () {
+    app.allFaces.makeEmpty(1);
+    app.allGroups.makeEmpty(2);
+    app.allGroups.setStart_Face(0, 0);
+    app.allGroups.setStop_Face(0, 0);
+    app.allGroups.setStart_Face(1, 0);
+    app.allGroups.setStop_Face(1, 0); // both groups claim the same one face
+
+    int activity0 = app.allActivities.create("Group 0 Activity", -1);
+    app.allActivities.setCompletion(activity0, 0.4f);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), activity0);
+
+    int activity1 = app.allActivities.create("Group 1 Activity", -1);
+    app.allActivities.setCompletion(activity1, 0.8f);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 1), activity1);
+
+    app.syncAllPhaseRatiosFromActivities();
+
+    assertEquals(0.4f, app.allFaces.getPhaseRatio(0), 0.0001f); // Group 0's own cascade claimed it first
+  }
+
+  @Test
+  void shadingCascade_worksForTheAsOfDateSweepToo () {
+    app.allFaces.makeEmpty(1);
+    app.allGroups.makeEmpty(1);
+    app.allGroups.setStart_Face(0, 0);
+    app.allGroups.setStop_Face(0, 0);
+
+    int activity = app.allActivities.create("Pour Slab", -1);
+    app.allActivities.setScheduleStart(activity, 10);
+    app.allActivities.setScheduleFinish(activity, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), activity);
+
+    int syncedCount = app.syncAllPhaseRatiosFromActivitiesAsOf(15);
+
+    assertEquals(1, syncedCount);
+    assertEquals(0.5f, app.allFaces.getPhaseRatio(0), 0.0001f);
+  }
+
+  @Test
+  void shadingCascade_unlinkedGroupCascadesNothing () {
+    app.allFaces.makeEmpty(1);
+    app.allGroups.makeEmpty(1);
+    app.allGroups.setStart_Face(0, 0);
+    app.allGroups.setStop_Face(0, 0);
+    // no link set on the group at all
+
+    int syncedCount = app.syncAllPhaseRatiosFromActivities();
+
+    assertEquals(0, syncedCount);
+    assertEquals(1f, app.allFaces.getPhaseRatio(0), 0.0001f);
+  }
+
   // ========== scheduleShading.pde (Phase Ratio <- As-Of Date, "4D") ======
 
   @Test
