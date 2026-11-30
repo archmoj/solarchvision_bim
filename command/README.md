@@ -1790,6 +1790,23 @@ click can't supply any extra target/text/number of its own:
     overallocated days. The result is cleared by the next Schedule,
     Calendar, or Resource edit of any kind - run this again any time to
     see current numbers
+
+The Schedule tab's own `Gantt` sub-tab (no menu item or command of its
+own - a pure view, nothing to trigger) draws every non-deleted Activity,
+grouped by WBS, as one bar each against a single shared date axis
+spanning the project's own earliest to latest Planned/Baseline date.
+Each bar is split to show live progress (`Activities.completion`) and,
+when `Compute Critical Path` has been run this session, colored red for
+whichever Activities it flagged as critical; a thin outline bar behind
+each live bar shows Baseline 1/2 where either is set, so slippage is
+visible at a glance. Relationship (`Links`) dependencies are drawn as
+arrows between bars, and any day `Check Resource Overallocation` found
+over capacity is ticked on the axis itself. A vertical line marks the
+project's own As-Of Date when one is set. Like Critical Path and
+Resource Overallocation, nothing here is saved to the project file -
+it's a read of whatever the schedule, baselines, and those two results
+already hold, recomputed fresh every time the tab is drawn.
+
 -   `Delete Activity`: tombstones (soft-deletes) the currently selected
     Activity and clears the selection; a no-op if nothing, or an
     already-deleted Activity, is selected. Does not remove it from the

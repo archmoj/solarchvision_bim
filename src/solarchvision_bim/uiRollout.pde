@@ -222,6 +222,19 @@ class UI_rollout {
     // own Links list - the same "acts on the selected Activity" split
     // that tab's own Links section already follows.
     CHILD_SCHEDULE_RESOURCES = pushChild("Resources");
+    // A project-wide, read-only timeline over every non-deleted
+    // Activity at once - one shared date axis, a bar per Activity
+    // (grouped by WBS the same way the Activities tab's own tree is,
+    // but always fully expanded - see scheduleGantt.pde's own
+    // buildGanttRows() comment for why there's no collapse state here),
+    // baseline bars behind the live one, Critical Path coloring and
+    // Link dependency arrows when those results are available, and
+    // Resource Overallocation day-ticks on the axis itself when that
+    // result is available. Lives on its own project-wide tab, same
+    // reason Calendars/Critical Path/Resources each have their own
+    // rather than being folded into the Activities tree or the Selected
+    // Activity detail tab.
+    CHILD_SCHEDULE_GANTT = pushChild("Gantt");
   }
 
   int PARENT_PERIOD_SCENARIOS;
@@ -286,6 +299,7 @@ class UI_rollout {
   int CHILD_SCHEDULE_CALENDARS;
   int CHILD_SCHEDULE_CRITICAL_PATH;
   int CHILD_SCHEDULE_RESOURCES;
+  int CHILD_SCHEDULE_GANTT;
 
   ArrayList<ArrayList<String>> allRollouts = new ArrayList<ArrayList<String>>();
   int _lastParentIndex = -1; // which category pushChild() appends into
@@ -1324,6 +1338,8 @@ class UI_rollout {
         this.drawScheduleCriticalPathTab();
       } else if (this.child == CHILD_SCHEDULE_RESOURCES) {
         this.drawScheduleResourcesTab();
+      } else if (this.child == CHILD_SCHEDULE_GANTT) {
+        this.drawScheduleGanttTab();
       }
     }
 
@@ -5812,6 +5828,231 @@ class UI_rollout {
         ? (" - OVERALLOCATED on " + result.overallocatedDays.get(r).size() + " day(s), peak demand " + nf(result.peakDemand[r], 0, 1))
         : (" - OK, peak demand " + nf(result.peakDemand[r], 0, 1));
       text(name + status, X_control, Y_control - 8 * this.view_S);
+    }
+  }
+
+  // CHILD_SCHEDULE_GANTT - one shared date axis across every non-deleted
+  // Activity, grouped by WBS (scheduleGantt.pde's own buildGanttRows()),
+  // with a live-schedule bar per Activity, thin baseline bars behind it,
+  // Critical Path coloring and Link dependency arrows layered on top
+  // when those results are available (criticalPathResult/
+  // resourceOverallocationResult - same transient, cleared-by-edit
+  // fields drawScheduleCriticalPathTab()/drawScheduleResourcesTab()
+  // already read), and Resource Overallocation day-ticks on the axis
+  // itself. All pure row/range/fraction math lives in scheduleGantt.pde -
+  // this function is purely rect()/line()/text() calls over whatever
+  // that returns, the same split every other tab in this file already
+  // keeps between its own drawXxxTab() and its sibling pure-data file.
+  void drawScheduleGanttTab () {
+
+    float[] range = ganttDateRangeDays();
+    if (range == null) {
+      this.modifySelectedMessage(
+        "No Activities have Planned Start/Finish set yet - set them from the Selected Activity tab.",
+        40 * this.view_S
+      );
+      return;
+    }
+
+    ArrayList<ScheduleExplorerRow> rows = buildGanttRows();
+    if (rows.size() == 0) {
+      this.modifySelectedMessage("No WBS or Activities yet.", 40 * this.view_S);
+      return;
+    }
+
+    // Layout: a fixed-width label column on the left (indented by WBS
+    // depth, same 16*view_S-per-depth convention drawSceneExplorerRow()
+    // itself uses), the rest of the panel's own width is the bar/axis
+    // area - same "label column + content area" split
+    // drawScheduleSelectedActivityTab()'s own Spinner rows already use,
+    // just wider here since there's no control to the label's right.
+    float panelX0 = X_control;
+    float panelW = this.dX - 20 * this.view_S;
+    float labelW = 150 * this.view_S;
+    float axisX0 = panelX0 + labelW;
+    float axisX1 = panelX0 + panelW;
+    float axisW = axisX1 - axisX0;
+    if (axisW < 10 * this.view_S) axisW = 10 * this.view_S; // degenerate-narrow-panel guard, same spirit as ganttXFraction()'s own span<=0 guard
+
+    int[] minYmd = new int[3]; allActivities.ymdFromDays((int) range[0], minYmd);
+    int[] maxYmd = new int[3]; allActivities.ymdFromDays((int) range[1], maxYmd);
+
+    Y_control += 16 * this.view_S;
+    fill(0);
+    textAlign(LEFT, CENTER);
+    textSize(11 * this.view_S);
+    text(nf(minYmd[0], 4) + "-" + nf(minYmd[1], 2) + "-" + nf(minYmd[2], 2), axisX0, Y_control - 8 * this.view_S);
+    textAlign(RIGHT, CENTER);
+    text(nf(maxYmd[0], 4) + "-" + nf(maxYmd[1], 2) + "-" + nf(maxYmd[2], 2), axisX1, Y_control - 8 * this.view_S);
+
+    strokeWeight(1);
+    stroke(120);
+    line(axisX0, Y_control, axisX1, Y_control);
+
+    // As-Of Date line, when the project has one set (globalVariables.pde's
+    // own scheduleAsOfDate, 0 = not set, same convention as every other
+    // day-count field in this codebase) - the same vertical reference
+    // scheduleReschedule() derives completion against, so it's worth
+    // seeing on the timeline itself.
+    if (scheduleAsOfDate != 0) {
+      float asOfX = axisX0 + ganttXFraction(scheduleAsOfDate, range) * axisW;
+      strokeWeight(1);
+      stroke(0, 0, 200);
+      line(asOfX, Y_control, asOfX, Y_control + 6 * this.view_S);
+      fill(0, 0, 200);
+      textAlign(CENTER, CENTER);
+      textSize(9 * this.view_S);
+      text("As-Of", asOfX, Y_control + 10 * this.view_S);
+      Y_control += 14 * this.view_S;
+    }
+
+    // Resource Overallocation day-ticks, when that result is available
+    // this session (scheduleGantt.pde's own ganttOverallocatedDaysFlat() -
+    // an empty list, not an error, when resourceOverallocationResult is
+    // still null, same "nothing to show yet" shape as range==null above).
+    ArrayList<Integer> overDays = ganttOverallocatedDaysFlat(this.resourceOverallocationResult);
+    for (int d : overDays) {
+      if (d < range[0] || d > range[1]) continue; // outside the live/baseline-derived axis range entirely - nothing to draw
+      float tickX = axisX0 + ganttXFraction(d, range) * axisW;
+      strokeWeight(2);
+      stroke(200, 120, 0);
+      line(tickX, Y_control, tickX, Y_control + 5 * this.view_S);
+    }
+    if (overDays.size() > 0) Y_control += 9 * this.view_S;
+
+    Y_control += 6 * this.view_S;
+
+    // Row y-centers, keyed by Activity index - filled in during the row
+    // pass below, read back afterward by the dependency-arrow pass so
+    // arrows can be drawn in one later, on-top layer rather than
+    // interleaved with (and so drawn under) later rows' own bars.
+    float[] rowCenterY = new float[allActivities.num];
+    boolean[] rowHasBar = new boolean[allActivities.num];
+    float barH = 10 * this.view_S;
+    float rowH = 18 * this.view_S;
+
+    CriticalPathResult cp = this.criticalPathResult;
+
+    for (ScheduleExplorerRow row : rows) {
+      float rowY0 = Y_control;
+      Y_control += rowH;
+      float rowYc = rowY0 + rowH / 2.0;
+
+      float indent = row.depth * 16 * this.view_S;
+      fill(row.kind.equals("activity") ? 0 : color(90));
+      textAlign(LEFT, CENTER);
+      textSize(row.kind.equals("activity") ? 11 * this.view_S : 12 * this.view_S);
+      text(row.label, panelX0 + indent, rowYc);
+
+      if (!row.kind.equals("activity")) continue;
+
+      int a = row.index;
+      boolean selected = (a == this.currentActivityIndex);
+      if (isInside(X_clicked, Y_clicked, panelX0, rowY0, axisX1, rowY0 + rowH)) {
+        this.currentActivityIndex = a;
+        this.currentScheduleSelectionKind = "activity";
+        X_clicked = -1;
+        Y_clicked = -1;
+        UI_rollout.revise();
+        selected = true;
+      }
+      if (selected) {
+        noStroke();
+        fill(220, 235, 255);
+        rect(panelX0, rowY0, panelW, rowH);
+        fill(0);
+        textAlign(LEFT, CENTER);
+        textSize(11 * this.view_S);
+        text(row.label, panelX0 + indent, rowYc);
+      }
+
+      // Baseline bars - thin, unfilled outlines behind the live bar, one
+      // per slot, each only drawn when that slot's own pair is actually
+      // set (same "0 on both ends" convention ganttDateRangeDays() above
+      // already relies on).
+      float b1s = allActivities.getBaseline1Start(a), b1f = allActivities.getBaseline1Finish(a);
+      if (!(b1s == 0 && b1f == 0)) {
+        float x0 = axisX0 + ganttXFraction(min(b1s, b1f), range) * axisW;
+        float x1 = axisX0 + ganttXFraction(max(b1s, b1f), range) * axisW;
+        strokeWeight(1);
+        stroke(150, 150, 220);
+        noFill();
+        rect(x0, rowYc - barH / 2.0 - 3 * this.view_S, max(x1 - x0, 1), barH * 0.6);
+      }
+      float b2s = allActivities.getBaseline2Start(a), b2f = allActivities.getBaseline2Finish(a);
+      if (!(b2s == 0 && b2f == 0)) {
+        float x0 = axisX0 + ganttXFraction(min(b2s, b2f), range) * axisW;
+        float x1 = axisX0 + ganttXFraction(max(b2s, b2f), range) * axisW;
+        strokeWeight(1);
+        stroke(150, 200, 150);
+        noFill();
+        rect(x0, rowYc + barH / 2.0 + 1 * this.view_S, max(x1 - x0, 1), barH * 0.6);
+      }
+
+      // Live schedule bar - the main bar, filled; red when Critical Path
+      // has been computed this session and flags this Activity, blue
+      // otherwise. Skipped entirely (no bar, label only) when Planned
+      // Start/Finish aren't set, same as every other "0 on both ends"
+      // skip in this codebase.
+      float ss = allActivities.getScheduleStart(a), sf = allActivities.getScheduleFinish(a);
+      if (!(ss == 0 && sf == 0)) {
+        float x0 = axisX0 + ganttXFraction(min(ss, sf), range) * axisW;
+        float x1 = axisX0 + ganttXFraction(max(ss, sf), range) * axisW;
+        float w = max(x1 - x0, 2 * this.view_S);
+
+        boolean critical = (cp != null && !cp.hasCycle && a < cp.num && cp.critical[a]);
+        strokeWeight(1);
+        stroke(0);
+        fill(critical ? color(200, 60, 60) : color(90, 140, 210));
+        rect(x0, rowYc - barH / 2.0, w, barH);
+
+        float completion = constrain(allActivities.getCompletion(a), 0, 1);
+        if (completion > 0) {
+          noStroke();
+          fill(critical ? color(120, 0, 0) : color(40, 80, 150));
+          rect(x0, rowYc - barH / 2.0, w * completion, barH);
+        }
+
+        rowCenterY[a] = rowYc;
+        rowHasBar[a] = true;
+      }
+    }
+
+    // Dependency arrows - one straight line per Link whose own from/to
+    // Activities both drew a bar above, predecessor's own bar-end to
+    // successor's own bar-start, with a small arrowhead at the successor
+    // end. Drawn last/on top of every row's own bar, same "later layer
+    // wins" ordering the As-Of Date line and overallocation ticks above
+    // already follow. Deliberately a straight line, not an orthogonal
+    // routed one - the same "first cut, no new rendering primitives"
+    // scope scheduleLinking.pde's own header comment already settled on
+    // for this feature area.
+    for (int l = 0; l < allLinks.num; l++) {
+      int from = allLinks.getFromActivity(l);
+      int dest = allLinks.getToActivity(l);
+      if (from < 0 || from >= allActivities.num || dest < 0 || dest >= allActivities.num) continue;
+      if (!rowHasBar[from] || !rowHasBar[dest]) continue;
+
+      float fromSs = allActivities.getScheduleStart(from), fromSf = allActivities.getScheduleFinish(from);
+      float toSs = allActivities.getScheduleStart(dest), toSf = allActivities.getScheduleFinish(dest);
+      float fromX = axisX0 + ganttXFraction(max(fromSs, fromSf), range) * axisW;
+      float toX = axisX0 + ganttXFraction(min(toSs, toSf), range) * axisW;
+      float fromY = rowCenterY[from];
+      float toY = rowCenterY[dest];
+
+      strokeWeight(1);
+      stroke(100);
+      line(fromX, fromY, toX, toY);
+
+      float ang = atan2(toY - fromY, toX - fromX);
+      float ah = 4 * this.view_S;
+      noStroke();
+      fill(100);
+      triangle(
+        toX, toY,
+        toX - ah * cos(ang - PI / 6), toY - ah * sin(ang - PI / 6),
+        toX - ah * cos(ang + PI / 6), toY - ah * sin(ang + PI / 6)
+      );
     }
   }
 
