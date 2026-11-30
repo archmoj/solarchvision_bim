@@ -447,6 +447,30 @@ This page has two parts:
     `[longitude, latitude, altitude]` triple, the same "file simply isn't
     quantized" case `IMPORT.TOPOJSON` already treats as its own normal
     default when a file carries no `"transform"` at all
+-   `IMPORT.P6XML`: Imports a Primavera P6 "Project Export XML" (PMXML)
+    file - WBS hierarchy, Activities, and Relationships only (no
+    Calendars, resources, assignments, activity codes, or costs - see
+    `importP6xml.pde`'s own header comment for the full v1 scope). Dates
+    convert from P6's `yyyy-MM-dd` to this app's own day-count fields,
+    `PercentComplete` (0..100) converts to this app's own 0..1
+    completion, and lag converts from P6's hours to this app's own
+    day-based lag (dividing by 8, the same assumed 8-hour working day
+    `EXPORT.P6XML`'s own bullet below inverts); an unrecognized
+    relationship type defaults to Finish-to-Start rather than rejecting
+    the import. Takes an optional 2nd argument, `IMPORT.P6XML path`, to
+    import a specific file directly instead of opening the file-picker
+    dialog
+-   `EXPORT.P6XML`: Exports the current WBS hierarchy, Activities, and
+    Relationships as a PMXML file, the write-side counterpart to
+    `IMPORT.P6XML` - every field that command reads back in is written
+    out in the inverse of its own conversion (day-count dates back to
+    `yyyy-MM-dd`, 0..1 completion back to 0..100 `PercentComplete`,
+    day-based lag back to hours), so a file this writes re-imports with
+    no data loss for everything it carries. `ObjectId`s are freshly
+    generated on export (not the project's own internal persistent IDs);
+    a deleted (tombstoned) Activity is skipped, and so is any
+    Relationship that touches one. Written to
+    `Folder_Export3D/<ProjectName>_schedule.xml`; no path argument
 -   `RUN.SCRIPT`: Executes a script file (commonly `.svs`) containing
     multiple commands, one per line - see the `=` section-divider note
     near the top of this page
@@ -1096,6 +1120,14 @@ Includes commands such as:
 -   `Redo Scene3D Change`
 -   `Undo Viewport3D Change`
 -   `Redo Viewport3D Change`
+-   `Undo Schedule Change`, `Redo Schedule Change`: undo/redo for the
+    Schedule tab's own separate history stack (WBS/Activity/Link
+    create, delete, purge, field edits, reparent) - independent of the
+    3D-scene/viewport undo stacks above, so undoing a Schedule edit
+    never touches geometry and vice versa. A no-op (with a console
+    message, not an error) at either end of that stack's own history.
+    Also in the new `Schedule` menu (`^Schedule`, alt key `J`) - see
+    [Schedule](#schedule) below
 
 ------------------------------------------------------------------------
 
@@ -1528,7 +1560,7 @@ correctly, without driving the mouse:
 `^About`, `^File`, `^Edit`, `^Location`, `^Setup`, `^Layer`, `^Analysis`,
 `^Shade`, `^View`, `^Visibility`, `^Create`, `^Select`, `^Selection`,
 `^Convert`, `^Modify`, `^Match`, `^Transform`, `^Delete`, `^Capture`,
-`^Guide`
+`^Schedule`, `^Guide`
 
 For example, `^Select` opens the `Select` dropdown, after which any of
 its items (`Pick Select`, `Select All`, ...) can be run as its own
@@ -1652,6 +1684,89 @@ Solid); `Type Index`, `Degree Max`, `Seed`, `Trunk Size`, `Leaf Size`,
     `Delete All Polylines`, `Delete All Sections`, `Delete All Solids`
 -   `Delete Selection`, `Delete Selection Isolated Vertices`
 -   `Delete Scene Empty Groups`, `Delete Scene Isolated Vertices`
+
+### Schedule
+
+The `Schedule` top-menu tab (`^Schedule`, alt key `J`, placed just
+before `Guide`) groups every command that acts on the Schedule tab's
+own WBS/Activity/Link tree (see the main
+[README.md](../README.md)'s own Schedule section for what that tree
+is). Everything below also works identically typed on the command
+line/in a script, and every one of these is also just a shared function
+call away from the rollout panel's own equivalent button or field - the
+menu, the command line, and the rollout panel can never drift apart,
+since all three ultimately call the same code.
+
+Plain menu items - each acts on whatever's currently selected in the
+Schedule tab's own tree, the same implicit-selection model `Edit`'s own
+"Clone Selection (Identical)" uses for the 3D selection, since a menu
+click can't supply any extra target/text/number of its own:
+
+-   `Import P6 XML`, `Export P6 XML`: same as `IMPORT.P6XML`/
+    `EXPORT.P6XML` above
+-   `Undo Schedule Change`, `Redo Schedule Change`: see
+    [Undo and redo](#undo-and-redo) above
+-   `New Root WBS`: creates a new, empty WBS node at the top level and
+    selects it
+-   `New Child WBS`: creates a new WBS node nested under the currently
+    selected WBS node and selects it; a no-op (with a console message)
+    if no WBS node is currently selected
+-   `New Activity`: creates a new Activity, assigned to the currently
+    selected WBS node if one is selected (unassigned otherwise - an
+    Activity currently selected instead of a WBS node does not count),
+    and selects it
+-   `Delete Activity`: tombstones (soft-deletes) the currently selected
+    Activity and clears the selection; a no-op if nothing, or an
+    already-deleted Activity, is selected. Does not remove it from the
+    project - see `Purge Deleted Activities` below for that
+-   `Delete WBS`: removes the currently selected WBS node and clears
+    the selection; its own child WBS nodes and any directly-assigned
+    Activities are promoted up to its former parent rather than being
+    deleted themselves
+-   `Purge Deleted Activities`: permanently removes every tombstoned
+    Activity (and compacts the remaining Activities' own indices,
+    which `RemoveLink`/`AddLink`/the command-line `Activity` arguments
+    below address by index); a no-op if nothing is currently tombstoned
+
+Command-line/script only - these take a text, number, or target
+argument a plain menu click has no way to supply, so there's no menu
+item for them, only the command line and the rollout panel's own
+matching field. `Activity`/`WBS`/`Link` indices below are the same
+0-based indices `allActivities`/`allWbsNodes`/`allLinks` use
+internally and these commands always act on the one currently selected
+in the Schedule tab (for `AddLink`, the currently selected Activity is
+one endpoint, the other is the `<targetActivityIndex>` argument):
+
+-   `SetActivityName <text>`, `SetWbsCode <text>`, `SetWbsName <text>`:
+    the rest of the line, rejoined with single spaces, becomes the new
+    value - so a multi-word name doesn't need quoting (e.g.
+    `SetActivityName Pour Foundation Slab`)
+-   `SetActivityStatus <text>`: same rejoining as above
+-   `SetActivityCompletion <0..1>`: clamped to 0..1 on write, same
+    "clamp rather than reject" policy `Phase Ratio`'s own setter uses
+-   `SetActivityPlannedStart <yyyy-MM-dd|clear>`,
+    `SetActivityPlannedFinish <yyyy-MM-dd|clear>`,
+    `SetActivityActualStart <yyyy-MM-dd|clear>`,
+    `SetActivityActualFinish <yyyy-MM-dd|clear>`: `clear` (or `none`,
+    or an empty argument) resets the date to "not set"; any other value
+    must parse as `yyyy-MM-dd` (optionally with a longer
+    `yyyy-MM-ddT...` suffix, which is ignored) or the command reports an
+    error and leaves the date unchanged
+-   `ReparentWbs <root|wbsIndex>`: moves the currently selected WBS node
+    under a new parent - `root` for the top level, or another WBS
+    node's own index. Refused (with an error, nothing changed) if the
+    target doesn't exist or would make the selected node its own
+    ancestor
+-   `AddLink <targetActivityIndex> <to|from> <FS|SS|FF|SF> <lagDays>`:
+    creates a Relationship between the currently selected Activity and
+    `<targetActivityIndex>`. `to` makes the currently selected Activity
+    the predecessor (current → target); `from` makes it the successor
+    (target → current). The type must be exactly one of `FS`/`SS`/`FF`/
+    `SF` (case-insensitive) - unlike `IMPORT.P6XML`'s own tolerant
+    default to Finish-to-Start on an unrecognized file value, a
+    command-line typo here is reported back rather than silently
+    substituted
+-   `RemoveLink <linkIndex>`: removes the Relationship at that index
 
 ### Show, hide and show/hide
 
