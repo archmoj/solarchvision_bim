@@ -257,6 +257,64 @@ class LoadProjectTest {
   }
 
   @Test
+  void loadProject_reloadsClimateEngineeringDataArray_afterARealSaveAndLoadRoundTrip () throws IOException {
+    // Regression test for the reported bug: saving a project with climate
+    // engineering data active, then closing the app and loading the file
+    // back into a genuinely fresh instance, used to restore
+    // climateEngineeringShouldLoad (the flag, STATION's own filename, and
+    // the sample range) correctly, but nothing then re-called
+    // update_climateEngineering() (the loader) the way "Use Climate
+    // Engineering" (actions.pde) does right after setting that same flag -
+    // so climateEngineeringValues, and the weather graphs it drives, stayed
+    // null/empty after a real reload even though every bit of config
+    // needed to rebuild it had come back fine. See loadProject.pde's own
+    // comment on this fix for the full reasoning.
+    // update_input_folders() (this class's own setUp()) derives
+    // Folder_climateEngineering from the per-test isolated BaseFolder
+    // above, which has no bundled CWEEDS file under it - pointing it at
+    // the real project input folder instead (same absolute folder
+    // LoadClimateEngineeringTest.java's own realCweedsPath() resolves
+    // into) is what makes the real file findable from this class's own
+    // otherwise-isolated temp BaseFolder, on both app instances below.
+    String realCweedsFolder = System.getProperty("user.dir") + "/input/climate/CWEEDS";
+
+    app.Folder_climateEngineering = realCweedsFolder;
+    app.STATION.setClimateEngineeringFilename("CAN_ON_TORONTO-INTL-A_6158731_CWEEDS2011_1998-2017");
+    app.currentDataSource = app.dataID_climateEngineering;
+    app.climateEngineeringShouldLoad = true;
+    app.update_climateEngineering(); // same as the real "Use Climate Engineering" action - populates the array once so the save below actually captures a loaded state, and sets sampleYearStart/End to match
+
+    assertEquals(1004.5f, app.climateEngineeringValues[0][app.TIME.convert2Date(1, 1)][app.LAYER_pressure.id][1998 - app.climateEngineeringStart], 0.01f, "sanity check: the real file really did load before saving - not the point of this test, but a prerequisite for it to mean anything");
+
+    Path saved = saveToTempFile("load-project-climate-engineering-reload-test");
+
+    // A genuinely fresh app instance - not just wiping one array on the
+    // same instance - to match "close the app and start fresh" exactly.
+    app = new solarchvision_bim();
+    app.Terrain.Mesh = new float[app.Terrain.rowCount][app.Terrain.columnCount][3];
+    app.BaseFolder = java.nio.file.Files.createTempDirectory("solarchvision-bim-test").toString();
+    app.sketchPath();
+    app.reset_project_folder_to_default();
+    app.update_project_folders();
+    app.update_input_folders();
+    app.Folder_climateEngineering = realCweedsFolder; // same reasoning as above - this fresh instance's own BaseFolder is a different, also-fixture-less temp directory
+
+    assertNull(app.climateEngineeringValues, "sanity check: a brand new app instance has not loaded any climate engineering data yet");
+
+    loadExpectingTheKnownFrameLayoutNPE(saved);
+
+    assertNotNull(app.climateEngineeringValues, "load_project() itself should repopulate the raw data array, not leave it null until the user re-clicks Use Climate Engineering");
+
+    int i = 0; // hour 1 -> index 0
+    int j = app.TIME.convert2Date(1, 1); // January 1st -> day-of-year index 0
+    int k = 1998 - app.climateEngineeringStart;
+    // Same real CWEEDS first-data-line value LoadClimateEngineeringTest.java
+    // checks directly against load_climateEngineering() - read back here
+    // through the full save/load round trip instead.
+    assertEquals(1004.5f, app.climateEngineeringValues[i][j][app.LAYER_pressure.id][k], 0.01f);
+  }
+
+  @Test
   void loadProject_roundTripsScheduleAsOfDate () throws IOException {
     // scheduleAsOfDate (globalVariables.pde) - a plain global, not part
     // of any of the "schedule" group's own three classes (WbsNodes/

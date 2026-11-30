@@ -68,6 +68,52 @@ void load_project (String myFile) {
       isRestoringScene3DSnapshot = false;
     }
 
+    // The actual climate/forecast data arrays (climateTypicalYearValues,
+    // climateEngineeringValues, climateArchiveValues, ensembleObservationValues,
+    // ensembleForecastValues - what "weather graphs" are drawn from, and what
+    // Calendars.buildClimateMask() reads) are never written into the project
+    // XML themselves - only the lightweight config parse_XML_variables() just
+    // restored above is: STATION's own filenames (via STATION.from_XML(),
+    // called from inside parse_XML_variables()), the sample/engineering/
+    // typical-year/archive/forecast ranges, currentDataSource, and these five
+    // *ShouldLoad flags. Nothing else re-runs the matching update_X() loader
+    // after that restore, so without this, a freshly-started app loading a
+    // project saved with, say, climateEngineeringShouldLoad == true would
+    // bring the FLAG back but leave climateEngineeringValues null - exactly
+    // the reported bug: running calendar_season_schedule.svs's own commands
+    // works, and saving right after still works, because each "Use X" console
+    // action (actions.pde) calls its own update_X() in the same breath as
+    // setting that flag; only a save-then-fresh-reload skipped this call
+    // entirely, so the forecast/weather graphs (and anything computed from
+    // them, like a climate-generated CalendarSeason's live chart) came back
+    // empty even though the season's own persisted mask/forecastOverride
+    // (calendars.pde's to_XML/from_XML) was and still is restored correctly.
+    //
+    // applyRolloutUpdate.pde's own pre_X/X diff (lines ~205-209 there) can't
+    // be relied on to do this instead: it resets pre_X to the CURRENT X as
+    // literally its first statement every call, so it only ever reacts to a
+    // flag flipped mid-frame by the rollout panel's own draw() call (a
+    // checkbox click), never to one that arrives already-true straight out
+    // of this parse.
+    //
+    // ensembleObservationShouldLoad/ensembleForecastShouldLoad's own reload
+    // calls use TIME.year/month/day/hour exactly like "Use Ensemble
+    // Observation"/"Use Ensemble Forecast" already do (actions.pde) - TIME
+    // itself is a live "what moment is the schedule being viewed as of"
+    // setting, intentionally not part of the saved project (no TIME.to_XML/
+    // from_XML exists), so this correctly asks for an observation/forecast
+    // as of whatever moment is current right now, not whatever moment was
+    // current when the project was saved. A script that wants a specific
+    // bundled ensemble-forecast fixture back after reload (rather than
+    // today's real one) needs to set Year/Month/Day/Hour or RUN.STAMP/
+    // RUN.NOW to that fixture's own date again after Open/Fetch, exactly as
+    // it did before the original "Use Ensemble Forecast" call.
+    if (climateTypicalYearShouldLoad) update_climateTypicalYear();
+    if (climateEngineeringShouldLoad) update_climateEngineering();
+    if (climateArchiveShouldLoad) updateClimateArchive();
+    if (ensembleObservationShouldLoad) update_ensembleObservation(TIME.year, TIME.month, TIME.day, TIME.hour);
+    if (ensembleForecastShouldLoad) update_ensembleForecast(TIME.year, TIME.month, TIME.day, TIME.hour);
+
     // loading only weather data //
     update_station(1);
     update_station(2);
