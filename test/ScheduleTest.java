@@ -645,6 +645,101 @@ class ScheduleTest {
     assertEquals(0.75f, app.allActivities.completionFromAsOfDate(a, 105), 0.0001f);
   }
 
+  // ================= isOngoingAsOf (activities.pde) =====================
+
+  @Test
+  void isOngoingAsOf_actualFinishSet_isAlwaysFalseRegardlessOfAsOfDate () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+    app.allActivities.setActualFinish(a, 105);
+
+    // Same "actualFinish wins, no ramping" precedence as
+    // completionFromAsOfDate_actualFinishSet_isAlwaysOneRegardlessOfAsOfDate
+    // above - an as-of date well before this Activity ever started still
+    // reads as already finished, never "ongoing".
+    assertFalse(app.allActivities.isOngoingAsOf(a, 50));
+    assertFalse(app.allActivities.isOngoingAsOf(a, 105));
+  }
+
+  @Test
+  void isOngoingAsOf_eitherEndpointUnset_isAlwaysFalse_evenWithAFractionalStoredCompletion () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    // Deliberately a fractional, clearly-"in progress"-looking stored
+    // completion - this method must NOT fall back to it the way
+    // completionFromAsOfDate() does (see this method's own header
+    // comment on exactly why): "no usable dates" must read as "not
+    // ongoing", not get confused with a genuinely in-progress Activity.
+    app.allActivities.setCompletion(a, 0.42f);
+
+    // Neither Start nor Finish set at all.
+    assertFalse(app.allActivities.isOngoingAsOf(a, 500));
+
+    // Only Finish set - Start (Planned and Actual both) still 0.
+    app.allActivities.setScheduleFinish(a, 110);
+    assertFalse(app.allActivities.isOngoingAsOf(a, 500));
+  }
+
+  @Test
+  void isOngoingAsOf_beforeStart_isFalse () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+
+    // At exactly effectiveStart it hasn't started yet either - same
+    // "<=" boundary completionFromAsOfDate() itself uses for its own
+    // "before start -> 0" case.
+    assertFalse(app.allActivities.isOngoingAsOf(a, 100));
+    assertFalse(app.allActivities.isOngoingAsOf(a, 90));
+  }
+
+  @Test
+  void isOngoingAsOf_atOrAfterFinish_isFalse () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+
+    assertFalse(app.allActivities.isOngoingAsOf(a, 110));
+    assertFalse(app.allActivities.isOngoingAsOf(a, 200));
+  }
+
+  @Test
+  void isOngoingAsOf_strictlyBetweenStartAndFinish_isTrue () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+
+    assertTrue(app.allActivities.isOngoingAsOf(a, 105));
+    assertTrue(app.allActivities.isOngoingAsOf(a, 101));
+    assertTrue(app.allActivities.isOngoingAsOf(a, 109));
+  }
+
+  @Test
+  void isOngoingAsOf_zeroDurationMilestone_isNeverOngoing () {
+    // A milestone is instantaneous - never "in progress", only
+    // not-yet-reached or already-reached, same reasoning as
+    // completionFromAsOfDate_zeroDurationMilestone_isAStepFunctionNotADivideByZero
+    // above, just with both of that step function's own two sides
+    // being "false" here instead of 0/1.
+    int a = app.allActivities.create("Submit Permit", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 100);
+
+    assertFalse(app.allActivities.isOngoingAsOf(a, 99));
+    assertFalse(app.allActivities.isOngoingAsOf(a, 100));
+    assertFalse(app.allActivities.isOngoingAsOf(a, 101));
+  }
+
+  @Test
+  void isOngoingAsOf_prefersActualStartOverPlannedStart () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 100); // Planned - asOfDays=95 would be "before start" against this alone
+    app.allActivities.setActualStart(a, 90);    // Actual - the same asOfDays is now after this one
+    app.allActivities.setScheduleFinish(a, 110);
+
+    assertTrue(app.allActivities.isOngoingAsOf(a, 95));
+  }
+
   // ================= Links / purgeDeleted ================================
 
   @Test

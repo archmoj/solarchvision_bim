@@ -294,6 +294,36 @@ class Activities {
     return (asOfDays - effectiveStart) / (effectiveFinish - effectiveStart);
   }
 
+  // "Started but not yet finished, as of asOfDays" - a plain yes/no
+  // counterpart to completionFromAsOfDate() just above, for
+  // scheduleSelection.pde's own "select ongoing X" commands (which need
+  // a clean boolean, not a 0..1 ratio to then have to re-interpret).
+  // Deliberately NOT "0 < completionFromAsOfDate(n, asOfDays) < 1":
+  // that method's own "dates unset -> return the Activity's current,
+  // stored completion unchanged" fallback (see its own comment) would
+  // make an Activity with no usable start/finish at all look "ongoing"
+  // the moment its stored completion happens to sit strictly between 0
+  // and 1 for some unrelated reason (e.g. typed by hand, or left over
+  // from an earlier Reschedule against dates since cleared) - this
+  // method instead treats "nothing solid to compare asOfDays against"
+  // as a hard "not ongoing", full stop, same effectiveStart/
+  // effectiveFinish/actualFinish precedence as completionFromAsOfDate()
+  // otherwise. A milestone (or any bad data with effectiveFinish <=
+  // effectiveStart) is instantaneous - never "ongoing" at a single
+  // instant, only not-yet-reached (false) or already-reached (also
+  // false here - "reached" is "finished", not "in progress").
+  boolean isOngoingAsOf (int n, float asOfDays) {
+    if (this.actualFinish[n] != 0) return false; // already finished, whatever the as-of date
+
+    float effectiveStart = (this.actualStart[n] != 0) ? this.actualStart[n] : this.scheduleStart[n];
+    float effectiveFinish = this.scheduleFinish[n];
+
+    if (effectiveStart == 0 || effectiveFinish == 0) return false; // nothing solid to compare asOfDays against
+    if (effectiveFinish <= effectiveStart) return false; // milestone/bad data - instantaneous, never "ongoing"
+
+    return (asOfDays > effectiveStart) && (asOfDays < effectiveFinish);
+  }
+
   // Tombstones, doesn't remove - see this class's own header comment.
   // Safe to call on an already-deleted entry (idempotent).
   void markDeleted (int n) {

@@ -681,6 +681,26 @@ void build_allActions() {
     scheduleSyncShadingToAsOfDate();
   });
 
+  putAction("Select All Ongoing Faces", () -> {
+    scheduleSelectAllOngoingFaces();
+  });
+
+  putAction("Select All Ongoing Polylines", () -> {
+    scheduleSelectAllOngoingPolylines();
+  });
+
+  putAction("Select All Ongoing Solids", () -> {
+    scheduleSelectAllOngoingSolids();
+  });
+
+  putAction("Select All Ongoing Model1Ds", () -> {
+    scheduleSelectAllOngoingModel1Ds();
+  });
+
+  putAction("Select All Ongoing Model2Ds", () -> {
+    scheduleSelectAllOngoingModel2Ds();
+  });
+
   putAction("Set Baseline 1", () -> {
     scheduleSetBaseline1();
   });

@@ -586,6 +586,40 @@ int scheduleSyncShadingToAsOfDate () {
   return syncAllPhaseRatiosFromActivitiesAsOf(scheduleAsOfDate);
 }
 
+// =============================================================================
+// "Select Ongoing X" - plain, no-argument, putAction-able commands
+// (actions.pde) wrapping scheduleSelection.pde's own
+// selectOngoingEntitiesOfCategory(), one per PHASE_RATIO_CATEGORIES
+// category (scheduleShading.pde). Same "the project's own current
+// As-Of Date, no separate argument to pass" shape scheduleReschedule()/
+// scheduleSyncShadingToAsOfDate() immediately above already use for the
+// exact same scheduleAsOfDate field - a future timeline-scrub widget
+// that wants to preview a different moment can still call
+// selectOngoingEntitiesOfCategory() itself with an arbitrary asOfDays.
+// Each REPLACES that category's own current selection outright and
+// returns how many entities it ended up selecting (0 for "nothing
+// linked, or nothing linked turned out ongoing") - same "report the
+// count" shape every other scheduleXxx() sweep in this file returns.
+int scheduleSelectAllOngoingFaces () {
+  return selectOngoingEntitiesOfCategory("face", scheduleAsOfDate);
+}
+
+int scheduleSelectAllOngoingPolylines () {
+  return selectOngoingEntitiesOfCategory("polyline", scheduleAsOfDate);
+}
+
+int scheduleSelectAllOngoingSolids () {
+  return selectOngoingEntitiesOfCategory("solid", scheduleAsOfDate);
+}
+
+int scheduleSelectAllOngoingModel1Ds () {
+  return selectOngoingEntitiesOfCategory("model1d", scheduleAsOfDate);
+}
+
+int scheduleSelectAllOngoingModel2Ds () {
+  return selectOngoingEntitiesOfCategory("model2d", scheduleAsOfDate);
+}
+
 void scheduleSetBaseline2 () {
   beginScheduleChange();
   for (int a = 0; a < allActivities.num; a++) {

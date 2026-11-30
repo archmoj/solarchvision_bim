@@ -1676,6 +1676,23 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
+  void commandLine_selectAllOngoingFaces_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    app.allFaces.makeEmpty(1);
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 10);
+    app.allActivities.setScheduleFinish(a, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a);
+    app.scheduleAsOfDate = 15;
+
+    app.runScriptLine("Select All Ongoing Faces");
+
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+    assertEquals(app.ObjectCategory.FACE, app.currentObjectCategory);
+  }
+
+  @Test
   void commandLine_newCalendar_runsThroughRealDispatch () {
     app.allActions = new java.util.HashMap<>();
     app.build_allActions();
