@@ -6249,6 +6249,16 @@ class UI_rollout {
       X_clicked = -1;
       Y_clicked = -1;
     }
+
+    // Leaves a small gap below every button this draws - whatever comes
+    // next (another stacked button, e.g. "New Root WBS"/"New Child WBS"/
+    // "New Activity", which used to sit flush against each other with
+    // their own borders touching; or a label/Spinner right after a
+    // single standalone button) otherwise starts right at this button's
+    // own bottom edge, since Y_control only advances by this button's
+    // own height (h) above and nothing else.
+    Y_control += 4 * this.view_S;
+
     return clicked;
   }
 
