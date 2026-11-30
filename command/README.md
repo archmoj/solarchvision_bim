@@ -35,7 +35,15 @@ This page has two parts:
 
 1. **[Core commands](#core-commands)** - file operations, object creation,
    selection, editing, camera and viewport control. Most take their
-   arguments as `key=value` pairs on the same line.
+   arguments as `key=value` pairs on the same line. `=` and `:` are
+   fully interchangeable as the key/value separator, for every one of
+   these commands with no exceptions: the script-line tokenizer
+   normalizes every `=` to `:` before any command ever sees its
+   arguments (`tokenizeScriptLine` in `runScriptDispatch.pde`), so
+   `Box m=11 dx=8` and `Box m:11 dx:8` parse identically. There is no
+   per-command convention to remember here - write whichever one you
+   find more readable (this repo's own `command/test/*.svs` files use
+   both, sometimes in the same script).
 2. **[Spinner and toggle value commands](#spinner-and-toggle-value-commands)** -
    one command per numeric or on/off control in the user interface (dates,
    camera settings, palettes, latitude/longitude, and 245 more). Each
@@ -540,7 +548,31 @@ Location panel.
 
 ### Selection and editing
 
--   `SELECT`: Selects various categories
+-   `SELECT`: Selects various categories. Any combination of one
+    category word and one action word works on a single line (e.g.
+    `Select faces last`, `Select groups all`) - action words
+    (`all`/`last`/`nothing`/`invert`) and category words
+    (`groups`/`model2ds`/`model1ds`/`vertices`/`faces`/`solids`/
+    `sections`/`cameras`/`terrainpoint`) are tokenized independently,
+    so either order works and either can be given alone. `last`
+    selects only the single most-recently-created object **in that
+    category** - for a multi-face object (a `House2`, a `Box`, or any
+    `Parametric` surface, all of which create one Group containing
+    many Faces), `Select faces last` therefore grabs just the one
+    globally-most-recent Face, not every Face belonging to that
+    object. To act on *every* Face of a specific Group (e.g. to
+    `Inset Faces`/`Thicken Selected Faces` across a whole curved
+    `Parametric` shell rather than a single accent panel), select the
+    Group first and convert the selection to its Faces with
+    `Groups >> Faces` (see [Groups](#groups) below) instead:
+
+```
+Select groups last
+Groups >> Faces
+Modifier Inset Depth 0.08
+Inset Faces
+```
+
 ```
 Select all/last/nothing/invert/groups/model2ds/model1ds/vertices/faces/solids/sections/cameras/terrainpoint
 ```
@@ -725,25 +757,24 @@ Box2P m=? tes=? lyr=? x1=? y1=? z1=? x2=? y2=? z2=?
 Box m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? r=?
 ```
 
--   `HOUSE1`: Creates a house-like structure with roof folded in all
-    directions
+-   `HOUSE1`, `HOUSE2`, `HOUSE3`: Create a house-like structure - roof
+    folded in all directions (1), one direction (2), or the second
+    direction (3). `dx`/`dy`/`dz` are full dimensions (half-extents
+    `rx`/`ry`/`rz` internally), centered on `x`/`y`/`z` the same way
+    `BOX` is, so the eave sits at `z + dz/2` and the floor at
+    `z - dz/2`. `h` is the ridge's own **rise above the eave**
+    (`eave_z + h`, not an absolute z) - note that this is `h`, not
+    `dh`: all three commands' own hint strings (shown if you run one
+    with no arguments) say `dh=?`, but the actual parameter every one
+    of them reads is `h` (confirmed from `__HOUSE1__`/`__HOUSE2__`/
+    `__HOUSE3__` in `extraCommands.pde`, each calling
+    `getF(p, "h", 3)`); a `dh=?` key is silently ignored and the
+    default `h` of 3 is used instead.
 
 ```
-House1 m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? dh=? r=?
-```
-
--   `HOUSE2`: Creates a house-like structure with roof folded in one
-    direction
-
-```
-House2 m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? dh=? r=?
-```
-
--   `HOUSE3`: Creates a house-like structure with roof folded in the
-    second direction
-
-```
-House3 m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? dh=? r=?
+House1 m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? h=? r=?
+House2 m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? h=? r=?
+House3 m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? h=? r=?
 ```
 
 -   `CONE`: Creates a cone. `dx`/`dy` can differ for an
@@ -776,7 +807,38 @@ SuperSphere m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? px=? py=? pz=? deg=? r=?
 ```
 
 -   `PARAMETRIC`: Creates a parametric surface. `n` selects which
-    parametric formula to use (1-6 are the Dome/Egg-Crate/Saddle/
+    parametric formula to use - quick reference (details, and why each
+    shape looks the way it does, in the prose below the table):
+
+    | `n` | Shape | Shape-specific inline param(s) (same key works as a one-off override here, or globally via the matching `Creator ...` command listed under [New-object defaults](#new-object-defaults-3d-create)) |
+    |---|---|---|
+    | 0 | Cushion (also its own dedicated `CUSHION` command) | - |
+    | 1 | Dome Surface | `domefreq` |
+    | 2 | Egg-Crate Surface | `eggamp` |
+    | 3 | Saddle Surface | - |
+    | 4 | Tetra Wave Surface | - |
+    | 5 | Tetra Sphere | - |
+    | 6 | Grid Sphere | - |
+    | 7 | Torus | `router`, `rinner` |
+    | 8 | Hyperbolic Disc | - |
+    | 9 | Paraboloid Dome | `hdome` |
+    | 10 | Hyperboloid of Revolution | `hhyp` |
+    | 11 | Helicoid | `turns` |
+    | 12 | Catenoid | `hcat` |
+    | 13 | Conoid | `conoidline`, `conoidarch` |
+    | 14 | Tractricoid (pseudosphere) | `tmax` |
+    | 15 | Monkey Saddle | `monkeycoef` |
+    | 16 | Scherk's Surface | `swidth` |
+    | 17 | Dini's Surface | `tmaxd`, `twist` |
+    | 18 | Seashell | `sturns`, `sgrowth`, `shs`, `souter`, `sinner` |
+    | 19 | Torus Knot | `tkp`, `tkq`, `tkouter`, `tkinner`, `tktube` |
+    | 20 | Supertoroid | `stouter`, `stinner`, `stvr`, `stur` |
+    | 21 | Enneper Surface | `enex` |
+
+    `u`/`v` (grid resolution) apply to every `n`, on top of whichever
+    shape-specific params above apply to the one you picked.
+
+    In detail, by shape: 1-6 are the Dome/Egg-Crate/Saddle/
     Tetra Wave/Tetra Sphere/Grid Sphere surfaces; 7 is a Torus; 8 is
     a Hyperbolic Disc - the same hyperbolic paraboloid as the Saddle
     surface, swept over a circular footprint instead of a square one; 9
@@ -1674,8 +1736,13 @@ Solid); `Type Index`, `Degree Max`, `Seed`, `Trunk Size`, `Leaf Size`,
     `Groups >> Model2Ds`, `Groups >> Polylines`, `Groups >> Solids`,
     `Groups >> Vertices`, `Model1Ds >> Groups`, `Model2Ds >> Groups`,
     `Polylines >> Groups`, `Solids >> Groups`, `Vertices >> Groups`,
-    `LandGap >> Group`, `TerrainMesh >> Group`: move objects of one
-    category into/out of the current group
+    `LandGap >> Group`, `TerrainMesh >> Group`: switch the *current
+    selection* from one category to another, bringing along everything
+    that belongs to it in the new category - `Groups >> Faces` in
+    particular is how you go from "the Group I just created" to "every
+    Face that Group owns" (see the `SELECT` entry under
+    [Selection and editing](#selection-and-editing) above for why
+    `Select faces last` alone can't do this for a multi-face object)
 
 ### Deleting
 
