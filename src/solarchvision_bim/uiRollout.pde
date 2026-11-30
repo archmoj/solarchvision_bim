@@ -4893,11 +4893,18 @@ class UI_rollout {
       text("As-Of Date" + (asOfDays == 0 ? " (not set)" : ""), panelX0, Y_control - 8 * this.view_S);
       Y_control += 10 * this.view_S; // clears the label just drawn - Spinner()'s own first action is Y_control += 20*view_S, so without this gap its row starts right where the label's own band ends, reading as under/overlapping it rather than below it
 
-      int newAsOfYear = this.Spinner(X_control, Y_control, 0, 0, 0, "Year", asOfYmd[0], 1, 9999, 1);
+      // When not-set (asOfDays == 0, i.e. ymdFromDays(0) == 1970-01-01), show
+      // 2027 instead of 1970 as the Year spinner's starting point - 1970 sits
+      // below this spinner's own 2000 floor anyway (it would just clamp up to
+      // 2000, not the requested 2027), so this has to be fed in explicitly
+      // rather than left to Spinner()'s own min-clamp.
+      int displayAsOfYear = (asOfDays == 0) ? 2027 : asOfYmd[0];
+
+      int newAsOfYear = this.Spinner(X_control, Y_control, 0, 0, 0, "Year", displayAsOfYear, 2000, 2100, 1);
       int newAsOfMonth = this.Spinner(X_control, Y_control, 0, 0, 0, "Month", asOfYmd[1], 1, 12, 1);
       int newAsOfDay = this.Spinner(X_control, Y_control, 0, 0, 0, "Day", asOfYmd[2], 1, 31, 1);
 
-      if (newAsOfYear != asOfYmd[0] || newAsOfMonth != asOfYmd[1] || newAsOfDay != asOfYmd[2]) {
+      if (newAsOfYear != displayAsOfYear || newAsOfMonth != asOfYmd[1] || newAsOfDay != asOfYmd[2]) {
         scheduleAsOfDate = allActivities.daysFromYMD(newAsOfYear, newAsOfMonth, newAsOfDay);
         UI_rollout.revise();
       }
@@ -5132,11 +5139,17 @@ class UI_rollout {
     text(caption + (days == 0 ? " (not set)" : ""), panelX0, Y_control - 8 * this.view_S);
     Y_control += 10 * this.view_S; // see drawScheduleActivitiesTab()'s own "As-Of Date" comment on this same gap, right above its matching Spinner() trio
 
-    int newYear = this.Spinner(X_control, Y_control, 0, 0, 0, "Year", ymd[0], 1, 9999, 1);
+    // see drawScheduleActivitiesTab()'s own displayAsOfYear comment - same
+    // "show 2027, not 1970, when not-set" reasoning applies to every one of
+    // this shared helper's own callers (Start/Finish/Actual Start/Actual
+    // Finish date fields).
+    int displayYear = (days == 0) ? 2027 : ymd[0];
+
+    int newYear = this.Spinner(X_control, Y_control, 0, 0, 0, "Year", displayYear, 2000, 2100, 1);
     int newMonth = this.Spinner(X_control, Y_control, 0, 0, 0, "Month", ymd[1], 1, 12, 1);
     int newDay = this.Spinner(X_control, Y_control, 0, 0, 0, "Day", ymd[2], 1, 31, 1);
 
-    if (newYear != ymd[0] || newMonth != ymd[1] || newDay != ymd[2]) {
+    if (newYear != displayYear || newMonth != ymd[1] || newDay != ymd[2]) {
       int newDays = allActivities.daysFromYMD(newYear, newMonth, newDay);
       beginScheduleChange();
       setter.set(newDays);
@@ -5615,17 +5628,30 @@ class UI_rollout {
     int[] stagingYmd = new int[3];
     allActivities.ymdFromDays((int) this.calendarExceptionDayStaging, stagingYmd);
 
-    Y_control += 16 * this.view_S;
+    // 26, not the usual 16 (see drawScheduleActivitiesTab()'s own "As-Of
+    // Date" single-line gap), because text()'s own CENTER vertical
+    // alignment centers on the WHOLE block for a multi-line (\n) string -
+    // this label's first line sits visibly higher above its anchor point
+    // than a single-line label's only line would, so the gap above it (not
+    // just below, see the doubled gap further down) needs the extra ~10 to
+    // actually clear the "New Calendar" button directly above it.
+    Y_control += 26 * this.view_S;
     fill(0);
     textAlign(LEFT, CENTER);
     textSize(12 * this.view_S);
-    text("Exception day to add (pick, then use a Calendar's own Add Exception Day button below)", panelX0, Y_control - 8 * this.view_S);
-    Y_control += 10 * this.view_S; // see drawScheduleActivitiesTab()'s own "As-Of Date" comment on this same gap
+    text("Exception day to add (pick, then use a Calendar's own\nAdd Exception Day button below)", panelX0, Y_control - 8 * this.view_S);
+    Y_control += 20 * this.view_S; // double the usual single-line gap (see drawScheduleActivitiesTab()'s own "As-Of Date" comment) - this label is now two lines tall, so the row below needs twice the clearance or it collides with the label's second line
 
-    int newYear = this.Spinner(X_control, Y_control, 0, 0, 0, "Exception Day Year", stagingYmd[0], 1, 9999, 1);
+    // see drawScheduleActivitiesTab()'s own displayAsOfYear comment - same
+    // "show 2027, not 1970, when not-set" reasoning: calendarExceptionDayStaging
+    // defaults to 0 (1970-01-01, see its own declaration comment) until the
+    // user actually picks a day here.
+    int displayStagingYear = (this.calendarExceptionDayStaging == 0) ? 2027 : stagingYmd[0];
+
+    int newYear = this.Spinner(X_control, Y_control, 0, 0, 0, "Exception Day Year", displayStagingYear, 2000, 2100, 1);
     int newMonth = this.Spinner(X_control, Y_control, 0, 0, 0, "Exception Day Month", stagingYmd[1], 1, 12, 1);
     int newDay = this.Spinner(X_control, Y_control, 0, 0, 0, "Exception Day Day", stagingYmd[2], 1, 31, 1);
-    if (newYear != stagingYmd[0] || newMonth != stagingYmd[1] || newDay != stagingYmd[2]) {
+    if (newYear != displayStagingYear || newMonth != stagingYmd[1] || newDay != stagingYmd[2]) {
       this.calendarExceptionDayStaging = allActivities.daysFromYMD(newYear, newMonth, newDay);
       UI_rollout.revise();
     }
@@ -6136,8 +6162,17 @@ class UI_rollout {
   // a bordered label, clicked the same isInside()-against-X_clicked/
   // Y_clicked way every other click target in this file already is.
   boolean drawScheduleTextButton (float x, float y, String label) {
-    float w = 160 * this.view_S;
     float h = 20 * this.view_S;
+
+    // Auto-size to the label instead of a single fixed 160*view_S width -
+    // a fixed width was too narrow for longer labels (e.g. "Check Resource
+    // Overallocation" on the Resources tab), overflowing past the button's
+    // own right edge, while still being wider than it needed to be for
+    // short labels (e.g. the "x" link/assignment-row remove buttons). 160
+    // stays as the floor so every short-label button keeps its old size;
+    // textSize() must be set before textWidth() below measures against it.
+    textSize(12 * this.view_S);
+    float w = max(160 * this.view_S, textWidth(label) + 24 * this.view_S);
     Y_control += h;
 
     float x0 = x;
