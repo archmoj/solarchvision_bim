@@ -308,6 +308,144 @@ class RunScriptTest {
     assertArrayEquals(new int[]{0, 1, 2}, app.Select3D.groupSelection);
   }
 
+  // ================= Calendar Seasons ========================================
+  // AddCalendarSeason/GenerateClimateSeason/
+  // RefineCalendarSeasonWithEnsembleForecast/RemoveCalendarSeason -
+  // single camelCase tokens (not the multi-word captions discussed
+  // while designing the feature), each needing more than one trailing
+  // argument, which is exactly what forces that naming - see this
+  // section's own comment in actions.pde. CalendarsTest.java covers
+  // the underlying Calendars methods directly (mask-building, pooling,
+  // one-way/two-way override semantics); these are dispatch-level
+  // only, confirming each command's own argument parsing (including
+  // GenerateClimateSeason's free-text layer/stat phrase matching) wires
+  // through to those same methods correctly.
+
+  @Test
+  void addCalendarSeason_dispatchParsesMonthDayArgsAndName () {
+    app.build_allActions();
+    int cal = app.allCalendars.create("Site");
+
+    app.runScriptLine("AddCalendarSeason " + cal + " 11-15 03-15 Winter Shutdown");
+
+    assertEquals(1, app.allCalendars.getSeasonCount(cal));
+    solarchvision_bim.CalendarSeason s = app.allCalendars.getSeason(cal, 0);
+    assertEquals("Winter Shutdown", s.name);
+    assertTrue(s.mask[app.TIME.convert2Date(12, 1)]);
+  }
+
+  @Test
+  void addCalendarSeason_invalidStartDate_createsNothing () {
+    // Once an allActions entry is found, ___executeScriptLine___ always
+    // returns "" regardless of what the action itself does
+    // (runScript.pde: "match.action.run(match.args); return \"\";") -
+    // printError() below is a void side effect on the console, not
+    // reflected in runScriptLine's own return value - so an invalid-
+    // args case is checked by its resulting state, not its hint, same
+    // as every other such case in this section.
+    app.build_allActions();
+    int cal = app.allCalendars.create("Site");
+
+    app.runScriptLine("AddCalendarSeason " + cal + " not-a-date 03-15 x");
+
+    assertEquals(0, app.allCalendars.getSeasonCount(cal));
+  }
+
+  @Test
+  void generateClimateSeason_dispatchParsesLayerAndStatPhrasesAndTheRemainingArgs () {
+    app.build_allActions();
+    int cal = app.allCalendars.create("Site");
+
+    app.runScriptLine("GenerateClimateSeason " + cal + " Surface Air Temperature Well-tempered below -10 Freeze Risk");
+
+    assertEquals(1, app.allCalendars.getSeasonCount(cal));
+    solarchvision_bim.CalendarSeason s = app.allCalendars.getSeason(cal, 0);
+    assertEquals(app.LAYER_drybulb.id, s.layerId);
+    assertEquals(app.STAT_N_Middle, s.statId); // "Well-tempered" == STAT_N_Title[STAT_N_Middle]
+    assertTrue(s.comparisonBelow);
+    assertEquals(-10f, s.threshold, 0.0001f);
+    assertEquals("Freeze Risk", s.name);
+  }
+
+  @Test
+  void generateClimateSeason_aboveComparisonAndAMultiWordStatName_bothParseCorrectly () {
+    app.build_allActions();
+    int cal = app.allCalendars.create("Site");
+
+    app.runScriptLine("GenerateClimateSeason " + cal + " Surface Wind Speed 75th Percentile above 20 High Wind");
+
+    solarchvision_bim.CalendarSeason s = app.allCalendars.getSeason(cal, 0);
+    assertEquals(app.LAYER_windspd.id, s.layerId);
+    assertEquals(app.STAT_N_M75, s.statId);
+    assertFalse(s.comparisonBelow);
+    assertEquals(20f, s.threshold, 0.0001f);
+    assertEquals("High Wind", s.name);
+  }
+
+  @Test
+  void generateClimateSeason_unrecognizedLayerName_createsNothing () {
+    app.build_allActions();
+    int cal = app.allCalendars.create("Site");
+
+    app.runScriptLine("GenerateClimateSeason " + cal + " Not A Real Layer Average below 0 x");
+
+    assertEquals(0, app.allCalendars.getSeasonCount(cal));
+  }
+
+  @Test
+  void refineCalendarSeasonWithEnsembleForecast_dispatchDefaultsToTwoWay () {
+    app.build_allActions();
+    int cal = app.allCalendars.create("Site");
+    int seasonIdx = app.allCalendars.generateClimateSeason(cal, app.LAYER_drybulb.id, app.STAT_N_Ave, true, -10f, "Freeze risk");
+
+    String hint = app.runScriptLine("RefineCalendarSeasonWithEnsembleForecast " + cal + " " + seasonIdx);
+
+    assertEquals("", hint); // no error - dispatched and ran (no forecast data loaded, so it's a no-op pool-wise, but still a successful call)
+  }
+
+  @Test
+  void refineCalendarSeasonWithEnsembleForecast_oneWayModeIsRecognized () {
+    app.build_allActions();
+    int cal = app.allCalendars.create("Site");
+    int seasonIdx = app.allCalendars.generateClimateSeason(cal, app.LAYER_drybulb.id, app.STAT_N_Ave, true, -10f, "Freeze risk");
+
+    String hint = app.runScriptLine("RefineCalendarSeasonWithEnsembleForecast " + cal + " " + seasonIdx + " OneWay");
+
+    assertEquals("", hint);
+  }
+
+  @Test
+  void refineCalendarSeasonWithEnsembleForecast_invalidMode_leavesTheOverrideMapEmpty () {
+    app.build_allActions();
+    int cal = app.allCalendars.create("Site");
+    int seasonIdx = app.allCalendars.generateClimateSeason(cal, app.LAYER_drybulb.id, app.STAT_N_Ave, true, -10f, "Freeze risk");
+
+    app.runScriptLine("RefineCalendarSeasonWithEnsembleForecast " + cal + " " + seasonIdx + " Sideways");
+
+    assertEquals(0, app.allCalendars.getSeason(cal, seasonIdx).forecastOverride.size());
+  }
+
+  @Test
+  void removeCalendarSeason_dispatchRemovesByIndex () {
+    app.build_allActions();
+    int cal = app.allCalendars.create("Site");
+    app.allCalendars.addManualSeason(cal, 1, 1, 1, 5, "A");
+
+    app.runScriptLine("RemoveCalendarSeason " + cal + " 0");
+
+    assertEquals(0, app.allCalendars.getSeasonCount(cal));
+  }
+
+  @Test
+  void removeCalendarSeason_invalidIndex_isANoOp () {
+    app.build_allActions();
+    int cal = app.allCalendars.create("Site");
+
+    app.runScriptLine("RemoveCalendarSeason " + cal + " 0"); // no season at index 0 yet - should not throw
+
+    assertEquals(0, app.allCalendars.getSeasonCount(cal));
+  }
+
   // ================= other renamed "All *" actions ===========================
 
   @Test

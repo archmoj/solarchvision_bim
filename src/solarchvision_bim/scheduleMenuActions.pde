@@ -716,6 +716,139 @@ void scheduleRemoveCalendarExceptionDay (int calendarIndex, String date) {
   UI_rollout.revise();
 }
 
+// ================= Calendar Seasons ==========================================
+// AddCalendarSeason/GenerateClimateSeason/
+// RefineCalendarSeasonWithEnsembleForecast/RemoveCalendarSeason -
+// single camelCase tokens, not the multi-word captions they were first
+// discussed as, because runScriptDispatch.pde's own matchFullLine/
+// matchTrailingWordRemoved tiers only ever supply zero or exactly one
+// trailing argument to a multi-word command name; these each need
+// several. AddLink above is this same file's own existing precedent
+// for a single-token command with several positional args, parsed
+// entirely in its own putAction lambda (actions.pde) before calling a
+// typed scheduleXxx(...) here - GenerateClimateSeason follows the same
+// shape, just with two of its positional "arguments" being free-text
+// phrases (a layer name, a stat name) instead of a single token, which
+// is what scheduleMatchPhraseAt() below exists to parse.
+
+// "MM-dd" (no year - a season recurs every year, CalendarSeason's own
+// header comment) - returns {month, day}, or null on anything that
+// doesn't parse to a plausible month/day pair. Deliberately permissive
+// about which day values a given month actually has (e.g. "02-30" is
+// accepted here) - TIME.convert2Date() is the single place that would
+// need to special-case that, and every other date arg in this file
+// already leaves that same validation to its own eventual consumer
+// rather than duplicating a calendar-days-in-month table here.
+int[] scheduleParseMonthDayArg (String raw) {
+  if (raw == null) return null;
+  String[] parts = raw.split("-");
+  if (parts.length != 2) return null;
+  try {
+    int month = Integer.parseInt(parts[0]);
+    int day = Integer.parseInt(parts[1]);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    return new int[] { month, day };
+  }
+  catch (Exception e) {
+    return null;
+  }
+}
+
+// Tries to match one of `candidates` (each a plain-English phrase, one
+// or more space-separated words - e.g. LAYER's own .descriptions
+// entries, or STAT_N_Title's own entries) at args[startIdx] onward,
+// against however many consecutive tokens that candidate's own phrase
+// has (tokenizeScriptLine() never protects embedded spaces even when
+// quoted, runScriptDispatch.pde's own header comment, which is why
+// this exists at all instead of just reading args[startIdx] alone).
+// Longer candidates are tried before shorter ones so a multi-word
+// phrase is never cut short by a different, shorter candidate that
+// happens to share its first word (no such collision exists among
+// today's LAYER descriptions/STAT_N_Title, but it costs nothing to not
+// depend on that staying true). Case-insensitive, since a command-line
+// typo in letter case shouldn't be the difference between a match and
+// a cryptic error. Returns the matched candidate's own index into
+// `candidates` (-1 on no match) and, via outTokensConsumed[0], how
+// many args[] slots it occupied (0 on no match) - the caller's own
+// next positional argument starts right after that.
+int scheduleMatchPhraseAt (String[] args, int startIdx, String[] candidates, int[] outTokensConsumed) {
+  outTokensConsumed[0] = 0;
+
+  Integer[] order = new Integer[candidates.length];
+  for (int i = 0; i < order.length; i++) order[i] = i;
+  java.util.Arrays.sort(order, (a, b) -> candidates[b].split(" ").length - candidates[a].split(" ").length);
+
+  for (int oi : order) {
+    String[] want = candidates[oi].split(" ");
+    if (startIdx + want.length > args.length) continue;
+
+    boolean matches = true;
+    for (int w = 0; w < want.length; w++) {
+      if (!args[startIdx + w].equalsIgnoreCase(want[w])) { matches = false; break; }
+    }
+    if (matches) {
+      outTokensConsumed[0] = want.length;
+      return oi;
+    }
+  }
+  return -1;
+}
+
+void scheduleAddCalendarSeason (int calendarIndex, int startMonth, int startDay, int endMonth, int endDay, String name) {
+  if (calendarIndex < 0 || calendarIndex >= allCalendars.num) {
+    printError("AddCalendarSeason: invalid Calendar index " + calendarIndex + ".");
+    return;
+  }
+  allCalendars.addManualSeason(calendarIndex, startMonth, startDay, endMonth, endDay, name);
+  UI_rollout.invalidateCriticalPathResult();
+  UI_rollout.invalidateResourceOverallocationResult();
+  UI_rollout.revise();
+}
+
+void scheduleGenerateClimateSeason (int calendarIndex, int layerId, int statId, boolean comparisonBelow, float threshold, String name) {
+  if (calendarIndex < 0 || calendarIndex >= allCalendars.num) {
+    printError("GenerateClimateSeason: invalid Calendar index " + calendarIndex + ".");
+    return;
+  }
+  allCalendars.generateClimateSeason(calendarIndex, layerId, statId, comparisonBelow, threshold, name);
+  UI_rollout.invalidateCriticalPathResult();
+  UI_rollout.invalidateResourceOverallocationResult();
+  UI_rollout.revise();
+}
+
+void scheduleRefineCalendarSeasonWithEnsembleForecast (int calendarIndex, int seasonIndex, boolean twoWay) {
+  if (calendarIndex < 0 || calendarIndex >= allCalendars.num) {
+    printError("RefineCalendarSeasonWithEnsembleForecast: invalid Calendar index " + calendarIndex + ".");
+    return;
+  }
+  if (seasonIndex < 0 || seasonIndex >= allCalendars.getSeasonCount(calendarIndex)) {
+    printError("RefineCalendarSeasonWithEnsembleForecast: invalid season index " + seasonIndex + ".");
+    return;
+  }
+  boolean ok = allCalendars.refineSeasonWithEnsembleForecast(calendarIndex, seasonIndex, twoWay);
+  if (!ok) {
+    printError("RefineCalendarSeasonWithEnsembleForecast: season " + seasonIndex + " on Calendar " + calendarIndex + " isn't climate-generated (AddCalendarSeason's own manual seasons have no layer/stat rule to re-evaluate against the forecast).");
+    return;
+  }
+  UI_rollout.invalidateCriticalPathResult();
+  UI_rollout.invalidateResourceOverallocationResult();
+  UI_rollout.revise();
+}
+
+void scheduleRemoveCalendarSeason (int calendarIndex, int seasonIndex) {
+  if (calendarIndex < 0 || calendarIndex >= allCalendars.num) {
+    printError("RemoveCalendarSeason: invalid Calendar index " + calendarIndex + ".");
+    return;
+  }
+  if (!allCalendars.removeSeason(calendarIndex, seasonIndex)) {
+    printError("RemoveCalendarSeason: invalid season index " + seasonIndex + ".");
+    return;
+  }
+  UI_rollout.invalidateCriticalPathResult();
+  UI_rollout.invalidateResourceOverallocationResult();
+  UI_rollout.revise();
+}
+
 // calendarIndex == -1 clears the currently selected Activity back to
 // "use the project default" - same convention wbsNodeIndex's own -1
 // already uses for "unassigned".

@@ -41,6 +41,63 @@
 // office works to catch up). P6 supports both; this first pass only
 // needed the common case. Lifting the asymmetry later would just mean
 // a second set, checked before the mask instead of after.
+// One named blackout rule on a Calendar, layered on top of its own
+// working-days mask/exceptionDays (this file's own header comment) -
+// see AddCalendarSeason/GenerateClimateSeason/
+// RefineCalendarSeasonWithEnsembleForecast (scheduleMenuActions.pde)
+// for how each field actually gets populated.
+//
+// A season is a RECURRING, year-agnostic rule (a day-of-year mask, not
+// a set of absolute day-counts the way exceptionDays is) - deliberately
+// so, for two different reasons depending on how it was created:
+//   - AddCalendarSeason (isManual = true): a hand-typed month/day range
+//     (e.g. "Nov 15 - Mar 15" for a winter shutdown) is inherently a
+//     recurring pattern, the same one every year the project spans,
+//     not a single year's own dates.
+//   - GenerateClimateSeason (isManual = false): thresholding real
+//     multi-year CWEEDS data does NOT produce one clean contiguous
+//     range - there's noise at the edges, the odd mild day inside a
+//     cold stretch - so the result has to be an arbitrary per-day
+//     mask, never a {startMonth,startDay,endMonth,endDay} pair.
+// mask is indexed by TIME.convert2Date()'s own generic, Jan-1-is-0,
+// 0..365 day-of-year index - the SAME indexing every climate/ensemble
+// layer in this codebase already keys off (loadClimateEngineering.pde,
+// loadEnsembleForecast.pde, ...), so a day-count is converted to it via
+// allActivities.ymdFromDays() + TIME.convert2Date(), never a separately
+// invented index space.
+//
+// layerId/statId/comparisonBelow/threshold are only meaningful when
+// isManual is false (a manual season has no layer/threshold rule to
+// remember - layerId stays -1) - kept on the season itself, not thrown
+// away after generating mask, specifically so
+// RefineCalendarSeasonWithEnsembleForecast can later re-evaluate the
+// SAME rule against live Ensemble Forecast data instead of the pooled
+// CWEEDS distribution, without the person having to retype it.
+//
+// forecastOverride is a second, independent layer on top of mask -
+// keyed by absolute day-count (not day-of-year: unlike the recurring
+// mask, a forecast override is tied to one specific real calendar
+// date), holding exactly the days RefineCalendarSeasonWithEnsembleForecast
+// has an opinion about right now. Present and true: forecast says
+// blocked, overriding the mask for that one real date either way (the
+// whole point - the live forecast can also LIFT a mask-predicted block
+// for a day that turns out mild). Present and false: forecast
+// explicitly says clear (two-way mode only - see
+// refineSeasonWithEnsembleForecast() below). Absent: no live forecast
+// opinion for that date (outside the forecast's own horizon, or
+// one-way mode saw it as clear and removed any earlier entry) - mask
+// alone decides.
+class CalendarSeason {
+  String name = "";
+  boolean[] mask = new boolean[366];
+  boolean isManual = true;
+  int layerId = -1;
+  int statId = -1;
+  boolean comparisonBelow = true; // true = "below" (bad when LOW, e.g. freeze risk); false = "above" (bad when HIGH, e.g. high wind)
+  float threshold = 0;
+  java.util.HashMap<Integer, Boolean> forecastOverride = new java.util.HashMap<Integer, Boolean>();
+}
+
 class Calendars {
 
   final static String CLASS_STAMP = "calendar";
@@ -79,6 +136,19 @@ class Calendars {
   // rather than a linear scan.
   java.util.HashSet<Integer>[] exceptionDays;
 
+  // One ArrayList<CalendarSeason> per Calendar - variable-length, same
+  // reason exceptionDays above is a HashSet rather than a fixed-width
+  // array (CalendarSeason's own header comment has the full picture of
+  // what a season actually holds and why it's shaped the way it is).
+  // ArrayList, not a HashSet: unlike exceptionDays this is a small,
+  // user-curated, index-addressed list (AddCalendarSeason/
+  // RemoveCalendarSeason/RefineCalendarSeasonWithEnsembleForecast all
+  // address a season by its position, the same way WbsNodes/Activities
+  // are addressed by index everywhere else in this codebase) rather
+  // than a pure membership set, and isBlockedBySeason() below only
+  // ever walks it start to end, never looks one up by key.
+  java.util.ArrayList<CalendarSeason>[] seasons;
+
   void makeEmpty (int n) {
     this.num = n;
     this.name = new String[n];
@@ -88,6 +158,9 @@ class Calendars {
 
     this.exceptionDays = new java.util.HashSet[n];
     for (int i = 0; i < n; i++) this.exceptionDays[i] = new java.util.HashSet<Integer>();
+
+    this.seasons = new java.util.ArrayList[n];
+    for (int i = 0; i < n; i++) this.seasons[i] = new java.util.ArrayList<CalendarSeason>();
   }
 
   int create (String name) {
@@ -101,6 +174,11 @@ class Calendars {
     arrayCopy(this.exceptionDays, newExceptionDays, this.exceptionDays.length);
     newExceptionDays[this.exceptionDays.length] = new java.util.HashSet<Integer>();
     this.exceptionDays = newExceptionDays;
+
+    java.util.ArrayList<CalendarSeason>[] newSeasons = new java.util.ArrayList[this.seasons.length + 1];
+    arrayCopy(this.seasons, newSeasons, this.seasons.length);
+    newSeasons[this.seasons.length] = new java.util.ArrayList<CalendarSeason>();
+    this.seasons = newSeasons;
 
     this.num += 1;
     return this.num - 1;
@@ -167,6 +245,274 @@ class Calendars {
     int mask = (n >= 0 && n < this.num) ? this.workingDaysMask[n] : DEFAULT_WORKING_DAYS_MASK;
     if (((mask >> dayOfWeek(days)) & 1) == 0) return false;
     if (n >= 0 && n < this.num && this.exceptionDays[n].contains(days)) return false;
+    if (n >= 0 && n < this.num && isBlockedBySeason(n, days)) return false;
+    return true;
+  }
+
+  // Weather-driven verdict only, checked last and strictly after the
+  // weekday mask/exceptionDays above - same one-way asymmetry
+  // exceptionDays itself already has (a season can only ever turn an
+  // otherwise-working day OFF; it can never turn a weekend or a named
+  // holiday back on). OR'd across every season on the Calendar: any
+  // one season blocking `days` blocks it, full stop - mirroring how a
+  // Calendar can carry any number of independent exceptionDays, each
+  // sufficient on its own.
+  //
+  // Within one season, a forecastOverride entry for this exact
+  // absolute day-count (CalendarSeason's own header comment) replaces
+  // that season's own recurring mask bit for this one check; with no
+  // override present (either outside the forecast's own horizon, or
+  // no RefineCalendarSeasonWithEnsembleForecast has run yet), the mask
+  // alone decides. This lookup never crosses between seasons - one
+  // season's own forecast refinement can't suppress or add to a
+  // different season's own verdict for the same day.
+  boolean isBlockedBySeason (int n, int days) {
+    java.util.ArrayList<CalendarSeason> list = this.seasons[n];
+    if (list.size() == 0) return false;
+
+    int[] ymd = new int[3];
+    allActivities.ymdFromDays(days, ymd);
+    int genericDay = TIME.convert2Date(ymd[1], ymd[2]);
+
+    for (CalendarSeason s : list) {
+      Boolean override = s.forecastOverride.get(days);
+      boolean blocked = (override != null) ? override : s.mask[genericDay];
+      if (blocked) return true;
+    }
+    return false;
+  }
+
+  int getSeasonCount (int n) { return (n >= 0 && n < this.num) ? this.seasons[n].size() : 0; }
+
+  CalendarSeason getSeason (int n, int seasonIdx) { return this.seasons[n].get(seasonIdx); }
+
+  boolean removeSeason (int n, int seasonIdx) {
+    if (n < 0 || n >= this.num) return false;
+    if (seasonIdx < 0 || seasonIdx >= this.seasons[n].size()) return false;
+    this.seasons[n].remove(seasonIdx);
+    return true;
+  }
+
+  // Builds a 366-slot generic-day-of-year mask (TIME.convert2Date's own
+  // Jan-1-is-0 indexing) for a plain month/day range, true for every
+  // day inside it - wraparound-aware (startIdx > endIdx means the
+  // range crosses the year boundary, e.g. a winter shutdown Nov 15 -
+  // Mar 15), which is also exactly why a season is a recurring mask
+  // rather than a pair of absolute day-counts: the SAME range has to
+  // apply every year a multi-year project schedule spans, with no
+  // per-year materialization needed. AddCalendarSeason below is this
+  // method's only caller.
+  boolean[] buildRangeMask (int startMonth, int startDay, int endMonth, int endDay) {
+    boolean[] mask = new boolean[366];
+    int startIdx = TIME.convert2Date(startMonth, startDay);
+    int endIdx = TIME.convert2Date(endMonth, endDay);
+
+    if (startIdx <= endIdx) {
+      for (int d = startIdx; d <= endIdx; d++) mask[d] = true;
+    } else {
+      for (int d = startIdx; d < 366; d++) mask[d] = true;
+      for (int d = 0; d <= endIdx; d++) mask[d] = true;
+    }
+    return mask;
+  }
+
+  // Adds a manually-ranged season (AddCalendarSeason) to Calendar n,
+  // returning its new index (-1 on an out-of-range Calendar) -
+  // CalendarSeason's own header comment covers why this is a recurring
+  // mask, not a stored month/day pair.
+  int addManualSeason (int n, int startMonth, int startDay, int endMonth, int endDay, String name) {
+    if (n < 0 || n >= this.num) return -1;
+    CalendarSeason s = new CalendarSeason();
+    s.name = name;
+    s.isManual = true;
+    s.mask = buildRangeMask(startMonth, startDay, endMonth, endDay);
+    this.seasons[n].add(s);
+    return this.seasons[n].size() - 1;
+  }
+
+  // One day's representative sample, reducing a layer's 24 hourly
+  // values - read directly out of a [hour][dayOfYear][layer][k] array
+  // (climateEngineeringValues and ensembleForecastValues share exactly
+  // this shape, confirmed in updateClimateEngineering.pde/
+  // updateEnsembleForecast.pde, so one method serves both; k is a
+  // specific CWEEDS year's own index for the former, a specific NAEFS
+  // member's own index for the latter) - down to ONE number: the
+  // MINIMUM hourly value when comparisonBelow (a "below X" rule cares
+  // whether conditions ever sank that low during the day), the MAXIMUM
+  // otherwise (an "above X" wind/heat rule cares whether conditions
+  // ever peaked that high). This is what lets a day of 24 hourly
+  // samples contribute exactly one point to the pooled distribution
+  // NORMAL() is asked for below, rather than 24 - so the pool's own
+  // size reflects how many distinct days (or day/year, or day/member
+  // combinations) were actually observed, not how many hours a day
+  // happens to have. Returns FLOAT_undefined if every hour that day,
+  // for that layer/k, is undefined.
+  float dailyRepresentativeValue (float[][][][] values, int genericDay, int layerId, int k, boolean comparisonBelow) {
+    float best = FLOAT_undefined;
+    for (int i = 0; i < 24; i++) {
+      float v = values[i][genericDay][layerId][k];
+      if (is_undefined(v)) continue;
+      if (is_undefined(best)) best = v;
+      else if (comparisonBelow) best = min(best, v);
+      else best = max(best, v);
+    }
+    return best;
+  }
+
+  // Pools climateEngineeringValues across every currently-sampled
+  // CWEEDS year (Sample Year Start/End, i.e. sampleYearStart/
+  // sampleYearEnd) within a Days Merged Count-wide window centered on
+  // each of the 366 generic days of year - the same day-merging
+  // convention findScenarioCloseToDailyStatistic.pde's own "±15days"
+  // charts already use, just walked over every day of year instead of
+  // a handful of sparse representative ones (Day Increment itself only
+  // spaces out which days a CHART displays; it plays no part in how
+  // wide any one day's own pooling window is, so it has no place in
+  // this loop). Reads NORMAL()'s own [statId] off each day's pool and
+  // compares it to threshold to decide that day's mask bit.
+  // GenerateClimateSeason below is this method's only caller.
+  boolean[] buildClimateMask (int layerId, int statId, boolean comparisonBelow, float threshold) {
+    boolean[] mask = new boolean[366];
+
+    // climateEngineeringValues is only allocated once setup() has run
+    // updateClimateEngineering() (same reason every other reader of
+    // this array - postProcessClimaticSolarForecast.pde, dataUtils.pde -
+    // never has to guard against it, since by the time a person can
+    // type a script line it always has) - guarded here anyway, "fail
+    // toward not crashing" the same stance isWorkingDay()'s own
+    // out-of-range fallback and MAX_CALENDAR_STEP_DAYS already take, so
+    // nothing to pool against just leaves every day unblocked rather
+    // than throwing.
+    if (climateEngineeringValues == null) return mask;
+
+    int daysMergedCount = STUDY.daysMergedCount;
+    int halfWindow = int(funcs.roundTo(0.5 * daysMergedCount, 1));
+
+    int startK = sampleYearStart - climateEngineeringStart;
+    int endK = sampleYearEnd - climateEngineeringStart;
+    int kCount = 1 + climateEngineeringEnd - climateEngineeringStart;
+
+    for (int targetDay = 0; targetDay < 366; targetDay++) {
+      java.util.ArrayList<Float> pooled = new java.util.ArrayList<Float>();
+
+      int baseJ = targetDay + 366 - halfWindow;
+      for (int jAdd = 0; jAdd < daysMergedCount; jAdd++) {
+        int nowJ = (baseJ + jAdd) % 366;
+        if (nowJ < 0) nowJ += 366;
+
+        for (int k = startK; k <= endK; k++) {
+          if (k < 0 || k >= kCount) continue;
+          float v = dailyRepresentativeValue(climateEngineeringValues, nowJ, layerId, k, comparisonBelow);
+          if (is_defined(v)) pooled.add(v);
+        }
+      }
+
+      if (pooled.size() == 0) continue; // nothing to judge this day by - leave it unblocked
+
+      float[] values = new float[pooled.size()];
+      for (int p = 0; p < values.length; p++) values[p] = pooled.get(p);
+
+      float stat = NORMAL(values)[statId];
+      mask[targetDay] = comparisonBelow ? (stat < threshold) : (stat > threshold);
+    }
+
+    return mask;
+  }
+
+  // Adds a climate-threshold-derived season (GenerateClimateSeason) to
+  // Calendar n, returning its new index (-1 on an out-of-range
+  // Calendar). Stores the generating rule on the season itself (not
+  // just the resulting mask) so RefineCalendarSeasonWithEnsembleForecast
+  // below can later re-evaluate the SAME rule against live forecast
+  // data - CalendarSeason's own header comment covers why.
+  int generateClimateSeason (int n, int layerId, int statId, boolean comparisonBelow, float threshold, String name) {
+    if (n < 0 || n >= this.num) return -1;
+    CalendarSeason s = new CalendarSeason();
+    s.name = name;
+    s.isManual = false;
+    s.layerId = layerId;
+    s.statId = statId;
+    s.comparisonBelow = comparisonBelow;
+    s.threshold = threshold;
+    s.mask = buildClimateMask(layerId, statId, comparisonBelow, threshold);
+    this.seasons[n].add(s);
+    return this.seasons[n].size() - 1;
+  }
+
+  // Re-derives a climate-generated season's own forecastOverride map
+  // from whatever Ensemble Forecast data is currently loaded, for just
+  // the days inside the forecast's own horizon (TIME.beginDay .. +
+  // ensembleForecastMaxDays) - reusing the season's own stored
+  // layer/stat/comparison/threshold, pooled across Sample Member
+  // Start/End NAEFS members (ensembleForecastValues) instead of across
+  // CWEEDS years, via the same NORMAL() call buildClimateMask() above
+  // uses.
+  //
+  // twoWay (the default) writes the override outright either way - the
+  // whole point being the live forecast can both ADD a block the
+  // long-run climate pattern missed AND LIFT one the pattern wrongly
+  // predicted, for this one specific real date. oneWay only ever ADDS
+  // a block: when the forecast comes out clear for a day, any existing
+  // override for that day is REMOVED instead of being set to false, so
+  // this mode can never force a pattern-flagged day back open - it can
+  // only warn of a surprise block the pattern didn't see coming.
+  //
+  // A no-op (returns false) on a manual season (layerId < 0 - nothing
+  // generated it from a layer/stat/threshold to re-evaluate), on an
+  // out-of-range Calendar/season index, or on a day with no forecast
+  // data yet (pool empty - that day's own existing override, if any,
+  // is left untouched rather than guessed at).
+  boolean refineSeasonWithEnsembleForecast (int n, int seasonIdx, boolean twoWay) {
+    if (n < 0 || n >= this.num) return false;
+    if (seasonIdx < 0 || seasonIdx >= this.seasons[n].size()) return false;
+
+    CalendarSeason s = this.seasons[n].get(seasonIdx);
+    if (s.layerId < 0) return false; // manual season - nothing to re-evaluate
+
+    // Same "not allocated yet" guard as buildClimateMask() above, for
+    // the same reason - ensembleForecastValues is only allocated once
+    // setup() has run updateEnsembleForecast(). Treated as "no forecast
+    // data for any day in the horizon", same as this method's own
+    // per-day pooled.size() == 0 case below - a legitimate call on a
+    // valid climate-generated season that simply has nothing to refine
+    // against yet, not an error.
+    if (ensembleForecastValues == null) return true;
+
+    int todayDayCount = allActivities.daysFromYMD(TIME.year, TIME.month, TIME.day);
+
+    int startK = sampleMemberStart - ensembleForecastStart;
+    int endK = sampleMemberEnd - ensembleForecastStart;
+    int kCount = 1 + ensembleForecastEnd - ensembleForecastStart;
+
+    int[] ymd = new int[3];
+    for (int jFor = 0; jFor < ensembleForecastMaxDays; jFor++) {
+      int realDayCount = todayDayCount + jFor;
+      allActivities.ymdFromDays(realDayCount, ymd);
+      int genericDay = TIME.convert2Date(ymd[1], ymd[2]);
+
+      java.util.ArrayList<Float> pooled = new java.util.ArrayList<Float>();
+      for (int k = startK; k <= endK; k++) {
+        if (k < 0 || k >= kCount) continue;
+        float v = dailyRepresentativeValue(ensembleForecastValues, genericDay, s.layerId, k, s.comparisonBelow);
+        if (is_defined(v)) pooled.add(v);
+      }
+
+      if (pooled.size() == 0) continue; // no forecast data for this day yet
+
+      float[] values = new float[pooled.size()];
+      for (int p = 0; p < values.length; p++) values[p] = pooled.get(p);
+
+      float stat = NORMAL(values)[s.statId];
+      boolean forecastBlocked = s.comparisonBelow ? (stat < s.threshold) : (stat > s.threshold);
+
+      if (twoWay) {
+        s.forecastOverride.put(realDayCount, forecastBlocked);
+      } else {
+        if (forecastBlocked) s.forecastOverride.put(realDayCount, true);
+        else s.forecastOverride.remove(realDayCount);
+      }
+    }
+
     return true;
   }
 
@@ -299,6 +645,45 @@ class Calendars {
         sb.append(d);
       }
       XML_setString(child, "exceptionDays", sb.toString());
+
+      // Seasons: one <season> child per CalendarSeason - a
+      // repeated-child shape (unlike exceptionDays' own single
+      // comma-joined attribute above) because a season's
+      // forecastOverride itself needs a key:value encoding
+      // (day-count:0 or 1) that a plain comma list can't express - a
+      // plain day list, like exceptionDays, can't distinguish an
+      // explicit "forecast says clear" entry from "no forecast
+      // opinion at all", and that direction matters here in a way a
+      // plain holiday list never had to.
+      java.util.ArrayList<CalendarSeason> seasonList = this.seasons[i];
+      XML_setInt(child, "nSeasons", seasonList.size());
+      for (int si = 0; si < seasonList.size(); si++) {
+        CalendarSeason s = seasonList.get(si);
+        XML seasonXml = child.addChild("season");
+        XML_setInt(seasonXml, "id", si);
+        XML_setString(seasonXml, "name", s.name);
+        XML_setInt(seasonXml, "isManual", s.isManual ? 1 : 0);
+        XML_setInt(seasonXml, "layerId", s.layerId);
+        XML_setInt(seasonXml, "statId", s.statId);
+        XML_setInt(seasonXml, "comparisonBelow", s.comparisonBelow ? 1 : 0);
+        XML_setFloat(seasonXml, "threshold", s.threshold);
+
+        StringBuilder maskSb = new StringBuilder();
+        for (int d = 0; d < 366; d++) {
+          if (s.mask[d]) {
+            if (maskSb.length() > 0) maskSb.append(",");
+            maskSb.append(d);
+          }
+        }
+        XML_setString(seasonXml, "maskDays", maskSb.toString());
+
+        StringBuilder overrideSb = new StringBuilder();
+        for (java.util.Map.Entry<Integer, Boolean> e : s.forecastOverride.entrySet()) {
+          if (overrideSb.length() > 0) overrideSb.append(",");
+          overrideSb.append(e.getKey()).append(":").append(e.getValue() ? 1 : 0);
+        }
+        XML_setString(seasonXml, "forecastOverride", overrideSb.toString());
+      }
     }
   }
 
@@ -327,6 +712,52 @@ class Calendars {
             // activities.pde's own completion/previousCompletion
             // XML_getFloat fallbacks take.
           }
+        }
+      }
+
+      XML[] seasonChildren = children[i].getChildren("season");
+      for (XML seasonXml : seasonChildren) {
+        try {
+          CalendarSeason s = new CalendarSeason();
+          s.name = XML_getString(seasonXml, "name", "");
+          s.isManual = XML_getInt(seasonXml, "isManual", 1) != 0;
+          s.layerId = XML_getInt(seasonXml, "layerId", -1);
+          s.statId = XML_getInt(seasonXml, "statId", -1);
+          s.comparisonBelow = XML_getInt(seasonXml, "comparisonBelow", 1) != 0;
+          s.threshold = XML_getFloat(seasonXml, "threshold", 0);
+
+          String maskRaw = XML_getString(seasonXml, "maskDays", "");
+          if (maskRaw.length() > 0) {
+            for (String token : maskRaw.split(",")) {
+              try {
+                int d = Integer.parseInt(token.trim());
+                if (d >= 0 && d < 366) s.mask[d] = true;
+              }
+              catch (Exception ex) {
+                // malformed/hand-edited save file - skip the one bad day
+              }
+            }
+          }
+
+          String overrideRaw = XML_getString(seasonXml, "forecastOverride", "");
+          if (overrideRaw.length() > 0) {
+            for (String token : overrideRaw.split(",")) {
+              try {
+                String[] kv = token.trim().split(":");
+                s.forecastOverride.put(Integer.parseInt(kv[0]), kv[1].equals("1"));
+              }
+              catch (Exception ex) {
+                // malformed/hand-edited save file - skip the one bad entry
+              }
+            }
+          }
+
+          this.seasons[i].add(s);
+        }
+        catch (Exception ex) {
+          // malformed/hand-edited save file - skip the one bad season
+          // rather than failing the whole load, same tolerant stance
+          // every other try/catch in this method already takes.
         }
       }
     }

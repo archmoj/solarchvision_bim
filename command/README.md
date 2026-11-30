@@ -2063,6 +2063,73 @@ Calendar has no "currently selected" concept of its own):
     clears the override back to "use the project's own default
     Calendar"
 
+Command-line/script only, Calendar Seasons - a season is a named,
+recurring blackout rule layered on top of a Calendar's own weekday
+mask/exception days above, addressed by `<seasonIndex>`, the same
+0-based position within that one Calendar's own season list that
+`<calendarIndex>` resolved. A season only ever turns an otherwise-
+working day OFF (the same one-directional convention exception days
+already use); a weekend or a named exception day is never turned back
+to working by a season:
+
+-   `AddCalendarSeason <calendarIndex> <startMM-dd> <endMM-dd> <name>`:
+    adds a manually-ranged recurring season, blocking every day of year
+    from `<startMM-dd>` through `<endMM-dd>` inclusive (no year - a
+    season applies every year a project's own schedule spans), e.g.
+    `AddCalendarSeason 0 11-15 03-15 Winter Shutdown` blocks every
+    November 15 through the following March 15. Wraparound-aware: a
+    start month/day later than the end month/day (as in that example)
+    is understood as crossing the year boundary, not an empty range
+-   `GenerateClimateSeason <calendarIndex> <layer> <stat> <below|above> <threshold> <name>`:
+    adds a season whose blocked days are derived from real, multi-year
+    CWEEDS historical data (`Download Climate Engineering`/`Update
+    Climate Engineering` above) rather than typed by hand. For every day
+    of year, pools that layer's own daily representative value (the
+    day's minimum hourly value for a `below` rule, its maximum for
+    `above` - whichever extreme that comparison direction actually
+    cares about) across every CWEEDS year currently in the `Sample Year
+    Start`/`Sample Year End` range, within a `Days Merged Count`-wide
+    window centered on that day (the same day-merging convention used
+    elsewhere in this app), then blocks that day if the pooled `<stat>`
+    crosses `<threshold>`. `<layer>` and `<stat>` are free-text phrases,
+    not internal tokens - `<layer>` is one of the real layer names shown
+    throughout this app (e.g. `Surface Air Temperature`, `Surface Wind
+    Speed`), `<stat>` one of the real probability labels: `Leaning Low`,
+    `Well-tempered`, `Leaning High`, `25th Percentile`, `50th
+    P.(Median)`, `75th Percentile`, `Minimum`, `Average`, `Maximum` -
+    `Well-tempered` thresholds against the pooled distribution's own
+    typical middle, `25th Percentile` against "at least a quarter of the
+    pooled record is this severe or worse," and so on. Both phrases must
+    be typed exactly (case-insensitive) since this app's own tokenizer
+    doesn't protect embedded spaces even when quoted - e.g.
+    `GenerateClimateSeason 0 Surface Air Temperature Well-tempered below
+    -10 Freeze Risk` blocks every day of year whose pooled typical
+    dry-bulb temperature runs below -10. A day with no pooled samples at
+    all (no CWEEDS data loaded yet, or a `Sample Year Start`/`End` range
+    with nothing in it) is left unblocked, not an error
+-   `RefineCalendarSeasonWithEnsembleForecast <calendarIndex> <seasonIndex> [TwoWay|OneWay]`:
+    re-evaluates a `GenerateClimateSeason` season's own stored
+    layer/stat/comparison/threshold rule against whatever NAEFS Ensemble
+    Forecast data is currently loaded (`Download Ensemble Forecast`/
+    `Update Ensemble Forecast` above), for just the days inside that
+    forecast's own horizon - pooling across the `Sample Member
+    Start`/`Sample Member End` ensemble members instead of across CWEEDS
+    years, via the same stat. Lets a live forecast refine a long-run
+    climate pattern for specific upcoming real dates as better data
+    becomes available, without retyping the rule. `TwoWay` (the
+    default) writes the forecast's own verdict outright either way - it
+    can both add a block the pattern missed and lift one the pattern
+    wrongly predicted for that one date. `OneWay` only ever adds a
+    block: when the forecast comes out clear for a day, any earlier
+    override for that day is removed instead, so `OneWay` can never
+    force a pattern-flagged day back open - only warn of a surprise
+    block the pattern didn't see coming. Refused (with an error) on a
+    manually-ranged (`AddCalendarSeason`) season, which has no
+    layer/stat rule to re-evaluate; a legitimate no-op, not an error, if
+    no forecast data is loaded yet
+-   `RemoveCalendarSeason <calendarIndex> <seasonIndex>`: removes a
+    season (either kind) by index
+
 Command-line/script only, Resources - `<resourceIndex>` below is the
 same 0-based index `allResources` uses internally, not tied to any
 current selection (a Resource has no "currently selected" concept of

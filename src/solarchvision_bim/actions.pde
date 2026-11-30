@@ -926,6 +926,98 @@ void build_allActions() {
     scheduleRemoveCalendarExceptionDay(idx, args[2]);
   });
 
+  // Calendar Seasons - climate/forecast-aware recurring blackouts on
+  // top of the plain weekday mask/exceptionDays above. Single
+  // camelCase tokens, not the multi-word captions discussed while
+  // designing this feature, because of runScriptDispatch.pde's own
+  // dispatch-tier limits (this section's own header comment above
+  // AddLink's precedent, scheduleMenuActions.pde, has the full
+  // reasoning). See calendars.pde's own CalendarSeason class for what
+  // each command is actually building.
+
+  putAction("AddCalendarSeason", (args) -> {
+    if (args.length < 5) { printError("AddCalendarSeason <calendarIndex> <startMM-dd> <endMM-dd> <name>"); return; }
+    int idx;
+    try { idx = Integer.parseInt(args[1]); }
+    catch (Exception ex) { printError("Invalid Calendar index for AddCalendarSeason: " + args[1]); return; }
+    int[] startMD = scheduleParseMonthDayArg(args[2]);
+    if (startMD == null) { printError("AddCalendarSeason: invalid start date \"" + args[2] + "\" - use MM-dd."); return; }
+    int[] endMD = scheduleParseMonthDayArg(args[3]);
+    if (endMD == null) { printError("AddCalendarSeason: invalid end date \"" + args[3] + "\" - use MM-dd."); return; }
+    scheduleAddCalendarSeason(idx, startMD[0], startMD[1], endMD[0], endMD[1], scheduleJoinArgsFrom(args, 4));
+  });
+
+  putAction("GenerateClimateSeason", (args) -> {
+    String usage = "GenerateClimateSeason <calendarIndex> <layer> <stat> <below|above> <threshold> <name>";
+    if (args.length < 2) { printError(usage); return; }
+    int idx;
+    try { idx = Integer.parseInt(args[1]); }
+    catch (Exception ex) { printError("Invalid Calendar index for GenerateClimateSeason: " + args[1]); return; }
+
+    String[] layerPhrases = new String[allLayers.length];
+    for (int i = 0; i < allLayers.length; i++) layerPhrases[i] = allLayers[i].descriptions[Language_EN];
+
+    int[] consumed = new int[1];
+    int layerPos = scheduleMatchPhraseAt(args, 2, layerPhrases, consumed);
+    if (layerPos < 0) {
+      printError("GenerateClimateSeason: unrecognized layer name - use the exact layer name, e.g. \"Surface Air Temperature\".");
+      return;
+    }
+    int layerId = allLayers[layerPos].id;
+    int next = 2 + consumed[0];
+
+    int statPos = scheduleMatchPhraseAt(args, next, STAT_N_Title, consumed);
+    if (statPos < 0) {
+      printError("GenerateClimateSeason: unrecognized stat name - use one of: " + join(STAT_N_Title, ", ") + ".");
+      return;
+    }
+    int statId = statPos;
+    next = next + consumed[0];
+
+    if (next >= args.length) { printError(usage); return; }
+    String comparisonWord = args[next];
+    boolean comparisonBelow;
+    if (comparisonWord.equalsIgnoreCase("below")) comparisonBelow = true;
+    else if (comparisonWord.equalsIgnoreCase("above")) comparisonBelow = false;
+    else { printError("GenerateClimateSeason: comparison must be \"below\" or \"above\", not \"" + comparisonWord + "\"."); return; }
+    next++;
+
+    if (next >= args.length) { printError(usage); return; }
+    float threshold;
+    try { threshold = Float.parseFloat(args[next]); }
+    catch (Exception ex) { printError("GenerateClimateSeason: invalid threshold \"" + args[next] + "\"."); return; }
+    next++;
+
+    String name = (next < args.length) ? scheduleJoinArgsFrom(args, next) : "";
+    scheduleGenerateClimateSeason(idx, layerId, statId, comparisonBelow, threshold, name);
+  });
+
+  putAction("RefineCalendarSeasonWithEnsembleForecast", (args) -> {
+    if (args.length < 3) { printError("RefineCalendarSeasonWithEnsembleForecast <calendarIndex> <seasonIndex> [TwoWay|OneWay]"); return; }
+    int idx, seasonIdx;
+    try { idx = Integer.parseInt(args[1]); }
+    catch (Exception ex) { printError("Invalid Calendar index for RefineCalendarSeasonWithEnsembleForecast: " + args[1]); return; }
+    try { seasonIdx = Integer.parseInt(args[2]); }
+    catch (Exception ex) { printError("Invalid season index for RefineCalendarSeasonWithEnsembleForecast: " + args[2]); return; }
+    boolean twoWay = true;
+    if (args.length >= 4) {
+      if (args[3].equalsIgnoreCase("OneWay")) twoWay = false;
+      else if (args[3].equalsIgnoreCase("TwoWay")) twoWay = true;
+      else { printError("RefineCalendarSeasonWithEnsembleForecast: mode must be \"TwoWay\" or \"OneWay\", not \"" + args[3] + "\"."); return; }
+    }
+    scheduleRefineCalendarSeasonWithEnsembleForecast(idx, seasonIdx, twoWay);
+  });
+
+  putAction("RemoveCalendarSeason", (args) -> {
+    if (args.length < 3) { printError("RemoveCalendarSeason <calendarIndex> <seasonIndex>"); return; }
+    int idx, seasonIdx;
+    try { idx = Integer.parseInt(args[1]); }
+    catch (Exception ex) { printError("Invalid Calendar index for RemoveCalendarSeason: " + args[1]); return; }
+    try { seasonIdx = Integer.parseInt(args[2]); }
+    catch (Exception ex) { printError("Invalid season index for RemoveCalendarSeason: " + args[2]); return; }
+    scheduleRemoveCalendarSeason(idx, seasonIdx);
+  });
+
   putAction("SetActivityCalendar", (args) -> {
     if (args.length < 2) { printError("SetActivityCalendar <calendarIndex|default>"); return; }
     int idx;
