@@ -768,6 +768,14 @@ void build_allActions() {
     scheduleSetActivityActualFinish(args[1]);
   });
 
+  // Project-wide, like Set Baseline 1/Set Baseline 2 - not tied to any
+  // currently selected Activity, unlike the four date setters just
+  // above.
+  putAction("SetAsOfDate", (args) -> {
+    if (args.length < 2) { printError("SetAsOfDate <yyyy-MM-dd|clear>"); return; }
+    scheduleSetAsOfDate(args[1]);
+  });
+
   putAction("SetWbsCode", (args) -> {
     if (args.length < 2) { printError("SetWbsCode <text>"); return; }
     scheduleSetWbsCode(scheduleJoinArgsFrom(args, 1));
@@ -823,6 +831,48 @@ void build_allActions() {
     try { idx = Integer.parseInt(args[2]); }
     catch (Exception ex) { printError("Invalid index for UnlinkObject: " + args[2]); return; }
     scheduleUnlinkObject(args[1], idx);
+  });
+
+  // Command-line-only - switches the rollout side panel to one of the
+  // Schedule tab's own children (scheduleShowTab(), scheduleMenuActions.pde),
+  // the same way clicking that child's own header button would. No menu
+  // entry: a real click is already the easiest way to do this during
+  // normal use, same reason the per-entity schedule setters above have
+  // none either - these exist for an image-regression test (command/test/
+  // *.svs) to get a specific Schedule child tab actually on screen before
+  // its own REC.png fires, without driving the mouse (RecordFrame()
+  // captures the whole window, rollout panel included, so a screenshot of
+  // a particular tab is only meaningful if that tab is the one actually
+  // selected at the moment it fires). The "^Schedule" action just above
+  // (built from UI_menuBar.Items, near the top of this function) only
+  // opens the TOP MENU BAR's own dropdown overlay - a separate piece of
+  // UI state from which child tab the SIDE ROLLOUT PANEL is showing.
+  putAction("Show Schedule Activities", () -> {
+    scheduleShowTab(UI_rollout.CHILD_SCHEDULE_ACTIVITIES);
+  });
+
+  putAction("Show Schedule Selected Activity", () -> {
+    scheduleShowTab(UI_rollout.CHILD_SCHEDULE_SELECTED_ACTIVITY);
+  });
+
+  putAction("Show Schedule Link Selection", () -> {
+    scheduleShowTab(UI_rollout.CHILD_SCHEDULE_LINK_SELECTION);
+  });
+
+  putAction("Show Schedule Calendars", () -> {
+    scheduleShowTab(UI_rollout.CHILD_SCHEDULE_CALENDARS);
+  });
+
+  putAction("Show Schedule Critical Path", () -> {
+    scheduleShowTab(UI_rollout.CHILD_SCHEDULE_CRITICAL_PATH);
+  });
+
+  putAction("Show Schedule Resources", () -> {
+    scheduleShowTab(UI_rollout.CHILD_SCHEDULE_RESOURCES);
+  });
+
+  putAction("Show Schedule Gantt", () -> {
+    scheduleShowTab(UI_rollout.CHILD_SCHEDULE_GANTT);
   });
 
   // Command-line-only Calendar actions (calendars.pde) - no menu entry

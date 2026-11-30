@@ -839,3 +839,58 @@ int scheduleCheckResourceOverallocation () {
   for (int r = 0; r < result.numResources; r++) if (result.overallocated[r]) overallocatedCount++;
   return overallocatedCount;
 }
+
+// Sets (or clears) the project-wide As-Of Date (globalVariables.pde's
+// own scheduleAsOfDate) - the same field the Activities tab's own
+// Year/Month/Day Spinner trio edits (uiRollout.pde, drawScheduleTab()),
+// just reachable from the command line/a script too, same reason every
+// other per-Activity date field already has a SetActivity*Start/Finish
+// sibling above. Added for image-regression tests (command/test/*.svs)
+// that need to drive the As-Of Date line on the Gantt chart, or "Sync
+// Shading to As-Of Date" above, without a mouse. Deliberately NOT
+// wrapped in beginScheduleChange()/endScheduleChange() - same reasoning
+// scheduleAsOfDate's own declaration comment and the rollout panel's own
+// setter give: it sits outside the Schedule undo history's own snapshot
+// (undoRedoSchedule.pde's buildScheduleSnapshot() never captures it), so
+// wrapping a change here would push a spurious "undo does nothing
+// visible" entry.
+void scheduleSetAsOfDate (String dateOrClear) {
+  int days = scheduleParseDateArgOrClear(dateOrClear);
+  if (days == SCHEDULE_DATE_ARG_INVALID) {
+    printError("SetAsOfDate: invalid date \"" + dateOrClear + "\" - use yyyy-MM-dd, or \"clear\".");
+    return;
+  }
+  scheduleAsOfDate = days; // scheduleParseDateArgOrClear's own "clear"/"none" already returns 0
+  UI_rollout.revise();
+}
+
+// Switches the rollout side panel to the Schedule parent tab and one of
+// its own children, the same way clicking that child tab's own header
+// button (uiRollout.pde's draw(), the "this.child = i" branch) would.
+// Added so an image-regression test (command/test/*.svs) can get the
+// Gantt tab - or any other Schedule child - actually on screen before
+// its own REC.png fires, without driving the mouse: RecordFrame()
+// (saveImage.pde) captures the whole window, rollout panel included
+// (draw_UI_layers() runs before the screenshot check in
+// solarchvision_bim.pde's draw loop), so a screenshot of a specific
+// rollout tab is only meaningful if that tab is the one actually
+// selected at that moment. Mirrors "^<Parent>" (actions.pde,
+// UI_menuBar.openParentMenu()) for the TOP MENU BAR's own dropdown -
+// this is the same idea for the SIDE ROLLOUT PANEL instead, which has
+// no command-line entry point of its own prior to this.
+//
+// childIndex is one of UI_rollout's own CHILD_SCHEDULE_* constants.
+// Also updates selectedChildForParent[PARENT_SCHEDULE], matching what
+// a real click does (uiRollout.pde's draw()), so leaving the Schedule
+// tab and coming back later restores this same child rather than
+// silently reverting to whichever child was last picked by mouse.
+void scheduleShowTab (int childIndex) {
+  if (childIndex < UI_rollout.FIRST_CHILD || childIndex >= UI_rollout.allRollouts.get(UI_rollout.PARENT_SCHEDULE).size()) {
+    printError("ShowScheduleTab: invalid Schedule child tab index " + childIndex + ".");
+    return;
+  }
+  UI_rollout.parent = UI_rollout.PARENT_SCHEDULE;
+  UI_rollout.child = childIndex;
+  UI_rollout.selectedChildForParent[UI_rollout.PARENT_SCHEDULE] = childIndex;
+  UI_rollout.revise();
+}

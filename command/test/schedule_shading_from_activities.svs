@@ -1,0 +1,66 @@
+# set test time - same pinned 2026-01-15 10:00 every other command/test/
+# *.svs script uses, see schedule_gantt.svs's own comment for why this
+# has no bearing on the separate Schedule day-count system below.
+Year 2026
+Month 1
+Day 15
+Hour 10
+
+Delete all
+
+# Activity 0, linked to Box 1's own last face right away, while it's
+# still the currently selected Activity ("Link Current Selection" links
+# to whichever Activity currentActivityIndex names - uiRollout.pde's own
+# "New Activity" selects the one it just created). "Select last"
+# (currentObjectCategory defaults to FACE) selects only the single most-
+# recently-created Face of whichever Box was just built - see
+# Select3D.selectLast()'s own per-category dispatch - so this links
+# exactly one face of Box 1 to Activity 0, not any of Box 2's faces
+# (which don't exist yet). One deliberately visible linked face per
+# object is enough to demonstrate the sync without the extra complexity
+# linking every face of a Box (not just one) would need - Group-link
+# cascade, which WOULD cover a whole object at once, already has its own
+# dedicated unit-test coverage (ScheduleTest.java's own "Group-link
+# cascade" section) and isn't repeated here.
+New Activity
+SetActivityName Pour Footings
+SetActivityCompletion 0.8
+
+Box m:3 tes:0 lyr:0 x:-10 y:0 z:0 dx:8 dy:8 dz:8 r:0
+Select last
+Link Current Selection
+Select nothing
+
+# Activity 1, linked to Box 2's own last face the same way, right after
+# it becomes the currently selected Activity - a different STORED
+# completion (0.25 vs Activity 0's own 0.8) so the two linked faces end
+# up two visibly different Phase Ratio colors once Sync Shading to
+# Activities below runs.
+New Activity
+SetActivityName Frame Walls
+SetActivityCompletion 0.25
+
+Box m:5 tes:0 lyr:0 x:10 y:0 z:0 dx:8 dy:8 dz:8 r:0
+Select last
+Link Current Selection
+Select nothing
+
+# A frame to let both Activity links above actually settle before the
+# sync/shading-mode/camera-framing/REC.png section below runs - same "="
+# divider mechanism edits.svs/tiling_area.svs's own comments explain in
+# full.
+=======
+
+# The "4D" static sync - scheduleSyncShadingToActivities(), reading each
+# linked Activity's own STORED completion field (0.8/0.25 above), not
+# any date-derived value (that's Sync Shading to As-Of Date instead -
+# see schedule_shading_as_of_date.svs, which never sets a stored
+# completion at all, to keep the two scripts' own evidence clearly
+# separated).
+Sync Shading to Activities
+
+Shade.PhaseRatio
+
+3DModelSize
+
+REC.png schedule_shading_from_activities

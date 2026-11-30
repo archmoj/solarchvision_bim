@@ -1,0 +1,69 @@
+# set test time - same pinned 2026-01-15 10:00 every other command/test/
+# *.svs script uses, see schedule_gantt.svs's own comment for why this
+# has no bearing on the separate Schedule day-count system below.
+Year 2026
+Month 1
+Day 15
+Hour 10
+
+Delete all
+
+# Activity 0 - Planned Start/Finish set, STORED completion deliberately
+# left at its own default (0) and never touched anywhere in this script.
+# "Sync Shading to As-Of Date" (scheduleSyncShadingToActivitiesAsOf(),
+# the date-derived "4D" sync) derives a fresh 0..1 ratio from the
+# project's own current As-Of Date against each linked Activity's own
+# Planned/Actual Start and Planned Finish - completionFromAsOfDate(),
+# the same derivation Reschedule itself uses - and never reads or writes
+# the stored completion field at all, so leaving it at 0 here is exactly
+# the point: whatever color this ends up with can only have come from
+# the As-Of Date derivation below, not from a stored value (that's
+# schedule_shading_from_activities.svs's own distinct scenario instead,
+# which is the mirror image of this one - stored completion set, no
+# dates, no As-Of Date).
+New Activity
+SetActivityName Pour Footings
+SetActivityPlannedStart 2026-02-02
+SetActivityPlannedFinish 2026-02-16
+
+Box m:3 tes:0 lyr:0 x:-10 y:0 z:0 dx:8 dy:8 dz:8 r:0
+Select last
+Link Current Selection
+Select nothing
+
+# Activity 1 - a later date range than Activity 0's, so the single
+# As-Of Date set below lands PAST Activity 0's own Planned Finish
+# (100%, completionFromAsOfDate()'s own "after Finish -> 1.0" case) but
+# still INSIDE Activity 1's own range (a genuine partial ratio) - the two
+# linked faces end up two visibly different Phase Ratio colors once Sync
+# Shading to As-Of Date below runs, the same "two different results from
+# one sync" shape schedule_shading_from_activities.svs's own two STORED
+# completions already give that script.
+New Activity
+SetActivityName Frame Walls
+SetActivityPlannedStart 2026-02-17
+SetActivityPlannedFinish 2026-03-03
+
+Box m:5 tes:0 lyr:0 x:10 y:0 z:0 dx:8 dy:8 dz:8 r:0
+Select last
+Link Current Selection
+Select nothing
+
+# 2026-02-24 - past Activity 0's own 2026-02-16 Planned Finish (reads as
+# 100% complete), roughly the midpoint of Activity 1's own 2026-02-17..
+# 2026-03-03 range (reads as a genuine partial ratio, not 0% or 100%).
+SetAsOfDate 2026-02-24
+
+# A frame to let both Activity links and the As-Of Date above actually
+# settle before the sync/shading-mode/camera-framing/REC.png section
+# below runs - same "=" divider mechanism edits.svs/tiling_area.svs's
+# own comments explain in full.
+=======
+
+Sync Shading to As-Of Date
+
+Shade.PhaseRatio
+
+3DModelSize
+
+REC.png schedule_shading_as_of_date

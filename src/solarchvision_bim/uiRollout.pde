@@ -5912,10 +5912,20 @@ class UI_rollout {
     // Layout: a fixed-width label column on the left (indented by WBS
     // depth, same 16*view_S-per-depth convention drawSceneExplorerRow()
     // itself uses), the rest of the panel's own width is the bar/axis
-    // area - same "label column + content area" split
-    // drawScheduleSelectedActivityTab()'s own Spinner rows already use,
-    // just wider here since there's no control to the label's right.
-    float panelX0 = X_control;
+    // area. Anchored on this.cX (the panel's own LEFT edge) with the
+    // same "this.cX + 10*view_S" left margin drawSceneExplorer's own
+    // full-width rows (drawSceneExplorerRow()) and modifySelectedMessage()
+    // already use for a row that spans the whole panel - NOT X_control,
+    // which this tab's first version wrongly used here: X_control is
+    // this panel's own SPINNER-COLUMN anchor (cX + 307.5*view_S, see
+    // this file's own top-of-draw() comment), positioned close to the
+    // panel's own RIGHT edge for a "label left of X_control, small
+    // control box starting at X_control" row - exactly backwards from
+    // what a wide, left-to-right Gantt row needs. Caught by this tab's
+    // own first image-regression test (command/test/schedule_gantt.svs):
+    // every row's label rendered almost entirely off the right edge of
+    // the screen, 25px of panel left before running out of room.
+    float panelX0 = this.cX + 10 * this.view_S;
     float panelW = this.dX - 20 * this.view_S;
     float labelW = 150 * this.view_S;
     float axisX0 = panelX0 + labelW;

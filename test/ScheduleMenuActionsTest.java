@@ -1779,4 +1779,124 @@ class ScheduleMenuActionsTest {
     app.runScriptLine("Redo Schedule Change");
     assertEquals(1, app.allActivities.num);
   }
+
+  // ================= scheduleSetAsOfDate ======================================
+  // Project-wide (not tied to currentActivityIndex, unlike the four
+  // per-Activity date setters above) - the command-line counterpart to
+  // the Activities tab's own As-Of Date Year/Month/Day field.
+
+  @Test
+  void setAsOfDate_parsesADate () {
+    app.scheduleSetAsOfDate("2026-03-15");
+    assertEquals(app.allActivities.daysFromYMD(2026, 3, 15), app.scheduleAsOfDate, 0.001);
+  }
+
+  @Test
+  void setAsOfDate_clearResetsToZero () {
+    app.scheduleAsOfDate = app.allActivities.daysFromYMD(2026, 3, 15);
+    app.scheduleSetAsOfDate("clear");
+    assertEquals(0, app.scheduleAsOfDate, 0.001);
+  }
+
+  @Test
+  void setAsOfDate_invalidDateIsANoOp () {
+    app.scheduleAsOfDate = app.allActivities.daysFromYMD(2026, 3, 15);
+    app.scheduleSetAsOfDate("not-a-date");
+    assertEquals(app.allActivities.daysFromYMD(2026, 3, 15), app.scheduleAsOfDate, 0.001);
+  }
+
+  @Test
+  void commandLine_setAsOfDate_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+
+    app.runScriptLine("SetAsOfDate 2026-06-01");
+
+    assertEquals(app.allActivities.daysFromYMD(2026, 6, 1), app.scheduleAsOfDate, 0.001);
+  }
+
+  // ================= scheduleShowTab =========================================
+  // Switches the rollout side panel to a Schedule child tab - added for
+  // command/test/*.svs image-regression tests (the Gantt chart, mainly),
+  // which need a specific rollout tab actually on screen before their
+  // own REC.png fires. See scheduleShowTab()'s own header comment
+  // (scheduleMenuActions.pde).
+
+  @Test
+  void showTab_switchesTheRolloutPanelToTheGivenScheduleChild () {
+    app.UI_rollout.parent = app.UI_rollout.PARENT_LOCATION;
+    app.UI_rollout.child = app.UI_rollout.CHILD_LOCATION_POINT;
+
+    app.scheduleShowTab(app.UI_rollout.CHILD_SCHEDULE_GANTT);
+
+    assertEquals(app.UI_rollout.PARENT_SCHEDULE, app.UI_rollout.parent);
+    assertEquals(app.UI_rollout.CHILD_SCHEDULE_GANTT, app.UI_rollout.child);
+    assertEquals(app.UI_rollout.CHILD_SCHEDULE_GANTT, app.UI_rollout.selectedChildForParent[app.UI_rollout.PARENT_SCHEDULE]);
+  }
+
+  @Test
+  void showTab_rememberedAsTheSelectedChildWhenComingBackToSchedule () {
+    app.scheduleShowTab(app.UI_rollout.CHILD_SCHEDULE_GANTT);
+    app.UI_rollout.parent = app.UI_rollout.PARENT_LOCATION; // simulate leaving Schedule
+
+    app.scheduleShowTab(app.UI_rollout.CHILD_SCHEDULE_CALENDARS); // and switching to another child
+
+    assertEquals(app.UI_rollout.CHILD_SCHEDULE_CALENDARS, app.UI_rollout.selectedChildForParent[app.UI_rollout.PARENT_SCHEDULE]);
+  }
+
+  @Test
+  void showTab_outOfRangeChildIndexIsANoOp () {
+    app.UI_rollout.parent = app.UI_rollout.PARENT_LOCATION;
+    app.UI_rollout.child = app.UI_rollout.CHILD_LOCATION_POINT;
+
+    app.scheduleShowTab(999);
+
+    assertEquals(app.UI_rollout.PARENT_LOCATION, app.UI_rollout.parent);
+    assertEquals(app.UI_rollout.CHILD_LOCATION_POINT, app.UI_rollout.child);
+  }
+
+  @Test
+  void showTab_zeroChildIndexIsANoOp () {
+    // 0 is the parent's own label slot (allRollouts.get(p).get(0)), not a
+    // real child - FIRST_CHILD is 1. Guards the same off-by-one every
+    // other index-validated setter in this file already guards against.
+    app.UI_rollout.parent = app.UI_rollout.PARENT_LOCATION;
+    app.UI_rollout.child = app.UI_rollout.CHILD_LOCATION_POINT;
+
+    app.scheduleShowTab(0);
+
+    assertEquals(app.UI_rollout.PARENT_LOCATION, app.UI_rollout.parent);
+  }
+
+  @Test
+  void commandLine_showScheduleGantt_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+
+    app.runScriptLine("Show Schedule Gantt");
+
+    assertEquals(app.UI_rollout.PARENT_SCHEDULE, app.UI_rollout.parent);
+    assertEquals(app.UI_rollout.CHILD_SCHEDULE_GANTT, app.UI_rollout.child);
+  }
+
+  @Test
+  void commandLine_showScheduleCriticalPath_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+
+    app.runScriptLine("Show Schedule Critical Path");
+
+    assertEquals(app.UI_rollout.PARENT_SCHEDULE, app.UI_rollout.parent);
+    assertEquals(app.UI_rollout.CHILD_SCHEDULE_CRITICAL_PATH, app.UI_rollout.child);
+  }
+
+  @Test
+  void commandLine_showScheduleActivities_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+
+    app.runScriptLine("Show Schedule Activities");
+
+    assertEquals(app.UI_rollout.CHILD_SCHEDULE_ACTIVITIES, app.UI_rollout.child);
+  }
 }

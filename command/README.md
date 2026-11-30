@@ -1830,12 +1830,12 @@ click can't supply any extra target/text/number of its own:
     Calendar, or Resource edit of any kind - run this again any time to
     see current numbers
 
-The Schedule tab's own `Gantt` sub-tab (no menu item or command of its
-own - a pure view, nothing to trigger) draws every non-deleted Activity,
-grouped by WBS, as one bar each against a single shared date axis
-spanning the project's own earliest to latest Planned/Baseline date.
-Each bar is split to show live progress (`Activities.completion`) and,
-when `Compute Critical Path` has been run this session, colored red for
+The Schedule tab's own `Gantt` sub-tab (no menu item of its own - a pure
+view, nothing to trigger) draws every non-deleted Activity, grouped by
+WBS, as one bar each against a single shared date axis spanning the
+project's own earliest to latest Planned/Baseline date. Each bar is
+split to show live progress (`Activities.completion`) and, when
+`Compute Critical Path` has been run this session, colored red for
 whichever Activities it flagged as critical; a thin outline bar behind
 each live bar shows Baseline 1/2 where either is set, so slippage is
 visible at a glance. Relationship (`Links`) dependencies are drawn as
@@ -1845,6 +1845,22 @@ project's own As-Of Date when one is set. Like Critical Path and
 Resource Overallocation, nothing here is saved to the project file -
 it's a read of whatever the schedule, baselines, and those two results
 already hold, recomputed fresh every time the tab is drawn.
+
+-   `Show Schedule Gantt` (and, the same way, `Show Schedule Activities`,
+    `Show Schedule Selected Activity`, `Show Schedule Link Selection`,
+    `Show Schedule Calendars`, `Show Schedule Critical Path`, `Show
+    Schedule Resources`): switches the rollout side panel straight to
+    that Schedule child tab, the same way clicking its own header button
+    would - command-line/script only, since a real click is already the
+    easiest way to do this during normal use. Exists for an image test
+    to get a specific Schedule child tab (the Gantt chart, say) actually
+    on screen before its own `REC.png` fires: a screenshot
+    (`saveFrame()`, via `REC.png`) captures the whole window, rollout
+    panel included, so it only shows a particular tab's content if that
+    tab is the one selected at the moment it fires. This is a different
+    piece of state from `^Schedule` (see "Open a menu-bar tab" below),
+    which only opens the TOP MENU BAR's own `Schedule` dropdown, not
+    this side panel
 
 -   `Delete Activity`: tombstones (soft-deletes) the currently selected
     Activity and clears the selection; a no-op if nothing, or an
@@ -1883,6 +1899,12 @@ one endpoint, the other is the `<targetActivityIndex>` argument):
     must parse as `yyyy-MM-dd` (optionally with a longer
     `yyyy-MM-ddT...` suffix, which is ignored) or the command reports an
     error and leaves the date unchanged
+-   `SetAsOfDate <yyyy-MM-dd|clear>`: same parsing/`clear` convention as
+    the four Activity date setters above, but project-wide rather than
+    acting on the currently selected Activity - the command-line
+    counterpart to the Activities tab's own As-Of Date Year/Month/Day
+    field, which `Reschedule` and `Sync Shading to As-Of Date` above,
+    and the Gantt chart's own As-Of Date line, all read
 -   `ReparentWbs <root|wbsIndex>`: moves the currently selected WBS node
     under a new parent - `root` for the top level, or another WBS
     node's own index. Refused (with an error, nothing changed) if the

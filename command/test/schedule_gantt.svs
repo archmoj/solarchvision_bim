@@ -1,0 +1,122 @@
+# set test time
+# Year is pinned (not left at TIME's own wall-clock default) so nothing
+# date/time-dependent (Sun3D, Moon3D - both still drawn every frame
+# regardless of shading mode) can drift from one baseline regeneration to
+# the next - same pinned 2026-01-15 10:00 every other command/test/*.svs
+# script uses. The Schedule tab's own dates below (Calendars, Activities,
+# As-Of Date) are a completely separate day-count system
+# (Activities.daysFromYMD()/ymdFromDays(), activities.pde) from this
+# wall-clock TIME, so pinning this has no bearing on them - it only keeps
+# the 3D viewport's own Sun/Moon rendering reproducible.
+Year 2026
+Month 1
+Day 15
+Hour 10
+
+# clear default model - the Schedule tree (WBS/Activities/Links/
+# Calendars/Resources/Baselines) is separate state from Scene3D and
+# "Delete all" doesn't touch it, but every other image test starts this
+# way, so this one does too for consistency even though nothing here
+# needs it.
+Delete all
+
+# One Calendar, made the project's own default automatically (the very
+# first Calendar created always is - New Calendar's own doc comment,
+# command/README.md). Saturday toggled ON and one exception day (a
+# holiday mid-schedule) added, both just to exercise those two
+# command-line-only Calendar actions - neither materially changes this
+# script's own dates below, which all already land on ordinary weekdays.
+New Calendar
+SetCalendarName 0 Standard 6-Day
+ToggleCalendarWorkingDay 0 6
+AddCalendarExceptionDay 0 2026-02-12
+
+New Resource
+SetResourceName 0 Crew A
+SetResourceMaxAvailability 0 1
+
+# WBS tree: three root nodes (New Root WBS doesn't nest under whatever
+# was selected before it - scheduleCreateRootWbs()'s own header comment),
+# each renamed right after creation while its own currentWbsNodeIndex is
+# still fresh. Only the FIRST "New Activity" after each "New Root WBS"
+# actually lands under it - scheduleCreateActivityUnderCurrentSelection()
+# only assigns a new Activity to currentWbsNodeIndex when
+# currentScheduleSelectionKind is still "wbs", which a second "New
+# Activity" in a row no longer is (it flips to "activity" the moment the
+# first one is created) - so Site Survey and Pour Footings below both
+# land WBS-unassigned instead, exercising the Gantt/Activities tree's own
+# "unassigned" bucket the same way a real project with some not-yet-
+# organized Activities would.
+
+New Root WBS
+SetWbsName Site Preparation
+New Activity
+SetActivityName Clear Site
+SetActivityPlannedStart 2026-02-02
+SetActivityPlannedFinish 2026-02-04
+AssignResource 0 1
+
+# Unassigned Activity, overlapping Clear Site's own dates and sharing
+# its Resource at the same unit count - 1 + 1 = 2 against Crew A's own
+# max availability of 1, so Check Resource Overallocation below finds
+# this range over capacity (its own axis ticks on the Gantt chart).
+New Activity
+SetActivityName Site Survey
+SetActivityPlannedStart 2026-02-02
+SetActivityPlannedFinish 2026-02-04
+AssignResource 0 1
+
+New Root WBS
+SetWbsName Foundations
+New Activity
+SetActivityName Excavate
+SetActivityPlannedStart 2026-02-05
+SetActivityPlannedFinish 2026-02-09
+AddLink 0 from FS 0
+
+New Activity
+SetActivityName Pour Footings
+SetActivityPlannedStart 2026-02-10
+SetActivityPlannedFinish 2026-02-13
+AddLink 2 from FS 0
+
+New Root WBS
+SetWbsName Walls
+New Activity
+SetActivityName Build Walls
+SetActivityPlannedStart 2026-02-16
+SetActivityPlannedFinish 2026-02-27
+AddLink 3 from FS 0
+
+# Baseline 1 captures every Activity's CURRENT Planned Start/Finish
+# (including Build Walls' own 02-16..02-27 just set above) - then Build
+# Walls' own Planned Finish is pushed out a few days, so the Gantt
+# chart's thin baseline outline bar and its live bar visibly diverge for
+# that one Activity (the whole point of a Baseline existing at all - see
+# command/README.md's own Set Baseline 1/Set Baseline 2 entry).
+Set Baseline 1
+SetActivityPlannedFinish 2026-03-04
+
+Compute Critical Path
+Check Resource Overallocation
+
+# As-Of Date inside Excavate's own range - Reschedule below derives
+# every Activity's own completion from it (100% for Clear Site/Site
+# Survey/Site Survey, already finished by this date; partial for
+# Excavate, which it falls inside; 0% for Pour Footings/Build Walls,
+# both still in the future from here), so the Gantt chart's completion
+# fill and its own As-Of Date vertical line both have something to show.
+SetAsOfDate 2026-02-08
+Reschedule
+
+# A frame to let every change above (Critical Path/Resource
+# Overallocation results, the Baseline 1 snapshot, Reschedule's own
+# completion sweep) actually settle and the rollout panel redraw before
+# switching tabs and capturing it - same "=" divider mechanism
+# edits.svs/tiling_area.svs's own comments explain in full; without it
+# REC.png below would risk capturing a stale/unpopulated render.
+=======
+
+Show Schedule Gantt
+
+REC.png schedule_gantt
