@@ -200,6 +200,76 @@ class ScheduleMenuActionsTest {
     assertEquals(w, app.UI_rollout.currentWbsNodeIndex);
   }
 
+  // ================= scheduleSetBaseline1 / scheduleSetBaseline2 =============
+
+  @Test
+  void setBaseline1_capturesCurrentScheduleDatesForEveryActivity () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+    app.allActivities.setScheduleStart(b, 200);
+    app.allActivities.setScheduleFinish(b, 220);
+
+    app.scheduleSetBaseline1();
+
+    assertEquals(100f, app.allActivities.getBaseline1Start(a), 0.0001f);
+    assertEquals(110f, app.allActivities.getBaseline1Finish(a), 0.0001f);
+    assertEquals(200f, app.allActivities.getBaseline1Start(b), 0.0001f);
+    assertEquals(220f, app.allActivities.getBaseline1Finish(b), 0.0001f);
+  }
+
+  @Test
+  void setBaseline1_skipsDeletedActivities () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+    app.allActivities.markDeleted(a);
+
+    app.scheduleSetBaseline1();
+
+    // Never written - a deleted Activity's baseline fields stay at
+    // their "not set" default, since a baseline is a snapshot of the
+    // active plan, not of the tombstone list.
+    assertEquals(0f, app.allActivities.getBaseline1Start(a), 0.0001f);
+    assertEquals(0f, app.allActivities.getBaseline1Finish(a), 0.0001f);
+  }
+
+  @Test
+  void setBaseline1_overwritesAPreviousCapture () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+    app.scheduleSetBaseline1();
+
+    app.allActivities.setScheduleStart(a, 300);
+    app.allActivities.setScheduleFinish(a, 330);
+    app.scheduleSetBaseline1();
+
+    assertEquals(300f, app.allActivities.getBaseline1Start(a), 0.0001f);
+    assertEquals(330f, app.allActivities.getBaseline1Finish(a), 0.0001f);
+  }
+
+  @Test
+  void setBaseline2_capturesIndependentlyOfBaseline1 () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+    app.scheduleSetBaseline1();
+
+    app.allActivities.setScheduleStart(a, 300);
+    app.allActivities.setScheduleFinish(a, 330);
+    app.scheduleSetBaseline2();
+
+    // Baseline 1 must still read back the first capture - the two
+    // slots are independent, generic/unnamed storage, not "the"
+    // baseline overwritten by whichever was captured most recently.
+    assertEquals(100f, app.allActivities.getBaseline1Start(a), 0.0001f);
+    assertEquals(110f, app.allActivities.getBaseline1Finish(a), 0.0001f);
+    assertEquals(300f, app.allActivities.getBaseline2Start(a), 0.0001f);
+    assertEquals(330f, app.allActivities.getBaseline2Finish(a), 0.0001f);
+  }
+
   // ================= field setters - Activity ================================
 
   @Test
@@ -752,6 +822,34 @@ class ScheduleMenuActionsTest {
     app.runScriptLine("New Activity");
 
     assertEquals(1, app.allActivities.num);
+  }
+
+  @Test
+  void commandLine_setBaseline1_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+
+    app.runScriptLine("Set Baseline 1");
+
+    assertEquals(100f, app.allActivities.getBaseline1Start(a), 0.0001f);
+    assertEquals(110f, app.allActivities.getBaseline1Finish(a), 0.0001f);
+  }
+
+  @Test
+  void commandLine_setBaseline2_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 200);
+    app.allActivities.setScheduleFinish(a, 220);
+
+    app.runScriptLine("Set Baseline 2");
+
+    assertEquals(200f, app.allActivities.getBaseline2Start(a), 0.0001f);
+    assertEquals(220f, app.allActivities.getBaseline2Finish(a), 0.0001f);
   }
 
   @Test

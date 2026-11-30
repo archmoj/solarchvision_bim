@@ -71,6 +71,30 @@ class Activities {
   float[] actualStart;
   float[] actualFinish;
 
+  // Two independent baseline snapshots - a frozen copy of
+  // scheduleStart/scheduleFinish, taken deliberately (scheduleMenuActions.pde's
+  // own scheduleSetBaseline1()/scheduleSetBaseline2(), "Set Baseline 1"/
+  // "Set Baseline 2") rather than kept in sync automatically, so later
+  // edits to the live schedule dates don't silently move the thing
+  // they're meant to be compared against - the whole point of a
+  // baseline (discussion before this was added: deriving completion
+  // from an as-of date against the LIVE schedule dates can't show
+  // drift/variance, since those are also the dates a person would
+  // naturally adjust as the project goes; a baseline is a fixed
+  // reference that doesn't move just because the live plan does). Two
+  // slots, not one, generic/unnamed on purpose - "Baseline 1"/
+  // "Baseline 2" rather than fixed "original"/"current re-plan"
+  // semantics, so whichever future action/report needs "the" baseline
+  // takes which one as its own argument (discussion's own resolution:
+  // "a person picks, defaulting to Baseline 1"). Same "0 == not set"
+  // day-count convention as scheduleStart/scheduleFinish above - an
+  // Activity with no baseline captured yet for a given slot just reads
+  // back as unset, same as a brand-new Activity's own scheduleStart.
+  float[] baseline1Start;
+  float[] baseline1Finish;
+  float[] baseline2Start;
+  float[] baseline2Finish;
+
   float[] completion; // IfcTaskTime.Completion - 0..1, clamp-on-write (setCompletion() below)
 
   boolean[] deleted; // tombstone - see this class's own header comment
@@ -91,6 +115,10 @@ class Activities {
     this.scheduleFinish = new float[n];
     this.actualStart = new float[n];
     this.actualFinish = new float[n];
+    this.baseline1Start = new float[n];
+    this.baseline1Finish = new float[n];
+    this.baseline2Start = new float[n];
+    this.baseline2Finish = new float[n];
     this.completion = new float[n];
     this.deleted = new boolean[n];
     java.util.Arrays.fill(this.persistentId, "");
@@ -121,6 +149,10 @@ class Activities {
     this.scheduleFinish = append(this.scheduleFinish, 0);
     this.actualStart = append(this.actualStart, 0);
     this.actualFinish = append(this.actualFinish, 0);
+    this.baseline1Start = append(this.baseline1Start, 0);
+    this.baseline1Finish = append(this.baseline1Finish, 0);
+    this.baseline2Start = append(this.baseline2Start, 0);
+    this.baseline2Finish = append(this.baseline2Finish, 0);
     this.completion = append(this.completion, 0);
 
     // append()/concat() have no boolean[] overload (Processing's own
@@ -146,6 +178,10 @@ class Activities {
   float getScheduleFinish (int n) { return this.scheduleFinish[n]; }
   float getActualStart (int n) { return this.actualStart[n]; }
   float getActualFinish (int n) { return this.actualFinish[n]; }
+  float getBaseline1Start (int n) { return this.baseline1Start[n]; }
+  float getBaseline1Finish (int n) { return this.baseline1Finish[n]; }
+  float getBaseline2Start (int n) { return this.baseline2Start[n]; }
+  float getBaseline2Finish (int n) { return this.baseline2Finish[n]; }
   float getCompletion (int n) { return this.completion[n]; }
   boolean isDeleted (int n) { return this.deleted[n]; }
 
@@ -156,6 +192,10 @@ class Activities {
   void setScheduleFinish (int n, float v) { this.scheduleFinish[n] = v; }
   void setActualStart (int n, float v) { this.actualStart[n] = v; }
   void setActualFinish (int n, float v) { this.actualFinish[n] = v; }
+  void setBaseline1Start (int n, float v) { this.baseline1Start[n] = v; }
+  void setBaseline1Finish (int n, float v) { this.baseline1Finish[n] = v; }
+  void setBaseline2Start (int n, float v) { this.baseline2Start[n] = v; }
+  void setBaseline2Finish (int n, float v) { this.baseline2Finish[n] = v; }
 
   // Same clamp-on-write policy as Phase Ratio's own field (faces.pde) -
   // see this class's own header comment.
@@ -231,6 +271,10 @@ class Activities {
       float[] newScheduleFinish = new float[survivingCount];
       float[] newActualStart = new float[survivingCount];
       float[] newActualFinish = new float[survivingCount];
+      float[] newBaseline1Start = new float[survivingCount];
+      float[] newBaseline1Finish = new float[survivingCount];
+      float[] newBaseline2Start = new float[survivingCount];
+      float[] newBaseline2Finish = new float[survivingCount];
       float[] newCompletion = new float[survivingCount];
       boolean[] newDeleted = new boolean[survivingCount];
       String[] newExtraParams = new String[survivingCount];
@@ -250,6 +294,10 @@ class Activities {
         newScheduleFinish[w] = this.scheduleFinish[i];
         newActualStart[w] = this.actualStart[i];
         newActualFinish[w] = this.actualFinish[i];
+        newBaseline1Start[w] = this.baseline1Start[i];
+        newBaseline1Finish[w] = this.baseline1Finish[i];
+        newBaseline2Start[w] = this.baseline2Start[i];
+        newBaseline2Finish[w] = this.baseline2Finish[i];
         newCompletion[w] = this.completion[i];
         newDeleted[w] = this.deleted[i];
         newExtraParams[w] = this.extraParams[i];
@@ -265,6 +313,10 @@ class Activities {
       this.scheduleFinish = newScheduleFinish;
       this.actualStart = newActualStart;
       this.actualFinish = newActualFinish;
+      this.baseline1Start = newBaseline1Start;
+      this.baseline1Finish = newBaseline1Finish;
+      this.baseline2Start = newBaseline2Start;
+      this.baseline2Finish = newBaseline2Finish;
       this.completion = newCompletion;
       this.deleted = newDeleted;
       this.extraParams = newExtraParams;
@@ -345,6 +397,10 @@ class Activities {
       XML_setFloat(child, "scheduleFinish", this.scheduleFinish[i]);
       XML_setFloat(child, "actualStart", this.actualStart[i]);
       XML_setFloat(child, "actualFinish", this.actualFinish[i]);
+      XML_setFloat(child, "baseline1Start", this.baseline1Start[i]);
+      XML_setFloat(child, "baseline1Finish", this.baseline1Finish[i]);
+      XML_setFloat(child, "baseline2Start", this.baseline2Start[i]);
+      XML_setFloat(child, "baseline2Finish", this.baseline2Finish[i]);
       XML_setFloat(child, "completion", this.completion[i]);
       XML_setBoolean(child, "deleted", this.deleted[i]);
       XML_setString(child, "extraParams", this.getExtraParams(i));
@@ -376,6 +432,13 @@ class Activities {
       this.scheduleFinish[i] = XML_getFloat(children[i], "scheduleFinish", 0);
       this.actualStart[i] = XML_getFloat(children[i], "actualStart", 0);
       this.actualFinish[i] = XML_getFloat(children[i], "actualFinish", 0);
+      // Absent (a project file saved before baselines existed) reads
+      // back as 0, the same "not set" default a brand-new Activity's
+      // own scheduleStart already has - no migration needed.
+      this.baseline1Start[i] = XML_getFloat(children[i], "baseline1Start", 0);
+      this.baseline1Finish[i] = XML_getFloat(children[i], "baseline1Finish", 0);
+      this.baseline2Start[i] = XML_getFloat(children[i], "baseline2Start", 0);
+      this.baseline2Finish[i] = XML_getFloat(children[i], "baseline2Finish", 0);
       this.completion[i] = constrain(XML_getFloat(children[i], "completion", 0), 0, 1);
       this.deleted[i] = XML_getBoolean(children[i], "deleted");
       this.setExtraParams(i, XML_getString(children[i], "extraParams", ""));

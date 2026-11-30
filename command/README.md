@@ -1715,6 +1715,19 @@ click can't supply any extra target/text/number of its own:
     selected WBS node if one is selected (unassigned otherwise - an
     Activity currently selected instead of a WBS node does not count),
     and selects it
+-   `Set Baseline 1`, `Set Baseline 2`: snapshots every non-deleted
+    Activity's own CURRENT Planned Start/Finish dates into one of two
+    independent baseline slots, overwriting whatever was captured there
+    before - project-wide, like `Purge Deleted Activities` below, not
+    limited to the current selection. The two slots are generic and
+    unnamed (not fixed as "original plan" vs. "latest re-plan"); a
+    later comparison/variance feature is expected to let the person
+    pick which one to measure against. A baseline exists so later
+    schedule edits (moving an Activity's own Planned Start/Finish) have
+    something fixed to be compared against - without one, "are we
+    ahead or behind" has no stable reference, since the live Planned
+    dates are also the thing a person would naturally adjust as the
+    project goes
 -   `Delete Activity`: tombstones (soft-deletes) the currently selected
     Activity and clears the selection; a no-op if nothing, or an
     already-deleted Activity, is selected. Does not remove it from the

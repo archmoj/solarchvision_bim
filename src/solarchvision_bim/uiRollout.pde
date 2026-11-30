@@ -4783,6 +4783,20 @@ class UI_rollout {
       scheduleCreateActivityUnderCurrentSelection();
     }
 
+    // Set Baseline 1 / Set Baseline 2 - scheduleMenuActions.pde's own
+    // scheduleSetBaseline1()/scheduleSetBaseline2(), shared with the top
+    // menu bar's own Schedule tab. Project-wide snapshots, not tied to
+    // any current selection, same reason "New Root WBS"/"Purge Deleted"
+    // live on this project-wide Activities tab rather than the
+    // per-Activity detail tab.
+    if (this.drawScheduleTextButton(X_control, Y_control, "Set Baseline 1")) {
+      scheduleSetBaseline1();
+    }
+
+    if (this.drawScheduleTextButton(X_control, Y_control, "Set Baseline 2")) {
+      scheduleSetBaseline2();
+    }
+
     // Purge Deleted - the explicit, user-triggered action the "Manual
     // purge" decision called for (activities.pde's own header comment
     // on why tombstone+purge is deliberately two separate steps, the

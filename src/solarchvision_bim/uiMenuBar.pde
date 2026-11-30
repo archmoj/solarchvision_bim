@@ -828,6 +828,9 @@ class UI_menuBar {
       "New Child WBS",
       "New Activity",
       ___divider___,
+      "Set Baseline 1",
+      "Set Baseline 2",
+      ___divider___,
       "Delete Activity",
       "Delete WBS",
       "Purge Deleted Activities"

@@ -669,6 +669,14 @@ void build_allActions() {
     scheduleCreateActivityUnderCurrentSelection();
   });
 
+  putAction("Set Baseline 1", () -> {
+    scheduleSetBaseline1();
+  });
+
+  putAction("Set Baseline 2", () -> {
+    scheduleSetBaseline2();
+  });
+
   putAction("Delete Activity", () -> {
     scheduleDeleteCurrentActivity();
   });

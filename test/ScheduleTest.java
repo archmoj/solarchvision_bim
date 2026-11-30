@@ -149,6 +149,10 @@ class ScheduleTest {
     app.allActivities.setScheduleStart(a, 100);
     app.allActivities.setScheduleFinish(a, 110);
     app.allActivities.setActualStart(a, 101);
+    app.allActivities.setBaseline1Start(a, 95);
+    app.allActivities.setBaseline1Finish(a, 108);
+    app.allActivities.setBaseline2Start(a, 98);
+    app.allActivities.setBaseline2Finish(a, 112);
     app.allActivities.setCompletion(a, 0.75f);
     String id = app.allActivities.getPersistentId(a);
 
@@ -164,8 +168,50 @@ class ScheduleTest {
     assertEquals(100f, app.allActivities.getScheduleStart(0), 0.0001f);
     assertEquals(110f, app.allActivities.getScheduleFinish(0), 0.0001f);
     assertEquals(101f, app.allActivities.getActualStart(0), 0.0001f);
+    assertEquals(95f, app.allActivities.getBaseline1Start(0), 0.0001f);
+    assertEquals(108f, app.allActivities.getBaseline1Finish(0), 0.0001f);
+    assertEquals(98f, app.allActivities.getBaseline2Start(0), 0.0001f);
+    assertEquals(112f, app.allActivities.getBaseline2Finish(0), 0.0001f);
     assertEquals(0.75f, app.allActivities.getCompletion(0), 0.0001f);
     assertFalse(app.allActivities.isDeleted(0));
+  }
+
+  // ================= Baselines (activities.pde's own baseline1Start/   =
+  // ================= baseline1Finish/baseline2Start/baseline2Finish)    =
+
+  @Test
+  void activities_baselines_defaultToUnsetOnANewActivity () {
+    int a = app.allActivities.create("Pour Footings", -1);
+
+    assertEquals(0f, app.allActivities.getBaseline1Start(a), 0.0001f);
+    assertEquals(0f, app.allActivities.getBaseline1Finish(a), 0.0001f);
+    assertEquals(0f, app.allActivities.getBaseline2Start(a), 0.0001f);
+    assertEquals(0f, app.allActivities.getBaseline2Finish(a), 0.0001f);
+  }
+
+  @Test
+  void activities_baselines_areIndependentOfEachOtherAndOfTheLiveScheduleDates () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+
+    app.allActivities.setBaseline1Start(a, 90);
+    app.allActivities.setBaseline1Finish(a, 105);
+    app.allActivities.setBaseline2Start(a, 95);
+    app.allActivities.setBaseline2Finish(a, 108);
+
+    // Setting one baseline, or moving the live schedule dates afterward,
+    // must never move the other baseline or vice versa - the whole
+    // point of a frozen snapshot (activities.pde's own header comment).
+    app.allActivities.setScheduleStart(a, 200);
+    app.allActivities.setScheduleFinish(a, 210);
+
+    assertEquals(90f, app.allActivities.getBaseline1Start(a), 0.0001f);
+    assertEquals(105f, app.allActivities.getBaseline1Finish(a), 0.0001f);
+    assertEquals(95f, app.allActivities.getBaseline2Start(a), 0.0001f);
+    assertEquals(108f, app.allActivities.getBaseline2Finish(a), 0.0001f);
+    assertEquals(200f, app.allActivities.getScheduleStart(a), 0.0001f);
+    assertEquals(210f, app.allActivities.getScheduleFinish(a), 0.0001f);
   }
 
   // ================= Links / purgeDeleted ================================
@@ -194,6 +240,15 @@ class ScheduleTest {
     String idB = app.allActivities.getPersistentId(b);
     String idC = app.allActivities.getPersistentId(c);
 
+    // b's own baseline data must survive compaction attached to b, not
+    // end up on whatever Activity happens to land at b's old index -
+    // same concern purgeDeleted()'s own header comment raises for every
+    // other per-Activity field.
+    app.allActivities.setBaseline1Start(b, 50);
+    app.allActivities.setBaseline1Finish(b, 60);
+    app.allActivities.setBaseline2Start(b, 55);
+    app.allActivities.setBaseline2Finish(b, 65);
+
     app.allActivities.markDeleted(a);
     app.allActivities.purgeDeleted();
 
@@ -211,6 +266,11 @@ class ScheduleTest {
 
     assertEquals(newB, app.allLinks.getFromActivity(0));
     assertEquals(newC, app.allLinks.getToActivity(0));
+
+    assertEquals(50f, app.allActivities.getBaseline1Start(newB), 0.0001f);
+    assertEquals(60f, app.allActivities.getBaseline1Finish(newB), 0.0001f);
+    assertEquals(55f, app.allActivities.getBaseline2Start(newB), 0.0001f);
+    assertEquals(65f, app.allActivities.getBaseline2Finish(newB), 0.0001f);
   }
 
   @Test

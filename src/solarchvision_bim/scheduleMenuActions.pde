@@ -387,3 +387,56 @@ String scheduleJoinArgsFrom (String[] args, int startIndex) {
   }
   return sb.toString();
 }
+
+// =============================================================================
+// Baseline capture - "Set Baseline 1"/"Set Baseline 2". A deliberate,
+// explicit snapshot of every non-deleted Activity's own CURRENT
+// scheduleStart/scheduleFinish into one of the two independent baseline
+// slots (Activities' own baseline1Start/baseline1Finish/baseline2Start/
+// baseline2Finish - activities.pde's own header comment on those fields
+// explains why two generic, unnamed slots rather than one: design
+// discussion settled on "a person picks which baseline to compare
+// against later, defaulting to Baseline 1", not fixed "original"/
+// "current re-plan" semantics). Overwrites whatever was previously
+// captured in that slot - there's no history of baselines, just "the
+// current Baseline 1" and "the current Baseline 2", same single-slot-
+// per-thing shape every other Schedule field already has. One undo step
+// for the whole sweep, same shape as schedulePurgeDeletedActivities()/
+// scheduleShading.pde's own syncAllPhaseRatiosFromActivities().
+//
+// Deleted (tombstoned) Activities are skipped - a baseline is a
+// snapshot of the active plan, not of the tombstone list - and
+// purgeDeleted()'s own compaction (activities.pde) already drops a
+// baseline entry the moment its Activity is actually purged, the same
+// way it already drops scheduleStart/scheduleFinish: baseline1Start/
+// baseline1Finish/baseline2Start/baseline2Finish are just two more
+// pairs of parallel arrays that method keeps in sync.
+//
+// Deliberately two near-identical functions rather than one taking a
+// slot number - same choice this file already made for the 4 near-
+// identical date setters above (scheduleSetActivityPlannedStart and
+// siblings), so each stays a plain, no-argument, directly-putAction-able
+// command (actions.pde/uiMenuBar.pde), consistent with "New Root WBS"/
+// "Purge Deleted Activities" and everything else in the Schedule menu
+// that takes no input.
+void scheduleSetBaseline1 () {
+  beginScheduleChange();
+  for (int a = 0; a < allActivities.num; a++) {
+    if (allActivities.isDeleted(a)) continue;
+    allActivities.setBaseline1Start(a, allActivities.getScheduleStart(a));
+    allActivities.setBaseline1Finish(a, allActivities.getScheduleFinish(a));
+  }
+  endScheduleChange();
+  UI_rollout.revise();
+}
+
+void scheduleSetBaseline2 () {
+  beginScheduleChange();
+  for (int a = 0; a < allActivities.num; a++) {
+    if (allActivities.isDeleted(a)) continue;
+    allActivities.setBaseline2Start(a, allActivities.getScheduleStart(a));
+    allActivities.setBaseline2Finish(a, allActivities.getScheduleFinish(a));
+  }
+  endScheduleChange();
+  UI_rollout.revise();
+}
