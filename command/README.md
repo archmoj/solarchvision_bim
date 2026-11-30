@@ -2353,6 +2353,13 @@ around.
     `Download Terrain Texture`
 -   `Update Climate Typical Year`, `Update Climate Engineering`, `Update Ensemble Forecast`, `Update Ensemble Observation`,
     `Update Climate Archive`, `Update Station`
+-   `SetClimateEngineeringFilename <name>`: picks a specific real CWEEDS
+    station file by its own exact filename (no `.WY3`), e.g.
+    `SetClimateEngineeringFilename CAN_ON_TORONTO-INTL-A_6158731_CWEEDS2011_1998-2017`.
+    Otherwise this is only ever set by clicking a station marker on the
+    map - there's no mouse to click from a script. Run before `Update
+    Climate Engineering`/`Use Climate Engineering` above, which is what
+    actually reads the file
 -   `Load Terrain Mesh`, `Load Terrain Texture`, `Load Troposphere`
 -   `Use Climate Typical Year`, `Use Climate Engineering`,
     `Use Climate Archive`, `Use Ensemble Observation`,

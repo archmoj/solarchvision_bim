@@ -1369,6 +1369,21 @@ void build_allActions() {
     update_climateEngineering();
   });
 
+  // STATION.climateEngineeringFilename (station.pde) is otherwise only
+  // ever set by clicking a station marker on the map
+  // (selectClimateEngineeringStation(), mouseClicked.pde) - there's no
+  // mouse to click from a script, so this is the scripted equivalent:
+  // picks a specific real CWEEDS station file by its own exact
+  // filename (no ".WY3", update_climateEngineering() appends that
+  // itself), e.g. "CAN_ON_TORONTO-INTL-A_6158731_CWEEDS2011_1998-2017"
+  // for the real bundled Toronto station (input/climate/CWEEDS/). Run
+  // this before "Update Climate Engineering"/"Use Climate Engineering"
+  // above, which is what actually reads the file.
+  putAction("SetClimateEngineeringFilename", (args) -> {
+    if (args.length < 2) { printError("SetClimateEngineeringFilename <name>"); return; }
+    STATION.setClimateEngineeringFilename(args[1]);
+  });
+
   putAction("Update Climate Archive", () -> {
     currentDataSource = dataID_climateArchive;
 

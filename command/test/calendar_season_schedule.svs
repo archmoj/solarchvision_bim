@@ -1,0 +1,120 @@
+# Exercises the Seasonal Calendar feature end-to-end
+# (AddCalendarSeason/GenerateClimateSeason/
+# RefineCalendarSeasonWithEnsembleForecast/RemoveCalendarSeason,
+# command/README.md's own Calendar Seasons section) against REAL data,
+# not synthetic fixtures: a real multi-year CWEEDS historical record
+# for Toronto (input/climate/CWEEDS/) feeds GenerateClimateSeason's own
+# climate pattern, and the real bundled NAEFS ensemble forecast
+# (projects/test/data/NAEFS/, the same fixture terrain.svs's own image
+# test already loads) then refines that pattern for the specific real
+# dates it actually covers (2026-11-13..2026-11-29) -
+# RefineCalendarSeasonWithEnsembleForecast's whole point: a live
+# forecast can both add a block the long-run pattern missed and lift
+# one it wrongly predicted, for specific real dates.
+#
+# Duplicates select_by_index_reschedule.svs's own WBS/Activity
+# scaffolding, with "Pour Footings" rescheduled into that real NAEFS
+# window (instead of February) so the season/override is visible on
+# the Gantt chart below, the same Baseline-vs-live-bar divergence
+# technique that script already established.
+
+# Two real-clock overrides, needed before "Use Ensemble Forecast"
+# below can find the real bundled fixture by name
+# (update_ensembleForecast() builds the filename from TIME.year/month/
+# day/hour directly) - see terrain.svs's own header comment on
+# RUN.STAMP/RUN.NOW for the full reasoning. Not needed here for Tropo3D
+# (not used in this script), but costs nothing extra.
+RUN.STAMP 20261113_23
+RUN.NOW 20261113_23
+
+New projects/test/test.xml
+
+# default clear
+Delete all
+
+# TIME.year/month/day doubles as both the sun-angle clock the other
+# schedule scripts already set here (schedule_gantt.svs's own comment)
+# AND RefineCalendarSeasonWithEnsembleForecast's own "today" anchor -
+# set to the real NAEFS fixture's own first day so its 16-day horizon
+# (ensembleForecastMaxDays) lines up exactly with the real file's own
+# 2026-11-13..2026-11-29 coverage. This has no bearing on the separate
+# Schedule-tab Planned Start/Finish/As-Of Date system below
+# (select_by_index_reschedule.svs's own comment on the same point).
+Year 2026
+Month 11
+Day 13
+Hour 10
+
+# --- WBS: two root nodes, second one created last so "currentWbsNodeIndex"
+# --- is sitting on index 1, not index 0 ---------------------------------
+New Root WBS
+SetWbsName Site Preparation
+New Root WBS
+SetWbsName Foundations
+
+# --- Site Preparation: one Activity, well before the forecast window ---
+Select WBS 0
+New Activity
+SetActivityName Clear Site
+SetActivityPlannedStart 2026-11-09
+SetActivityPlannedFinish 2026-11-12
+
+# --- Foundations: one Activity, rescheduled into the real NAEFS
+# --- fixture's own 2026-11-13..2026-11-29 coverage ----------------------
+Select WBS 1
+New Activity
+SetActivityName Pour Footings
+SetActivityPlannedStart 2026-11-20
+SetActivityPlannedFinish 2026-11-25
+AddLink 0 from FS 0
+
+# --- Calendar: a dedicated Calendar for Pour Footings, carrying a
+# --- climate-generated season refined by the real forecast -------------
+New Calendar
+SetCalendarName 0 Site Calendar
+
+# Real multi-year CWEEDS historical record for Toronto
+# (input/climate/CWEEDS/) - STATION's own bare-construction lat/lon
+# default is already Toronto (terrain.svs's own comment), but
+# climateEngineeringFilename itself has no such default (it's
+# otherwise only ever set by clicking a station marker on the map) -
+# SetClimateEngineeringFilename is the scripted equivalent.
+SetClimateEngineeringFilename CAN_ON_TORONTO-INTL-A_6158731_CWEEDS2011_1998-2017
+Use Climate Engineering
+
+# Late November in Toronto's own long-run (1998-2017) record rarely
+# sits consistently below freezing, so the climate pattern alone should
+# leave most of this window unblocked - the real forecast below is what
+# actually overrides specific days within it, below.
+GenerateClimateSeason 0 Surface Air Temperature Well-tempered below 0 Freeze Risk
+
+# Real bundled NAEFS ensemble forecast for Toronto Pearson
+# (projects/test/data/NAEFS/, dated 2026-11-13 - the same fixture
+# terrain.svs's own image test already loads) - refines the season
+# above for the specific real dates this one file covers, two-way (its
+# own default).
+Use Ensemble Forecast
+RefineCalendarSeasonWithEnsembleForecast 0 0
+
+# Assigns the Calendar above to Pour Footings (still the currently
+# selected Activity - the last one created) so Reschedule below has to
+# route around whatever days the season/forecast above actually block.
+SetActivityCalendar 0
+
+Compute Critical Path
+
+# As-Of Date inside the (now weather-extended) Pour Footings range -
+# Reschedule derives every Activity's own completion from it, same as
+# schedule_gantt.svs's own As-Of Date/Reschedule pair.
+Set Baseline 1
+SetAsOfDate 2026-11-22
+Reschedule
+
+# A frame to let every change above settle and the rollout panel redraw
+# before switching tabs and capturing it - same "=" divider mechanism
+# schedule_gantt.svs's own comment explains in full.
+=======
+
+Show Schedule Gantt
+
+REC.png calendar_season_schedule

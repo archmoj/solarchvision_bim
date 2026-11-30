@@ -446,6 +446,15 @@ class RunScriptTest {
     assertEquals(0, app.allCalendars.getSeasonCount(cal));
   }
 
+  @Test
+  void setClimateEngineeringFilename_dispatchStoresTheNameOnStation () {
+    app.build_allActions();
+
+    app.runScriptLine("SetClimateEngineeringFilename CAN_ON_TORONTO-INTL-A_6158731_CWEEDS2011_1998-2017");
+
+    assertEquals("CAN_ON_TORONTO-INTL-A_6158731_CWEEDS2011_1998-2017", app.STATION.getClimateEngineeringFilename());
+  }
+
   // ================= other renamed "All *" actions ===========================
 
   @Test
