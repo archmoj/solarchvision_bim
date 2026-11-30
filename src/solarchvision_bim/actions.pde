@@ -673,6 +673,14 @@ void build_allActions() {
     scheduleReschedule();
   });
 
+  putAction("Sync Shading to Activities", () -> {
+    scheduleSyncShadingToActivities();
+  });
+
+  putAction("Sync Shading to As-Of Date", () -> {
+    scheduleSyncShadingToAsOfDate();
+  });
+
   putAction("Set Baseline 1", () -> {
     scheduleSetBaseline1();
   });

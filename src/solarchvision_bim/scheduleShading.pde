@@ -1,16 +1,27 @@
 // Drives the app's existing Phase Ratio shading (faces.pde/polylines.pde/
 // model1Ds.pde/model2Ds.pde/solids.pde's own phaseRatio field,
-// SHADE.Face_PhaseRatio and friends) from a linked Activity's own
-// Activities.completion, instead of a person hand-setting phaseRatio
-// per entity or via autoPhaseRatioFaces_Selection()'s Z-based guess.
-// This is deliberately the whole "4D playback" visualization slice for
-// now: no new rendering/color-scale code at all, since Phase Ratio
-// shading already exists, already has a UI (Properties panel/command
-// bar - uiRollout.pde), and already round-trips through project XML -
-// only its *source of truth*, for a linked entity, becomes the
-// Activity it's linked to (scheduleLinking.pde) rather than a value
-// set by hand. An unlinked entity's own phaseRatio is left exactly as
-// it is; nothing here ever touches one with no "activityId".
+// SHADE.Face_PhaseRatio and friends) from a linked Activity, instead of
+// a person hand-setting phaseRatio per entity or via
+// autoPhaseRatioFaces_Selection()'s Z-based guess. Deliberately no new
+// rendering/color-scale code at all, since Phase Ratio shading already
+// exists, already has a UI (Properties panel/command bar - uiRollout.pde),
+// and already round-trips through project XML - only its *source of
+// truth*, for a linked entity, becomes the Activity it's linked to
+// (scheduleLinking.pde) rather than a value set by hand. An unlinked
+// entity's own phaseRatio is left exactly as it is; nothing here ever
+// touches one with no "activityId".
+//
+// Two sources of truth, both below: the plain, static one
+// (syncPhaseRatioFromLinkedActivity()/syncAllPhaseRatiosFromActivities(),
+// reading each linked Activity's own stored, hand-or-Reschedule-set
+// Activities.completion), and the date-driven one
+// (syncPhaseRatioFromLinkedActivityAsOf()/syncAllPhaseRatiosFromActivitiesAsOf(),
+// reading Activities.completionFromAsOfDate() against a given date
+// instead) - the actual "driven by a simulated date" half of "4D
+// playback", built once this file's own original comment here flagged
+// it as a separate, later step. Both are view-only: neither ever writes
+// back to Activities.completion itself: that stays scheduleReschedule()'s
+// (scheduleMenuActions.pde) own, deliberate, explicit job.
 //
 // Only the 5 categories that actually carry a phaseRatio field
 // (PHASE_RATIO_CATEGORIES, below - the same 5 as
@@ -86,6 +97,55 @@ int syncAllPhaseRatiosFromActivities () {
     int count = extraParamsEntityCountForCategory(category);
     for (int i = 0; i < count; i++) {
       if (syncPhaseRatioFromLinkedActivity(new ExtraParamsSelectionTarget(category, i))) {
+        syncedCount++;
+      }
+    }
+  }
+  endScene3DChange();
+  UI_rollout.revise();
+  return syncedCount;
+}
+
+// The "driven by a simulated date" half of the "4D playback" comment
+// just above, now built: the same sync as syncPhaseRatioFromLinkedActivity()
+// above, except the value written is Activities.completionFromAsOfDate()
+// (activities.pde) evaluated at asOfDays against the linked Activity's
+// own scheduleStart/scheduleFinish/actualStart/actualFinish, not that
+// Activity's stored, hand-or-reschedule-set completion. Deliberately
+// never writes back to Activities.completion itself - scrubbing a
+// playback date is a view-only operation; scheduleReschedule() (Set
+// Baseline's own sibling action, scheduleMenuActions.pde) remains the
+// one deliberate, explicit action that actually commits a derived
+// completion back onto an Activity. A dangling/unlinked target (-1 from
+// linkedActivityIndexForTarget()) is "nothing to sync", same as the
+// static variant.
+boolean syncPhaseRatioFromLinkedActivityAsOf (ExtraParamsSelectionTarget target, float asOfDays) {
+  if (!categoryHasPhaseRatio(target.category)) return false;
+  int activityIndex = linkedActivityIndexForTarget(target);
+  if (activityIndex < 0) return false;
+  setPhaseRatioForTarget(target, allActivities.completionFromAsOfDate(activityIndex, asOfDays));
+  return true;
+}
+
+// The as-of-date sweep - same shape and same single begin/end pair as
+// syncAllPhaseRatiosFromActivities() above (so Ctrl+Z undoes a whole
+// playback-date scrub as one step), just driven by asOfDays instead of
+// each Activity's own stored completion. scheduleMenuActions.pde's own
+// scheduleSyncShadingToAsOfDate() is the one caller that matters today -
+// a plain, no-argument, putAction-able command (same "the project's own
+// current scheduleAsOfDate, no separate argument to pass" shape
+// scheduleReschedule() itself already uses) - but this takes asOfDays as
+// a plain argument, not scheduleAsOfDate directly, so a future timeline-
+// scrub widget can drive it with an arbitrary date of its own without
+// that widget having to first write the project's own As-Of Date just to
+// preview a different moment.
+int syncAllPhaseRatiosFromActivitiesAsOf (float asOfDays) {
+  int syncedCount = 0;
+  beginScene3DChange();
+  for (String category : PHASE_RATIO_CATEGORIES) {
+    int count = extraParamsEntityCountForCategory(category);
+    for (int i = 0; i < count; i++) {
+      if (syncPhaseRatioFromLinkedActivityAsOf(new ExtraParamsSelectionTarget(category, i), asOfDays)) {
         syncedCount++;
       }
     }

@@ -464,6 +464,35 @@ void scheduleReschedule () {
   UI_rollout.revise();
 }
 
+// =============================================================================
+// 4D shading sync - thin, putAction-able wrappers around
+// scheduleShading.pde's own two sweeps (that file's own header comment
+// explains the "static completion" vs. "date-driven" split between
+// them). Both return the number of entities actually synced - a plain
+// int a test or a future caller can assert against, same shape every
+// other scheduleXxx() wrapper in this file already returns its own
+// underlying sweep/computation's count or result in. Neither is backed
+// by a persistent UI_rollout result the way Critical Path/Resource
+// Overallocation are (there's nothing to display beyond what already
+// happens automatically): running either one's feedback IS the 3D
+// viewport's own Phase Ratio shading changing, immediately, exactly as
+// if every linked entity's phaseRatio had been set by hand.
+int scheduleSyncShadingToActivities () {
+  return syncAllPhaseRatiosFromActivities();
+}
+
+// Drives the sync from the project's own current scheduleAsOfDate
+// (globalVariables.pde) - same "the project's own current As-Of Date,
+// no separate argument to pass" shape scheduleReschedule() itself
+// already uses for the exact same field - rather than exposing
+// syncAllPhaseRatiosFromActivitiesAsOf()'s own arbitrary-date argument
+// directly as a command. A future timeline-scrub widget that wants to
+// preview a date other than the project's own current As-Of Date can
+// still call syncAllPhaseRatiosFromActivitiesAsOf() itself.
+int scheduleSyncShadingToAsOfDate () {
+  return syncAllPhaseRatiosFromActivitiesAsOf(scheduleAsOfDate);
+}
+
 void scheduleSetBaseline2 () {
   beginScheduleChange();
   for (int a = 0; a < allActivities.num; a++) {

@@ -839,6 +839,9 @@ class UI_menuBar {
       "New Resource",
       "Check Resource Overallocation",
       ___divider___,
+      "Sync Shading to Activities",
+      "Sync Shading to As-Of Date",
+      ___divider___,
       "Delete Activity",
       "Delete WBS",
       "Purge Deleted Activities"

@@ -361,6 +361,36 @@ class ScheduleMenuActionsTest {
     assertEquals("Not Started", app.allActivities.getStatus(a));
   }
 
+  // ================= scheduleSyncShadingToActivities/ToAsOfDate ==============
+
+  @Test
+  void syncShadingToActivities_returnsTheSyncedCountFromItsOwnSweep () {
+    app.allFaces.makeEmpty(1);
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setCompletion(a, 0.4f);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a);
+
+    int synced = app.scheduleSyncShadingToActivities();
+
+    assertEquals(1, synced);
+    assertEquals(0.4f, app.allFaces.getPhaseRatio(0), 0.0001f);
+  }
+
+  @Test
+  void syncShadingToAsOfDate_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allFaces.makeEmpty(1);
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 10);
+    app.allActivities.setScheduleFinish(a, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a);
+    app.scheduleAsOfDate = 15;
+
+    int synced = app.scheduleSyncShadingToAsOfDate();
+
+    assertEquals(1, synced);
+    assertEquals(0.5f, app.allFaces.getPhaseRatio(0), 0.0001f);
+  }
+
   // ================= Calendars (calendars.pde / scheduleMenuActions.pde) =====
 
   @Test
@@ -1355,6 +1385,36 @@ class ScheduleMenuActionsTest {
 
     assertEquals(0.5f, app.allActivities.getCompletion(a), 0.0001f);
     assertEquals(0.1f, app.allActivities.getPreviousCompletion(a), 0.0001f);
+  }
+
+  @Test
+  void commandLine_syncShadingToActivities_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    app.allFaces.makeEmpty(1);
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setCompletion(a, 0.7f);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a);
+
+    app.runScriptLine("Sync Shading to Activities");
+
+    assertEquals(0.7f, app.allFaces.getPhaseRatio(0), 0.0001f);
+  }
+
+  @Test
+  void commandLine_syncShadingToAsOfDate_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    app.allFaces.makeEmpty(1);
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 10);
+    app.allActivities.setScheduleFinish(a, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a);
+    app.scheduleAsOfDate = 12;
+
+    app.runScriptLine("Sync Shading to As-Of Date");
+
+    assertEquals(0.2f, app.allFaces.getPhaseRatio(0), 0.0001f);
   }
 
   @Test

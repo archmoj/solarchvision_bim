@@ -1743,6 +1743,26 @@ click can't supply any extra target/text/number of its own:
     ahead or behind" has no stable reference, since the live Planned
     dates are also the thing a person would naturally adjust as the
     project goes
+-   `Sync Shading to Activities`, `Sync Shading to As-Of Date`: the "4D"
+    visualization pair - both push a linked Activity's own progress into
+    the matching scene entity's existing Phase Ratio shading
+    (`SHADE.Face_PhaseRatio` and friends), for every Face/Polyline/
+    Model1D/Model2D/Solid an Activity has been linked to (see the Extra
+    Params panel's Bulk Edit/Assign Missing tabs - typing the Activity's
+    own persistentId as the `activityId` key links an entity to it; a
+    `group` link is accepted too but has nothing of its own to shade
+    yet). `Sync Shading to Activities` reads each linked Activity's own
+    stored completion (the same value `Reschedule` above writes, or
+    whatever was set by hand). `Sync Shading to As-Of Date` instead
+    derives a fresh 0..1 ratio from the project's own current As-Of Date
+    against each linked Activity's own Planned/Actual Start and Planned
+    Finish - the same derivation `Reschedule` itself uses, except
+    nothing here ever writes back to that Activity's own stored
+    completion: scrubbing the As-Of Date and re-running this is a purely
+    visual preview, not a status update. Neither is saved to the project
+    file as its own result (Phase Ratio itself already is, same as any
+    hand-set value) and neither has anything to show on a project with
+    no Activity-linked entities yet
 -   `New Calendar`: creates a new Calendar named "Calendar N" with a
     default Monday-Friday working-days pattern and no exception days.
     The very first Calendar created in a project also becomes the

@@ -1154,6 +1154,82 @@ class ScheduleTest {
     assertEquals(1f, app.allFaces.getPhaseRatio(1), 0.0001f); // unlinked - left at default
   }
 
+  // ========== scheduleShading.pde (Phase Ratio <- As-Of Date, "4D") ======
+
+  @Test
+  void shadingAsOf_unlinkedFaceIsLeftAlone () {
+    app.allFaces.makeEmpty(1);
+    solarchvision_bim.ExtraParamsSelectionTarget target = app.new ExtraParamsSelectionTarget("face", 0);
+
+    boolean synced = app.syncPhaseRatioFromLinkedActivityAsOf(target, 10);
+
+    assertFalse(synced);
+    assertEquals(1f, app.allFaces.getPhaseRatio(0), 0.0001f); // untouched default
+  }
+
+  @Test
+  void shadingAsOf_linkedFaceDerivesFromAsOfDateNotStoredCompletion () {
+    app.allFaces.makeEmpty(1);
+    int activity = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(activity, 10);
+    app.allActivities.setScheduleFinish(activity, 20);
+    app.allActivities.setCompletion(activity, 0.9f); // deliberately stale/unrelated to the as-of derivation below
+    solarchvision_bim.ExtraParamsSelectionTarget target = app.new ExtraParamsSelectionTarget("face", 0);
+    app.setLinkedActivityForTarget(target, activity);
+
+    boolean synced = app.syncPhaseRatioFromLinkedActivityAsOf(target, 15); // halfway through
+
+    assertTrue(synced);
+    assertEquals(0.5f, app.allFaces.getPhaseRatio(0), 0.0001f);
+    assertEquals(0.9f, app.allActivities.getCompletion(activity), 0.0001f); // never written back - view-only
+  }
+
+  @Test
+  void shadingAsOf_beforeStart_isZero () {
+    app.allFaces.makeEmpty(1);
+    int activity = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(activity, 10);
+    app.allActivities.setScheduleFinish(activity, 20);
+    solarchvision_bim.ExtraParamsSelectionTarget target = app.new ExtraParamsSelectionTarget("face", 0);
+    app.setLinkedActivityForTarget(target, activity);
+
+    app.syncPhaseRatioFromLinkedActivityAsOf(target, 5);
+
+    assertEquals(0f, app.allFaces.getPhaseRatio(0), 0.0001f);
+  }
+
+  @Test
+  void shadingAsOf_afterFinish_isOne () {
+    app.allFaces.makeEmpty(1);
+    int activity = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(activity, 10);
+    app.allActivities.setScheduleFinish(activity, 20);
+    solarchvision_bim.ExtraParamsSelectionTarget target = app.new ExtraParamsSelectionTarget("face", 0);
+    app.setLinkedActivityForTarget(target, activity);
+
+    app.syncPhaseRatioFromLinkedActivityAsOf(target, 99);
+
+    assertEquals(1f, app.allFaces.getPhaseRatio(0), 0.0001f);
+  }
+
+  @Test
+  void shadingAsOf_syncAll_onlyTouchesLinkedPhaseRatioEntities () {
+    app.allFaces.makeEmpty(2);
+    app.allGroups.makeEmpty(1);
+    int activityA = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(activityA, 10);
+    app.allActivities.setScheduleFinish(activityA, 20);
+
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), activityA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), activityA); // no phaseRatio - must not count
+
+    int syncedCount = app.syncAllPhaseRatiosFromActivitiesAsOf(15);
+
+    assertEquals(1, syncedCount);
+    assertEquals(0.5f, app.allFaces.getPhaseRatio(0), 0.0001f);
+    assertEquals(1f, app.allFaces.getPhaseRatio(1), 0.0001f); // unlinked - left at default
+  }
+
   // ================= Critical Path (criticalPath.pde) =====================
   //
   // computeCriticalPath() is a pure function (no UI_rollout, no
