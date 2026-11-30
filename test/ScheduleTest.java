@@ -52,7 +52,7 @@ class ScheduleTest {
     app.allWbsNodes.create("1", "Site Work", -1);
     app.allWbsNodes.create("1.1", "Excavation", 0);
 
-    XML xml = new XML("wrapper");
+    processing.data.XML xml = new processing.data.XML("wrapper");
     app.allWbsNodes.to_XML(xml);
 
     app.allWbsNodes.makeEmpty(0);
@@ -152,7 +152,7 @@ class ScheduleTest {
     app.allActivities.setCompletion(a, 0.75f);
     String id = app.allActivities.getPersistentId(a);
 
-    XML xml = new XML("wrapper");
+    processing.data.XML xml = new processing.data.XML("wrapper");
     app.allActivities.to_XML(xml);
 
     app.allActivities.makeEmpty(0);
@@ -261,7 +261,7 @@ class ScheduleTest {
   @Test
   void linking_unassignedTargetResolvesToMinusOne () {
     app.allGroups.makeEmpty(1);
-    ExtraParamsSelectionTarget target = new ExtraParamsSelectionTarget("group", 0);
+    solarchvision_bim.ExtraParamsSelectionTarget target = app.new ExtraParamsSelectionTarget("group", 0);
 
     assertEquals(-1, app.linkedActivityIndexForTarget(target));
   }
@@ -270,7 +270,7 @@ class ScheduleTest {
   void linking_assignThenResolve_roundTrips () {
     app.allGroups.makeEmpty(1);
     int activity = app.allActivities.create("Pour Footings", -1);
-    ExtraParamsSelectionTarget target = new ExtraParamsSelectionTarget("group", 0);
+    solarchvision_bim.ExtraParamsSelectionTarget target = app.new ExtraParamsSelectionTarget("group", 0);
 
     app.setLinkedActivityForTarget(target, activity);
 
@@ -289,7 +289,7 @@ class ScheduleTest {
   void linking_unassign_removesTheKeyEntirely () {
     app.allGroups.makeEmpty(1);
     int activity = app.allActivities.create("Pour Footings", -1);
-    ExtraParamsSelectionTarget target = new ExtraParamsSelectionTarget("group", 0);
+    solarchvision_bim.ExtraParamsSelectionTarget target = app.new ExtraParamsSelectionTarget("group", 0);
     app.setLinkedActivityForTarget(target, activity);
 
     app.setLinkedActivityForTarget(target, -1);
@@ -302,7 +302,7 @@ class ScheduleTest {
   void linking_danglingLinkAfterPurgeResolvesToMinusOne () {
     app.allGroups.makeEmpty(1);
     int activity = app.allActivities.create("Pour Footings", -1);
-    ExtraParamsSelectionTarget target = new ExtraParamsSelectionTarget("group", 0);
+    solarchvision_bim.ExtraParamsSelectionTarget target = app.new ExtraParamsSelectionTarget("group", 0);
     app.setLinkedActivityForTarget(target, activity);
 
     app.allActivities.markDeleted(activity);
@@ -320,10 +320,10 @@ class ScheduleTest {
     int activityA = app.allActivities.create("Pour Footings", -1);
     int activityB = app.allActivities.create("Frame Walls", -1);
 
-    app.setLinkedActivityForTarget(new ExtraParamsSelectionTarget("group", 0), activityA);
-    app.setLinkedActivityForTarget(new ExtraParamsSelectionTarget("group", 1), activityB);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), activityA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 1), activityB);
 
-    java.util.ArrayList<ExtraParamsSelectionTarget> linkedToA = app.targetsLinkedToActivity(activityA);
+    java.util.ArrayList<solarchvision_bim.ExtraParamsSelectionTarget> linkedToA = app.targetsLinkedToActivity(activityA);
 
     assertEquals(1, linkedToA.size());
     assertEquals("group", linkedToA.get(0).category);
@@ -335,7 +335,7 @@ class ScheduleTest {
   @Test
   void shading_unlinkedFaceIsLeftAlone () {
     app.allFaces.makeEmpty(1);
-    ExtraParamsSelectionTarget target = new ExtraParamsSelectionTarget("face", 0);
+    solarchvision_bim.ExtraParamsSelectionTarget target = app.new ExtraParamsSelectionTarget("face", 0);
 
     boolean synced = app.syncPhaseRatioFromLinkedActivity(target);
 
@@ -348,7 +348,7 @@ class ScheduleTest {
     app.allFaces.makeEmpty(1);
     int activity = app.allActivities.create("Pour Footings", -1);
     app.allActivities.setCompletion(activity, 0.3f);
-    ExtraParamsSelectionTarget target = new ExtraParamsSelectionTarget("face", 0);
+    solarchvision_bim.ExtraParamsSelectionTarget target = app.new ExtraParamsSelectionTarget("face", 0);
     app.setLinkedActivityForTarget(target, activity);
 
     boolean synced = app.syncPhaseRatioFromLinkedActivity(target);
@@ -365,7 +365,7 @@ class ScheduleTest {
     // member geometry is future work, not this step's.
     app.allGroups.makeEmpty(1);
     int activity = app.allActivities.create("Pour Footings", -1);
-    ExtraParamsSelectionTarget target = new ExtraParamsSelectionTarget("group", 0);
+    solarchvision_bim.ExtraParamsSelectionTarget target = app.new ExtraParamsSelectionTarget("group", 0);
     app.setLinkedActivityForTarget(target, activity);
 
     assertFalse(app.syncPhaseRatioFromLinkedActivity(target));
@@ -378,9 +378,9 @@ class ScheduleTest {
     int activityA = app.allActivities.create("Pour Footings", -1);
     app.allActivities.setCompletion(activityA, 0.6f);
 
-    app.setLinkedActivityForTarget(new ExtraParamsSelectionTarget("face", 0), activityA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), activityA);
     // face index 1 left unlinked; the group link (no phaseRatio) must not count either.
-    app.setLinkedActivityForTarget(new ExtraParamsSelectionTarget("group", 0), activityA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), activityA);
 
     int syncedCount = app.syncAllPhaseRatiosFromActivities();
 

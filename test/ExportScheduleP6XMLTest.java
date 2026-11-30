@@ -31,7 +31,7 @@ class ExportScheduleP6XMLTest {
   @Test
   void emptySchedule_exportsZeroCounts () throws IOException {
     Path out = tempXmlPath();
-    P6XmlExportResult result = app.export_schedule_P6XML(out.toString());
+    solarchvision_bim.P6XmlExportResult result = app.export_schedule_P6XML(out.toString());
 
     assertEquals(0, result.wbsExported);
     assertEquals(0, result.activitiesExported);
@@ -46,7 +46,7 @@ class ExportScheduleP6XMLTest {
     app.allActivities.markDeleted(a);
 
     Path out = tempXmlPath();
-    P6XmlExportResult result = app.export_schedule_P6XML(out.toString());
+    solarchvision_bim.P6XmlExportResult result = app.export_schedule_P6XML(out.toString());
 
     assertEquals(0, result.activitiesExported);
   }
@@ -59,7 +59,7 @@ class ExportScheduleP6XMLTest {
     app.allActivities.markDeleted(b);
 
     Path out = tempXmlPath();
-    P6XmlExportResult result = app.export_schedule_P6XML(out.toString());
+    solarchvision_bim.P6XmlExportResult result = app.export_schedule_P6XML(out.toString());
 
     assertEquals(1, result.activitiesExported); // only A
     assertEquals(0, result.linksExported);

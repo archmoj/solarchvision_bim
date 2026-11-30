@@ -218,6 +218,13 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
+  void setActivityStatus_withNoneSelected_isANoOp () {
+    int a = app.allActivities.create("A", -1);
+    app.scheduleSetActivityStatus("In Progress");
+    assertEquals("", app.allActivities.getStatus(a));
+  }
+
+  @Test
   void setActivityStatus_writesIt () {
     int a = app.allActivities.create("A", -1);
     app.UI_rollout.currentActivityIndex = a;
@@ -226,11 +233,25 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
+  void setActivityCompletion_withNoneSelected_isANoOp () {
+    int a = app.allActivities.create("A", -1);
+    app.scheduleSetActivityCompletion(0.5f);
+    assertEquals(0.0f, app.allActivities.getCompletion(a), 0.001);
+  }
+
+  @Test
   void setActivityCompletion_clampsViaTheUnderlyingSetter () {
     int a = app.allActivities.create("A", -1);
     app.UI_rollout.currentActivityIndex = a;
     app.scheduleSetActivityCompletion(1.5f);
     assertEquals(1.0f, app.allActivities.getCompletion(a), 0.001);
+  }
+
+  @Test
+  void setActivityPlannedStart_withNoneSelected_isANoOp () {
+    int a = app.allActivities.create("A", -1);
+    app.scheduleSetActivityPlannedStart("2026-03-15");
+    assertEquals(0, app.allActivities.getScheduleStart(a), 0.001);
   }
 
   @Test
@@ -267,6 +288,23 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
+  void setActivityPlannedFinish_clearResetsToZero () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleFinish(a, app.allActivities.daysFromYMD(2026, 4, 1));
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSetActivityPlannedFinish("clear");
+    assertEquals(0, app.allActivities.getScheduleFinish(a), 0.001);
+  }
+
+  @Test
+  void setActivityPlannedFinish_invalidDateIsANoOp () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSetActivityPlannedFinish("not-a-date");
+    assertEquals(0, app.allActivities.getScheduleFinish(a), 0.001);
+  }
+
+  @Test
   void setActivityActualStart_parsesADate () {
     int a = app.allActivities.create("A", -1);
     app.UI_rollout.currentActivityIndex = a;
@@ -275,11 +313,45 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
+  void setActivityActualStart_clearResetsToZero () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setActualStart(a, app.allActivities.daysFromYMD(2026, 3, 16));
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSetActivityActualStart("clear");
+    assertEquals(0, app.allActivities.getActualStart(a), 0.001);
+  }
+
+  @Test
+  void setActivityActualStart_invalidDateIsANoOp () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSetActivityActualStart("not-a-date");
+    assertEquals(0, app.allActivities.getActualStart(a), 0.001);
+  }
+
+  @Test
   void setActivityActualFinish_parsesADate () {
     int a = app.allActivities.create("A", -1);
     app.UI_rollout.currentActivityIndex = a;
     app.scheduleSetActivityActualFinish("2026-04-02");
     assertEquals(app.allActivities.daysFromYMD(2026, 4, 2), app.allActivities.getActualFinish(a), 0.001);
+  }
+
+  @Test
+  void setActivityActualFinish_clearResetsToZero () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setActualFinish(a, app.allActivities.daysFromYMD(2026, 4, 2));
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSetActivityActualFinish("clear");
+    assertEquals(0, app.allActivities.getActualFinish(a), 0.001);
+  }
+
+  @Test
+  void setActivityActualFinish_invalidDateIsANoOp () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSetActivityActualFinish("not-a-date");
+    assertEquals(0, app.allActivities.getActualFinish(a), 0.001);
   }
 
   // ================= field setters - WBS ======================================
@@ -300,6 +372,13 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
+  void setWbsName_withNoneSelected_isANoOp () {
+    int w = app.allWbsNodes.create("1", "Old Name", -1);
+    app.scheduleSetWbsName("New Name");
+    assertEquals("Old Name", app.allWbsNodes.getName(w));
+  }
+
+  @Test
   void setWbsName_writesIt () {
     int w = app.allWbsNodes.create("1", "Root", -1);
     app.UI_rollout.currentWbsNodeIndex = w;
@@ -308,6 +387,12 @@ class ScheduleMenuActionsTest {
   }
 
   // ================= scheduleReparentCurrentWbs ===============================
+
+  @Test
+  void reparentCurrentWbs_withNoneSelected_isANoOp () {
+    int root1 = app.allWbsNodes.create("1", "Root One", -1);
+    assertDoesNotThrow(() -> app.scheduleReparentCurrentWbs(root1));
+  }
 
   @Test
   void reparentCurrentWbs_movesUnderNewParent () {
@@ -321,6 +406,17 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
+  void reparentCurrentWbs_toRootClearsParent () {
+    int parent = app.allWbsNodes.create("1", "Parent", -1);
+    int child = app.allWbsNodes.create("1.1", "Child", parent);
+    app.UI_rollout.currentWbsNodeIndex = child;
+
+    app.scheduleReparentCurrentWbs(-1); // -1 == root
+
+    assertEquals(-1, app.allWbsNodes.getParentIndex(child));
+  }
+
+  @Test
   void reparentCurrentWbs_refusedCycleIsReportedNotSilentlyIgnored () {
     int parent = app.allWbsNodes.create("1", "Parent", -1);
     int child = app.allWbsNodes.create("1.1", "Child", parent);
@@ -331,7 +427,51 @@ class ScheduleMenuActionsTest {
     assertEquals(-1, app.allWbsNodes.getParentIndex(parent)); // unchanged
   }
 
+  @Test
+  void reparentCurrentWbs_alsoClearsScheduleReparentingWbsFlagOnSuccess () {
+    int root1 = app.allWbsNodes.create("1", "Root One", -1);
+    int root2 = app.allWbsNodes.create("2", "Root Two", -1);
+    app.UI_rollout.currentWbsNodeIndex = root2;
+    app.UI_rollout.scheduleReparentingWbs = true;
+
+    app.scheduleReparentCurrentWbs(root1);
+
+    assertFalse(app.UI_rollout.scheduleReparentingWbs);
+  }
+
   // ================= scheduleAddLinkFromCurrentActivity =======================
+
+  @Test
+  void addLink_withNoCurrentActivitySelected_isANoOp () {
+    app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+
+    app.scheduleAddLinkFromCurrentActivity(b, true, "FS", 0);
+
+    assertEquals(0, app.allLinks.num);
+  }
+
+  @Test
+  void addLink_targetOutOfRangeIsANoOp () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.scheduleAddLinkFromCurrentActivity(99, true, "FS", 0);
+
+    assertEquals(0, app.allLinks.num);
+  }
+
+  @Test
+  void addLink_targetDeletedIsANoOp () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    app.allActivities.markDeleted(b);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.scheduleAddLinkFromCurrentActivity(b, true, "FS", 0);
+
+    assertEquals(0, app.allLinks.num);
+  }
 
   @Test
   void addLink_createsItInTheRequestedDirection () {
@@ -405,6 +545,17 @@ class ScheduleMenuActionsTest {
     assertEquals(1, app.allLinks.num);
   }
 
+  @Test
+  void removeLinkAt_negativeIndexIsANoOp () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    app.allLinks.create(a, b, "FS", 0);
+
+    app.scheduleRemoveLinkAt(-1);
+
+    assertEquals(1, app.allLinks.num);
+  }
+
   // ================= scheduleJoinArgsFrom ======================================
 
   @Test
@@ -417,6 +568,12 @@ class ScheduleMenuActionsTest {
   void joinArgsFrom_singleRemainingWord () {
     String[] args = {"SetWbsCode", "1.2"};
     assertEquals("1.2", app.scheduleJoinArgsFrom(args, 1));
+  }
+
+  @Test
+  void joinArgsFrom_noRemainingWordsReturnsEmptyString () {
+    String[] args = {"SetActivityName"};
+    assertEquals("", app.scheduleJoinArgsFrom(args, 1));
   }
 
   // ================= command-line integration ==================================
@@ -470,5 +627,181 @@ class ScheduleMenuActionsTest {
     assertEquals(a, app.allLinks.getFromActivity(0));
     assertEquals(b, app.allLinks.getToActivity(0));
     assertEquals(1.5f, app.allLinks.getLag(0), 0.001);
+  }
+
+  @Test
+  void commandLine_addLink_fromDirectionSwapsFromAndTo () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.runScriptLine("AddLink " + b + " from SS 0");
+
+    assertEquals(b, app.allLinks.getFromActivity(0));
+    assertEquals(a, app.allLinks.getToActivity(0));
+  }
+
+  @Test
+  void commandLine_removeLink_parsesTheIndexArg () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    app.allLinks.create(a, b, "FS", 0);
+
+    app.runScriptLine("RemoveLink 0");
+
+    assertEquals(0, app.allLinks.num);
+  }
+
+  @Test
+  void commandLine_reparentWbs_rootKeywordMovesToTopLevel () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int parent = app.allWbsNodes.create("1", "Parent", -1);
+    int child = app.allWbsNodes.create("1.1", "Child", parent);
+    app.UI_rollout.currentWbsNodeIndex = child;
+
+    app.runScriptLine("ReparentWbs root");
+
+    assertEquals(-1, app.allWbsNodes.getParentIndex(child));
+  }
+
+  @Test
+  void commandLine_reparentWbs_numericIndexMovesUnderThatNode () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int root1 = app.allWbsNodes.create("1", "Root One", -1);
+    int root2 = app.allWbsNodes.create("2", "Root Two", -1);
+    app.UI_rollout.currentWbsNodeIndex = root2;
+
+    app.runScriptLine("ReparentWbs " + root1);
+
+    assertEquals(root1, app.allWbsNodes.getParentIndex(root2));
+  }
+
+  @Test
+  void commandLine_setActivityCompletion_missingArgIsReportedNotThrown () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+
+    assertDoesNotThrow(() -> app.runScriptLine("SetActivityCompletion"));
+    assertEquals(0.0f, app.allActivities.getCompletion(a), 0.001);
+  }
+
+  @Test
+  void commandLine_setActivityCompletion_nonNumericArgIsReportedNotThrown () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+
+    assertDoesNotThrow(() -> app.runScriptLine("SetActivityCompletion notanumber"));
+    assertEquals(0.0f, app.allActivities.getCompletion(a), 0.001);
+  }
+
+  // ================= command-line integration: plain menu captions ============
+  //
+  // These are "New Root WBS", "Delete Activity", etc. - multi-word,
+  // space-containing captions with no arguments of their own, so they
+  // route through resolveAction()'s matchFullLine tier (not
+  // matchFirstToken, which the single-token SetX/AddLink/etc. commands
+  // above use) - a different code path from everything else in this
+  // file's own "command-line integration" section, and, until now, not
+  // exercised end-to-end by any test: every other test for these in this
+  // file calls the shared scheduleXxx() function directly, not through
+  // real dispatch, so none of them actually confirm actions.pde's own
+  // putAction("New Root WBS", ...)-style registrations (uiMenuBar.pde's
+  // own menu captions) are spelled correctly or reachable by a typed
+  // command at all.
+
+  @Test
+  void commandLine_newRootWbs_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+
+    app.runScriptLine("New Root WBS");
+
+    assertEquals(1, app.allWbsNodes.num);
+    assertEquals(0, app.UI_rollout.currentWbsNodeIndex);
+  }
+
+  @Test
+  void commandLine_newChildWbs_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int root = app.allWbsNodes.create("1", "Root", -1);
+    app.UI_rollout.currentWbsNodeIndex = root;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+
+    app.runScriptLine("New Child WBS");
+
+    assertEquals(2, app.allWbsNodes.num);
+    assertEquals(root, app.allWbsNodes.getParentIndex(1));
+  }
+
+  @Test
+  void commandLine_newActivity_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+
+    app.runScriptLine("New Activity");
+
+    assertEquals(1, app.allActivities.num);
+  }
+
+  @Test
+  void commandLine_deleteActivity_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.runScriptLine("Delete Activity");
+
+    assertTrue(app.allActivities.isDeleted(a));
+  }
+
+  @Test
+  void commandLine_deleteWbs_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int w = app.allWbsNodes.create("1", "Root", -1);
+    app.UI_rollout.currentWbsNodeIndex = w;
+
+    app.runScriptLine("Delete WBS");
+
+    assertEquals(0, app.allWbsNodes.num);
+  }
+
+  @Test
+  void commandLine_purgeDeletedActivities_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.markDeleted(a);
+
+    app.runScriptLine("Purge Deleted Activities");
+
+    assertEquals(0, app.allActivities.num);
+  }
+
+  @Test
+  void commandLine_undoRedoScheduleChange_runThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    app.seedScheduleHistory();
+    app.allActivities.create("Pour Footings", -1);
+    assertEquals(1, app.allActivities.num);
+
+    app.runScriptLine("Undo Schedule Change");
+    assertEquals(0, app.allActivities.num);
+
+    app.runScriptLine("Redo Schedule Change");
+    assertEquals(1, app.allActivities.num);
   }
 }

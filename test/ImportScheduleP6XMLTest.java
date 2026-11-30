@@ -42,7 +42,7 @@ class ImportScheduleP6XMLTest {
       + "<WBS><ObjectId>2</ObjectId><Code>EXC</Code><Name>Excavation</Name><ParentObjectId>1</ParentObjectId></WBS>"
     ));
 
-    P6XmlImportResult result = app.import_schedule_P6XML(f.toString());
+    solarchvision_bim.P6XmlImportResult result = app.import_schedule_P6XML(f.toString());
 
     assertEquals(2, result.wbsImported);
     assertEquals(2, app.allWbsNodes.num);
@@ -82,7 +82,7 @@ class ImportScheduleP6XMLTest {
       + "</Activity>"
     ));
 
-    P6XmlImportResult result = app.import_schedule_P6XML(f.toString());
+    solarchvision_bim.P6XmlImportResult result = app.import_schedule_P6XML(f.toString());
 
     assertEquals(1, result.activitiesImported);
     assertEquals(1, app.allActivities.num);
@@ -128,7 +128,7 @@ class ImportScheduleP6XMLTest {
       + "</Relationship>"
     ));
 
-    P6XmlImportResult result = app.import_schedule_P6XML(f.toString());
+    solarchvision_bim.P6XmlImportResult result = app.import_schedule_P6XML(f.toString());
 
     assertEquals(1, result.linksImported);
     assertEquals(0, result.linksSkipped);
@@ -169,7 +169,7 @@ class ImportScheduleP6XMLTest {
       + "</Relationship>"
     ));
 
-    P6XmlImportResult result = app.import_schedule_P6XML(f.toString());
+    solarchvision_bim.P6XmlImportResult result = app.import_schedule_P6XML(f.toString());
 
     assertEquals(0, result.linksImported);
     assertEquals(1, result.linksSkipped);
@@ -219,7 +219,7 @@ class ImportScheduleP6XMLTest {
   void unreadableFile_returnsZeroCountsRatherThanThrowing () throws IOException {
     Path f = xmlFile("not actually xml {{{");
 
-    P6XmlImportResult result = app.import_schedule_P6XML(f.toString());
+    solarchvision_bim.P6XmlImportResult result = app.import_schedule_P6XML(f.toString());
 
     assertEquals(0, result.wbsImported);
     assertEquals(0, result.activitiesImported);
