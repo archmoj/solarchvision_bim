@@ -2250,7 +2250,13 @@ triggering a computation:
 -   `Shade Surface Wire`, `Shade Surface Base`, `Shade Surface White`,
     `Shade Surface Materials`
 -   `Shade Global Solar`, `Shade Vertex Solar`, `Shade Vertex Solid`,
-    `Shade Vertex Elevation`, `Shade Face Area`, `Shade Face Phase Ratio`
+    `Shade Vertex Elevation`, `Shade Face Area`, `Shade Face Phase Ratio`,
+    `Shade Face Phase Ratio Overlay`: same per-face Phase Ratio coloring
+    as `Shade Face Phase Ratio`, but painted onto each face's original,
+    un-shrunk polygon instead of its true as-built (phase-ratio-scaled,
+    shrunk toward the face's own center) one - so the color alone, not
+    also the shrunk size, carries the Phase Ratio information;
+    interactive-viewport-only, has no effect on exported geometry
 -   `Shade Viewport`, `Unshade Viewport`
 -   `Shade Next Hour`, `Shade Previous Hour`, `Shade Next Day`,
     `Shade Previous Day`

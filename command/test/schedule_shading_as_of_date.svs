@@ -8,6 +8,16 @@ Hour 10
 
 Delete all
 
+# Each "panel" is a single Face (Mesh4 - Create3D.add_Mesh4(), the one
+# geometry-creation command that makes exactly ONE Face rather than
+# several, unlike Box's 6) - see
+# schedule_shading_from_activities.svs's own header comment for why that
+# matters here: Faces.phaseRatio defaults to 1 (100%, the same light-
+# blue/cyan end of the scale a genuinely-synced near-complete ratio also
+# lands near), so a Box's other 5 never-linked faces would visually
+# swamp the one that actually got a synced value. A single Mesh4 face
+# has no other faces to hide behind.
+#
 # Activity 0 - Planned Start/Finish set, STORED completion deliberately
 # left at its own default (0) and never touched anywhere in this script.
 # "Sync Shading to As-Of Date" (scheduleSyncShadingToActivitiesAsOf(),
@@ -26,33 +36,52 @@ SetActivityName Pour Footings
 SetActivityPlannedStart 2026-02-02
 SetActivityPlannedFinish 2026-02-16
 
-Box m:3 tes:0 lyr:0 x:-10 y:0 z:0 dx:8 dy:8 dz:8 r:0
+Mesh4 m:3 x1:-10 y1:-4 z1:0 x2:-10 y2:4 z2:0 x3:-10 y3:4 z3:8 x4:-10 y4:-4 z4:8
+Select Faces
 Select last
 Link Current Selection
 Select nothing
 
-# Activity 1 - a later date range than Activity 0's, so the single
-# As-Of Date set below lands PAST Activity 0's own Planned Finish
-# (100%, completionFromAsOfDate()'s own "after Finish -> 1.0" case) but
-# still INSIDE Activity 1's own range (a genuine partial ratio) - the two
-# linked faces end up two visibly different Phase Ratio colors once Sync
-# Shading to As-Of Date below runs, the same "two different results from
-# one sync" shape schedule_shading_from_activities.svs's own two STORED
-# completions already give that script.
+# Activity 1 - starts AFTER the As-Of Date set below, so
+# completionFromAsOfDate()'s own "before Start -> 0.0" case applies: a
+# clean, unambiguous 0%, at the opposite (yellow) end of the Phase
+# Ratio scale from Activity 0's own partial ratio below and from the
+# default-unlinked 100%/cyan either panel would otherwise show. This is
+# exactly why the REC.png section below uses "Shade Face Phase Ratio
+# Overlay" rather than plain "Shade Face Phase Ratio": the plain mode
+# draws each face at its true as-built, phase-ratio-SHRUNK size (shrunk
+# toward the face's own center - shade.pde's own Face_PhaseRatioOverlay
+# comment), so this panel's exact 0.0 ratio would shrink it to nothing
+# and it would not appear in the rendered image at all - a "did the
+# sync even run" false negative, not useful for a color-comparison
+# test. The Overlay mode paints the same color onto the original,
+# un-shrunk polygon instead, so this panel stays full-size and its 0%
+# yellow is as visible and unmistakable as Activity 0's own partial-
+# ratio color - the two panels end up two clearly different colors,
+# and neither one is the default.
+# Panel 2 is stacked straight above Panel 1 (same x/y, z+20), not
+# placed beside it at a different x - see
+# schedule_shading_from_activities.svs's own comment on this same
+# layout for why (Cam00's default framing looks nearly straight down
+# the x axis, so an x- or y-only offset leaves the two panels
+# overlapping/occluding in the rendered image).
 New Activity
 SetActivityName Frame Walls
 SetActivityPlannedStart 2026-02-17
 SetActivityPlannedFinish 2026-03-03
 
-Box m:5 tes:0 lyr:0 x:10 y:0 z:0 dx:8 dy:8 dz:8 r:0
+Mesh4 m:5 x1:-10 y1:-4 z1:20 x2:-10 y2:4 z2:20 x3:-10 y3:4 z3:28 x4:-10 y4:-4 z4:28
+Select Faces
 Select last
 Link Current Selection
 Select nothing
 
-# 2026-02-24 - past Activity 0's own 2026-02-16 Planned Finish (reads as
-# 100% complete), roughly the midpoint of Activity 1's own 2026-02-17..
-# 2026-03-03 range (reads as a genuine partial ratio, not 0% or 100%).
-SetAsOfDate 2026-02-24
+# 2026-02-06 - four days into Activity 0's own 2026-02-02..2026-02-16
+# range (a genuine partial ratio, roughly 2 1/2 working weeks still to
+# go - not 0% or 100%), and still 11 days before Activity 1's own
+# 2026-02-17 Planned Start (reads as a clean 0%, completionFromAsOfDate()'s
+# own "before Start" case).
+SetAsOfDate 2026-02-06
 
 # A frame to let both Activity links and the As-Of Date above actually
 # settle before the sync/shading-mode/camera-framing/REC.png section
@@ -62,7 +91,7 @@ SetAsOfDate 2026-02-24
 
 Sync Shading to As-Of Date
 
-Shade.PhaseRatio
+Shade Face Phase Ratio Overlay
 
 3DModelSize
 

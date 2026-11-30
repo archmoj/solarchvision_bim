@@ -8,39 +8,52 @@ Hour 10
 
 Delete all
 
-# Activity 0, linked to Box 1's own last face right away, while it's
-# still the currently selected Activity ("Link Current Selection" links
-# to whichever Activity currentActivityIndex names - uiRollout.pde's own
-# "New Activity" selects the one it just created). "Select last"
-# (currentObjectCategory defaults to FACE) selects only the single most-
-# recently-created Face of whichever Box was just built - see
-# Select3D.selectLast()'s own per-category dispatch - so this links
-# exactly one face of Box 1 to Activity 0, not any of Box 2's faces
-# (which don't exist yet). One deliberately visible linked face per
-# object is enough to demonstrate the sync without the extra complexity
-# linking every face of a Box (not just one) would need - Group-link
-# cascade, which WOULD cover a whole object at once, already has its own
-# dedicated unit-test coverage (ScheduleTest.java's own "Group-link
-# cascade" section) and isn't repeated here.
+# Each "panel" is a single Face (Mesh4 - Create3D.add_Mesh4(), the one
+# geometry-creation command that makes exactly ONE Face rather than
+# several - unlike Box, which makes 6). That matters here specifically:
+# Faces.phaseRatio defaults to 1 (100%, reads as the same light-blue/
+# cyan end of the Shade Face Phase Ratio scale a genuinely-synced 0.8
+# or so also lands near - see faces.pde's own "default phaseRatio is 1
+# (complete)" comment) for every face that was never linked/synced at
+# all. A Box's other 5 faces, never touched by "Select last" below,
+# would all sit at that same default-cyan 100% and visually swamp the
+# one face that actually got a distinct synced value - exactly what an
+# earlier version of this script did, varying only one face out of six
+# per Box, both of which still looked uniformly light blue. A single
+# Mesh4 face has no "other 5 faces" to hide behind: the one face IS the
+# whole visible object, so its own synced color is the only color there
+# is to see.
 New Activity
 SetActivityName Pour Footings
 SetActivityCompletion 0.8
 
-Box m:3 tes:0 lyr:0 x:-10 y:0 z:0 dx:8 dy:8 dz:8 r:0
+Mesh4 m:3 x1:-10 y1:-4 z1:0 x2:-10 y2:4 z2:0 x3:-10 y3:4 z3:8 x4:-10 y4:-4 z4:8
+Select Faces
 Select last
 Link Current Selection
 Select nothing
 
-# Activity 1, linked to Box 2's own last face the same way, right after
-# it becomes the currently selected Activity - a different STORED
-# completion (0.25 vs Activity 0's own 0.8) so the two linked faces end
-# up two visibly different Phase Ratio colors once Sync Shading to
-# Activities below runs.
+# Activity 1, linked to Panel 2's own single Face the same way, right
+# after it becomes the currently selected Activity - a very different
+# STORED completion (0.1 vs Activity 0's own 0.8, rather than the
+# previous 0.25 - both 0.25 and 0.8 land in the same cyan-ish half of
+# the color scale at this image's own resolution, which made the two
+# panels hard to visually tell apart even once each was its own single
+# face; 0.1 sits at the opposite, red/orange end instead) so the two
+# linked panels end up two UNMISTAKABLY different Phase Ratio colors
+# once Sync Shading to Activities below runs. Panel 2 is stacked
+# straight above Panel 1 (same x/y, z+20) rather than placed beside it
+# at a different x - Cam00's default framing looks nearly straight down
+# the x axis, so two panels only differing in x (or even in y) end up
+# almost perfectly overlapping/occluding in the rendered image; offset
+# in z (screen-vertical, not camera-depth) is what actually keeps both
+# visible at once in REC.png.
 New Activity
 SetActivityName Frame Walls
-SetActivityCompletion 0.25
+SetActivityCompletion 0.1
 
-Box m:5 tes:0 lyr:0 x:10 y:0 z:0 dx:8 dy:8 dz:8 r:0
+Mesh4 m:5 x1:-10 y1:-4 z1:20 x2:-10 y2:4 z2:20 x3:-10 y3:4 z3:28 x4:-10 y4:-4 z4:28
+Select Faces
 Select last
 Link Current Selection
 Select nothing
@@ -52,14 +65,26 @@ Select nothing
 =======
 
 # The "4D" static sync - scheduleSyncShadingToActivities(), reading each
-# linked Activity's own STORED completion field (0.8/0.25 above), not
+# linked Activity's own STORED completion field (0.8/0.1 above), not
 # any date-derived value (that's Sync Shading to As-Of Date instead -
 # see schedule_shading_as_of_date.svs, which never sets a stored
 # completion at all, to keep the two scripts' own evidence clearly
 # separated).
 Sync Shading to Activities
 
-Shade.PhaseRatio
+# "Shade Face Phase Ratio Overlay" rather than plain "Shade Face Phase
+# Ratio" (== SHADE.PHASERATIO) deliberately - the plain mode draws each
+# face at its true as-built, phase-ratio-SHRUNK size (shrunk toward the
+# face's own center), so a low-but-nonzero ratio like Activity 1's own
+# 0.1 above renders as a barely-there sliver, and schedule_shading_as_of_date.svs's
+# own exact-0.0 case would render as literally nothing at all - neither
+# one is a useful "did Sync Shading to Activities actually apply two
+# DIFFERENT colors" check. The Overlay mode (SHADE.PHASERATIOOVERLAY)
+# paints the same per-face Phase Ratio color onto each face's original,
+# UN-shrunk polygon instead (shade.pde's own Face_PhaseRatioOverlay
+# comment), so both panels stay full-size here and the color alone is
+# what this test is actually asserting on.
+Shade Face Phase Ratio Overlay
 
 3DModelSize
 
