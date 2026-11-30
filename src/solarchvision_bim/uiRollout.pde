@@ -3301,19 +3301,55 @@ class UI_rollout {
     }
   }
 
+  // How many lines `message` wraps to inside a `boxW`-wide box at the
+  // current textSize() - a simple greedy word-wrap simulation (same
+  // break points Processing's own text(str,x,y,w,h) box form uses
+  // internally), run here only so modifySelectedMessage() below can
+  // reserve the right amount of vertical space BEFORE drawing, not
+  // guess it via a hardcoded yAdvance per call site (several of those
+  // guesses were too small for their own message, which is what let
+  // long messages like the Critical Path tab's own "Not yet computed..."
+  // text overflow past the space reserved for it in the first place).
+  int scheduleMessageWrappedLineCount (String message, float boxW) {
+    String[] words = split(message, " ");
+    int lines = 1;
+    float lineW = 0;
+    for (String w : words) {
+      float wordW = textWidth(w + " ");
+      if (lineW > 0 && lineW + wordW > boxW) {
+        lines++;
+        lineW = wordW;
+      } else {
+        lineW += wordW;
+      }
+    }
+    return lines;
+  }
+
   // Shared guidance-message renderer for every "nothing to show yet"
   // case below (empty selection, mixed-category selection, mixed-Kind
   // Model2D selection, or an unsupported category) - same fill/align/
   // size every such message already used individually before this was
   // pulled out, just parameterized by the message text and how far it
-  // advances Y_control (a short one- or two-line message only needs the
-  // original 20/50 advance; a longer wrapped message needs more).
+  // advances Y_control. yAdvance is now a FLOOR rather than the actual
+  // height: the message is wrapped (and this.dX itself, not a hardcoded
+  // per-call-site guess, decides where it wraps) and the taller of
+  // yAdvance or the wrapped text's own real height is what Y_control
+  // actually advances by, so a caller's existing yAdvance still holds
+  // for short messages that already fit it, while a long message that
+  // doesn't (e.g. the Critical Path tab's own multi-sentence "Not yet
+  // computed..."/"Cannot compute..." messages) gets the extra room it
+  // actually needs instead of being clipped against whatever comes next.
   void modifySelectedMessage (String message, float yAdvance) {
     fill(127);
-    textAlign(LEFT, CENTER);
-    textSize(12 * this.view_S);
-    text(message, this.cX + 10 * this.view_S, Y_control + (yAdvance / 2.5));
-    Y_control += yAdvance;
+    textSize(12 * this.view_S); // set before textWidth() below measures against it, and before the box-form text() call further down uses it to actually draw
+    float boxW = this.dX - 20 * this.view_S; // panel width minus the usual left+right margin - same dX-20*view_S convention drawScheduleResourcesTab()'s own rowW, etc. already use
+    float lineH = 16 * this.view_S; // same per-line spacing this file's other multi-line text blocks (Calendars' Exception Days list, above) already use at this same 12pt-ish text size
+    float neededH = this.scheduleMessageWrappedLineCount(message, boxW) * lineH;
+    float advance = max(yAdvance, neededH);
+    textAlign(LEFT, TOP);
+    text(message, this.cX + 10 * this.view_S, Y_control, boxW, advance);
+    Y_control += advance;
   }
 
   // Draws every category present in `indices`' own union (the whole
@@ -4857,18 +4893,18 @@ class UI_rollout {
     // scheduleCreateActivityUnderCurrentSelection()) - shared with the
     // top menu bar's own Schedule tab, so the two entry points can't
     // drift out of sync with each other.
-    if (this.drawScheduleTextButton(panelX0, Y_control, "New Root WBS")) {
+    if (this.drawScheduleTextButton(Y_control, "New Root WBS")) {
       scheduleCreateRootWbs();
     }
 
     boolean hasCurrentWbs = this.currentWbsNodeIndex >= 0 && this.currentWbsNodeIndex < allWbsNodes.num;
     if (hasCurrentWbs) {
-      if (this.drawScheduleTextButton(panelX0, Y_control, "New Child WBS")) {
+      if (this.drawScheduleTextButton(Y_control, "New Child WBS")) {
         scheduleCreateChildWbsUnderCurrent();
       }
     }
 
-    if (this.drawScheduleTextButton(panelX0, Y_control, "New Activity")) {
+    if (this.drawScheduleTextButton(Y_control, "New Activity")) {
       scheduleCreateActivityUnderCurrentSelection();
     }
 
@@ -4931,7 +4967,7 @@ class UI_rollout {
     // non-deleted Activity's own completion from the As-Of Date just
     // above (completion only - never moves dates, never touches
     // Status, see that function's own header comment).
-    if (this.drawScheduleTextButton(panelX0, Y_control, "Reschedule")) {
+    if (this.drawScheduleTextButton(Y_control, "Reschedule")) {
       scheduleReschedule();
     }
 
@@ -4941,11 +4977,11 @@ class UI_rollout {
     // any current selection, same reason "New Root WBS"/"Purge Deleted"
     // live on this project-wide Activities tab rather than the
     // per-Activity detail tab.
-    if (this.drawScheduleTextButton(panelX0, Y_control, "Set Baseline 1")) {
+    if (this.drawScheduleTextButton(Y_control, "Set Baseline 1")) {
       scheduleSetBaseline1();
     }
 
-    if (this.drawScheduleTextButton(panelX0, Y_control, "Set Baseline 2")) {
+    if (this.drawScheduleTextButton(Y_control, "Set Baseline 2")) {
       scheduleSetBaseline2();
     }
 
@@ -4982,7 +5018,7 @@ class UI_rollout {
       Y_control += 24 * this.view_S;
       // schedulePurgeDeletedActivities() (scheduleMenuActions.pde) -
       // shared with the top menu bar's own "Purge Deleted Activities".
-      if (this.drawScheduleTextButton(panelX0, Y_control, "Purge Deleted (" + deletedCount + ")")) {
+      if (this.drawScheduleTextButton(Y_control, "Purge Deleted (" + deletedCount + ")")) {
         schedulePurgeDeletedActivities();
       }
     }
@@ -5072,7 +5108,7 @@ class UI_rollout {
       // own descendants out of the list to stay safe - a refused click
       // just prints why (printError) and leaves the panel open.
       Y_control += 20 * this.view_S;
-      if (this.drawScheduleTextButton(panelX0, Y_control, this.scheduleReparentingWbs ? "- Reparent" : "Reparent")) {
+      if (this.drawScheduleTextButton(Y_control, this.scheduleReparentingWbs ? "- Reparent" : "Reparent")) {
         this.scheduleReparentingWbs = !this.scheduleReparentingWbs;
         UI_rollout.revise();
       }
@@ -5097,7 +5133,7 @@ class UI_rollout {
       // dialog, same established convention as "Purge Deleted"/"Delete
       // Activity" just above.
       Y_control += 20 * this.view_S;
-      if (this.drawScheduleTextButton(panelX0, Y_control, "Delete WBS")) {
+      if (this.drawScheduleTextButton(Y_control, "Delete WBS")) {
         scheduleDeleteCurrentWbs();
       }
     }
@@ -5318,7 +5354,7 @@ class UI_rollout {
     // toggle), same reuse already established for this tab's own Links
     // list and the Link Selection tab's object list.
     Y_control += 10 * this.view_S;
-    if (this.drawScheduleTextButton(panelX0, Y_control, this.scheduleAddingLink ? "- Add Link" : "+ Add Link")) {
+    if (this.drawScheduleTextButton(Y_control, this.scheduleAddingLink ? "- Add Link" : "+ Add Link")) {
       this.scheduleAddingLink = !this.scheduleAddingLink;
       if (this.scheduleAddingLink) {
         this.pendingLinkTargetActivity = -1;
@@ -5424,7 +5460,7 @@ class UI_rollout {
     // just above, picking one Resource (not another Activity) plus how
     // many units of it this Activity consumes.
     Y_control += 10 * this.view_S;
-    if (this.drawScheduleTextButton(panelX0, Y_control, this.scheduleAssigningResource ? "- Assign Resource" : "+ Assign Resource")) {
+    if (this.drawScheduleTextButton(Y_control, this.scheduleAssigningResource ? "- Assign Resource" : "+ Assign Resource")) {
       this.scheduleAssigningResource = !this.scheduleAssigningResource;
       if (this.scheduleAssigningResource) {
         this.pendingAssignResourceIndex = -1;
@@ -5498,7 +5534,7 @@ class UI_rollout {
 
     Y_control += 10 * this.view_S;
     int selectedCount = currentExtraParamsSelectionList().size();
-    if (this.drawScheduleTextButton(panelX0, Y_control, "Link Current Selection (" + selectedCount + ")")) {
+    if (this.drawScheduleTextButton(Y_control, "Link Current Selection (" + selectedCount + ")")) {
       scheduleLinkCurrentSelectionToCurrentActivity(); // scheduleMenuActions.pde - same function "Link Current Selection"'s own menu/command dispatch calls
     }
 
@@ -5513,7 +5549,7 @@ class UI_rollout {
     // (scheduleMenuActions.pde) - shared with the top menu bar's own
     // "Delete Activity".
     Y_control += 20 * this.view_S;
-    if (this.drawScheduleTextButton(panelX0, Y_control, "Delete Activity")) {
+    if (this.drawScheduleTextButton(Y_control, "Delete Activity")) {
       scheduleDeleteCurrentActivity();
     }
   }
@@ -5564,7 +5600,7 @@ class UI_rollout {
       }
 
       Y_control += 20 * this.view_S;
-      if (this.drawScheduleTextButton(panelX0, Y_control, "Unlink All")) {
+      if (this.drawScheduleTextButton(Y_control, "Unlink All")) {
         for (ExtraParamsSelectionTarget target : linked) {
           setLinkedActivityForTarget(target, -1);
         }
@@ -5581,7 +5617,7 @@ class UI_rollout {
       Y_control += 16 * this.view_S;
       text("Select objects in the viewport, then:", panelX0, Y_control - 8 * this.view_S);
       Y_control += 20 * this.view_S;
-      this.drawScheduleTextButton(panelX0, Y_control, "Link Selected Objects"); // drawn disabled-looking but inert - nothing selected to link
+      this.drawScheduleTextButton(Y_control, "Link Selected Objects"); // drawn disabled-looking but inert - nothing selected to link
     } else {
       Y_control += 16 * this.view_S;
       fill(0);
@@ -5589,7 +5625,7 @@ class UI_rollout {
       textSize(12 * this.view_S);
       text(currentSelection.size() + " object(s) currently selected", panelX0, Y_control - 8 * this.view_S);
       Y_control += 20 * this.view_S;
-      if (this.drawScheduleTextButton(panelX0, Y_control, "Link Selected Objects")) {
+      if (this.drawScheduleTextButton(Y_control, "Link Selected Objects")) {
         for (ExtraParamsSelectionTarget target : currentSelection) {
           setLinkedActivityForTarget(target, n);
         }
@@ -5611,7 +5647,7 @@ class UI_rollout {
   void drawScheduleCalendarsTab () {
     float panelX0 = this.cX + 10 * this.view_S; // left margin for this tab's own full-width rows (buttons, headers, separator lines) - NOT X_control, which is the right edge of a label+Spinner-box's own 300px-wide column (this.Spinner()/this._SpinnerText() calls below keep using X_control directly - see drawScheduleGanttTab()'s own comment on this same X_control vs left-margin distinction).
 
-    if (this.drawScheduleTextButton(panelX0, Y_control, "New Calendar")) {
+    if (this.drawScheduleTextButton(Y_control, "New Calendar")) {
       scheduleCreateCalendar();
     }
 
@@ -5723,7 +5759,7 @@ class UI_rollout {
       }
 
       if (!isDefault) {
-        if (this.drawScheduleTextButton(panelX0, Y_control, "Make Default")) {
+        if (this.drawScheduleTextButton(Y_control, "Make Default")) {
           scheduleSetDefaultCalendar(c);
         }
       }
@@ -5758,7 +5794,7 @@ class UI_rollout {
         }
       }
 
-      if (this.drawScheduleTextButton(panelX0, Y_control, "Add Exception Day")) {
+      if (this.drawScheduleTextButton(Y_control, "Add Exception Day")) {
         scheduleAddCalendarExceptionDay(c, stagedDateText);
       }
     }
@@ -5774,7 +5810,7 @@ class UI_rollout {
   void drawScheduleCriticalPathTab () {
     float panelX0 = this.cX + 10 * this.view_S; // left margin for this tab's own full-width rows (buttons, headers, separator lines) - NOT X_control, which is the right edge of a label+Spinner-box's own 300px-wide column (this.Spinner()/this._SpinnerText() calls below keep using X_control directly - see drawScheduleGanttTab()'s own comment on this same X_control vs left-margin distinction).
 
-    if (this.drawScheduleTextButton(panelX0, Y_control, "Compute Critical Path")) {
+    if (this.drawScheduleTextButton(Y_control, "Compute Critical Path")) {
       scheduleComputeCriticalPath();
     }
 
@@ -5854,7 +5890,7 @@ class UI_rollout {
   void drawScheduleResourcesTab () {
     float panelX0 = this.cX + 10 * this.view_S; // left margin for this tab's own full-width rows (buttons, headers, separator lines) - NOT X_control, which is the right edge of a label+Spinner-box's own 300px-wide column (this.Spinner()/this._SpinnerText() calls below keep using X_control directly - see drawScheduleGanttTab()'s own comment on this same X_control vs left-margin distinction).
 
-    if (this.drawScheduleTextButton(panelX0, Y_control, "New Resource")) {
+    if (this.drawScheduleTextButton(Y_control, "New Resource")) {
       scheduleCreateResource();
     }
 
@@ -5892,7 +5928,7 @@ class UI_rollout {
     }
 
     Y_control += 20 * this.view_S;
-    if (this.drawScheduleTextButton(panelX0, Y_control, "Check Resource Overallocation")) {
+    if (this.drawScheduleTextButton(Y_control, "Check Resource Overallocation")) {
       scheduleCheckResourceOverallocation();
     }
 
@@ -6154,6 +6190,34 @@ class UI_rollout {
     }
   }
 
+  // Shared width calculation for drawScheduleTextButton() and its
+  // centered overload just below - auto-sizes to the label instead of a
+  // single fixed 160*view_S width, which was too narrow for longer
+  // labels (e.g. "Check Resource Overallocation" on the Resources tab),
+  // overflowing past the button's own right edge, while still being
+  // wider than it needed to be for short labels (e.g. the "x" link/
+  // assignment-row remove buttons). 160 stays as the floor so every
+  // short-label button keeps its old size. Pulled out on its own since
+  // the centered overload needs this same width BEFORE it can compute
+  // where the button's own left edge (x0) goes, not just to draw it.
+  float scheduleTextButtonWidth (String label) {
+    textSize(12 * this.view_S); // must match the actual draw call's own textSize() below - measured here only to size the button, not to draw anything
+    return max(160 * this.view_S, textWidth(label) + 24 * this.view_S);
+  }
+
+  // Centered convenience overload - most of this tab's own buttons are
+  // the sole content of their row (no sibling element sharing it, unlike
+  // the "x" remove buttons or the Direction/Type/Create Link trio, which
+  // stay on the 3-arg form below with their own explicit x), so centering
+  // them within the panel reads better than left-anchoring every one of
+  // them at panelX0, now that each button's own width varies with its
+  // label instead of a fixed 160*view_S.
+  boolean drawScheduleTextButton (float y, String label) {
+    float w = this.scheduleTextButtonWidth(label);
+    float centeredX = this.cX + (this.dX - w) / 2.0;
+    return this.drawScheduleTextButton(centeredX, y, label);
+  }
+
   // Small, plain clickable text button, shared by drawScheduleLinkSelectionTab()'s
   // own two actions - this tab has no real "primary action" button
   // elsewhere in uiRollout.pde to reuse (every existing button-like
@@ -6163,16 +6227,7 @@ class UI_rollout {
   // Y_clicked way every other click target in this file already is.
   boolean drawScheduleTextButton (float x, float y, String label) {
     float h = 20 * this.view_S;
-
-    // Auto-size to the label instead of a single fixed 160*view_S width -
-    // a fixed width was too narrow for longer labels (e.g. "Check Resource
-    // Overallocation" on the Resources tab), overflowing past the button's
-    // own right edge, while still being wider than it needed to be for
-    // short labels (e.g. the "x" link/assignment-row remove buttons). 160
-    // stays as the floor so every short-label button keeps its old size;
-    // textSize() must be set before textWidth() below measures against it.
-    textSize(12 * this.view_S);
-    float w = max(160 * this.view_S, textWidth(label) + 24 * this.view_S);
+    float w = this.scheduleTextButtonWidth(label);
     Y_control += h;
 
     float x0 = x;
