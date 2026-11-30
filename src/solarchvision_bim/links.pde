@@ -81,6 +81,47 @@ class Links {
   void setType (int n, String v) { this.type[n] = v; }
   void setLag (int n, float v) { this.lag[n] = v; }
 
+  // General-purpose single-link removal - the rollout UI's own "Remove"
+  // affordance on a Link row. Unlike removeLinksTouchingActivity() above
+  // (which drops every Link touching a given, already-tombstoned
+  // Activity), this removes exactly one Link by its own index,
+  // compacting the arrays by one slot. No index anywhere else in the
+  // app references a Link by number (see this class's own header
+  // comment), so there's no remap to propagate afterward - unlike
+  // Activities.purgeDeleted()'s own reindexActivities() step.
+  void removeAt (int n) {
+    if (n < 0 || n >= this.num) return;
+
+    beginScheduleChange();
+
+    int survivingCount = this.num - 1;
+    int[] newFromActivity = new int[survivingCount];
+    int[] newToActivity = new int[survivingCount];
+    String[] newType = new String[survivingCount];
+    float[] newLag = new float[survivingCount];
+    String[] newExtraParams = new String[survivingCount];
+
+    int w = 0;
+    for (int i = 0; i < this.num; i++) {
+      if (i == n) continue;
+      newFromActivity[w] = this.fromActivity[i];
+      newToActivity[w] = this.toActivity[i];
+      newType[w] = this.type[i];
+      newLag[w] = this.lag[i];
+      newExtraParams[w] = this.extraParams[i];
+      w++;
+    }
+
+    this.num = survivingCount;
+    this.fromActivity = newFromActivity;
+    this.toActivity = newToActivity;
+    this.type = newType;
+    this.lag = newLag;
+    this.extraParams = newExtraParams;
+
+    endScheduleChange();
+  }
+
   // Called only from Activities.purgeDeleted() (activities.pde), before
   // it compacts its own array - drops every Link whose fromActivity or
   // toActivity currently points at a tombstoned (not-yet-compacted)

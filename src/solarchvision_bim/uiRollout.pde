@@ -4456,6 +4456,19 @@ class UI_rollout {
   // recently.
   String currentScheduleSelectionKind = "";
 
+  // drawScheduleSelectedActivityTab()'s own "+ Add Link" panel state -
+  // a Link is created against whatever Activity is currently selected
+  // (currentActivityIndex) and a second, separately-chosen target
+  // Activity, so these need their own pointer/fields distinct from
+  // currentActivityIndex itself. Reset to the defaults below whenever
+  // the panel is closed or a Link is actually created, so re-opening it
+  // for a different Activity never carries over a stale target/type/lag.
+  boolean scheduleAddingLink = false;
+  int pendingLinkTargetActivity = -1;
+  boolean pendingLinkIsFromCurrent = true; // true: current -> target (current is predecessor); false: target -> current
+  String pendingLinkType = "FS"; // cycles FS/SS/FF/SF - see links.pde's own header comment
+  float pendingLinkLag = 0;
+
   // CHILD_SCENE_EXPLORER_SELECT/_ISOLATE/_LOOK_AT share this one tree
   // view - same rows, same expand/filter state (sceneExplorerExpandedKeys/
   // sceneExplorerShowOnlyVisible just above are deliberately NOT
@@ -5019,8 +5032,11 @@ class UI_rollout {
     this.scheduleModifyActivityDateField("Actual Start", allActivities.getActualStart(n), (d) -> allActivities.setActualStart(n, d));
     this.scheduleModifyActivityDateField("Actual Finish", allActivities.getActualFinish(n), (d) -> allActivities.setActualFinish(n, d));
 
-    // Read-only Links list (Relationship creation UI held off per
-    // discussion - see this method's own header comment).
+    // Links list - each row now carries its own "x" Remove affordance
+    // (links.pde's own removeAt(), new this step). Removal is deferred
+    // until after the loop below (into pendingRemoveLinkIndex) rather
+    // than acting mid-iteration, since removeAt() compacts allLinks and
+    // would shift every later index the loop hasn't visited yet.
     Y_control += 10 * this.view_S;
     fill(0);
     textAlign(LEFT, CENTER);
@@ -5028,22 +5044,106 @@ class UI_rollout {
     Y_control += 16 * this.view_S;
     text("Links:", X_control, Y_control - 8 * this.view_S);
 
+    int pendingRemoveLinkIndex = -1;
     boolean anyLink = false;
     for (int l = 0; l < allLinks.num; l++) {
+      String rowLabel = null;
       if (allLinks.getFromActivity(l) == n) {
-        anyLink = true;
-        Y_control += 16 * this.view_S;
-        text("-> " + allActivities.getName(allLinks.getToActivity(l)) + " (" + allLinks.getType(l) + ")", X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
+        rowLabel = "-> " + allActivities.getName(allLinks.getToActivity(l)) + " (" + allLinks.getType(l) + ")";
       } else if (allLinks.getToActivity(l) == n) {
+        rowLabel = "<- " + allActivities.getName(allLinks.getFromActivity(l)) + " (" + allLinks.getType(l) + ")";
+      }
+      if (rowLabel != null) {
         anyLink = true;
         Y_control += 16 * this.view_S;
-        text("<- " + allActivities.getName(allLinks.getFromActivity(l)) + " (" + allLinks.getType(l) + ")", X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
+        text(rowLabel, X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
+        if (this.drawScheduleTextButton(X_control + 220 * this.view_S, Y_control - 16 * this.view_S, "x")) {
+          pendingRemoveLinkIndex = l;
+        }
       }
     }
     if (!anyLink) {
       Y_control += 16 * this.view_S;
       fill(127);
       text("(none)", X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
+    }
+
+    if (pendingRemoveLinkIndex >= 0) {
+      allLinks.removeAt(pendingRemoveLinkIndex); // wraps its own begin/endScheduleChange() (links.pde)
+      UI_rollout.revise();
+    }
+
+    // "+ Add Link" toggle panel - creates a new Link between this
+    // Activity (n) and a second, separately-picked target Activity.
+    // Target list reuses drawSceneExplorerRow() flat (depth 0, no
+    // toggle), same reuse already established for this tab's own Links
+    // list and the Link Selection tab's object list.
+    Y_control += 10 * this.view_S;
+    if (this.drawScheduleTextButton(X_control, Y_control, this.scheduleAddingLink ? "- Add Link" : "+ Add Link")) {
+      this.scheduleAddingLink = !this.scheduleAddingLink;
+      if (this.scheduleAddingLink) {
+        this.pendingLinkTargetActivity = -1;
+        this.pendingLinkIsFromCurrent = true;
+        this.pendingLinkType = "FS";
+        this.pendingLinkLag = 0;
+      }
+      UI_rollout.revise();
+    }
+
+    if (this.scheduleAddingLink) {
+
+      Y_control += 16 * this.view_S;
+      fill(0);
+      textAlign(LEFT, CENTER);
+      textSize(12 * this.view_S);
+      text("Target Activity:", X_control + 10 * this.view_S, Y_control - 8 * this.view_S);
+
+      for (int a = 0; a < allActivities.num; a++) {
+        if (a == n || allActivities.isDeleted(a)) continue;
+        int selectionState = (a == this.pendingLinkTargetActivity) ? ExtraParamsSelectionState.ALL : ExtraParamsSelectionState.NONE;
+        boolean clicked = this.drawSceneExplorerRow(
+          this.cX + 10 * this.view_S, Y_control, allActivities.getName(a), 0, selectionState, false, false, null, null
+        );
+        if (clicked) {
+          this.pendingLinkTargetActivity = a;
+          UI_rollout.revise();
+        }
+      }
+
+      if (this.pendingLinkTargetActivity >= 0 && this.pendingLinkTargetActivity < allActivities.num && !allActivities.isDeleted(this.pendingLinkTargetActivity)) {
+
+        int target = this.pendingLinkTargetActivity;
+
+        Y_control += 20 * this.view_S;
+        String directionLabel = this.pendingLinkIsFromCurrent
+          ? (allActivities.getName(n) + " -> " + allActivities.getName(target))
+          : (allActivities.getName(target) + " -> " + allActivities.getName(n));
+        if (this.drawScheduleTextButton(X_control + 10 * this.view_S, Y_control, "Direction: " + directionLabel)) {
+          this.pendingLinkIsFromCurrent = !this.pendingLinkIsFromCurrent;
+          UI_rollout.revise();
+        }
+
+        Y_control += 20 * this.view_S;
+        if (this.drawScheduleTextButton(X_control + 10 * this.view_S, Y_control, "Type: " + this.pendingLinkType)) {
+          if (this.pendingLinkType.equals("FS")) this.pendingLinkType = "SS";
+          else if (this.pendingLinkType.equals("SS")) this.pendingLinkType = "FF";
+          else if (this.pendingLinkType.equals("FF")) this.pendingLinkType = "SF";
+          else this.pendingLinkType = "FS";
+          UI_rollout.revise();
+        }
+
+        this.pendingLinkLag = this.Spinner(X_control + 10 * this.view_S, Y_control, 0, 0, 0, "Lag (days)", this.pendingLinkLag, -3650, 3650, 1, 1);
+
+        Y_control += 20 * this.view_S;
+        if (this.drawScheduleTextButton(X_control + 10 * this.view_S, Y_control, "Create Link")) {
+          int from = this.pendingLinkIsFromCurrent ? n : target;
+          int to = this.pendingLinkIsFromCurrent ? target : n;
+          allLinks.create(from, to, this.pendingLinkType, this.pendingLinkLag); // wraps its own begin/endScheduleChange() (links.pde)
+          this.scheduleAddingLink = false;
+          this.pendingLinkTargetActivity = -1;
+          UI_rollout.revise();
+        }
+      }
     }
 
     // Tombstone-delete (Activities.markDeleted(), activities.pde) - NOT
