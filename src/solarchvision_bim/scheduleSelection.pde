@@ -52,16 +52,27 @@ void ongoingGroupCascadeForCategory (String category, boolean[] touched, boolean
   }
 }
 
-// Builds and applies the replacement selection for one of
-// PHASE_RATIO_CATEGORIES' own 5 categories: every entity whose own
-// direct link is ongoing, plus (for anything left undecided after that
-// direct pass) whatever ongoingGroupCascadeForCategory() above resolves
-// from a linking Group. Returns how many entities ended up selected,
-// same "report the count" shape every scheduleXxx() sweep in this
-// codebase already returns (scheduleShading.pde's own
-// syncPhaseRatioSweep(), in particular) - 0 both when nothing in this
-// category is linked at all and when every linked entity's own Activity
-// turned out not to be ongoing.
+// Builds and applies the replacement selection for category: every
+// entity whose own direct link is ongoing, plus - for one of
+// PHASE_RATIO_CATEGORIES' own 5 categories specifically, and only for
+// anything left undecided after that direct pass - whatever
+// ongoingGroupCascadeForCategory() above resolves from a linking Group.
+// Returns how many entities ended up selected, same "report the count"
+// shape every scheduleXxx() sweep in this codebase already returns
+// (scheduleShading.pde's own syncPhaseRatioSweep(), in particular) - 0
+// both when nothing in this category is linked at all and when every
+// linked entity's own Activity turned out not to be ongoing.
+//
+// "group" itself is accepted too (Select All Ongoing Groups,
+// scheduleMenuActions.pde) - direct links only, deliberately skipping
+// the cascade step entirely: a Group is never itself a member of
+// another Group in this codebase (only Faces/Polylines/Solids/Model1Ds/
+// Model2Ds are, via groupMemberRange()'s own per-category ranges), so
+// there is no "containing Group" to cascade FROM for a Group target -
+// categoryHasPhaseRatio()'s own category list (scheduleShading.pde)
+// already draws exactly this line for the same reason (a Group has no
+// phaseRatio of its own to drive directly either), so it's reused here
+// rather than duplicating that same 5-category check.
 int selectOngoingEntitiesOfCategory (String category, float asOfDays) {
   int count = extraParamsEntityCountForCategory(category);
   boolean[] touched = new boolean[count];
@@ -74,7 +85,9 @@ int selectOngoingEntitiesOfCategory (String category, float asOfDays) {
     shouldSelect[i] = allActivities.isOngoingAsOf(activityIndex, asOfDays);
   }
 
-  ongoingGroupCascadeForCategory(category, touched, shouldSelect, asOfDays);
+  if (categoryHasPhaseRatio(category)) {
+    ongoingGroupCascadeForCategory(category, touched, shouldSelect, asOfDays);
+  }
 
   IntList ids = new IntList();
   for (int i = 0; i < count; i++) if (shouldSelect[i]) ids.append(i);

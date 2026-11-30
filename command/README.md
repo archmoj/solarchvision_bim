@@ -1882,24 +1882,28 @@ click can't supply any extra target/text/number of its own:
     no Activity-linked entities yet
 -   `Select All Ongoing Faces`, `Select All Ongoing Polylines`,
     `Select All Ongoing Solids`, `Select All Ongoing Model1Ds`,
-    `Select All Ongoing Model2Ds`: replaces the matching category's
-    whole current 3D-scene selection outright with every entity linked
-    (directly, or via a linked Group - see the cascade rule below) to an
-    Activity that's "ongoing" as of the project's own current As-Of
-    Date - started (its own Planned/Actual Start has passed) but not yet
-    finished (neither its own Actual Finish nor its own Planned Finish
-    has been reached). An Activity with no Actual/Planned Start or no
-    Planned Finish set at all is never "ongoing", whatever its own
-    stored completion happens to read. Each command selects nothing on a
-    project with no Activity-linked entities in that category, or where
-    every linked Activity turns out not to be ongoing right now. Same
-    Group-link cascade as `Sync Shading to Activities`/`Sync Shading to
-    As-Of Date` just above: a Group link reaches every member of that
-    category inside the Group's own member range, except a member that
-    carries its own, more specific, direct link - that member's own
-    link decides its inclusion outright, whatever the Group says. Where
-    two Groups' own ranges overlap on the same member, the
-    lower-indexed Group wins
+    `Select All Ongoing Model2Ds`, `Select All Ongoing Groups`: replaces
+    the matching category's whole current 3D-scene selection outright
+    with every entity linked to an Activity that's "ongoing" as of the
+    project's own current As-Of Date - started (its own Planned/Actual
+    Start has passed) but not yet finished (neither its own Actual
+    Finish nor its own Planned Finish has been reached). An Activity
+    with no Actual/Planned Start or no Planned Finish set at all is
+    never "ongoing", whatever its own stored completion happens to
+    read. Each command selects nothing on a project with no
+    Activity-linked entities in that category, or where every linked
+    Activity turns out not to be ongoing right now. The first five also
+    pick up a Group's own link, same Group-link cascade as `Sync
+    Shading to Activities`/`Sync Shading to As-Of Date` just above: a
+    Group link reaches every member of that category inside the Group's
+    own member range, except a member that carries its own, more
+    specific, direct link - that member's own link decides its
+    inclusion outright, whatever the Group says. Where two Groups' own
+    ranges overlap on the same member, the lower-indexed Group wins.
+    `Select All Ongoing Groups` itself never cascades this way - a Group
+    is judged only by its own direct link, since (unlike a Face/
+    Polyline/Solid/Model1D/Model2D) it's never itself a member of
+    another Group
 -   `Link Current Selection`: links every entity currently selected in
     the 3D scene (the same selection the Extra Params panel's own Bulk
     Edit/Assign Missing tabs act on) to the currently selected Activity,

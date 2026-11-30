@@ -701,6 +701,10 @@ void build_allActions() {
     scheduleSelectAllOngoingModel2Ds();
   });
 
+  putAction("Select All Ongoing Groups", () -> {
+    scheduleSelectAllOngoingGroups();
+  });
+
   putAction("Set Baseline 1", () -> {
     scheduleSetBaseline1();
   });

@@ -620,6 +620,14 @@ int scheduleSelectAllOngoingModel2Ds () {
   return selectOngoingEntitiesOfCategory("model2d", scheduleAsOfDate);
 }
 
+// "group" itself, direct links only - see selectOngoingEntitiesOfCategory()'s
+// own header comment (scheduleSelection.pde) for why a Group never
+// cascades from another Group the way a Face/Polyline/Solid/Model1D/
+// Model2D cascades from the Group that owns it.
+int scheduleSelectAllOngoingGroups () {
+  return selectOngoingEntitiesOfCategory("group", scheduleAsOfDate);
+}
+
 void scheduleSetBaseline2 () {
   beginScheduleChange();
   for (int a = 0; a < allActivities.num; a++) {

@@ -89,6 +89,27 @@ class ScheduleSelectionTest {
   }
 
   @Test
+  void worksForGroupsToo_directLinkOnly_noCascadeToOrFromAnotherGroup () {
+    // A Group is never itself a member of another Group in this
+    // codebase (only Faces/Polylines/Solids/Model1Ds/Model2Ds are, via
+    // groupMemberRange()) - selectOngoingEntitiesOfCategory()'s own
+    // categoryHasPhaseRatio() guard skips the cascade step entirely for
+    // "group", so this is judged purely by each Group's own direct
+    // link, same as any other category with no link at all.
+    app.allGroups.makeEmpty(2);
+    int ongoing = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setScheduleStart(ongoing, 10);
+    app.allActivities.setScheduleFinish(ongoing, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), ongoing);
+    // group index 1 left unlinked entirely.
+
+    int count = app.selectOngoingEntitiesOfCategory("group", 15);
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
+  }
+
+  @Test
   void worksForSolidsToo_notJustFaces () {
     app.allSolids.create(0, 0, 0, 4, 1, 1, 1, 1, 1, 0, 0, 0, 0);
     int ongoing = app.allActivities.create("Pour Slab", -1);
@@ -282,5 +303,20 @@ class ScheduleSelectionTest {
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.model2DSelection);
+  }
+
+  @Test
+  void selectAllOngoingGroups_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allGroups.makeEmpty(1);
+    int ongoing = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setScheduleStart(ongoing, 10);
+    app.allActivities.setScheduleFinish(ongoing, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), ongoing);
+    app.scheduleAsOfDate = 15;
+
+    int count = app.scheduleSelectAllOngoingGroups();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
   }
 }
