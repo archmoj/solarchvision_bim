@@ -1537,18 +1537,31 @@ class Terrain {
       XML_setInt(parent, "rowCount", this.rowCount);
       XML_setInt(parent, "columnCount", this.columnCount);
 
-      int vNo = 0;
-      for (int i = 0; i < this.Mesh.length; i++) {
-        for (int j = 0; j < this.Mesh[i].length; j++) {
-          XML child = parent.addChild("item");
-          XML_setInt(child, "id", vNo);
-          String txt = "";
-          for (int k = 0; k < 3; k++) { // x, y, z
-            txt += nf(this.Mesh[i][j][k], 0, 4).replace(",", ".");
-            if (k < this.Mesh[i][j].length - 1) txt += ",";
+      // this.Mesh is lazily built by update_mesh()/build_flat_mesh()
+      // (both further up this file), normally driven by updateStation()
+      // during the app's own startup sequence - never by this class's
+      // own constructor. A bare `new solarchvision_bim()` that skips
+      // that startup sequence entirely (every JUnit test's own harness,
+      // ScheduleTest's seedScene3DHistory()/buildScene3DSnapshot() path
+      // included) never populates it, so it's still null here - write
+      // zero <item> children rather than NPEing on this.Mesh.length;
+      // from_XML() below already tolerates zero items fine (it just
+      // ends up with a rowCount x columnCount array of untouched 0s,
+      // same as any other "no terrain data yet" state).
+      if (this.Mesh != null) {
+        int vNo = 0;
+        for (int i = 0; i < this.Mesh.length; i++) {
+          for (int j = 0; j < this.Mesh[i].length; j++) {
+            XML child = parent.addChild("item");
+            XML_setInt(child, "id", vNo);
+            String txt = "";
+            for (int k = 0; k < 3; k++) { // x, y, z
+              txt += nf(this.Mesh[i][j][k], 0, 4).replace(",", ".");
+              if (k < this.Mesh[i][j].length - 1) txt += ",";
+            }
+            XML_setContent(child, txt);
+            vNo += 1;
           }
-          XML_setContent(child, txt);
-          vNo += 1;
         }
       }
     }
@@ -1612,8 +1625,16 @@ class Terrain {
 
       this.Mesh = new float[this.rowCount][this.columnCount][3];
 
+      // Bounded by children.length, not always rowCount*columnCount -
+      // to_XML() above writes zero <item> children whenever this.Mesh
+      // was still null (lazily built by update_mesh()/build_flat_mesh(),
+      // never by this class's own constructor) at snapshot time, same
+      // "nothing to restore yet" state this.Mesh just ends up staying
+      // in (freshly allocated above, untouched 0s) rather than this
+      // loop reaching for a children[i] that was never written.
       XML[] children = parent.getChildren("item");
-      for (int i = 0; i < this.rowCount * this.columnCount; i++) {
+      int itemCount = min(children.length, this.rowCount * this.columnCount);
+      for (int i = 0; i < itemCount; i++) {
         String txt = XML_getContent(children[i]);
         String[] parts = split(txt, ",");
         for (int j = 0; j < parts.length; j++) {

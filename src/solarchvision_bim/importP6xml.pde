@@ -224,7 +224,23 @@ class P6XmlImportResult {
 P6XmlImportResult import_schedule_P6XML (String Filename) {
   P6XmlImportResult result = new P6XmlImportResult();
 
-  XML root = loadXML(Filename);
+  // loadXML() only returns null for some failure shapes (file missing/
+  // truly unreadable); content that exists and is readable but isn't
+  // well-formed XML (a truncated file, a non-XML file with an XML-ish
+  // extension, ...) makes the underlying parser (PApplet.loadXML() ->
+  // XML's own constructor -> Xerces) throw instead - a RuntimeException
+  // wrapping a SAXParseException, not a null return. Both failure
+  // shapes mean the same thing to this importer - "nothing usable in
+  // this file" - so both get the same 0-counts result a caller would
+  // also get from a genuinely empty file, rather than this import
+  // crashing the whole command/menu action that triggered it over a
+  // file that merely isn't valid XML.
+  XML root = null;
+  try {
+    root = loadXML(Filename);
+  } catch (Exception e) {
+    return result;
+  }
   if (root == null) return result; // unreadable/not XML at all - 0 counts, same as a caller would get from an empty file
 
   ArrayList<XML> wbsElements = new ArrayList<XML>();
