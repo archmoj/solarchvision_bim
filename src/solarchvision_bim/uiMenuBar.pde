@@ -832,6 +832,8 @@ class UI_menuBar {
       "Set Baseline 1",
       "Set Baseline 2",
       ___divider___,
+      "New Calendar",
+      ___divider___,
       "Delete Activity",
       "Delete WBS",
       "Purge Deleted Activities"

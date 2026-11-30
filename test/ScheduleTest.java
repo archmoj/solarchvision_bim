@@ -155,6 +155,7 @@ class ScheduleTest {
     app.allActivities.setBaseline2Finish(a, 112);
     app.allActivities.setCompletion(a, 0.75f);
     app.allActivities.setPreviousCompletion(a, 0.5f);
+    app.allActivities.setCalendarIndex(a, 2);
     String id = app.allActivities.getPersistentId(a);
 
     processing.data.XML xml = new processing.data.XML("wrapper");
@@ -175,6 +176,7 @@ class ScheduleTest {
     assertEquals(112f, app.allActivities.getBaseline2Finish(0), 0.0001f);
     assertEquals(0.75f, app.allActivities.getCompletion(0), 0.0001f);
     assertEquals(0.5f, app.allActivities.getPreviousCompletion(0), 0.0001f);
+    assertEquals(2, app.allActivities.getCalendarIndex(0));
     assertFalse(app.allActivities.isDeleted(0));
   }
 
@@ -214,6 +216,243 @@ class ScheduleTest {
     assertEquals(108f, app.allActivities.getBaseline2Finish(a), 0.0001f);
     assertEquals(200f, app.allActivities.getScheduleStart(a), 0.0001f);
     assertEquals(210f, app.allActivities.getScheduleFinish(a), 0.0001f);
+  }
+
+  // ================= Calendars (calendars.pde) ===========================
+
+  @Test
+  void calendars_makeEmpty_startsAtZero () {
+    assertEquals(0, app.allCalendars.num);
+  }
+
+  @Test
+  void calendars_create_appendsWithDefaultMonFriMask () {
+    int c = app.allCalendars.create("Standard");
+
+    assertEquals(1, app.allCalendars.num);
+    assertEquals(0, c);
+    assertEquals("Standard", app.allCalendars.getName(c));
+    assertEquals(solarchvision_bim.Calendars.DEFAULT_WORKING_DAYS_MASK, app.allCalendars.getWorkingDaysMask(c));
+    assertEquals(0, app.allCalendars.getExceptionDayCount(c));
+  }
+
+  @Test
+  void calendars_dayOfWeek_matchesKnownCalendarDates () {
+    // 1970-01-01 (day 0, activities.pde's own epoch) was a Thursday;
+    // this class's own 0=Sunday..6=Saturday indexing (its own header
+    // comment on why) makes that weekday 4.
+    assertEquals(4, app.allCalendars.dayOfWeek(0)); // Thu 1970-01-01
+    assertEquals(5, app.allCalendars.dayOfWeek(1)); // Fri 1970-01-02
+    assertEquals(6, app.allCalendars.dayOfWeek(2)); // Sat 1970-01-03
+    assertEquals(0, app.allCalendars.dayOfWeek(3)); // Sun 1970-01-04
+    assertEquals(1, app.allCalendars.dayOfWeek(4)); // Mon 1970-01-05
+  }
+
+  @Test
+  void calendars_dayOfWeek_handlesDatesBeforeTheEpoch () {
+    // A negative day-count (before 1970-01-01) must still fold back
+    // into [0, 6] - Java's own % can return a negative result for a
+    // negative dividend, which dayOfWeek()'s own header comment flags
+    // as exactly the case this guards against.
+    int dec311969 = app.allActivities.daysFromYMD(1969, 12, 31); // Wednesday, the day before the epoch
+    assertEquals(3, app.allCalendars.dayOfWeek(dec311969));
+  }
+
+  @Test
+  void calendars_isWorkingDay_defaultMaskIsMonFri () {
+    int c = app.allCalendars.create("Standard");
+
+    assertTrue(app.allCalendars.isWorkingDay(c, 0)); // Thu
+    assertTrue(app.allCalendars.isWorkingDay(c, 1)); // Fri
+    assertFalse(app.allCalendars.isWorkingDay(c, 2)); // Sat
+    assertFalse(app.allCalendars.isWorkingDay(c, 3)); // Sun
+    assertTrue(app.allCalendars.isWorkingDay(c, 4)); // Mon
+  }
+
+  @Test
+  void calendars_isWorkingDay_exceptionOverridesAWorkingWeekday () {
+    int c = app.allCalendars.create("Standard");
+
+    assertTrue(app.allCalendars.isWorkingDay(c, 0)); // Thu, working before the exception
+    app.allCalendars.addExceptionDay(c, 0);
+    assertFalse(app.allCalendars.isWorkingDay(c, 0)); // holiday now, same weekday
+
+    app.allCalendars.removeExceptionDay(c, 0);
+    assertTrue(app.allCalendars.isWorkingDay(c, 0)); // removing it restores the weekday mask's own answer
+  }
+
+  @Test
+  void calendars_isWorkingDay_exceptionOnAnAlreadyNonWorkingDayChangesNothing () {
+    // The one-directional stance this class's own header comment
+    // describes - an exception can only ever turn a day OFF, never ON.
+    int c = app.allCalendars.create("Standard");
+    app.allCalendars.addExceptionDay(c, 2); // Saturday - already non-working via the mask
+
+    assertFalse(app.allCalendars.isWorkingDay(c, 2));
+  }
+
+  @Test
+  void calendars_isWorkingDay_outOfRangeIndexFallsBackToDefaultMaskWithNoExceptions () {
+    // No Calendar created at all - calendars.pde's own header comment
+    // on why this must still give a sensible Monday-Friday default
+    // rather than treating every day as working.
+    assertTrue(app.allCalendars.isWorkingDay(-1, 0)); // Thu
+    assertFalse(app.allCalendars.isWorkingDay(-1, 2)); // Sat
+    assertFalse(app.allCalendars.isWorkingDay(99, 2)); // Sat, also out of range the other direction
+  }
+
+  @Test
+  void calendars_toggleWorkingDay_flipsOnlyThatBit () {
+    int c = app.allCalendars.create("Standard");
+    int before = app.allCalendars.getWorkingDaysMask(c);
+
+    app.allCalendars.toggleWorkingDay(c, 6); // Saturday - normally off
+    assertTrue(app.allCalendars.isWorkingDay(c, 2)); // 1970-01-03, a Saturday, now working
+    assertEquals(before | (1 << 6), app.allCalendars.getWorkingDaysMask(c));
+
+    app.allCalendars.toggleWorkingDay(c, 6); // back off
+    assertEquals(before, app.allCalendars.getWorkingDaysMask(c));
+  }
+
+  @Test
+  void calendars_setWorkingDaysMask_masksToTheLow7Bits () {
+    int c = app.allCalendars.create("Standard");
+
+    app.allCalendars.setWorkingDaysMask(c, 0xFFFFFFFF); // every bit set, including far above bit 6
+    assertEquals(0x7F, app.allCalendars.getWorkingDaysMask(c));
+  }
+
+  @Test
+  void calendars_addWorkingDays_skipsNonWorkingDaysInBetween () {
+    int c = app.allCalendars.create("Standard");
+
+    // Day 0 is Thursday 1970-01-01. One working day forward is Friday
+    // (day 1). Two working days forward skips the Sat/Sun weekend
+    // (days 2-3) and lands on Monday (day 4).
+    assertEquals(1, app.allCalendars.addWorkingDays(c, 0, 1));
+    assertEquals(4, app.allCalendars.addWorkingDays(c, 0, 2));
+  }
+
+  @Test
+  void calendars_addWorkingDays_zeroOrNegativeDurationIsANoOp () {
+    int c = app.allCalendars.create("Standard");
+
+    assertEquals(100, app.allCalendars.addWorkingDays(c, 100, 0));
+    assertEquals(100, app.allCalendars.addWorkingDays(c, 100, -5));
+  }
+
+  @Test
+  void calendars_workingDaysBetween_isTheInverseOfAddWorkingDays () {
+    int c = app.allCalendars.create("Standard");
+
+    int finish = app.allCalendars.addWorkingDays(c, 0, 2); // day 4, per the test above
+    assertEquals(2, app.allCalendars.workingDaysBetween(c, 0, finish));
+  }
+
+  @Test
+  void calendars_workingDaysBetween_nonPositiveRangeReturnsZero () {
+    int c = app.allCalendars.create("Standard");
+
+    assertEquals(0, app.allCalendars.workingDaysBetween(c, 10, 10));
+    assertEquals(0, app.allCalendars.workingDaysBetween(c, 10, 5));
+  }
+
+  @Test
+  void calendars_effectiveCalendarIndexForActivity_usesOwnOverrideWhenSet () {
+    int cal0 = app.allCalendars.create("A");
+    int cal1 = app.allCalendars.create("B");
+    app.allDefaultCalendarIndex = cal0;
+
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setCalendarIndex(a, cal1);
+
+    assertEquals(cal1, app.allCalendars.effectiveCalendarIndexForActivity(a));
+  }
+
+  @Test
+  void calendars_effectiveCalendarIndexForActivity_fallsBackToProjectDefaultWhenUnset () {
+    int cal0 = app.allCalendars.create("A");
+    app.allDefaultCalendarIndex = cal0;
+
+    int a = app.allActivities.create("Pour Footings", -1); // calendarIndex defaults to -1 - never overridden
+
+    assertEquals(cal0, app.allCalendars.effectiveCalendarIndexForActivity(a));
+  }
+
+  @Test
+  void calendars_toXmlFromXml_roundTripsNameMaskAndExceptions () {
+    int c = app.allCalendars.create("Night Shift");
+    app.allCalendars.setWorkingDaysMask(c, 0x7F); // every day working
+    app.allCalendars.addExceptionDay(c, 10);
+    app.allCalendars.addExceptionDay(c, 20);
+
+    processing.data.XML xml = new processing.data.XML("wrapper");
+    app.allCalendars.to_XML(xml);
+
+    app.allCalendars.makeEmpty(0);
+    app.allCalendars.from_XML(xml);
+
+    assertEquals(1, app.allCalendars.num);
+    assertEquals("Night Shift", app.allCalendars.getName(0));
+    assertEquals(0x7F, app.allCalendars.getWorkingDaysMask(0));
+    assertEquals(2, app.allCalendars.getExceptionDayCount(0));
+    assertTrue(app.allCalendars.isExceptionDay(0, 10));
+    assertTrue(app.allCalendars.isExceptionDay(0, 20));
+  }
+
+  @Test
+  void calendars_toXmlFromXml_roundTripsACalendarWithNoExceptions () {
+    // The empty-exceptions-list path (an empty joined string) is its
+    // own edge case worth covering separately from the "has exceptions"
+    // test above - a naive split(",") on an empty string returns [""],
+    // not an empty array, which from_XML()'s own try/catch around
+    // Integer.parseInt must tolerate without adding a bogus "0"
+    // exception day.
+    int c = app.allCalendars.create("Standard");
+
+    processing.data.XML xml = new processing.data.XML("wrapper");
+    app.allCalendars.to_XML(xml);
+
+    app.allCalendars.makeEmpty(0);
+    app.allCalendars.from_XML(xml);
+
+    assertEquals(0, app.allCalendars.getExceptionDayCount(0));
+  }
+
+  // ================= Activities.calendarIndex ============================
+
+  @Test
+  void activities_calendarIndex_defaultsToMinusOne () {
+    int a = app.allActivities.create("Pour Footings", -1);
+
+    assertEquals(-1, app.allActivities.getCalendarIndex(a));
+  }
+
+  @Test
+  void activities_calendarIndex_roundTripsThroughXml () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setCalendarIndex(a, 3);
+
+    processing.data.XML xml = new processing.data.XML("wrapper");
+    app.allActivities.to_XML(xml);
+
+    app.allActivities.makeEmpty(0);
+    app.allActivities.from_XML(xml);
+
+    assertEquals(3, app.allActivities.getCalendarIndex(0));
+  }
+
+  @Test
+  void purgeDeleted_preservesCalendarIndexAttachedToTheCorrectActivity () {
+    int a = app.allActivities.create("Pour Footings", -1); // will be deleted
+    int b = app.allActivities.create("Frame Walls", -1);
+
+    app.allActivities.setCalendarIndex(b, 2);
+    app.allActivities.markDeleted(a);
+    app.allActivities.purgeDeleted();
+
+    assertEquals(1, app.allActivities.num);
+    assertEquals(2, app.allActivities.getCalendarIndex(0));
   }
 
   // ================= previousCompletion (activities.pde's own          =

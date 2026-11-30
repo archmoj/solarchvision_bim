@@ -188,15 +188,29 @@ void parse_XML_variables (XML xml, boolean desired_diag, boolean restoreViewport
   allGroups.from_XML(geometryGroup); // Note: Groups should be inputted after Faces, Polylines, Model1Ds, Model2Ds, etc.
 
   if (scheduleGroup != null) {
+    // Same "no CLASS_STAMP child to find" problem the "schedule" group
+    // itself solves for above, one level down: a file saved between
+    // Reschedule and Calendars existing has a "schedule" group but no
+    // "calendar" child inside it, and Calendars.from_XML() would throw
+    // reaching for "ni" on that null child the same way allWbsNodes'
+    // own from_XML() would have on a missing "schedule" group entirely.
+    if (scheduleGroup.getChild(allCalendars.CLASS_STAMP) != null) {
+      allCalendars.from_XML(scheduleGroup);
+    } else {
+      allCalendars.makeEmpty(0);
+    }
     allWbsNodes.from_XML(scheduleGroup);
-    allActivities.from_XML(scheduleGroup); // after allWbsNodes, same reason as saveProject.pde's own call-order comment
+    allActivities.from_XML(scheduleGroup); // after allWbsNodes/allCalendars, same reason as saveProject.pde's own call-order comment
     allLinks.from_XML(scheduleGroup); // after allActivities, same reason
     scheduleAsOfDate = XML_getFloat(scheduleGroup, "asOfDate", 0); // absent (a file saved before this existed) reads back as 0, same "not set" default a brand new project already starts from
+    allDefaultCalendarIndex = XML_getInt(scheduleGroup, "defaultCalendarIndex", -1); // absent reads back as -1, same "none chosen yet" default a brand new project already starts from
   } else {
+    allCalendars.makeEmpty(0);
     allWbsNodes.makeEmpty(0);
     allActivities.makeEmpty(0);
     allLinks.makeEmpty(0);
     scheduleAsOfDate = 0;
+    allDefaultCalendarIndex = -1;
   }
 
   Terrain.from_XML(environmentGroup);

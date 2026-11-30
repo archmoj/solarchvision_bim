@@ -112,6 +112,16 @@ class Activities {
   // to snapshot yet.
   float[] previousCompletion;
 
+  // Overrides the project's own default Calendar (globalVariables.pde's
+  // own allDefaultCalendarIndex, calendars.pde) for just this Activity -
+  // -1 (the default, same "not set" convention as wbsNodeIndex's own
+  // -1) means "use the project default". Nothing in this class resolves
+  // that fallback itself - Calendars.effectiveCalendarIndexForActivity()
+  // is the one place that happens, so every caller (the eventual
+  // critical-path pass, later resource overallocation) goes through the
+  // same fallback logic rather than each re-implementing it.
+  int[] calendarIndex;
+
   boolean[] deleted; // tombstone - see this class's own header comment
 
   // Opaque, caller-defined JSON metadata, one entry per activity - same
@@ -136,11 +146,13 @@ class Activities {
     this.baseline2Finish = new float[n];
     this.previousCompletion = new float[n];
     this.completion = new float[n];
+    this.calendarIndex = new int[n];
     this.deleted = new boolean[n];
     java.util.Arrays.fill(this.persistentId, "");
     java.util.Arrays.fill(this.name, "");
     java.util.Arrays.fill(this.wbsNodeIndex, -1);
     java.util.Arrays.fill(this.status, "");
+    java.util.Arrays.fill(this.calendarIndex, -1);
     this.extraParams = new String[n];
     java.util.Arrays.fill(this.extraParams, "");
 
@@ -171,6 +183,7 @@ class Activities {
     this.baseline2Finish = append(this.baseline2Finish, 0);
     this.previousCompletion = append(this.previousCompletion, 0);
     this.completion = append(this.completion, 0);
+    this.calendarIndex = append(this.calendarIndex, -1);
 
     // append()/concat() have no boolean[] overload (Processing's own
     // built-ins only cover int[]/float[]/String[]/Object[]) - grown by
@@ -201,6 +214,7 @@ class Activities {
   float getBaseline2Finish (int n) { return this.baseline2Finish[n]; }
   float getPreviousCompletion (int n) { return this.previousCompletion[n]; }
   float getCompletion (int n) { return this.completion[n]; }
+  int getCalendarIndex (int n) { return this.calendarIndex[n]; }
   boolean isDeleted (int n) { return this.deleted[n]; }
 
   void setName (int n, String v) { this.name[n] = v; }
@@ -220,6 +234,15 @@ class Activities {
   // (scheduleReschedule()'s own call), but defensive here too, same
   // reasoning as every other clamp-on-write field in this codebase.
   void setPreviousCompletion (int n, float v) { this.previousCompletion[n] = constrain(v, 0, 1); }
+
+  // No range validation against allCalendars.num here, deliberately -
+  // same stance setWbsNodeIndex() above already takes (that class's
+  // own removeAt() can leave a dangling reference it chooses to leave
+  // alone rather than guess a fix for), and this class has no
+  // cross-reference back to Calendars to validate against even if it
+  // wanted to. scheduleMenuActions.pde's own scheduleSetActivityCalendar()
+  // is the one that actually bounds-checks before calling this.
+  void setCalendarIndex (int n, int v) { this.calendarIndex[n] = v; }
 
   // Same clamp-on-write policy as Phase Ratio's own field (faces.pde) -
   // see this class's own header comment.
@@ -345,6 +368,7 @@ class Activities {
       float[] newBaseline2Finish = new float[survivingCount];
       float[] newPreviousCompletion = new float[survivingCount];
       float[] newCompletion = new float[survivingCount];
+      int[] newCalendarIndex = new int[survivingCount];
       boolean[] newDeleted = new boolean[survivingCount];
       String[] newExtraParams = new String[survivingCount];
 
@@ -369,6 +393,7 @@ class Activities {
         newBaseline2Finish[w] = this.baseline2Finish[i];
         newPreviousCompletion[w] = this.previousCompletion[i];
         newCompletion[w] = this.completion[i];
+        newCalendarIndex[w] = this.calendarIndex[i];
         newDeleted[w] = this.deleted[i];
         newExtraParams[w] = this.extraParams[i];
         w++;
@@ -389,6 +414,7 @@ class Activities {
       this.baseline2Finish = newBaseline2Finish;
       this.previousCompletion = newPreviousCompletion;
       this.completion = newCompletion;
+      this.calendarIndex = newCalendarIndex;
       this.deleted = newDeleted;
       this.extraParams = newExtraParams;
 
@@ -474,6 +500,7 @@ class Activities {
       XML_setFloat(child, "baseline2Finish", this.baseline2Finish[i]);
       XML_setFloat(child, "previousCompletion", this.previousCompletion[i]);
       XML_setFloat(child, "completion", this.completion[i]);
+      XML_setInt(child, "calendarIndex", this.calendarIndex[i]);
       XML_setBoolean(child, "deleted", this.deleted[i]);
       XML_setString(child, "extraParams", this.getExtraParams(i));
     }
@@ -513,6 +540,10 @@ class Activities {
       this.baseline2Finish[i] = XML_getFloat(children[i], "baseline2Finish", 0);
       this.previousCompletion[i] = constrain(XML_getFloat(children[i], "previousCompletion", 0), 0, 1);
       this.completion[i] = constrain(XML_getFloat(children[i], "completion", 0), 0, 1);
+      // Absent (a file saved before Calendars existed) reads back as
+      // -1, same "not set, use the project default" value a brand-new
+      // Activity's own calendarIndex already has.
+      this.calendarIndex[i] = XML_getInt(children[i], "calendarIndex", -1);
       this.deleted[i] = XML_getBoolean(children[i], "deleted");
       this.setExtraParams(i, XML_getString(children[i], "extraParams", ""));
     }

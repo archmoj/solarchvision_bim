@@ -361,6 +361,166 @@ class ScheduleMenuActionsTest {
     assertEquals("Not Started", app.allActivities.getStatus(a));
   }
 
+  // ================= Calendars (calendars.pde / scheduleMenuActions.pde) =====
+
+  @Test
+  void createCalendar_createsWithANumberedName () {
+    int c = app.scheduleCreateCalendar();
+
+    assertEquals(1, app.allCalendars.num);
+    assertEquals("Calendar 1", app.allCalendars.getName(c));
+  }
+
+  @Test
+  void createCalendar_firstOneCreatedBecomesTheProjectDefaultOutright () {
+    int c = app.scheduleCreateCalendar();
+
+    assertEquals(c, app.allDefaultCalendarIndex);
+  }
+
+  @Test
+  void createCalendar_laterOnesDoNotDisturbAnAlreadyChosenDefault () {
+    int first = app.scheduleCreateCalendar();
+    int second = app.scheduleCreateCalendar();
+
+    assertEquals(first, app.allDefaultCalendarIndex); // still the first one, not the second
+    assertNotEquals(first, second);
+  }
+
+  @Test
+  void setDefaultCalendar_changesTheDefaultToAnExplicitlyChosenCalendar () {
+    int first = app.scheduleCreateCalendar();
+    int second = app.scheduleCreateCalendar();
+
+    app.scheduleSetDefaultCalendar(second);
+
+    assertEquals(second, app.allDefaultCalendarIndex);
+  }
+
+  @Test
+  void setDefaultCalendar_none_clearsTheDefaultBackToUnset () {
+    int c = app.scheduleCreateCalendar();
+    assertEquals(c, app.allDefaultCalendarIndex); // sanity: creating it made it the default
+
+    app.scheduleSetDefaultCalendar(-1);
+
+    assertEquals(-1, app.allDefaultCalendarIndex);
+  }
+
+  @Test
+  void setDefaultCalendar_invalidIndexIsRejectedWithoutChangingTheCurrentDefault () {
+    int c = app.scheduleCreateCalendar();
+
+    app.scheduleSetDefaultCalendar(99);
+
+    assertEquals(c, app.allDefaultCalendarIndex); // unchanged
+  }
+
+  @Test
+  void setCalendarName_rejoinsMultiWordNamesLikeEveryOtherTextSetter () {
+    int c = app.scheduleCreateCalendar();
+
+    app.scheduleSetCalendarName(c, "Night Shift Crew");
+
+    assertEquals("Night Shift Crew", app.allCalendars.getName(c));
+  }
+
+  @Test
+  void setCalendarName_invalidIndexIsANoOp () {
+    app.scheduleSetCalendarName(0, "Nope"); // no Calendar 0 exists yet
+    assertEquals(0, app.allCalendars.num); // nothing created, nothing crashed
+  }
+
+  @Test
+  void toggleCalendarWorkingDay_flipsJustThatDay () {
+    int c = app.scheduleCreateCalendar();
+
+    app.scheduleToggleCalendarWorkingDay(c, 6); // Saturday, normally off
+
+    assertTrue(app.allCalendars.isWorkingDay(c, 2)); // 1970-01-03, a Saturday
+  }
+
+  @Test
+  void toggleCalendarWorkingDay_outOfRangeDayIsRejected () {
+    int c = app.scheduleCreateCalendar();
+    int before = app.allCalendars.getWorkingDaysMask(c);
+
+    app.scheduleToggleCalendarWorkingDay(c, 7); // only 0..6 are valid
+
+    assertEquals(before, app.allCalendars.getWorkingDaysMask(c)); // unchanged
+  }
+
+  @Test
+  void addCalendarExceptionDay_parsesAndAddsTheDate () {
+    int c = app.scheduleCreateCalendar();
+
+    app.scheduleAddCalendarExceptionDay(c, "1970-01-01");
+
+    assertEquals(1, app.allCalendars.getExceptionDayCount(c));
+    assertTrue(app.allCalendars.isExceptionDay(c, 0));
+  }
+
+  @Test
+  void addCalendarExceptionDay_invalidDateIsRejectedWithoutAddingAnything () {
+    int c = app.scheduleCreateCalendar();
+
+    app.scheduleAddCalendarExceptionDay(c, "not-a-date");
+
+    assertEquals(0, app.allCalendars.getExceptionDayCount(c));
+  }
+
+  @Test
+  void removeCalendarExceptionDay_removesAPreviouslyAddedDate () {
+    int c = app.scheduleCreateCalendar();
+    app.scheduleAddCalendarExceptionDay(c, "1970-01-01");
+
+    app.scheduleRemoveCalendarExceptionDay(c, "1970-01-01");
+
+    assertEquals(0, app.allCalendars.getExceptionDayCount(c));
+  }
+
+  @Test
+  void setActivityCalendar_withNoSelectionIsANoOp () {
+    app.scheduleSetActivityCalendar(0);
+    // Nothing to assert against (no Activity exists) - this is really
+    // just confirming it doesn't throw, same guard-coverage shape every
+    // other "no selection" test in this file already follows.
+  }
+
+  @Test
+  void setActivityCalendar_setsTheSelectedActivitysOwnOverride () {
+    int c = app.scheduleCreateCalendar();
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.scheduleSetActivityCalendar(c);
+
+    assertEquals(c, app.allActivities.getCalendarIndex(a));
+  }
+
+  @Test
+  void setActivityCalendar_minusOneClearsBackToDefault () {
+    int c = app.scheduleCreateCalendar();
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSetActivityCalendar(c);
+    assertEquals(c, app.allActivities.getCalendarIndex(a)); // sanity
+
+    app.scheduleSetActivityCalendar(-1);
+
+    assertEquals(-1, app.allActivities.getCalendarIndex(a));
+  }
+
+  @Test
+  void setActivityCalendar_invalidIndexIsRejectedWithoutChangingTheCurrentValue () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.scheduleSetActivityCalendar(99);
+
+    assertEquals(-1, app.allActivities.getCalendarIndex(a)); // still the default, unchanged
+  }
+
   // ================= field setters - Activity ================================
 
   @Test
@@ -929,6 +1089,100 @@ class ScheduleMenuActionsTest {
 
     assertEquals(0.5f, app.allActivities.getCompletion(a), 0.0001f);
     assertEquals(0.1f, app.allActivities.getPreviousCompletion(a), 0.0001f);
+  }
+
+  @Test
+  void commandLine_newCalendar_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+
+    app.runScriptLine("New Calendar");
+
+    assertEquals(1, app.allCalendars.num);
+  }
+
+  @Test
+  void commandLine_setDefaultCalendar_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int first = app.scheduleCreateCalendar();
+    int second = app.scheduleCreateCalendar();
+
+    app.runScriptLine("SetDefaultCalendar " + second);
+
+    assertEquals(second, app.allDefaultCalendarIndex);
+  }
+
+  @Test
+  void commandLine_setCalendarName_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int c = app.scheduleCreateCalendar();
+
+    app.runScriptLine("SetCalendarName " + c + " Night Shift Crew");
+
+    assertEquals("Night Shift Crew", app.allCalendars.getName(c));
+  }
+
+  @Test
+  void commandLine_toggleCalendarWorkingDay_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int c = app.scheduleCreateCalendar();
+
+    app.runScriptLine("ToggleCalendarWorkingDay " + c + " 6"); // Saturday
+
+    assertTrue(app.allCalendars.isWorkingDay(c, 2)); // 1970-01-03, a Saturday
+  }
+
+  @Test
+  void commandLine_addCalendarExceptionDay_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int c = app.scheduleCreateCalendar();
+
+    app.runScriptLine("AddCalendarExceptionDay " + c + " 1970-01-01");
+
+    assertEquals(1, app.allCalendars.getExceptionDayCount(c));
+  }
+
+  @Test
+  void commandLine_removeCalendarExceptionDay_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int c = app.scheduleCreateCalendar();
+    app.allCalendars.addExceptionDay(c, 0);
+
+    app.runScriptLine("RemoveCalendarExceptionDay " + c + " 1970-01-01");
+
+    assertEquals(0, app.allCalendars.getExceptionDayCount(c));
+  }
+
+  @Test
+  void commandLine_setActivityCalendar_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int c = app.scheduleCreateCalendar();
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.runScriptLine("SetActivityCalendar " + c);
+
+    assertEquals(c, app.allActivities.getCalendarIndex(a));
+  }
+
+  @Test
+  void commandLine_setActivityCalendar_default_clearsBackToMinusOne () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int c = app.scheduleCreateCalendar();
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSetActivityCalendar(c);
+
+    app.runScriptLine("SetActivityCalendar default");
+
+    assertEquals(-1, app.allActivities.getCalendarIndex(a));
   }
 
   @Test

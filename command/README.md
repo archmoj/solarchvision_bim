@@ -1743,6 +1743,16 @@ click can't supply any extra target/text/number of its own:
     ahead or behind" has no stable reference, since the live Planned
     dates are also the thing a person would naturally adjust as the
     project goes
+-   `New Calendar`: creates a new Calendar named "Calendar N" with a
+    default Monday-Friday working-days pattern and no exception days.
+    The very first Calendar created in a project also becomes the
+    project's own default outright; every later one leaves the current
+    default alone until `SetDefaultCalendar` below explicitly changes
+    it. Project-wide, like `Set Baseline 1`/`Set Baseline 2` above.
+    Calendars exist for working-day-aware scheduling math (a planned
+    Critical Path feature, not yet built) - a Calendar's own working
+    days and exception days can be edited with the command-line-only
+    actions below, or from the Schedule tab's own Calendars sub-tab
 -   `Delete Activity`: tombstones (soft-deletes) the currently selected
     Activity and clears the selection; a no-op if nothing, or an
     already-deleted Activity, is selected. Does not remove it from the
@@ -1795,6 +1805,30 @@ one endpoint, the other is the `<targetActivityIndex>` argument):
     command-line typo here is reported back rather than silently
     substituted
 -   `RemoveLink <linkIndex>`: removes the Relationship at that index
+
+Command-line/script only, Calendars - `<calendarIndex>` below is the
+same 0-based index `allCalendars` uses internally, not tied to any
+current selection (unlike the Activity/WBS/Link commands above, a
+Calendar has no "currently selected" concept of its own):
+
+-   `SetDefaultCalendar <calendarIndex|none>`: picks which Calendar is
+    the project's own default (used by any Activity that hasn't
+    overridden it); `none` clears the default back to unset
+-   `SetCalendarName <calendarIndex> <text>`: same rejoining as
+    `SetActivityName` above
+-   `ToggleCalendarWorkingDay <calendarIndex> <0..6>`: flips whether
+    that one weekday is a working day on that Calendar - `0` is Sunday
+    through `6` Saturday (not ISO's Monday=1)
+-   `AddCalendarExceptionDay <calendarIndex> <yyyy-MM-dd>`,
+    `RemoveCalendarExceptionDay <calendarIndex> <yyyy-MM-dd>`: adds or
+    removes a single non-working exception day (a holiday) on that
+    Calendar, regardless of its weekday. One-directional - there's no
+    way to mark a day that would normally be non-working (e.g. a
+    Saturday) as working instead
+-   `SetActivityCalendar <calendarIndex|default>`: overrides which
+    Calendar applies to the currently selected Activity; `default`
+    clears the override back to "use the project's own default
+    Calendar"
 
 ### Show, hide and show/hide
 

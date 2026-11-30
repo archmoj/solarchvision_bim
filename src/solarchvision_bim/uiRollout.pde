@@ -196,6 +196,14 @@ class UI_rollout {
     // increment on top of this same tab, not a blocker for it.
     CHILD_SCHEDULE_SELECTED_ACTIVITY = pushChild("Selected Activity");
     CHILD_SCHEDULE_LINK_SELECTION = pushChild("Link Selection");
+    // "Calendars -> Critical Path -> Resource Overallocation" step 1
+    // (design discussion before this was built) - create/rename/toggle
+    // working days/add exception days for every Calendar, and pick the
+    // project's own default, from one project-wide tab, same reason
+    // "New Root WBS"/"Purge Deleted Activities" live on the
+    // project-wide Activities tab rather than the per-Activity detail
+    // tab.
+    CHILD_SCHEDULE_CALENDARS = pushChild("Calendars");
   }
 
   int PARENT_PERIOD_SCENARIOS;
@@ -257,6 +265,7 @@ class UI_rollout {
   int CHILD_SCHEDULE_ACTIVITIES;
   int CHILD_SCHEDULE_SELECTED_ACTIVITY;
   int CHILD_SCHEDULE_LINK_SELECTION;
+  int CHILD_SCHEDULE_CALENDARS;
 
   ArrayList<ArrayList<String>> allRollouts = new ArrayList<ArrayList<String>>();
   int _lastParentIndex = -1; // which category pushChild() appends into
@@ -1289,6 +1298,8 @@ class UI_rollout {
         this.drawScheduleSelectedActivityTab();
       } else if (this.child == CHILD_SCHEDULE_LINK_SELECTION) {
         this.drawScheduleLinkSelectionTab();
+      } else if (this.child == CHILD_SCHEDULE_CALENDARS) {
+        this.drawScheduleCalendarsTab();
       }
     }
 
@@ -4456,6 +4467,14 @@ class UI_rollout {
   // recently.
   String currentScheduleSelectionKind = "";
 
+  // drawScheduleCalendarsTab()'s own "Add Exception Day" picker state -
+  // one shared day-count, not one per Calendar: there's only ever one
+  // in-progress "day about to be added" at a time, regardless of which
+  // Calendar's own Add Exception Day button eventually commits it, same
+  // reason this tab draws the Year/Month/Day picker itself only once
+  // rather than once per Calendar row.
+  float calendarExceptionDayStaging = 0;
+
   // drawScheduleSelectedActivityTab()'s own "+ Add Link" panel state -
   // a Link is created against whatever Activity is currently selected
   // (currentActivityIndex) and a second, separately-chosen target
@@ -5082,6 +5101,14 @@ class UI_rollout {
   // already-existing Links (e.g. from a P6 XML import) read-only, by
   // name, so an import's own relationships are at least visible before
   // there's a way to add more by hand.
+  //
+  // Every _SpinnerText() call below resets this.textEditJustCommitted
+  // back to false immediately after reading it, not just checks it -
+  // _SpinnerText() itself only ever sets that flag true, never clears
+  // it, so with two or more text fields drawn per frame, an unconsumed
+  // true left over from the field that actually committed would
+  // otherwise also be read as true by every text field drawn after it
+  // that same frame, misapplying its committed text to them too.
   void drawScheduleSelectedActivityTab () {
 
     int n = this.currentActivityIndex;
@@ -5098,11 +5125,13 @@ class UI_rollout {
     // "SetActivityCompletion" actions.
     this._SpinnerText(X_control, Y_control, "Name", allActivities.getName(n));
     if (this.textEditJustCommitted) {
+      this.textEditJustCommitted = false; // consumed - see this method's own header comment on why every _SpinnerText() call site must reset this, not just read it
       scheduleSetActivityName(this.textEditCommittedValue);
     }
 
     this._SpinnerText(X_control, Y_control, "Status", allActivities.getStatus(n));
     if (this.textEditJustCommitted) {
+      this.textEditJustCommitted = false;
       scheduleSetActivityStatus(this.textEditCommittedValue);
     }
 
@@ -5124,6 +5153,34 @@ class UI_rollout {
     this.scheduleModifyActivityDateField("Planned Finish", allActivities.getScheduleFinish(n), (d) -> allActivities.setScheduleFinish(n, d));
     this.scheduleModifyActivityDateField("Actual Start", allActivities.getActualStart(n), (d) -> allActivities.setActualStart(n, d));
     this.scheduleModifyActivityDateField("Actual Finish", allActivities.getActualFinish(n), (d) -> allActivities.setActualFinish(n, d));
+
+    // Calendar override (calendars.pde's own calendarIndex field) -
+    // -1 (Spinner's own min bound here) means "use the project
+    // default" (allDefaultCalendarIndex, globalVariables.pde), same
+    // "-1 == unassigned/not overridden" convention wbsNodeIndex's own
+    // Spinner-less field already uses. Not wrapped through
+    // scheduleModifyActivityDateField()'s own
+    // beginScheduleChange()/endScheduleChange() pattern (this isn't a
+    // date), but scheduleSetActivityCalendar() itself still wraps the
+    // actual write the same way, since calendarIndex IS an Activities
+    // field, unlike Calendars itself.
+    Y_control += 10 * this.view_S;
+    fill(0);
+    textAlign(LEFT, CENTER);
+    textSize(12 * this.view_S);
+    Y_control += 16 * this.view_S;
+    int effectiveCalendar = allCalendars.effectiveCalendarIndexForActivity(n);
+    String effectiveCalendarLabel = (allActivities.getCalendarIndex(n) == -1)
+      ? ("default" + ((effectiveCalendar >= 0) ? " = Calendar " + effectiveCalendar : " (none set)"))
+      : ("Calendar " + allActivities.getCalendarIndex(n));
+    text("Calendar: " + effectiveCalendarLabel, X_control, Y_control - 8 * this.view_S);
+
+    int oldCalendarIndex = allActivities.getCalendarIndex(n);
+    int maxCalendarIndex = max(-1, allCalendars.num - 1); // -1..-1 (effectively static) when there are no Calendars yet, rather than a misleading -1..0 range with no Calendar 0 to actually pick
+    int newCalendarIndex = this.Spinner(X_control, Y_control, 0, 0, 0, "Calendar Index (-1 = default)", oldCalendarIndex, -1, maxCalendarIndex, 1);
+    if (newCalendarIndex != oldCalendarIndex) {
+      scheduleSetActivityCalendar(newCalendarIndex);
+    }
 
     // Links list - each row now carries its own "x" Remove affordance
     // (links.pde's own removeAt(), new this step). Removal is deferred
@@ -5330,6 +5387,156 @@ class UI_rollout {
           setLinkedActivityForTarget(target, n);
         }
         UI_rollout.revise();
+      }
+    }
+  }
+
+  // CHILD_SCHEDULE_CALENDARS - create/rename/toggle working days/manage
+  // exception days for every Calendar (calendars.pde), and pick the
+  // project's own default. Project-wide, not tied to any Activity
+  // selection, same reason "New Root WBS"/"Set Baseline 1"/"Reschedule"
+  // live on the Activities tab rather than the per-Activity detail
+  // tab. None of the writes here go through beginScheduleChange()/
+  // endScheduleChange() - Calendars sits outside the Schedule
+  // undo-history's own snapshot (calendars.pde's own header comment),
+  // same reasoning the Activities tab's own As-Of Date field already
+  // follows.
+  void drawScheduleCalendarsTab () {
+
+    if (this.drawScheduleTextButton(X_control, Y_control, "New Calendar")) {
+      scheduleCreateCalendar();
+    }
+
+    if (allCalendars.num == 0) {
+      this.modifySelectedMessage(
+        "No Calendars yet - click New Calendar above.", 30 * this.view_S
+      );
+      return;
+    }
+
+    // One shared "day about to be added" picker, drawn once here rather
+    // than once per Calendar row below - see calendarExceptionDayStaging's
+    // own declaration comment for why.
+    int[] stagingYmd = new int[3];
+    allActivities.ymdFromDays((int) this.calendarExceptionDayStaging, stagingYmd);
+
+    Y_control += 16 * this.view_S;
+    fill(0);
+    textAlign(LEFT, CENTER);
+    textSize(12 * this.view_S);
+    text("Exception day to add (pick, then use a Calendar's own Add Exception Day button below)", X_control, Y_control - 8 * this.view_S);
+
+    int newYear = this.Spinner(X_control, Y_control, 0, 0, 0, "Exception Day Year", stagingYmd[0], 1, 9999, 1);
+    int newMonth = this.Spinner(X_control, Y_control, 0, 0, 0, "Exception Day Month", stagingYmd[1], 1, 12, 1);
+    int newDay = this.Spinner(X_control, Y_control, 0, 0, 0, "Exception Day Day", stagingYmd[2], 1, 31, 1);
+    if (newYear != stagingYmd[0] || newMonth != stagingYmd[1] || newDay != stagingYmd[2]) {
+      this.calendarExceptionDayStaging = allActivities.daysFromYMD(newYear, newMonth, newDay);
+      UI_rollout.revise();
+    }
+    String stagedDateText = nf(newYear, 4) + "-" + nf(newMonth, 2) + "-" + nf(newDay, 2);
+
+    String[] dayLabels = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+
+    for (int c = 0; c < allCalendars.num; c++) {
+
+      Y_control += 14 * this.view_S;
+      strokeWeight(1);
+      stroke(150);
+      line(X_control, Y_control, X_control + this.dX - 20 * this.view_S, Y_control);
+
+      boolean isDefault = (c == allDefaultCalendarIndex);
+
+      fill(0);
+      textAlign(LEFT, CENTER);
+      textSize(12 * this.view_S);
+      Y_control += 16 * this.view_S;
+      text("Calendar " + c + (isDefault ? " (project default)" : ""), X_control, Y_control - 8 * this.view_S);
+
+      this._SpinnerText(X_control, Y_control, "Calendar " + c + " Name", allCalendars.getName(c));
+      if (this.textEditJustCommitted) {
+        this.textEditJustCommitted = false; // consumed - see drawScheduleSelectedActivityTab()'s own header comment on why every _SpinnerText() call site must reset this
+        scheduleSetCalendarName(c, this.textEditCommittedValue);
+      }
+
+      // 7 weekday toggles, Sunday..Saturday - same 0..6 indexing as
+      // Calendars.dayOfWeek() itself (calendars.pde's own header
+      // comment). Same checkbox shape as
+      // drawSceneExplorerShowOnlyVisibleToggle() above, laid out in a
+      // row rather than stacked since there are 7 of them.
+      int mask = allCalendars.getWorkingDaysMask(c);
+      float dayBoxW = 14 * this.view_S;
+      float dayRowH = 18 * this.view_S;
+      float dayX = X_control;
+      Y_control += dayRowH;
+      for (int d = 0; d < 7; d++) {
+        boolean working = ((mask >> d) & 1) != 0;
+        float boxX0 = dayX;
+        float boxY0 = Y_control - dayRowH + (dayRowH - dayBoxW) / 2.0;
+
+        strokeWeight(1);
+        stroke(0);
+        fill(working ? 150 : 255);
+        rect(boxX0, boxY0, dayBoxW, dayBoxW);
+        if (working) {
+          fill(0);
+          textAlign(CENTER, CENTER);
+          textSize(10 * this.view_S);
+          text("✓", boxX0 + dayBoxW / 2.0, boxY0 + dayBoxW / 2.0 + 1);
+        }
+
+        fill(0);
+        textAlign(LEFT, CENTER);
+        textSize(10 * this.view_S);
+        text(dayLabels[d], boxX0 + dayBoxW + 2 * this.view_S, Y_control - dayRowH / 2.0);
+
+        float labelW = textWidth(dayLabels[d]) + 6 * this.view_S;
+        if (isInside(X_clicked, Y_clicked, boxX0, Y_control - dayRowH, boxX0 + dayBoxW + labelW, Y_control)) {
+          X_clicked = -1;
+          Y_clicked = -1;
+          scheduleToggleCalendarWorkingDay(c, d);
+        }
+
+        dayX += dayBoxW + labelW + 10 * this.view_S;
+      }
+
+      if (!isDefault) {
+        if (this.drawScheduleTextButton(X_control, Y_control, "Make Default")) {
+          scheduleSetDefaultCalendar(c);
+        }
+      }
+
+      java.util.ArrayList<Integer> exceptions = allCalendars.getExceptionDaysSorted(c);
+      fill(0);
+      textAlign(LEFT, CENTER);
+      textSize(11 * this.view_S);
+      Y_control += 16 * this.view_S;
+      text("Exception days (" + exceptions.size() + "):", X_control, Y_control - 8 * this.view_S);
+
+      for (int e = 0; e < exceptions.size(); e++) {
+        int[] ymd = new int[3];
+        allActivities.ymdFromDays(exceptions.get(e), ymd);
+        String label = nf(ymd[0], 4) + "-" + nf(ymd[1], 2) + "-" + nf(ymd[2], 2);
+
+        Y_control += 16 * this.view_S;
+        fill(0);
+        textAlign(LEFT, CENTER);
+        textSize(11 * this.view_S);
+        text(label, X_control, Y_control - 8 * this.view_S);
+
+        float removeX0 = X_control + 80 * this.view_S;
+        float removeY0 = Y_control - 16 * this.view_S;
+        float removeW = 60 * this.view_S;
+        float removeH = 16 * this.view_S;
+        text("[Remove]", removeX0, Y_control - 8 * this.view_S);
+        if (isInside(X_clicked, Y_clicked, removeX0, removeY0, removeX0 + removeW, removeY0 + removeH)) {
+          X_clicked = -1;
+          Y_clicked = -1;
+          scheduleRemoveCalendarExceptionDay(c, label);
+        }
+      }
+
+      if (this.drawScheduleTextButton(X_control, Y_control, "Add Exception Day")) {
+        scheduleAddCalendarExceptionDay(c, stagedDateText);
       }
     }
   }

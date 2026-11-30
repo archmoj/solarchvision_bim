@@ -180,13 +180,17 @@ XML buildProjectSnapshot (boolean copyTexturesAlongside) {
 
   allGroups.to_XML(geometryGroup);
 
+  allCalendars.to_XML(scheduleGroup); // before allWbsNodes/allActivities/allLinks below - Activities reference a Calendar by index (activities.pde's own calendarIndex), same "referenced class first" ordering Groups follows relative to Faces/Polylines/... - even though Calendars itself sits outside the Schedule undo-history snapshot (calendars.pde's own header comment)
+
   allWbsNodes.to_XML(scheduleGroup);
 
-  allActivities.to_XML(scheduleGroup); // after allWbsNodes - Activities reference a WbsNode by index (activities.pde's own wbsNodeIndex), same "referenced class first" ordering Groups follows relative to Faces/Polylines/...
+  allActivities.to_XML(scheduleGroup); // after allWbsNodes/allCalendars - Activities reference a WbsNode and a Calendar by index
 
   allLinks.to_XML(scheduleGroup); // after allActivities - Links reference two Activities by index (links.pde)
 
   XML_setFloat(scheduleGroup, "asOfDate", scheduleAsOfDate); // globalVariables.pde's own scalar, not any one class's own field - see that declaration's own comment
+
+  XML_setInt(scheduleGroup, "defaultCalendarIndex", allDefaultCalendarIndex); // globalVariables.pde's own scalar, same reasoning as asOfDate just above
 
   Terrain.to_XML(environmentGroup, copyTexturesAlongside);
 

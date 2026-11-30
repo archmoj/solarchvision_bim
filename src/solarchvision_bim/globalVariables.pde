@@ -477,6 +477,23 @@ Activities allActivities = new Activities();
 
 Links allLinks = new Links();
 
+Calendars allCalendars = new Calendars();
+
+// Names which entry of allCalendars (calendars.pde) is the project's
+// own default working calendar - -1 means "none chosen yet" (a
+// project with no Calendars created at all, or none picked as
+// default), in which case Calendars.isWorkingDay()/
+// effectiveCalendarIndexForActivity() both fall back to a baked-in
+// Monday-Friday default rather than treating every day as working.
+// Deliberately NOT wrapped in beginScheduleChange()/endScheduleChange()
+// when changed, same reasoning as this file's own scheduleAsOfDate -
+// Calendars themselves sit outside the Schedule undo-history's own
+// snapshot (undoRedoSchedule.pde's own buildScheduleSnapshot() only
+// ever captures WbsNodes/Activities/Links), so wrapping a change here
+// would push a spurious "undo does nothing visible" entry the same way
+// wrapping scheduleAsOfDate's own changes would.
+int allDefaultCalendarIndex = -1;
+
 SolidImpacts allSolidImpacts = new SolidImpacts();
 
 SolarImpacts allSolarImpacts = new SolarImpacts();

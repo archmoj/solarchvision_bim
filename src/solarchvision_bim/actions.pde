@@ -693,6 +693,10 @@ void build_allActions() {
     schedulePurgeDeletedActivities();
   });
 
+  putAction("New Calendar", () -> {
+    scheduleCreateCalendar();
+  });
+
   // Command-line-only Schedule actions (no menu entry - a menu click
   // supplies no text/number/target) - scheduleMenuActions.pde's own
   // "SECOND SECTION" header comment explains why each is registered
@@ -787,6 +791,69 @@ void build_allActions() {
     try { idx = Integer.parseInt(args[1]); }
     catch (Exception ex) { printError("Invalid link index for RemoveLink: " + args[1]); return; }
     scheduleRemoveLinkAt(idx);
+  });
+
+  // Command-line-only Calendar actions (calendars.pde) - no menu entry
+  // beyond the plain "New Calendar" above, same reason every other
+  // command here has none: each of these needs a Calendar index (and,
+  // for most, further text/number/date args) a menu click can't supply.
+
+  putAction("SetDefaultCalendar", (args) -> {
+    if (args.length < 2) { printError("SetDefaultCalendar <calendarIndex|none>"); return; }
+    int idx;
+    if (args[1].equalsIgnoreCase("none")) {
+      idx = -1;
+    } else {
+      try { idx = Integer.parseInt(args[1]); }
+      catch (Exception ex) { printError("Invalid Calendar index for SetDefaultCalendar: " + args[1]); return; }
+    }
+    scheduleSetDefaultCalendar(idx);
+  });
+
+  putAction("SetCalendarName", (args) -> {
+    if (args.length < 3) { printError("SetCalendarName <calendarIndex> <text>"); return; }
+    int idx;
+    try { idx = Integer.parseInt(args[1]); }
+    catch (Exception ex) { printError("Invalid Calendar index for SetCalendarName: " + args[1]); return; }
+    scheduleSetCalendarName(idx, scheduleJoinArgsFrom(args, 2));
+  });
+
+  putAction("ToggleCalendarWorkingDay", (args) -> {
+    if (args.length < 3) { printError("ToggleCalendarWorkingDay <calendarIndex> <0=Sun..6=Sat>"); return; }
+    int idx, dow;
+    try { idx = Integer.parseInt(args[1]); }
+    catch (Exception ex) { printError("Invalid Calendar index for ToggleCalendarWorkingDay: " + args[1]); return; }
+    try { dow = Integer.parseInt(args[2]); }
+    catch (Exception ex) { printError("Invalid day of week for ToggleCalendarWorkingDay: " + args[2]); return; }
+    scheduleToggleCalendarWorkingDay(idx, dow);
+  });
+
+  putAction("AddCalendarExceptionDay", (args) -> {
+    if (args.length < 3) { printError("AddCalendarExceptionDay <calendarIndex> <yyyy-MM-dd>"); return; }
+    int idx;
+    try { idx = Integer.parseInt(args[1]); }
+    catch (Exception ex) { printError("Invalid Calendar index for AddCalendarExceptionDay: " + args[1]); return; }
+    scheduleAddCalendarExceptionDay(idx, args[2]);
+  });
+
+  putAction("RemoveCalendarExceptionDay", (args) -> {
+    if (args.length < 3) { printError("RemoveCalendarExceptionDay <calendarIndex> <yyyy-MM-dd>"); return; }
+    int idx;
+    try { idx = Integer.parseInt(args[1]); }
+    catch (Exception ex) { printError("Invalid Calendar index for RemoveCalendarExceptionDay: " + args[1]); return; }
+    scheduleRemoveCalendarExceptionDay(idx, args[2]);
+  });
+
+  putAction("SetActivityCalendar", (args) -> {
+    if (args.length < 2) { printError("SetActivityCalendar <calendarIndex|default>"); return; }
+    int idx;
+    if (args[1].equalsIgnoreCase("default")) {
+      idx = -1;
+    } else {
+      try { idx = Integer.parseInt(args[1]); }
+      catch (Exception ex) { printError("Invalid Calendar index for SetActivityCalendar: " + args[1]); return; }
+    }
+    scheduleSetActivityCalendar(idx);
   });
 
   putAction("Export 3D > KML", () -> {

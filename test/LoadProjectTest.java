@@ -296,6 +296,57 @@ class LoadProjectTest {
   }
 
   @Test
+  void loadProject_roundTripsCalendarsAndDefaultCalendarIndex () throws IOException {
+    // allCalendars (calendars.pde) and allDefaultCalendarIndex
+    // (globalVariables.pde) - Calendars itself round-trips through its
+    // own to_XML()/from_XML() (also covered directly in
+    // ScheduleTest.java), written into the same "schedule" XML group
+    // as WbsNodes/Activities/Links; defaultCalendarIndex is a plain
+    // scalar against that group, same pattern as scheduleAsOfDate just
+    // above.
+    int c = app.allCalendars.create("Night Shift");
+    app.allCalendars.setWorkingDaysMask(c, 0x7F);
+    app.allCalendars.addExceptionDay(c, 10);
+    app.allDefaultCalendarIndex = c;
+
+    Path saved = saveToTempFile("load-project-calendars-test");
+
+    app.allCalendars.makeEmpty(0);
+    app.allDefaultCalendarIndex = -1;
+
+    loadExpectingTheKnownFrameLayoutNPE(saved);
+
+    assertEquals(1, app.allCalendars.num);
+    assertEquals("Night Shift", app.allCalendars.getName(0));
+    assertEquals(0x7F, app.allCalendars.getWorkingDaysMask(0));
+    assertTrue(app.allCalendars.isExceptionDay(0, 10));
+    assertEquals(0, app.allDefaultCalendarIndex);
+  }
+
+  @Test
+  void parseXmlVariables_calendars_defaultEmpty_onAFileSavedBeforeCalendarsExisted () {
+    // Same "no CLASS_STAMP child to find" case
+    // parseXmlVariables.pde's own comment on this describes - a file
+    // saved between Reschedule and Calendars existing has a "schedule"
+    // group (so WbsNodes/Activities/Links parse normally) but no
+    // "calendar" child inside it yet.
+    processing.data.XML xml = app.buildProjectSnapshot(true);
+    processing.data.XML scheduleGroup = xml.getChild("schedule");
+    assertNotNull(scheduleGroup, "sanity check: a current save really does have a schedule group");
+    processing.data.XML calendarChild = scheduleGroup.getChild(app.allCalendars.CLASS_STAMP);
+    assertNotNull(calendarChild, "sanity check: a current save really does have a calendar child");
+    scheduleGroup.removeChild(calendarChild);
+
+    app.allCalendars.create("Should be wiped by the load below");
+    app.allDefaultCalendarIndex = 12345; // sanity: a clearly-non-default value before parsing
+
+    app.parse_XML_variables(xml, false, true);
+
+    assertEquals(0, app.allCalendars.num);
+    assertEquals(-1, app.allDefaultCalendarIndex);
+  }
+
+  @Test
   void loadProject_roundTripsALayerVariable () throws IOException {
     // Covers the "layer" sub-element of "variable".
     app.developLayerOption = 2;

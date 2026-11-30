@@ -474,3 +474,129 @@ void scheduleSetBaseline2 () {
   endScheduleChange();
   UI_rollout.revise();
 }
+
+// =============================================================================
+// Calendars (calendars.pde) - step 1 of "Calendars -> Critical Path ->
+// Resource Overallocation" (design discussion before this was built).
+// None of these are wrapped in beginScheduleChange()/endScheduleChange() -
+// Calendars sits outside the Schedule undo-history's own snapshot
+// (calendars.pde's own header comment, same reasoning as
+// globalVariables.pde's own scheduleAsOfDate/allDefaultCalendarIndex),
+// so wrapping a change here would push a spurious "undo does nothing
+// visible" entry. scheduleSetActivityCalendar() at the bottom is the
+// one exception - it writes an Activities field, so it follows every
+// other per-Activity setter's own beginScheduleChange()/
+// endScheduleChange() convention instead.
+
+// Returns the newly-created Calendar's own index - callers that don't
+// need it (the "New Calendar" menu/console action, the rollout button)
+// simply ignore the return value, same as any other Java call whose
+// result isn't needed.
+int scheduleCreateCalendar () {
+  int n = allCalendars.create("Calendar " + (allCalendars.num + 1));
+  // First Calendar in the project - make it the default outright,
+  // rather than leaving the person to separately call
+  // SetDefaultCalendar right after creating their very first one.
+  // Every later Calendar leaves allDefaultCalendarIndex alone - only an
+  // explicit SetDefaultCalendar changes it from then on.
+  if (allDefaultCalendarIndex < 0) allDefaultCalendarIndex = n;
+  UI_rollout.revise();
+  return n;
+}
+
+void scheduleSetDefaultCalendar (int calendarIndex) {
+  if (calendarIndex != -1 && (calendarIndex < 0 || calendarIndex >= allCalendars.num)) {
+    printError("SetDefaultCalendar: invalid Calendar index " + calendarIndex + ".");
+    return;
+  }
+  allDefaultCalendarIndex = calendarIndex;
+  UI_rollout.revise();
+}
+
+void scheduleSetCalendarName (int calendarIndex, String name) {
+  if (calendarIndex < 0 || calendarIndex >= allCalendars.num) {
+    printError("SetCalendarName: invalid Calendar index " + calendarIndex + ".");
+    return;
+  }
+  allCalendars.setName(calendarIndex, name);
+  UI_rollout.revise();
+}
+
+// dayOfWeek: 0=Sunday..6=Saturday, same indexing as
+// Calendars.dayOfWeek() itself (calendars.pde's own header comment).
+void scheduleToggleCalendarWorkingDay (int calendarIndex, int dayOfWeek) {
+  if (calendarIndex < 0 || calendarIndex >= allCalendars.num) {
+    printError("ToggleCalendarWorkingDay: invalid Calendar index " + calendarIndex + ".");
+    return;
+  }
+  if (dayOfWeek < 0 || dayOfWeek > 6) {
+    printError("ToggleCalendarWorkingDay: day of week must be 0 (Sunday) through 6 (Saturday), not " + dayOfWeek + ".");
+    return;
+  }
+  allCalendars.toggleWorkingDay(calendarIndex, dayOfWeek);
+  UI_rollout.revise();
+}
+
+// Shared arg-parsing for AddCalendarExceptionDay/RemoveCalendarExceptionDay
+// below - both need a real date (unlike scheduleParseDateArgOrClear()'s
+// own callers, "clear" has no meaning for a single exception day, so
+// this is intentionally a thinner wrapper, not a reuse of that one).
+private int scheduleParseCalendarExceptionDateArg (String raw) {
+  if (raw == null || raw.trim().length() < 10) return SCHEDULE_DATE_ARG_INVALID;
+  try {
+    int year = Integer.parseInt(raw.substring(0, 4));
+    int month = Integer.parseInt(raw.substring(5, 7));
+    int day = Integer.parseInt(raw.substring(8, 10));
+    return allActivities.daysFromYMD(year, month, day);
+  }
+  catch (Exception e) {
+    return SCHEDULE_DATE_ARG_INVALID;
+  }
+}
+
+void scheduleAddCalendarExceptionDay (int calendarIndex, String date) {
+  if (calendarIndex < 0 || calendarIndex >= allCalendars.num) {
+    printError("AddCalendarExceptionDay: invalid Calendar index " + calendarIndex + ".");
+    return;
+  }
+  int days = scheduleParseCalendarExceptionDateArg(date);
+  if (days == SCHEDULE_DATE_ARG_INVALID) {
+    printError("AddCalendarExceptionDay: invalid date \"" + date + "\" - use yyyy-MM-dd.");
+    return;
+  }
+  allCalendars.addExceptionDay(calendarIndex, days);
+  UI_rollout.revise();
+}
+
+void scheduleRemoveCalendarExceptionDay (int calendarIndex, String date) {
+  if (calendarIndex < 0 || calendarIndex >= allCalendars.num) {
+    printError("RemoveCalendarExceptionDay: invalid Calendar index " + calendarIndex + ".");
+    return;
+  }
+  int days = scheduleParseCalendarExceptionDateArg(date);
+  if (days == SCHEDULE_DATE_ARG_INVALID) {
+    printError("RemoveCalendarExceptionDay: invalid date \"" + date + "\" - use yyyy-MM-dd.");
+    return;
+  }
+  allCalendars.removeExceptionDay(calendarIndex, days);
+  UI_rollout.revise();
+}
+
+// calendarIndex == -1 clears the currently selected Activity back to
+// "use the project default" - same convention wbsNodeIndex's own -1
+// already uses for "unassigned".
+void scheduleSetActivityCalendar (int calendarIndex) {
+  int n = UI_rollout.currentActivityIndex;
+  if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+    printError("SetActivityCalendar: select an Activity first.");
+    return;
+  }
+  if (calendarIndex != -1 && (calendarIndex < 0 || calendarIndex >= allCalendars.num)) {
+    printError("SetActivityCalendar: invalid Calendar index " + calendarIndex + ".");
+    return;
+  }
+  beginScheduleChange();
+  allActivities.setCalendarIndex(n, calendarIndex);
+  endScheduleChange();
+  UI_rollout.revise();
+}
