@@ -4447,6 +4447,14 @@ class UI_rollout {
   java.util.HashSet<String> scheduleExplorerExpandedKeys = new java.util.HashSet<String>();
   int currentActivityIndex = -1;
   int currentWbsNodeIndex = -1;
+  // Which of the two a tree click/creation most recently set - "wbs",
+  // "activity", or "" (neither yet) - so drawScheduleActivitiesTab()'s
+  // own detail panel (Phase C) knows which one to show below the tree:
+  // currentActivityIndex/currentWbsNodeIndex are two independent
+  // pointers (a WBS and an Activity can each have their own "last
+  // chosen" value at once), so neither alone says which was chosen most
+  // recently.
+  String currentScheduleSelectionKind = "";
 
   // CHILD_SCENE_EXPLORER_SELECT/_ISOLATE/_LOOK_AT share this one tree
   // view - same rows, same expand/filter state (sceneExplorerExpandedKeys/
@@ -4720,10 +4728,48 @@ class UI_rollout {
   // own Cameras/Sections header rows already have, just with
   // targets.size()==0 there instead of a dedicated "bucket" kind).
   //
-  // Read-only, deliberately: nothing here edits a WBS node's or
-  // Activity's own fields, creates, or deletes anything - that's
-  // Phase B/C, building on top of this same tree unchanged.
+  // Phase C: "New Root WBS"/"New Child WBS"/"New Activity" creation
+  // buttons above the tree, and - below it - an editable detail panel
+  // for whichever of a WBS node or an Activity was most recently chosen
+  // (currentScheduleSelectionKind). Activity tombstone-delete and the
+  // separate, explicit Purge action live in drawScheduleSelectedActivityTab()/
+  // a later increment instead (not this tree tab) - see those methods'
+  // own header comments.
   void drawScheduleActivitiesTab () {
+
+    // "New Child WBS" only makes sense once some WBS node is already
+    // chosen to be its parent; "New Root WBS"/"New Activity" are always
+    // available (a root WBS needs no parent, and an Activity with no
+    // WBS at all is a valid, already-supported state - the "No WBS"
+    // bucket, scheduleExplorer.pde's own comment).
+    if (this.drawScheduleTextButton(X_control, Y_control, "New Root WBS")) {
+      int created = allWbsNodes.create("", "New WBS", -1);
+      this.currentWbsNodeIndex = created;
+      this.currentScheduleSelectionKind = "wbs";
+      UI_rollout.revise();
+    }
+
+    boolean hasCurrentWbs = this.currentWbsNodeIndex >= 0 && this.currentWbsNodeIndex < allWbsNodes.num;
+    if (hasCurrentWbs) {
+      if (this.drawScheduleTextButton(X_control, Y_control, "New Child WBS")) {
+        int created = allWbsNodes.create("", "New WBS", this.currentWbsNodeIndex);
+        this.scheduleExplorerExpandedKeys.add("wbs:" + this.currentWbsNodeIndex); // reveal the new child immediately, same reasoning as the "No WBS" bucket being auto-shown once non-empty
+        this.currentWbsNodeIndex = created;
+        this.currentScheduleSelectionKind = "wbs";
+        UI_rollout.revise();
+      }
+    }
+
+    if (this.drawScheduleTextButton(X_control, Y_control, "New Activity")) {
+      int wbsForNewActivity = (this.currentScheduleSelectionKind.equals("wbs") && hasCurrentWbs) ? this.currentWbsNodeIndex : -1;
+      int created = allActivities.create("New Activity", wbsForNewActivity);
+      if (wbsForNewActivity >= 0) this.scheduleExplorerExpandedKeys.add("wbs:" + wbsForNewActivity);
+      this.currentActivityIndex = created;
+      this.currentScheduleSelectionKind = "activity";
+      UI_rollout.revise();
+    }
+
+    Y_control += 10 * this.view_S;
 
     ArrayList<ScheduleExplorerRow> rows = buildScheduleExplorerRows(this.scheduleExplorerExpandedKeys);
 
@@ -4746,22 +4792,25 @@ class UI_rollout {
       if (clicked) {
         if (row.kind.equals("activity")) {
           this.currentActivityIndex = row.index;
+          this.currentScheduleSelectionKind = "activity";
         } else if (row.kind.equals("wbs")) {
           this.currentWbsNodeIndex = row.index;
+          this.currentScheduleSelectionKind = "wbs";
         }
         // "bucket" (the "No WBS" header) - nothing of its own to select.
         UI_rollout.revise();
       }
     }
 
-    // A minimal, read-only look at whichever Activity is currently
-    // chosen - just enough to confirm a click landed on the right row;
-    // Phase B replaces this block with real editable fields (Spinner()/
-    // _SpinnerText() against allActivities' own setters, wrapped in
-    // beginScheduleChange()/endScheduleChange() the same way every other
-    // Schedule-history write already is).
-    if (this.currentActivityIndex >= 0 && this.currentActivityIndex < allActivities.num && !allActivities.isDeleted(this.currentActivityIndex)) {
-      Y_control += 10 * this.view_S;
+    Y_control += 10 * this.view_S;
+
+    if (this.currentScheduleSelectionKind.equals("activity")
+        && this.currentActivityIndex >= 0 && this.currentActivityIndex < allActivities.num
+        && !allActivities.isDeleted(this.currentActivityIndex)) {
+      // A minimal, read-only look at the current Activity here - full
+      // editing lives in CHILD_SCHEDULE_SELECTED_ACTIVITY (Phase B),
+      // this is just enough to confirm a click landed on the right row
+      // without switching tabs.
       fill(0);
       textAlign(LEFT, CENTER);
       textSize(12 * this.view_S);
@@ -4774,6 +4823,31 @@ class UI_rollout {
       for (String line : lines) {
         Y_control += 16 * this.view_S;
         text(line, this.cX + 10 * this.view_S, Y_control - 8 * this.view_S);
+      }
+    } else if (this.currentScheduleSelectionKind.equals("wbs") && hasCurrentWbs) {
+      // Editable here (unlike the Activity summary just above) - a WBS
+      // node has no dedicated detail tab of its own the way Activities
+      // does (CHILD_SCHEDULE_SELECTED_ACTIVITY), so Code/Name editing
+      // lives right here instead. Not wrapped by WbsNodes.create() the
+      // way creation is (wbsNodes.pde's own comment on why) - a plain
+      // setter write, so the begin/end pair is this call site's own
+      // responsibility, same as scheduleModifyActivityDateField()'s.
+      int n = this.currentWbsNodeIndex;
+
+      this._SpinnerText(X_control, Y_control, "Code", allWbsNodes.getCode(n));
+      if (this.textEditJustCommitted) {
+        beginScheduleChange();
+        allWbsNodes.setCode(n, this.textEditCommittedValue);
+        endScheduleChange();
+        UI_rollout.revise();
+      }
+
+      this._SpinnerText(X_control, Y_control, "Name", allWbsNodes.getName(n));
+      if (this.textEditJustCommitted) {
+        beginScheduleChange();
+        allWbsNodes.setName(n, this.textEditCommittedValue);
+        endScheduleChange();
+        UI_rollout.revise();
       }
     }
   }
