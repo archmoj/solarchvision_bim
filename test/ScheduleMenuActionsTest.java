@@ -163,6 +163,184 @@ class ScheduleMenuActionsTest {
     assertEquals(0, app.allWbsNodes.getParentIndex(newChildIndex));
   }
 
+  // ================= scheduleSelectActivityByIndex ===========================
+  // By-index reselect - the thing this whole feature exists for: letting
+  // a script (or the "Select Activity"/"Select WBS" putValueAction
+  // commands in valueModifier.pde, exercised separately via
+  // runScriptLine below) go back and act on an EARLIER Activity/WBS
+  // node after a later one has already been created, which no other
+  // command could do before this one existed.
+
+  @Test
+  void selectActivityByIndex_selectsIt () {
+    app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    // simulate "New Activity" twice, which always leaves the most
+    // recently created one selected - B, not A.
+    app.UI_rollout.currentActivityIndex = b;
+    app.UI_rollout.currentScheduleSelectionKind = "activity";
+
+    app.scheduleSelectActivityByIndex(0); // reselect A by index, going back
+
+    assertEquals(0, app.UI_rollout.currentActivityIndex);
+    assertEquals("activity", app.UI_rollout.currentScheduleSelectionKind);
+  }
+
+  @Test
+  void selectActivityByIndex_fromAWbsSelection_switchesSelectionKind () {
+    int w = app.allWbsNodes.create("1", "Root", -1);
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentWbsNodeIndex = w;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+
+    app.scheduleSelectActivityByIndex(a);
+
+    assertEquals(a, app.UI_rollout.currentActivityIndex);
+    assertEquals("activity", app.UI_rollout.currentScheduleSelectionKind);
+  }
+
+  @Test
+  void selectActivityByIndex_outOfRange_isANoOpAndLeavesSelectionAlone () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.UI_rollout.currentScheduleSelectionKind = "activity";
+
+    app.scheduleSelectActivityByIndex(5);
+
+    assertEquals(a, app.UI_rollout.currentActivityIndex);
+    assertEquals("activity", app.UI_rollout.currentScheduleSelectionKind);
+  }
+
+  @Test
+  void selectActivityByIndex_negative_isANoOp () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.UI_rollout.currentScheduleSelectionKind = "activity";
+
+    app.scheduleSelectActivityByIndex(-1);
+
+    assertEquals(a, app.UI_rollout.currentActivityIndex);
+  }
+
+  @Test
+  void selectActivityByIndex_tombstoned_isANoOp () {
+    // Activities soft-delete (allActivities.markDeleted(), tombstone -
+    // stable indices with a gap), unlike WBS nodes' own hard-delete
+    // below - the isDeleted() guard this test exercises is exactly why
+    // scheduleSelectActivityByIndex needs its own check beyond a plain
+    // bounds check, unlike scheduleSelectWbsNodeByIndex.
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.markDeleted(a);
+
+    app.scheduleSelectActivityByIndex(a);
+
+    assertEquals("", app.UI_rollout.currentScheduleSelectionKind);
+  }
+
+  // ================= scheduleSelectWbsNodeByIndex ============================
+
+  @Test
+  void selectWbsNodeByIndex_selectsIt () {
+    int root = app.allWbsNodes.create("1", "Root", -1);
+    int child = app.allWbsNodes.create("1.1", "Child", root);
+    app.UI_rollout.currentWbsNodeIndex = child;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+
+    app.scheduleSelectWbsNodeByIndex(root); // go back to the parent
+
+    assertEquals(root, app.UI_rollout.currentWbsNodeIndex);
+    assertEquals("wbs", app.UI_rollout.currentScheduleSelectionKind);
+  }
+
+  @Test
+  void selectWbsNodeByIndex_fromAnActivitySelection_switchesSelectionKind () {
+    int w = app.allWbsNodes.create("1", "Root", -1);
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.UI_rollout.currentScheduleSelectionKind = "activity";
+
+    app.scheduleSelectWbsNodeByIndex(w);
+
+    assertEquals(w, app.UI_rollout.currentWbsNodeIndex);
+    assertEquals("wbs", app.UI_rollout.currentScheduleSelectionKind);
+  }
+
+  @Test
+  void selectWbsNodeByIndex_outOfRange_isANoOp () {
+    int w = app.allWbsNodes.create("1", "Root", -1);
+    app.UI_rollout.currentWbsNodeIndex = w;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+
+    app.scheduleSelectWbsNodeByIndex(5);
+
+    assertEquals(w, app.UI_rollout.currentWbsNodeIndex);
+  }
+
+  // ================= "Select Activity"/"Select WBS" script commands =========
+  // The putValueAction-registered commands themselves (valueModifier.pde),
+  // dispatched exactly the way a .svs script line would reach them -
+  // confirms the whole wiring (tokenizer -> resolveAction ->
+  // putValueAction's own range clamp -> the scheduleSelect*ByIndex
+  // setters above), not just the setters in isolation.
+
+  @Test
+  void selectActivityScriptCommand_reselectsAnEarlierActivity () {
+    app.build_allActions(); // fresh app never runs this itself - RunScriptTest.java's own setUp comment explains why
+    app.runScriptLine("New Activity");
+    app.runScriptLine("New Activity");
+    assertEquals(1, app.UI_rollout.currentActivityIndex); // second one auto-selected
+
+    app.runScriptLine("Select Activity 0");
+
+    assertEquals(0, app.UI_rollout.currentActivityIndex);
+    assertEquals("activity", app.UI_rollout.currentScheduleSelectionKind);
+  }
+
+  @Test
+  void selectWbsScriptCommand_reselectsAnEarlierWbsNode () {
+    app.build_allActions();
+    app.runScriptLine("New Root WBS");
+    app.runScriptLine("New Root WBS");
+    assertEquals(1, app.UI_rollout.currentWbsNodeIndex); // second one auto-selected
+
+    app.runScriptLine("Select WBS 0");
+
+    assertEquals(0, app.UI_rollout.currentWbsNodeIndex);
+    assertEquals("wbs", app.UI_rollout.currentScheduleSelectionKind);
+  }
+
+  @Test
+  void selectActivityScriptCommand_outOfRange_reportsAnErrorAndDoesNotChangeSelection () {
+    app.build_allActions();
+    app.runScriptLine("New Activity");
+
+    app.runScriptLine("Select Activity 5");
+
+    // still the Activity "New Activity" itself selected - the
+    // putValueAction range clamp rejected 5 before scheduleMenuActions'
+    // own setter (and its separate isDeleted() check) ever ran.
+    assertEquals(0, app.UI_rollout.currentActivityIndex);
+  }
+
+  @Test
+  void selectActivityScriptCommand_reselectingTheSameIndexFromAWbsSelection_stillSwitchesKind () {
+    // Regression guard for the specific bug this command's getter is
+    // written to avoid: putValueAction only calls the setter when
+    // getter.get() != the requested value. If the getter just returned
+    // UI_rollout.currentActivityIndex directly, reselecting Activity 0
+    // while a WBS node happens to be selected (currentActivityIndex
+    // still stale at 0 from before) would look like a no-op to
+    // putValueAction and the setter - and the selection-kind switch -
+    // would never run at all.
+    app.build_allActions();
+    app.runScriptLine("New Activity"); // currentActivityIndex == 0, kind "activity"
+    app.runScriptLine("New Root WBS"); // kind flips to "wbs"; currentActivityIndex untouched, still 0
+
+    app.runScriptLine("Select Activity 0");
+
+    assertEquals("activity", app.UI_rollout.currentScheduleSelectionKind);
+  }
+
   // ================= schedulePurgeDeletedActivities ===========================
 
   @Test

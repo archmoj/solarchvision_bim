@@ -493,6 +493,8 @@ class UI_rollout {
     vm.Sun3DDisplayPath(0);
     vm.Sun3DDisplayPattern(0);
     vm.currentCameraIndex(0);
+    vm.selectActivityIndex(0);
+    vm.selectWbsNodeIndex(0);
     vm.cameraClipNear(0);
     vm.cameraClipFar(0);
     vm.Create3DDisplayVertices(0);

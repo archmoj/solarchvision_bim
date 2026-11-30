@@ -1,0 +1,100 @@
+# Exercises "Select Activity <N>"/"Select WBS <N>" (command/README.md's
+# own Schedule section) - the by-index reselect feature this script
+# exists specifically to prove works end-to-end, removing the exact
+# constraint flagged in three earlier scripts' own comments
+# (command/test/schedule_gantt.svs line ~91-96, house_site_schedule.svs
+# line ~195-208, tower_green_schedule.svs's own Set Baseline 1 comment):
+# before this feature, once a later Activity/WBS node had been created,
+# there was no way back to an earlier one to apply a field change - only
+# whichever Activity/WBS node the most recent New Activity/New Root
+# WBS/New Child WBS left selected. This script deliberately creates
+# several Activities/WBS nodes, moves selection away from the first of
+# each, then uses "Select Activity 0"/"Select WBS 0" to go back and
+# prove the field changes below land on that first one, not whatever's
+# currently selected.
+
+# set test time - see schedule_gantt.svs's own comment on why this is
+# pinned and why it has no bearing on the separate Schedule-tab date
+# system below.
+Year 2026
+Month 1
+Day 15
+Hour 10
+
+Delete all
+
+# --- WBS: two root nodes, second one created last so "currentWbsNodeIndex"
+# --- is sitting on index 1, not index 0, before "Select WBS 0" below ----
+New Root WBS
+SetWbsName Site Preparation
+New Root WBS
+SetWbsName Foundations
+
+# --- Activities: two Activities under Site Preparation (WBS index 0) ---
+# "New Root WBS"/"New Child WBS" above left currentScheduleSelectionKind
+# as "wbs" (Foundations, index 1) - "New Activity" right after it would
+# therefore land this first Activity under FOUNDATIONS, not Site
+# Preparation, unless "Select WBS 0" goes back to Site Preparation
+# first. This is itself a second, smaller demonstration of the same
+# by-index-reselect feature: it is not just for jumping back to edit an
+# earlier Activity's own fields (the main point below), but also for
+# making a later "New Activity" attach under an earlier WBS node again
+# - scheduleCreateActivityUnderCurrentSelection() only assigns a new
+# Activity to currentWbsNodeIndex when currentScheduleSelectionKind is
+# still "wbs" (schedule_gantt.svs's own comment on this), which flips to
+# "activity" the moment the FIRST "New Activity" after a WBS selection
+# creates one - so "Select WBS 0" is run again before Site Survey below
+# too, or it would land Unassigned instead of under Site Preparation.
+Select WBS 0
+New Activity
+SetActivityName Clear Site
+SetActivityPlannedStart 2026-02-02
+SetActivityPlannedFinish 2026-02-04
+
+Select WBS 0
+New Activity
+SetActivityName Site Survey
+SetActivityPlannedStart 2026-02-05
+SetActivityPlannedFinish 2026-02-06
+
+# --- Foundations: one Activity, created last so currentActivityIndex is
+# --- sitting on THIS one (index 2), not Clear Site (index 0), going in -
+Select WBS 1
+New Activity
+SetActivityName Pour Footings
+SetActivityPlannedStart 2026-02-09
+SetActivityPlannedFinish 2026-02-13
+AddLink 1 from FS 0
+
+# Baseline 1 captures every Activity's own CURRENT Planned Start/Finish,
+# Clear Site's own 2026-02-02..2026-02-04 included - then "Select
+# Activity 0" goes all the way back to Clear Site (currentActivityIndex
+# is sitting on Pour Footings, index 2, at this point - the whole reason
+# this line is the one this script exists to prove) so the Planned
+# Finish push right after actually lands on Clear Site and not on
+# whichever Activity was last created. The resulting divergence between
+# Clear Site's own thin Baseline 1 outline bar and its live bar on the
+# Gantt chart below is the visible proof this worked - exactly the
+# technique schedule_gantt.svs's own Build Walls example already uses,
+# just reached by reselecting backward instead of acting immediately
+# after creation.
+Set Baseline 1
+Select Activity 0
+SetActivityPlannedFinish 2026-02-11
+
+Compute Critical Path
+
+# As-Of Date inside the (now slipped) Clear Site range - Reschedule
+# derives every Activity's own completion from it, same as
+# schedule_gantt.svs's own As-Of Date/Reschedule pair.
+SetAsOfDate 2026-02-09
+Reschedule
+
+# A frame to let every change above settle and the rollout panel redraw
+# before switching tabs and capturing it - same "=" divider mechanism
+# schedule_gantt.svs's own comment explains in full.
+=======
+
+Show Schedule Gantt
+
+REC.png select_by_index_reschedule

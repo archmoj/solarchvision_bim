@@ -89,6 +89,49 @@ void scheduleDeleteCurrentActivity () {
   UI_rollout.revise();
 }
 
+// By-index reselect, the command-line/script-only counterpart to
+// clicking an "activity" row in the Schedule tab's own explorer tree
+// (uiRollout.pde's drawScheduleExplorerRows() click handler, just above
+// this file's own header comment) - sets exactly what that click sets
+// (currentActivityIndex/currentScheduleSelectionKind), nothing more.
+// Added because no earlier command could do this at all: every script-
+// level Activity/WBS field-setter (SetActivityName, AddLink, Set
+// Baseline 1, ...) acts on "whichever Activity is currently selected",
+// and the ONLY things that ever changed that selection were New
+// Activity/New Root WBS/New Child WBS themselves (each one auto-
+// selecting the thing it just created) - so a script that wanted to go
+// back and edit an EARLIER Activity, once a later one had been created,
+// previously had no way to do it at all.
+void scheduleSelectActivityByIndex (int n) {
+  if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+    displayDirective("Select Activity: " + n + " is not a valid Activity index (0.." + max(0, allActivities.num - 1) + ").");
+    return;
+  }
+  UI_rollout.currentActivityIndex = n;
+  UI_rollout.currentScheduleSelectionKind = "activity";
+  UI_rollout.revise();
+}
+
+// Same idea as scheduleSelectActivityByIndex just above, for WBS nodes -
+// also lets a later "New Activity" attach under an earlier WBS node
+// again (scheduleCreateActivityUnderCurrentSelection above only parents
+// the new Activity when currentScheduleSelectionKind.equals("wbs")), not
+// just "edit the WBS node's own Code/Name fields again". No isDeleted()
+// guard here, unlike the Activity version above: allWbsNodes.removeAt()
+// (used by scheduleRemoveWbsNode, further down) actually shortens the
+// array and shifts later indices down, rather than leaving a tombstone
+// the way Activities' own markDeleted()/allActivities.num do, so a
+// plain bounds check is already exact.
+void scheduleSelectWbsNodeByIndex (int n) {
+  if (n < 0 || n >= allWbsNodes.num) {
+    displayDirective("Select WBS: " + n + " is not a valid WBS index (0.." + max(0, allWbsNodes.num - 1) + ").");
+    return;
+  }
+  UI_rollout.currentWbsNodeIndex = n;
+  UI_rollout.currentScheduleSelectionKind = "wbs";
+  UI_rollout.revise();
+}
+
 // Promotes n's own child WbsNodes and any directly-assigned Activities
 // up to n's own former parent rather than cascading the delete downward
 // (wbsNodes.pde's own removeAt() header comment).

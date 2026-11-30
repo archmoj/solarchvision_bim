@@ -3779,6 +3779,57 @@ class ValueModifier {
     }
     return out;
   }
+  // Script-only by-index reselect for the Schedule tab's own Activity/WBS
+  // explorer selection - see scheduleSelectActivityByIndex()/
+  // scheduleSelectWbsNodeByIndex() (scheduleMenuActions.pde) for the
+  // actual validation (including the isDeleted() tombstone check this
+  // command's own min/max range clamp can't express) and field-setting.
+  // created==0 only: deliberately never wires a UI_rollout.Spinner(...)
+  // call into any draw() site, unlike currentCameraIndex just below -
+  // the Schedule tab's own explorer is click-based, not spinner-based,
+  // so there is no widget for this command to draw as; it only ever
+  // exists as a script/command-line action.
+  int selectActivityIndex (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 1; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    if (created == 0) {
+      putValueAction("Select Activity",
+        // putValueAction only calls the setter when getter.get() !=
+        // the requested value, so the getter has to fold
+        // currentScheduleSelectionKind in too - otherwise re-running
+        // "Select Activity N" to switch back from a currently-selected
+        // WBS node (same N as before, different kind) would look like
+        // a no-op and skip the setter entirely, leaving
+        // currentScheduleSelectionKind stuck on "wbs".
+        () -> (float) (UI_rollout.currentScheduleSelectionKind.equals("activity") ? UI_rollout.currentActivityIndex : -1),
+        (v) -> { scheduleSelectActivityByIndex(int(v)); },
+        () -> (float) (0), () -> (float) max(0, allActivities.num - 1), 1,
+        u1, u2, u3,
+        react.viewChangedOnly);
+    }
+    return 0;
+  }
+  int selectWbsNodeIndex (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 1; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    if (created == 0) {
+      putValueAction("Select WBS",
+        // Same reasoning as selectActivityIndex() just above: fold
+        // currentScheduleSelectionKind into the getter so switching
+        // from a currently-selected Activity back to the same-numbered
+        // WBS node isn't mistaken for a no-op.
+        () -> (float) (UI_rollout.currentScheduleSelectionKind.equals("wbs") ? UI_rollout.currentWbsNodeIndex : -1),
+        (v) -> { scheduleSelectWbsNodeByIndex(int(v)); },
+        () -> (float) (0), () -> (float) max(0, allWbsNodes.num - 1), 1,
+        u1, u2, u3,
+        react.viewChangedOnly);
+    }
+    return 0;
+  }
   float cameraClipNear (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 1; // updateWIN3D

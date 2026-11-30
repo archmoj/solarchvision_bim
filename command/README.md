@@ -1782,6 +1782,26 @@ click can't supply any extra target/text/number of its own:
     selected WBS node if one is selected (unassigned otherwise - an
     Activity currently selected instead of a WBS node does not count),
     and selects it
+-   `Select Activity <N>`, `Select WBS <N>`: reselects a previously
+    created Activity/WBS node by its numeric index (0-based, in creation
+    order - the same index `AddLink`/`RemoveLink`/the command-line
+    `Activity`/`Wbs` arguments elsewhere in this section already use),
+    the by-index command-line/script counterpart to clicking its row in
+    the Schedule tab's own explorer tree. Exists because every other way
+    of changing this selection - `New Root WBS`/`New Child WBS`/`New
+    Activity` above, each auto-selecting the thing it just created - can
+    only ever move the selection FORWARD to something brand new, never
+    back to something made earlier: without this command, a script that
+    created two Activities and then wanted to set a field (`Set Baseline
+    1`, `SetActivityPlannedFinish`, ...) on the FIRST one again had no
+    way to get back to it once the second existed. `N` out of range (or,
+    for `Select Activity`, a tombstoned index - see `Delete Activity`
+    below) reports an error and leaves the current selection unchanged
+    rather than selecting nothing. Selecting an Activity does not clear
+    a currently-selected WBS node, or vice versa - they're independent;
+    only `Select Activity`/`Select WBS` (or a row click) changes which
+    one is treated as "current" for every other Schedule command's own
+    implicit-selection reads
 -   `Reschedule`: re-derives and writes every non-deleted Activity's own
     completion from the project-wide As-Of Date (set via the Activities
     tab's own As-Of Date field; `0`/not set leaves every Activity's
