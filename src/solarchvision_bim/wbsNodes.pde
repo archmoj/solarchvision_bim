@@ -79,6 +79,120 @@ class WbsNodes {
   void setName (int n, String v) { this.name[n] = v; }
   void setParentIndex (int n, int v) { this.parentIndex[n] = v; }
 
+  // Reparent - just a setParentIndex() with a cycle guard, since (unlike
+  // every other field here) a bad parentIndex value can make
+  // scheduleExplorer.pde's own tree-walk loop forever without its
+  // defensive visiting/everShown guards ever kicking in for well-formed
+  // data. Walks up from the proposed new parent; if n itself is on that
+  // chain, the move would make n its own ancestor, so it's refused
+  // (returns false) and parentIndex is left unchanged. newParentIndex ==
+  // n (a node parenting itself directly) is refused the same way, since
+  // the walk below starts at newParentIndex itself.
+  boolean reparent (int n, int newParentIndex) {
+    if (n < 0 || n >= this.num) return false;
+    if (newParentIndex != -1) {
+      int walk = newParentIndex;
+      int guard = 0;
+      while (walk != -1) {
+        if (walk == n) return false; // would create a cycle
+        if (walk < 0 || walk >= this.num) break; // dangling - not this method's problem to fix
+        walk = this.parentIndex[walk];
+        guard++;
+        if (guard > this.num) break; // already-cyclic data elsewhere - don't hang on it either
+      }
+    }
+
+    beginScheduleChange();
+    this.parentIndex[n] = newParentIndex;
+    endScheduleChange();
+    return true;
+  }
+
+  // General-purpose single-node removal - this class's own header
+  // comment named this ("Delete/reparent support isn't built yet")
+  // as the one piece deliberately left out of the first pass; this is
+  // that piece. Unlike Links.removeAt() (links.pde, same step), a
+  // WbsNode IS referenced by index from two places - other WbsNodes'
+  // own parentIndex, and Activities' own wbsNodeIndex (activities.pde)
+  // - so removing one can't just compact and walk away; every such
+  // reference needs remapping too, same shape as
+  // Activities.purgeDeleted()'s own oldToNew[] remap
+  // (activities.pde/links.pde's own reindexActivities()).
+  //
+  // Deleting a WBS folder node is expected to keep what was under it
+  // rather than cascading the delete downward - so both this node's own
+  // child WbsNodes and any Activity directly assigned to it are
+  // promoted to sit under n's own former parent (same place n itself
+  // used to sit), not orphaned to root and not deleted themselves.
+  void removeAt (int n) {
+    if (n < 0 || n >= this.num) return;
+
+    beginScheduleChange();
+
+    int promotedParent = this.parentIndex[n]; // n's own former parent - where its children/Activities move to
+
+    int survivingCount = this.num - 1;
+    int[] oldToNew = new int[this.num];
+    int w = 0;
+    for (int i = 0; i < this.num; i++) {
+      oldToNew[i] = (i == n) ? -1 : w++;
+    }
+    int newPromotedParent = (promotedParent == -1 || promotedParent == n) ? -1
+      : (promotedParent >= 0 && promotedParent < oldToNew.length ? oldToNew[promotedParent] : -1);
+
+    String[] newCode = new String[survivingCount];
+    String[] newName = new String[survivingCount];
+    int[] newParentIndex = new int[survivingCount];
+    String[] newExtraParams = new String[survivingCount];
+
+    w = 0;
+    for (int i = 0; i < this.num; i++) {
+      if (i == n) continue;
+      newCode[w] = this.code[i];
+      newName[w] = this.name[i];
+      newExtraParams[w] = this.extraParams[i];
+      if (this.parentIndex[i] == n) {
+        newParentIndex[w] = newPromotedParent; // this node's children move up to n's own former parent
+      } else if (this.parentIndex[i] >= 0 && this.parentIndex[i] < oldToNew.length) {
+        newParentIndex[w] = oldToNew[this.parentIndex[i]];
+      } else {
+        newParentIndex[w] = -1; // already-dangling - leave it at root rather than guessing
+      }
+      w++;
+    }
+
+    this.num = survivingCount;
+    this.code = newCode;
+    this.name = newName;
+    this.parentIndex = newParentIndex;
+    this.extraParams = newExtraParams;
+
+    // Activities directly assigned to n move up the same way its child
+    // WbsNodes just did - done BEFORE endScheduleChange() returns below,
+    // not after: buildScheduleSnapshot() (undoRedoSchedule.pde) captures
+    // WbsNodes/Activities/Links together as one committed snapshot per
+    // begin/endScheduleChange() pair, so an Activities write made after
+    // this method's own endScheduleChange() had already closed the pair
+    // would silently fall outside that snapshot - undoable-looking but
+    // not actually undone/redone in lockstep with the WbsNodes change
+    // that caused it. allActivities is this file's one cross-class
+    // reference, same direct-global convention scheduleExplorer.pde/
+    // scheduleShading.pde already use rather than threading Activities
+    // through as a parameter (unlike links.pde's removeLinksTouchingActivity(),
+    // which is called mid-purge, before purgeDeleted() has settled its
+    // own arrays - no such ordering constraint applies here).
+    for (int a = 0; a < allActivities.num; a++) {
+      int wbsRef = allActivities.getWbsNodeIndex(a);
+      if (wbsRef == n) {
+        allActivities.setWbsNodeIndex(a, newPromotedParent);
+      } else if (wbsRef > n) {
+        allActivities.setWbsNodeIndex(a, wbsRef - 1); // oldToNew[wbsRef] without rebuilding it - every index above n shifts down by exactly one
+      }
+    }
+
+    endScheduleChange();
+  }
+
   // Defensive the same way Groups.getExtraParams() is - never throws,
   // just reads as "no extra params" past the end.
   String getExtraParams (int n) {

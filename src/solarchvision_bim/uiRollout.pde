@@ -4469,6 +4469,13 @@ class UI_rollout {
   String pendingLinkType = "FS"; // cycles FS/SS/FF/SF - see links.pde's own header comment
   float pendingLinkLag = 0;
 
+  // drawScheduleActivitiesTab()'s own WBS "Reparent" panel toggle - the
+  // target itself is just this.currentWbsNodeIndex (reparenting is
+  // always "move the WBS node currently selected"), so unlike the Add
+  // Link panel above this needs only the one toggle, no separate
+  // pending-target field of its own.
+  boolean scheduleReparentingWbs = false;
+
   // CHILD_SCENE_EXPLORER_SELECT/_ISOLATE/_LOOK_AT share this one tree
   // view - same rows, same expand/filter state (sceneExplorerExpandedKeys/
   // sceneExplorerShowOnlyVisible just above are deliberately NOT
@@ -4904,6 +4911,55 @@ class UI_rollout {
         beginScheduleChange();
         allWbsNodes.setName(n, this.textEditCommittedValue);
         endScheduleChange();
+        UI_rollout.revise();
+      }
+
+      // Reparent - toggles a flat picker of every other WBS node plus a
+      // "(root)" option. reparent() (wbsNodes.pde) itself wraps the
+      // write and refuses a move that would make n its own ancestor, so
+      // this panel doesn't need to pre-filter n's own descendants out of
+      // the list to stay safe - a refused click just does nothing.
+      Y_control += 20 * this.view_S;
+      if (this.drawScheduleTextButton(X_control, Y_control, this.scheduleReparentingWbs ? "- Reparent" : "Reparent")) {
+        this.scheduleReparentingWbs = !this.scheduleReparentingWbs;
+        UI_rollout.revise();
+      }
+
+      if (this.scheduleReparentingWbs) {
+        Y_control += 16 * this.view_S;
+        int rootSelectionState = (allWbsNodes.getParentIndex(n) == -1) ? ExtraParamsSelectionState.ALL : ExtraParamsSelectionState.NONE;
+        if (this.drawSceneExplorerRow(this.cX + 10 * this.view_S, Y_control, "(root)", 0, rootSelectionState, false, false, null, null)) {
+          if (allWbsNodes.reparent(n, -1)) {
+            this.scheduleReparentingWbs = false;
+            UI_rollout.revise();
+          }
+        }
+        for (int w2 = 0; w2 < allWbsNodes.num; w2++) {
+          if (w2 == n) continue;
+          int selectionState = (allWbsNodes.getParentIndex(n) == w2) ? ExtraParamsSelectionState.ALL : ExtraParamsSelectionState.NONE;
+          if (this.drawSceneExplorerRow(this.cX + 10 * this.view_S, Y_control, allWbsNodes.getName(w2), 0, selectionState, false, false, null, null)) {
+            if (allWbsNodes.reparent(n, w2)) {
+              this.scheduleReparentingWbs = false;
+              UI_rollout.revise();
+            }
+          }
+        }
+      }
+
+      // Delete WBS - promotes n's own children WbsNodes and any
+      // directly-assigned Activities up to n's own former parent rather
+      // than cascading the delete downward (wbsNodes.pde's own
+      // removeAt() header comment). No confirmation dialog, same
+      // established convention as "Purge Deleted"/"Delete Activity"
+      // just above - removeAt() wraps its own write in
+      // beginScheduleChange()/endScheduleChange(), so Ctrl+Z undoes it
+      // like any other Schedule edit.
+      Y_control += 20 * this.view_S;
+      if (this.drawScheduleTextButton(X_control, Y_control, "Delete WBS")) {
+        allWbsNodes.removeAt(n);
+        this.currentWbsNodeIndex = -1;
+        this.currentScheduleSelectionKind = "";
+        this.scheduleReparentingWbs = false;
         UI_rollout.revise();
       }
     }
