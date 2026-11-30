@@ -4762,31 +4762,25 @@ class UI_rollout {
     // available (a root WBS needs no parent, and an Activity with no
     // WBS at all is a valid, already-supported state - the "No WBS"
     // bucket, scheduleExplorer.pde's own comment).
+    // Logic for all three "New ..." buttons now lives in
+    // scheduleMenuActions.pde (scheduleCreateRootWbs()/
+    // scheduleCreateChildWbsUnderCurrent()/
+    // scheduleCreateActivityUnderCurrentSelection()) - shared with the
+    // top menu bar's own Schedule tab, so the two entry points can't
+    // drift out of sync with each other.
     if (this.drawScheduleTextButton(X_control, Y_control, "New Root WBS")) {
-      int created = allWbsNodes.create("", "New WBS", -1);
-      this.currentWbsNodeIndex = created;
-      this.currentScheduleSelectionKind = "wbs";
-      UI_rollout.revise();
+      scheduleCreateRootWbs();
     }
 
     boolean hasCurrentWbs = this.currentWbsNodeIndex >= 0 && this.currentWbsNodeIndex < allWbsNodes.num;
     if (hasCurrentWbs) {
       if (this.drawScheduleTextButton(X_control, Y_control, "New Child WBS")) {
-        int created = allWbsNodes.create("", "New WBS", this.currentWbsNodeIndex);
-        this.scheduleExplorerExpandedKeys.add("wbs:" + this.currentWbsNodeIndex); // reveal the new child immediately, same reasoning as the "No WBS" bucket being auto-shown once non-empty
-        this.currentWbsNodeIndex = created;
-        this.currentScheduleSelectionKind = "wbs";
-        UI_rollout.revise();
+        scheduleCreateChildWbsUnderCurrent();
       }
     }
 
     if (this.drawScheduleTextButton(X_control, Y_control, "New Activity")) {
-      int wbsForNewActivity = (this.currentScheduleSelectionKind.equals("wbs") && hasCurrentWbs) ? this.currentWbsNodeIndex : -1;
-      int created = allActivities.create("New Activity", wbsForNewActivity);
-      if (wbsForNewActivity >= 0) this.scheduleExplorerExpandedKeys.add("wbs:" + wbsForNewActivity);
-      this.currentActivityIndex = created;
-      this.currentScheduleSelectionKind = "activity";
-      UI_rollout.revise();
+      scheduleCreateActivityUnderCurrentSelection();
     }
 
     // Purge Deleted - the explicit, user-triggered action the "Manual
@@ -4820,16 +4814,10 @@ class UI_rollout {
         X_control, Y_control
       );
       Y_control += 24 * this.view_S;
+      // schedulePurgeDeletedActivities() (scheduleMenuActions.pde) -
+      // shared with the top menu bar's own "Purge Deleted Activities".
       if (this.drawScheduleTextButton(X_control, Y_control, "Purge Deleted (" + deletedCount + ")")) {
-        allActivities.purgeDeleted();
-        // Every surviving Activity's own index may have shifted
-        // (purgeDeleted()'s own compaction) - WbsNodes is untouched by
-        // it (links.pde's own reindexActivities() only ever touches
-        // Links' fromActivity/toActivity, never any WbsNode), so only
-        // the Activity-side pointer needs clearing here.
-        this.currentActivityIndex = -1;
-        if (this.currentScheduleSelectionKind.equals("activity")) this.currentScheduleSelectionKind = "";
-        UI_rollout.revise();
+        schedulePurgeDeletedActivities();
       }
     }
 
@@ -4946,21 +4934,13 @@ class UI_rollout {
         }
       }
 
-      // Delete WBS - promotes n's own children WbsNodes and any
-      // directly-assigned Activities up to n's own former parent rather
-      // than cascading the delete downward (wbsNodes.pde's own
-      // removeAt() header comment). No confirmation dialog, same
-      // established convention as "Purge Deleted"/"Delete Activity"
-      // just above - removeAt() wraps its own write in
-      // beginScheduleChange()/endScheduleChange(), so Ctrl+Z undoes it
-      // like any other Schedule edit.
+      // Delete WBS - scheduleDeleteCurrentWbs() (scheduleMenuActions.pde),
+      // shared with the top menu bar's own "Delete WBS". No confirmation
+      // dialog, same established convention as "Purge Deleted"/"Delete
+      // Activity" just above.
       Y_control += 20 * this.view_S;
       if (this.drawScheduleTextButton(X_control, Y_control, "Delete WBS")) {
-        allWbsNodes.removeAt(n);
-        this.currentWbsNodeIndex = -1;
-        this.currentScheduleSelectionKind = "";
-        this.scheduleReparentingWbs = false;
-        UI_rollout.revise();
+        scheduleDeleteCurrentWbs();
       }
     }
   }
@@ -5209,17 +5189,12 @@ class UI_rollout {
     // link that still points at n keeps resolving correctly right up
     // until an explicit, separate Purge actually compacts the array -
     // activities.pde's own header comment on why tombstone+manual-purge
-    // is two steps, not one. markDeleted() already wraps its own write
-    // in beginScheduleChange()/endScheduleChange() (activities.pde), so
-    // this click handler doesn't need to. Resets currentActivityIndex/
-    // currentScheduleSelectionKind afterward since n no longer appears
-    // anywhere this tab's own tree would let a person click back onto it.
+    // is two steps, not one. scheduleDeleteCurrentActivity()
+    // (scheduleMenuActions.pde) - shared with the top menu bar's own
+    // "Delete Activity".
     Y_control += 20 * this.view_S;
     if (this.drawScheduleTextButton(X_control, Y_control, "Delete Activity")) {
-      allActivities.markDeleted(n);
-      this.currentActivityIndex = -1;
-      this.currentScheduleSelectionKind = "";
-      UI_rollout.revise();
+      scheduleDeleteCurrentActivity();
     }
   }
 

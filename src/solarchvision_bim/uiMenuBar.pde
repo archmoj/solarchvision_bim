@@ -154,6 +154,7 @@ class UI_menuBar {
   static final String PARENT_TRANSFORM  = "Transform";
   static final String PARENT_DELETE     = "Delete";
   static final String PARENT_CAPTURE    = "Capture";
+  static final String PARENT_SCHEDULE   = "Schedule";
   static final String PARENT_GUIDE      = "Guide";
 
   String[][] buildMenuItems() {
@@ -816,6 +817,22 @@ class UI_menuBar {
       "Save BMP 3D Graph (Full-Period)"
     },
     {
+      PARENT_SCHEDULE,
+      "Import P6 XML",
+      "Export P6 XML",
+      ___divider___,
+      "Undo Schedule Change",
+      "Redo Schedule Change",
+      ___divider___,
+      "New Root WBS",
+      "New Child WBS",
+      "New Activity",
+      ___divider___,
+      "Delete Activity",
+      "Delete WBS",
+      "Purge Deleted Activities"
+    },
+    {
       PARENT_GUIDE,
       "Show Keyboard Map",
       "Show Mouse Guide"
@@ -885,6 +902,7 @@ class UI_menuBar {
     {"T", PARENT_TRANSFORM},
     {"D", PARENT_DELETE},
     {"P", PARENT_CAPTURE},
+    {"J", PARENT_SCHEDULE},
     {"G", PARENT_GUIDE}
   };
 

@@ -629,6 +629,58 @@ void build_allActions() {
     exportGeojson();
   });
 
+  // "Schedule" top menu tab (uiMenuBar.pde's own PARENT_SCHEDULE,
+  // Alt+J) - every one of these reuses an existing function (either
+  // already built standalone, or newly factored out into
+  // scheduleMenuActions.pde specifically so the rollout Schedule tab's
+  // own buttons and these menu items share one implementation apiece
+  // rather than drifting out of sync with each other - see that file's
+  // own header comment).
+  putAction("Import P6 XML", () -> {
+    selectFile_ImportP6xml();
+  });
+
+  putAction("Export P6 XML", () -> {
+    exportP6xml();
+  });
+
+  // Schedule's own undo/redo history (undoRedoSchedule.pde) - separate
+  // from Scene3D's/Viewport3D's/Station's/Viewport2D's own, same
+  // independence those already have from each other. Never previously
+  // reachable from any menu or keyboard shortcut, only ever called
+  // internally by the Schedule-history machinery itself until now.
+  putAction("Undo Schedule Change", () -> {
+    undoScheduleChange();
+  });
+
+  putAction("Redo Schedule Change", () -> {
+    redoScheduleChange();
+  });
+
+  putAction("New Root WBS", () -> {
+    scheduleCreateRootWbs();
+  });
+
+  putAction("New Child WBS", () -> {
+    scheduleCreateChildWbsUnderCurrent();
+  });
+
+  putAction("New Activity", () -> {
+    scheduleCreateActivityUnderCurrentSelection();
+  });
+
+  putAction("Delete Activity", () -> {
+    scheduleDeleteCurrentActivity();
+  });
+
+  putAction("Delete WBS", () -> {
+    scheduleDeleteCurrentWbs();
+  });
+
+  putAction("Purge Deleted Activities", () -> {
+    schedulePurgeDeletedActivities();
+  });
+
   putAction("Export 3D > KML", () -> {
     exportKml();
   });

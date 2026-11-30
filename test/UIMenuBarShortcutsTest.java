@@ -142,13 +142,18 @@ class UIMenuBarShortcutsTest {
   // ================= PARENT_SHORTCUTS self-consistency ====================
 
   @Test
-  void parentShortcuts_hasExactlyTwentyTwoEntries () {
+  void parentShortcuts_hasExactlyTwentyThreeEntries () {
     // 19 + "G" for the "Guide" menu (uiKeyboardMap.pde's own
     // UIKeyboardMapTest.java covers that one specifically) + "K" for
     // "Make", split out of what used to be the single "Modify" menu +
     // "X" for "F(x,y)", split out of "Create" (its own parametric-
-    // surface family, which had grown to 13 items on its own).
-    assertEquals(22, app.UI_menuBar.PARENT_SHORTCUTS.length);
+    // surface family, which had grown to 13 items on its own) + "J" for
+    // the new "Schedule" menu (this session - explicitly requested as
+    // "J" rather than drawn from the tab's own name, see
+    // parentShortcuts_everyLetterActuallyAppearsInItsOwnParentName()'s
+    // own comment just below on why that's its one documented
+    // exception).
+    assertEquals(23, app.UI_menuBar.PARENT_SHORTCUTS.length);
   }
 
   @Test
@@ -161,15 +166,24 @@ class UIMenuBarShortcutsTest {
 
   @Test
   void parentShortcuts_everyLetterActuallyAppearsInItsOwnParentName () {
-    // No documented exceptions left: this tab was "Faces" (split out of
-    // "Modify") when it first got "K" - every letter actually in "Faces"
-    // was already claimed by another tab at the time, so it took the
-    // nearest unclaimed letter instead of one from its own name - but
-    // renaming it (first to "Look", then to "Make") kept the same
-    // letter, which is now actually in the name too.
+    // One documented exception: "J" for "Schedule" - unlike "K" for
+    // "Make" (which only LOOKS like an exception; see this test's own
+    // history below, it's actually a real letter in "Make" too), "J" is
+    // genuinely not a letter in "SCHEDULE" at all. It was the person's
+    // own explicit request for this specific tab, not drawn from the
+    // tab's own name the way every other shortcut here is - so this is
+    // skipped rather than asserted on.
+    //
+    // Below that: this tab was "Faces" (split out of "Modify") when it
+    // first got "K" - every letter actually in "Faces" was already
+    // claimed by another tab at the time, so it took the nearest
+    // unclaimed letter instead of one from its own name - but renaming
+    // it (first to "Look", then to "Make") kept the same letter, which
+    // is now actually in the name too.
     for (String[] entry : app.UI_menuBar.PARENT_SHORTCUTS) {
       String letter = entry[0];
       String parentName = entry[1];
+      if (parentName.equals(app.UI_menuBar.PARENT_SCHEDULE)) continue;
       assertTrue(
         parentName.toUpperCase().contains(letter),
         "\"" + letter + "\" is not a letter in \"" + parentName + "\""
