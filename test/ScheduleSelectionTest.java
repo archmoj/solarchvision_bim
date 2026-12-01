@@ -390,39 +390,39 @@ class ScheduleSelectionTest {
     assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
   }
 
-  // ================= selectPlannedEntitiesOfCategory ======================
-  // Same shape again, for the Planned (not-yet-started) predicate.
+  // ================= selectNotStartedEntitiesOfCategory ======================
+  // Same shape again, for the Not Started predicate.
 
   @Test
-  void selectPlanned_selectsOnlyTheDirectlyLinkedFaceWhoseActivityHasNotStarted () {
+  void selectNotStarted_selectsOnlyTheDirectlyLinkedFaceWhoseActivityHasNotStarted () {
     app.allFaces.makeEmpty(2);
     int notStarted = app.allActivities.create("Pour Footings", -1);
     app.allActivities.setScheduleStart(notStarted, 10);
     app.allActivities.setScheduleFinish(notStarted, 20);
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), notStarted);
 
-    int count = app.selectPlannedEntitiesOfCategory("face", 5); // before scheduleStart
+    int count = app.selectNotStartedEntitiesOfCategory("face", 5); // before scheduleStart
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
   }
 
   @Test
-  void selectPlanned_excludesADirectlyLinkedFaceWhoseActivityHasAlreadyStarted () {
+  void selectNotStarted_excludesADirectlyLinkedFaceWhoseActivityHasAlreadyStarted () {
     app.allFaces.makeEmpty(1);
     int inProgress = app.allActivities.create("Pour Footings", -1);
     app.allActivities.setScheduleStart(inProgress, 10);
     app.allActivities.setScheduleFinish(inProgress, 20);
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), inProgress);
 
-    int count = app.selectPlannedEntitiesOfCategory("face", 15); // already in progress
+    int count = app.selectNotStartedEntitiesOfCategory("face", 15); // already in progress
 
     assertEquals(0, count);
     assertArrayEquals(new int[0], app.Select3D.faceSelection);
   }
 
   @Test
-  void selectPlanned_linkedGroupCascadesItsOwnPlannedVerdictToEveryMember () {
+  void selectNotStarted_linkedGroupCascadesItsOwnNotStartedVerdictToEveryMember () {
     app.allFaces.makeEmpty(3);
     app.allGroups.makeEmpty(1);
     app.allGroups.setStart_Face(0, 0);
@@ -432,21 +432,21 @@ class ScheduleSelectionTest {
     app.allActivities.setScheduleFinish(notStarted, 20);
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), notStarted);
 
-    int count = app.selectPlannedEntitiesOfCategory("face", 5);
+    int count = app.selectNotStartedEntitiesOfCategory("face", 5);
 
     assertEquals(3, count);
     assertArrayEquals(new int[]{ 0, 1, 2 }, app.Select3D.faceSelection);
   }
 
   @Test
-  void selectPlanned_worksForGroupsToo_directLinkOnly_noCascade () {
+  void selectNotStarted_worksForGroupsToo_directLinkOnly_noCascade () {
     app.allGroups.makeEmpty(1);
     int notStarted = app.allActivities.create("Frame Walls", -1);
     app.allActivities.setScheduleStart(notStarted, 10);
     app.allActivities.setScheduleFinish(notStarted, 20);
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), notStarted);
 
-    int count = app.selectPlannedEntitiesOfCategory("group", 5);
+    int count = app.selectNotStartedEntitiesOfCategory("group", 5);
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
@@ -553,10 +553,10 @@ class ScheduleSelectionTest {
     assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
   }
 
-  // ================= scheduleSelectAllPlanned<X> and siblings ============
+  // ================= scheduleSelectAllNotStarted<X> and siblings ============
 
   @Test
-  void selectAllPlannedFaces_usesTheProjectsOwnCurrentAsOfDate () {
+  void selectAllNotStartedFaces_usesTheProjectsOwnCurrentAsOfDate () {
     app.allFaces.makeEmpty(1);
     int notStarted = app.allActivities.create("Pour Footings", -1);
     app.allActivities.setScheduleStart(notStarted, 10);
@@ -564,14 +564,14 @@ class ScheduleSelectionTest {
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), notStarted);
     app.scheduleAsOfDate = 5;
 
-    int count = app.scheduleSelectAllPlannedFaces();
+    int count = app.scheduleSelectAllNotStartedFaces();
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
   }
 
   @Test
-  void selectAllPlannedPolylines_usesTheProjectsOwnCurrentAsOfDate () {
+  void selectAllNotStartedPolylines_usesTheProjectsOwnCurrentAsOfDate () {
     app.allPolylines.makeEmpty(1);
     int notStarted = app.allActivities.create("Dig Trench", -1);
     app.allActivities.setScheduleStart(notStarted, 10);
@@ -579,14 +579,14 @@ class ScheduleSelectionTest {
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", 0), notStarted);
     app.scheduleAsOfDate = 5;
 
-    int count = app.scheduleSelectAllPlannedPolylines();
+    int count = app.scheduleSelectAllNotStartedPolylines();
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.polylineSelection);
   }
 
   @Test
-  void selectAllPlannedSolids_usesTheProjectsOwnCurrentAsOfDate () {
+  void selectAllNotStartedSolids_usesTheProjectsOwnCurrentAsOfDate () {
     app.allSolids.create(0, 0, 0, 4, 1, 1, 1, 1, 1, 0, 0, 0, 0);
     int notStarted = app.allActivities.create("Pour Slab", -1);
     app.allActivities.setScheduleStart(notStarted, 10);
@@ -594,14 +594,14 @@ class ScheduleSelectionTest {
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("solid", 0), notStarted);
     app.scheduleAsOfDate = 5;
 
-    int count = app.scheduleSelectAllPlannedSolids();
+    int count = app.scheduleSelectAllNotStartedSolids();
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.solidSelection);
   }
 
   @Test
-  void selectAllPlannedModel1Ds_usesTheProjectsOwnCurrentAsOfDate () {
+  void selectAllNotStartedModel1Ds_usesTheProjectsOwnCurrentAsOfDate () {
     app.allModel1Ds.create(0, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
     int notStarted = app.allActivities.create("Run Conduit", -1);
     app.allActivities.setScheduleStart(notStarted, 10);
@@ -609,14 +609,14 @@ class ScheduleSelectionTest {
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("model1d", 0), notStarted);
     app.scheduleAsOfDate = 5;
 
-    int count = app.scheduleSelectAllPlannedModel1Ds();
+    int count = app.scheduleSelectAllNotStartedModel1Ds();
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.model1DSelection);
   }
 
   @Test
-  void selectAllPlannedModel2Ds_usesTheProjectsOwnCurrentAsOfDate () {
+  void selectAllNotStartedModel2Ds_usesTheProjectsOwnCurrentAsOfDate () {
     app.allModel2Ds.create("TREES", 2, 0, 0, 0, 1);
     int notStarted = app.allActivities.create("Plant Trees", -1);
     app.allActivities.setScheduleStart(notStarted, 10);
@@ -624,14 +624,14 @@ class ScheduleSelectionTest {
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("model2d", 0), notStarted);
     app.scheduleAsOfDate = 5;
 
-    int count = app.scheduleSelectAllPlannedModel2Ds();
+    int count = app.scheduleSelectAllNotStartedModel2Ds();
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.model2DSelection);
   }
 
   @Test
-  void selectAllPlannedGroups_usesTheProjectsOwnCurrentAsOfDate () {
+  void selectAllNotStartedGroups_usesTheProjectsOwnCurrentAsOfDate () {
     app.allGroups.makeEmpty(1);
     int notStarted = app.allActivities.create("Frame Walls", -1);
     app.allActivities.setScheduleStart(notStarted, 10);
@@ -639,7 +639,7 @@ class ScheduleSelectionTest {
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), notStarted);
     app.scheduleAsOfDate = 5;
 
-    int count = app.scheduleSelectAllPlannedGroups();
+    int count = app.scheduleSelectAllNotStartedGroups();
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
@@ -648,7 +648,7 @@ class ScheduleSelectionTest {
   // ================= selectOnHoldEntitiesOfCategory =======================
   // (scheduleSelection.pde) - the Activities.isOnHoldAsOf()-driven
   // predicate, plus the exclusion it imposes on the three predicates
-  // above (In Progress/Completed/Planned each AND their own isXAsOf() with
+  // above (In Progress/Completed/Not Started each AND their own isXAsOf() with
   // !isOnHoldAsOf() - the design decision this feature was built
   // around).
 
@@ -741,7 +741,7 @@ class ScheduleSelectionTest {
   }
 
   @Test
-  void selectPlanned_excludesAFaceWhoseActivityIsOnHold_evenBeforeItsOwnStartDate () {
+  void selectNotStarted_excludesAFaceWhoseActivityIsOnHold_evenBeforeItsOwnStartDate () {
     app.allFaces.makeEmpty(1);
     int onHold = app.allActivities.create("Pour Footings", -1);
     app.allActivities.setScheduleStart(onHold, 10);
@@ -749,7 +749,7 @@ class ScheduleSelectionTest {
     app.allActivities.setSuspendDate(onHold, 5); // put on hold before it ever started
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), onHold);
 
-    int count = app.selectPlannedEntitiesOfCategory("face", 7); // before scheduleStart
+    int count = app.selectNotStartedEntitiesOfCategory("face", 7); // before scheduleStart
 
     assertEquals(0, count); // on-hold wins over "not started yet"
   }

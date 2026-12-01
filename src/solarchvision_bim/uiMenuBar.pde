@@ -38,7 +38,7 @@ class UI_menuBar {
   static final int STATUS_CRITICAL_R    = 220, STATUS_CRITICAL_G    =  53, STATUS_CRITICAL_B    =  69; // #DC3545
   static final int STATUS_DELAYED_R     = 253, STATUS_DELAYED_G     = 126, STATUS_DELAYED_B     =  20; // #FD7E14
   static final int STATUS_COMPLETED_R   =  40, STATUS_COMPLETED_G   = 167, STATUS_COMPLETED_B   =  69; // #28A745
-  static final int STATUS_PLANNED_R     = 108, STATUS_PLANNED_G     = 117, STATUS_PLANNED_B     = 125; // #6C757D
+  static final int STATUS_NOT_STARTED_R = 108, STATUS_NOT_STARTED_G = 117, STATUS_NOT_STARTED_B = 125; // #6C757D
   static final int STATUS_IN_PROGRESS_R =   0, STATUS_IN_PROGRESS_G = 123, STATUS_IN_PROGRESS_B = 255; // #007BFF
   static final int STATUS_ON_HOLD_R     = 111, STATUS_ON_HOLD_G     =  66, STATUS_ON_HOLD_B     = 193; // #6F42C1
 
@@ -893,13 +893,14 @@ class UI_menuBar {
       //   that reads naturally right before the Critical block below it
       // - within each of the six status blocks, entity types run Groups,
       //   Faces, Polylines, Model1Ds, Model2Ds, Solids
-      // - the six status blocks run Critical, Delayed, Completed, Planned,
-      //   In Progress, On Hold - deliberately not strict most-urgent-first:
-      //   "Critical, Delayed" already carries the urgency, so the rest
-      //   isn't stacked to feel more alarming than it needs to. Completed
-      //   comes early to give the finished work room to be seen rather
-      //   than burying it last. Completed/Planned/In Progress stay
-      //   adjacent as a trio regardless, since they're one three-way split
+      // - the six status blocks run Critical, Delayed, Completed, Not
+      //   Started, In Progress, On Hold - deliberately not strict
+      //   most-urgent-first: "Critical, Delayed" already carries the
+      //   urgency, so the rest isn't stacked to feel more alarming than
+      //   it needs to. Completed comes early to give the finished work
+      //   room to be seen rather than burying it last.
+      //   Completed/Not Started/In Progress stay adjacent as a trio
+      //   regardless, since they're one three-way split
       //   of the same As-Of-Date comparison (see this family's own
       //   README.md documentation), not three independent statuses - and
       //   placing In Progress last in that trio means it also lands right
@@ -934,12 +935,12 @@ class UI_menuBar {
       "Select All Completed Model2Ds",
       "Select All Completed Solids",
       ___divider___,
-      "Select All Planned Groups",
-      "Select All Planned Faces",
-      "Select All Planned Polylines",
-      "Select All Planned Model1Ds",
-      "Select All Planned Model2Ds",
-      "Select All Planned Solids",
+      "Select All Not Started Groups",
+      "Select All Not Started Faces",
+      "Select All Not Started Polylines",
+      "Select All Not Started Model1Ds",
+      "Select All Not Started Model2Ds",
+      "Select All Not Started Solids",
       ___divider___,
       "Select All In Progress Groups",
       "Select All In Progress Faces",
@@ -1220,7 +1221,7 @@ class UI_menuBar {
     if (label.contains("Critical"))    return new int[]{ STATUS_CRITICAL_R,    STATUS_CRITICAL_G,    STATUS_CRITICAL_B    };
     if (label.contains("Delayed"))     return new int[]{ STATUS_DELAYED_R,     STATUS_DELAYED_G,     STATUS_DELAYED_B     };
     if (label.contains("Completed"))   return new int[]{ STATUS_COMPLETED_R,   STATUS_COMPLETED_G,   STATUS_COMPLETED_B   };
-    if (label.contains("Planned"))     return new int[]{ STATUS_PLANNED_R,     STATUS_PLANNED_G,     STATUS_PLANNED_B     };
+    if (label.contains("Not Started")) return new int[]{ STATUS_NOT_STARTED_R, STATUS_NOT_STARTED_G, STATUS_NOT_STARTED_B };
     if (label.contains("In Progress")) return new int[]{ STATUS_IN_PROGRESS_R, STATUS_IN_PROGRESS_G, STATUS_IN_PROGRESS_B };
     if (label.contains("On Hold"))     return new int[]{ STATUS_ON_HOLD_R,     STATUS_ON_HOLD_G,     STATUS_ON_HOLD_B     };
     return null;

@@ -1,12 +1,12 @@
 // "Select every entity whose linked Activity is in progress/completed/
-// planned (not yet started)" - the selection counterpart to
+// not started" - the selection counterpart to
 // scheduleShading.pde's own Phase Ratio sync, deliberately reusing that
 // file's exact same two building blocks: PHASE_RATIO_CATEGORIES (the 5
 // categories that can drive something from a linked Activity at all -
 // "group" itself cascades but is never a target) and groupMemberRange()
 // (a Group's own [start,stop] member range for one of those 5
 // categories). The three statuses themselves are
-// Activities.isInProgressAsOf()/isCompletedAsOf()/isPlannedAsOf()
+// Activities.isInProgressAsOf()/isCompletedAsOf()/isNotStartedAsOf()
 // (activities.pde) - not re-defined here, and not reinvented per
 // category either: every "select X Y" command below (and its own
 // scheduleMenuActions.pde wrapper) funnels through the one
@@ -29,7 +29,7 @@
 
 // One yes/no question about a linked Activity, asked at a given
 // as-of-days value - Activities.isInProgressAsOf()/isCompletedAsOf()/
-// isPlannedAsOf() are each a valid "matches" implementation. Same
+// isNotStartedAsOf() are each a valid "matches" implementation. Same
 // "plug in which derivation to use" shape scheduleShading.pde's own
 // LinkedActivityValue interface already has for its two sweeps (stored
 // completion vs. as-of-date-derived) - this is that same idea, for a
@@ -78,8 +78,8 @@ void activityStatusGroupCascadeForCategory (String category, boolean[] touched, 
 // particular) - 0 both when nothing in this category is linked at all
 // and when every linked entity's own Activity turned out not to match.
 //
-// "group" itself is accepted too (Select All In Progress/Completed/Planned
-// Groups, scheduleMenuActions.pde) - direct links only, deliberately
+// "group" itself is accepted too (Select All In Progress/Completed/Not
+// Started Groups, scheduleMenuActions.pde) - direct links only, deliberately
 // skipping the cascade step entirely: a Group is never itself a member
 // of another Group in this codebase (only Faces/Polylines/Solids/
 // Model1Ds/Model2Ds are, via groupMemberRange()'s own per-category
@@ -130,23 +130,23 @@ int selectEntitiesOfCategoryByActivityStatus (String category, float asOfDays, A
 }
 
 // The five status-specific entry points scheduleMenuActions.pde's own
-// "Select All In Progress/Completed/Planned/On Hold/Delayed X" wrappers
-// call - each just selectEntitiesOfCategoryByActivityStatus() above
-// with the matching Activities predicate plugged in, kept as their own
-// named functions (rather than exposing the generic predicate-taking
-// engine itself as what every command calls directly) so a call site
-// reads "select the in progress ones", not an inline lambda repeated once
-// per category.
+// "Select All In Progress/Completed/Not Started/On Hold/Delayed X"
+// wrappers call - each just selectEntitiesOfCategoryByActivityStatus()
+// above with the matching Activities predicate plugged in, kept as
+// their own named functions (rather than exposing the generic
+// predicate-taking engine itself as what every command calls directly)
+// so a call site reads "select the in progress ones", not an inline
+// lambda repeated once per category.
 //
-// In Progress/Planned each AND their own isXAsOf() with !isOnHoldAsOf() -
-// the design decision settled before On Hold existed at all: a paused
-// Activity is never also "in progress" (or "planned") for these commands'
-// own purposes, whatever its Schedule/Actual dates alone would
-// otherwise say. isOnHoldAsOf() itself needs no such exclusion the
-// other way - an Activity that was never put on hold always reads
-// isOnHoldAsOf() == false, so selectOnHoldEntitiesOfCategory() below
-// already selects nothing for it without having to check the other
-// four at all.
+// In Progress/Not Started each AND their own isXAsOf() with
+// !isOnHoldAsOf() - the design decision settled before On Hold existed
+// at all: a paused Activity is never also "in progress" (or "not
+// started") for these commands' own purposes, whatever its
+// Schedule/Actual dates alone would otherwise say. isOnHoldAsOf()
+// itself needs no such exclusion the other way - an Activity that was
+// never put on hold always reads isOnHoldAsOf() == false, so
+// selectOnHoldEntitiesOfCategory() below already selects nothing for it
+// without having to check the other four at all.
 //
 // Completed ANDs with !isOnHoldAsOf() for the same reason, plus
 // !isDelayedAsOf() - settled when Delayed was added: isCompletedAsOf()
@@ -160,9 +160,9 @@ int selectEntitiesOfCategoryByActivityStatus (String category, float asOfDays, A
 // excluding On Hold already kept it from counting a paused Activity.
 //
 // Delayed ANDs its own isDelayedAsOf() with !isOnHoldAsOf() too, same
-// On-Hold-wins rule as In Progress/Planned above - a paused Activity reads
-// as "On Hold", never also "Delayed", whatever asOfDays says about its
-// Schedule Finish.
+// On-Hold-wins rule as In Progress/Not Started above - a paused
+// Activity reads as "On Hold", never also "Delayed", whatever asOfDays
+// says about its Schedule Finish.
 int selectInProgressEntitiesOfCategory (String category, float asOfDays) {
   return selectEntitiesOfCategoryByActivityStatus(category, asOfDays, (activityIndex, days) -> allActivities.isInProgressAsOf(activityIndex, days) && !allActivities.isOnHoldAsOf(activityIndex, days));
 }
@@ -171,8 +171,8 @@ int selectCompletedEntitiesOfCategory (String category, float asOfDays) {
   return selectEntitiesOfCategoryByActivityStatus(category, asOfDays, (activityIndex, days) -> allActivities.isCompletedAsOf(activityIndex, days) && !allActivities.isOnHoldAsOf(activityIndex, days) && !allActivities.isDelayedAsOf(activityIndex, days));
 }
 
-int selectPlannedEntitiesOfCategory (String category, float asOfDays) {
-  return selectEntitiesOfCategoryByActivityStatus(category, asOfDays, (activityIndex, days) -> allActivities.isPlannedAsOf(activityIndex, days) && !allActivities.isOnHoldAsOf(activityIndex, days));
+int selectNotStartedEntitiesOfCategory (String category, float asOfDays) {
+  return selectEntitiesOfCategoryByActivityStatus(category, asOfDays, (activityIndex, days) -> allActivities.isNotStartedAsOf(activityIndex, days) && !allActivities.isOnHoldAsOf(activityIndex, days));
 }
 
 int selectOnHoldEntitiesOfCategory (String category, float asOfDays) {

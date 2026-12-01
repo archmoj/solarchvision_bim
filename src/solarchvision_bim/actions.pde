@@ -729,28 +729,28 @@ void build_allActions() {
     scheduleSelectAllCompletedGroups();
   });
 
-  putAction("Select All Planned Faces", () -> {
-    scheduleSelectAllPlannedFaces();
+  putAction("Select All Not Started Faces", () -> {
+    scheduleSelectAllNotStartedFaces();
   });
 
-  putAction("Select All Planned Polylines", () -> {
-    scheduleSelectAllPlannedPolylines();
+  putAction("Select All Not Started Polylines", () -> {
+    scheduleSelectAllNotStartedPolylines();
   });
 
-  putAction("Select All Planned Solids", () -> {
-    scheduleSelectAllPlannedSolids();
+  putAction("Select All Not Started Solids", () -> {
+    scheduleSelectAllNotStartedSolids();
   });
 
-  putAction("Select All Planned Model1Ds", () -> {
-    scheduleSelectAllPlannedModel1Ds();
+  putAction("Select All Not Started Model1Ds", () -> {
+    scheduleSelectAllNotStartedModel1Ds();
   });
 
-  putAction("Select All Planned Model2Ds", () -> {
-    scheduleSelectAllPlannedModel2Ds();
+  putAction("Select All Not Started Model2Ds", () -> {
+    scheduleSelectAllNotStartedModel2Ds();
   });
 
-  putAction("Select All Planned Groups", () -> {
-    scheduleSelectAllPlannedGroups();
+  putAction("Select All Not Started Groups", () -> {
+    scheduleSelectAllNotStartedGroups();
   });
 
   putAction("Select All On Hold Faces", () -> {

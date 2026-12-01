@@ -2440,7 +2440,7 @@ menu, the command line, and the rollout panel can never drift apart.
     Activity created or purged since the last `Compute Critical Path`
     run simply reads as not critical rather than risking a stale match.
     Unlike `Select All Delayed...`/`Select All Completed...`/
-    `Select All Planned...`/`Select All In Progress...` below, this one
+    `Select All Not Started...`/`Select All In Progress...` below, this one
     takes no As-Of Date and excludes nothing for being On Hold or
     Delayed - Critical is purely a property of the schedule's own
     network structure, independent of "where are we right now", so an
@@ -2471,7 +2471,7 @@ menu, the command line, and the rollout panel can never drift apart.
     however late, it's never "delayed" again - only `Select All
     Completed...` applies to it from then on. An Activity currently On
     Hold is excluded here too, same On-Hold-wins rule
-    `Select All Completed...`/`Select All Planned...`/
+    `Select All Completed...`/`Select All Not Started...`/
     `Select All In Progress...` below already have -
     a paused Activity reads as on hold, never also delayed, whatever its
     own Planned Finish says. Selects nothing on a project where no
@@ -2482,16 +2482,16 @@ menu, the command line, and the rollout panel can never drift apart.
 -   `Select All Completed Groups`, `Select All Completed Faces`,
     `Select All Completed Polylines`, `Select All Completed Model1Ds`,
     `Select All Completed Model2Ds`, `Select All Completed Solids`, and
-    `Select All Planned Groups`, `Select All Planned Faces`,
-    `Select All Planned Polylines`, `Select All Planned Model1Ds`,
-    `Select All Planned Model2Ds`, `Select All Planned Solids`: two legs
-    of a three-way split of the project's own current As-Of Date
-    against each linked Activity's own effective Start/Finish - every
-    `asOfDays` lands in exactly one of Completed/Planned/In Progress
-    (see `Select All In Progress...` just below for the third leg) once
-    that Activity's own dates are solid enough to compare against, and
-    in none of the three otherwise (no Actual/Planned Start, or no
-    Planned Finish, set at all):
+    `Select All Not Started Groups`, `Select All Not Started Faces`,
+    `Select All Not Started Polylines`, `Select All Not Started Model1Ds`,
+    `Select All Not Started Model2Ds`, `Select All Not Started Solids`:
+    two legs of a three-way split of the project's own current As-Of
+    Date against each linked Activity's own effective Start/Finish -
+    every `asOfDays` lands in exactly one of Completed/Not
+    Started/In Progress (see `Select All In Progress...` just below for
+    the third leg) once that Activity's own dates are solid enough to
+    compare against, and in none of the three otherwise (no
+    Actual/Planned Start, or no Planned Finish, set at all):
     -   `Select All Completed...` selects every entity linked to an
         Activity that's already finished as of the As-Of Date - its own
         Actual Finish is set, or its own Planned Finish has already
@@ -2501,7 +2501,7 @@ menu, the command line, and the rollout panel can never drift apart.
         exclusion above: an Activity nothing has actually confirmed
         finished is excluded from this one specifically, however its
         dates alone would otherwise read
-    -   `Select All Planned...` selects every entity linked to an
+    -   `Select All Not Started...` selects every entity linked to an
         Activity that hasn't started yet as of the As-Of Date - its own
         effective Start (Actual Start if set, else Planned Start)
         hasn't been reached
@@ -2509,13 +2509,13 @@ menu, the command line, and the rollout panel can never drift apart.
     five of each; a member's own direct link always wins over any
     linking Group's; the lower-indexed Group wins where two Groups'
     ranges overlap), and the same cascade skip for
-    `Select All Completed Groups`/`Select All Planned Groups`
+    `Select All Completed Groups`/`Select All Not Started Groups`
     themselves, for the same reason - a Group is never itself a member
     of another Group. Both of these, and `Select All In Progress...`
     just below, additionally exclude anything whose linked Activity is
     On Hold as of the As-Of Date (see `Select All On Hold...` below, or
     `Put Activity On Hold` under `Schedule` above) - a paused Activity
-    never counts as completed, planned, or in progress for these
+    never counts as completed, not started, or in progress for these
     three, whatever its own Start/Finish dates alone would otherwise
     say. `Select All Completed...` additionally excludes anything whose
     linked Activity is Delayed as of the As-Of Date (see `Select All
@@ -2529,7 +2529,7 @@ menu, the command line, and the rollout panel can never drift apart.
     `Select All In Progress Polylines`, `Select All In Progress Model1Ds`,
     `Select All In Progress Model2Ds`, `Select All In Progress Solids`:
     the third leg of the same three-way split as `Select All
-    Completed...`/`Select All Planned...` just above - replaces the
+    Completed...`/`Select All Not Started...` just above - replaces the
     matching category's whole current 3D-scene selection outright with
     every entity linked to an Activity that's "in progress" as of the
     project's own current As-Of Date - started (its own Planned/Actual
@@ -2546,7 +2546,7 @@ menu, the command line, and the rollout panel can never drift apart.
     the same cascade skip for `Select All In Progress Groups` itself,
     for the same reason. Also excludes anything whose linked Activity
     is On Hold as of the As-Of Date, the same exclusion `Select All
-    Completed...`/`Select All Planned...` just above both have.
+    Completed...`/`Select All Not Started...` just above both have.
     Deliberately kept adjacent to `Select All On Hold...` just below,
     rather than sorted purely by urgency, so that reaching for in-
     progress work also puts on-hold work in view - resuming a paused

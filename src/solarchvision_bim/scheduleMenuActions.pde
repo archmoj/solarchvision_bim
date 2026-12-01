@@ -176,7 +176,7 @@ void schedulePurgeDeletedActivities () {
 // Puts the currently-selected Activity on hold as of the project's own
 // current scheduleAsOfDate - same "no separate date to pass" shape
 // scheduleSyncShadingToAsOfDate()/the Select All In Progress/Completed/
-// Planned commands already use. Starts a FRESH hold interval
+// Not Started commands already use. Starts a FRESH hold interval
 // (Activities.setSuspendDate()/setResumeDate(), activities.pde's own
 // header comment on suspendDate/resumeDate for why only the most
 // recent interval survives): refuses outright if this Activity is
@@ -1298,33 +1298,33 @@ int scheduleSelectAllCompletedGroups () {
   return selectCompletedEntitiesOfCategory("group", scheduleAsOfDate);
 }
 
-// "Select Planned X" - same shape again, wrapping
-// selectPlannedEntitiesOfCategory(): every entity linked to an Activity
-// that has NOT yet started as of the project's own current As-Of Date
-// ("planned" - its own Planned/Actual Start, if either is even set at
-// all, still lies in the future).
-int scheduleSelectAllPlannedFaces () {
-  return selectPlannedEntitiesOfCategory("face", scheduleAsOfDate);
+// "Select Not Started X" - same shape again, wrapping
+// selectNotStartedEntitiesOfCategory(): every entity linked to an
+// Activity that has NOT yet started as of the project's own current
+// As-Of Date (its own effective Start, Actual if set else Planned,
+// still lies in the future).
+int scheduleSelectAllNotStartedFaces () {
+  return selectNotStartedEntitiesOfCategory("face", scheduleAsOfDate);
 }
 
-int scheduleSelectAllPlannedPolylines () {
-  return selectPlannedEntitiesOfCategory("polyline", scheduleAsOfDate);
+int scheduleSelectAllNotStartedPolylines () {
+  return selectNotStartedEntitiesOfCategory("polyline", scheduleAsOfDate);
 }
 
-int scheduleSelectAllPlannedSolids () {
-  return selectPlannedEntitiesOfCategory("solid", scheduleAsOfDate);
+int scheduleSelectAllNotStartedSolids () {
+  return selectNotStartedEntitiesOfCategory("solid", scheduleAsOfDate);
 }
 
-int scheduleSelectAllPlannedModel1Ds () {
-  return selectPlannedEntitiesOfCategory("model1d", scheduleAsOfDate);
+int scheduleSelectAllNotStartedModel1Ds () {
+  return selectNotStartedEntitiesOfCategory("model1d", scheduleAsOfDate);
 }
 
-int scheduleSelectAllPlannedModel2Ds () {
-  return selectPlannedEntitiesOfCategory("model2d", scheduleAsOfDate);
+int scheduleSelectAllNotStartedModel2Ds () {
+  return selectNotStartedEntitiesOfCategory("model2d", scheduleAsOfDate);
 }
 
-int scheduleSelectAllPlannedGroups () {
-  return selectPlannedEntitiesOfCategory("group", scheduleAsOfDate);
+int scheduleSelectAllNotStartedGroups () {
+  return selectNotStartedEntitiesOfCategory("group", scheduleAsOfDate);
 }
 
 // "Select On Hold X" - same shape again, wrapping
@@ -1368,7 +1368,7 @@ int scheduleSelectAllOnHoldGroups () {
 // on why that's exactly the condition "Select All Completed X" is
 // otherwise silently taking on faith). An Activity currently on hold
 // never shows up here either, same On-Hold-wins exclusion In Progress/
-// Planned already have.
+// Not Started already have.
 int scheduleSelectAllDelayedFaces () {
   return selectDelayedEntitiesOfCategory("face", scheduleAsOfDate);
 }

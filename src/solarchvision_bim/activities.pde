@@ -370,7 +370,7 @@ class Activities {
   // effectiveStart, same >= boundary completionFromAsOfDate() uses for
   // its own milestone step function.
   //
-  // isInProgressAsOf()/isCompletedAsOf()/isPlannedAsOf() (just below)
+  // isInProgressAsOf()/isCompletedAsOf()/isNotStartedAsOf() (just below)
   // partition every asOfDays into exactly one of the three once
   // effectiveStart/effectiveFinish are both actually set - not started
   // yet, in progress, or finished, with no gap and no overlap - but all
@@ -394,7 +394,7 @@ class Activities {
   // as isCompletedAsOf()/completionFromAsOfDate() above. See
   // isCompletedAsOf()'s own comment just above for the full three-way
   // partition this, isInProgressAsOf(), and isCompletedAsOf() form together.
-  boolean isPlannedAsOf (int n, float asOfDays) {
+  boolean isNotStartedAsOf (int n, float asOfDays) {
     if (this.actualFinish[n] != 0) return false; // already finished - can't still be "not started"
 
     float effectiveStart = (this.actualStart[n] != 0) ? this.actualStart[n] : this.scheduleStart[n];
@@ -407,7 +407,7 @@ class Activities {
   }
 
   // "On hold, as of asOfDays" - unlike isInProgressAsOf()/isCompletedAsOf()/
-  // isPlannedAsOf() just above (which derive their verdict purely from
+  // isNotStartedAsOf() just above (which derive their verdict purely from
   // Schedule/Actual Start/Finish), this reads the suspendDate/resumeDate
   // pair instead: a hold is an explicit, recorded interval, not
   // something derivable from the other dates alone.
@@ -425,13 +425,13 @@ class Activities {
   //    way (this class's own header comment on suspendDate/resumeDate,
   //    just above their declaration, on why).
   //
-  // Callers that want the existing In Progress/Completed/Planned selection
-  // commands to exclude an on-hold Activity (scheduleSelection.pde's
-  // own selectInProgressEntitiesOfCategory() and siblings) combine this
-  // with isInProgressAsOf()/isCompletedAsOf()/isPlannedAsOf() themselves
-  // rather than this method reaching into them, or them into this one -
-  // keeps each predicate independently testable, same as the three
-  // already were before this one existed.
+  // Callers that want the existing In Progress/Completed/Not Started
+  // selection commands to exclude an on-hold Activity
+  // (scheduleSelection.pde's own selectInProgressEntitiesOfCategory() and
+  // siblings) combine this with isInProgressAsOf()/isCompletedAsOf()/
+  // isNotStartedAsOf() themselves rather than this method reaching into
+  // them, or them into this one - keeps each predicate independently
+  // testable, same as the three already were before this one existed.
   boolean isOnHoldAsOf (int n, float asOfDays) {
     if (this.suspendDate[n] == 0) return false;
     if (this.resumeDate[n] == 0) return asOfDays >= this.suspendDate[n];
