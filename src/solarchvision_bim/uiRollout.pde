@@ -6369,16 +6369,31 @@ class UI_rollout {
     float panelX0 = this.cX + 10 * this.view_S; // left margin for this tab's own full-width rows - see drawScheduleCriticalPathTab()'s own identical comment on this same panelX0 vs X_control distinction
 
     Y_control += 16 * this.view_S;
-    float newClashClearanceDefault = this.Spinner(X_control, Y_control, 0, 0, 0, "Default Clearance (m)", clashClearanceDefault, 0, 1000, 0.1, 2);
+    float newClashClearanceDefault = this.Spinner(X_control, Y_control, 0, 0, 0, "Default Horizontal Clearance (m)", clashClearanceDefault, 0, 1000, 0.1, 2);
     if (newClashClearanceDefault != clashClearanceDefault) {
       clashClearanceDefault = newClashClearanceDefault;
       UI_rollout.revise();
     }
 
     this.modifySelectedMessage(
-      "Applies to any linked Polyline with no clearance override of its own. " +
+      "Applies to any linked Polyline with no horizontal-clearance override of its own. " +
       "Set an override by typing a \"" + CLASH_CLEARANCE_KEY + "\" value into that Polyline's own Extra Params - same way an Activity link is set (scheduleLinking.pde's own header comment).",
       30 * this.view_S
+    );
+
+    Y_control += 16 * this.view_S;
+    float newClashVerticalClearanceDefault = this.Spinner(X_control, Y_control, 0, 0, 0, "Default Vertical Clearance (m)", clashVerticalClearanceDefault, 0, 1000, 0.1, 2);
+    if (newClashVerticalClearanceDefault != clashVerticalClearanceDefault) {
+      clashVerticalClearanceDefault = newClashVerticalClearanceDefault;
+      UI_rollout.revise();
+    }
+
+    this.modifySelectedMessage(
+      "Applies to any linked Polyline with no vertical-clearance override of its own. " +
+      "A clash needs BOTH the horizontal AND the vertical gap to be under their own required clearance - e.g. a road passing over a track on a bridge is " +
+      "fine however tight the plan-view gap is, as long as the vertical (soffit-to-track) gap clears this value. " +
+      "Set an override by typing a \"" + CLASH_VERTICAL_CLEARANCE_KEY + "\" value into that Polyline's own Extra Params - same mechanism as the horizontal override just above.",
+      40 * this.view_S
     );
 
     boolean newClashUseTessellatedCurves = this.Spinner(X_control, Y_control, 0, 0, 0, "Use Tessellated Curves (Spline/Arc)", clashUseTessellatedCurves);
@@ -6448,7 +6463,10 @@ class UI_rollout {
         "   to   " + nf(finishYmd[0], 4) + "-" + nf(finishYmd[1], 2) + "-" + nf(finishYmd[2], 2), panelX0, Y_control - 7 * this.view_S);
 
       Y_control += 14 * this.view_S;
-      text("Gap: " + nf(h.distance, 0, 2) + "m (needs " + nf(h.requiredClearance, 0, 2) + "m)", panelX0, Y_control - 7 * this.view_S);
+      text("Horizontal gap: " + nf(h.horizontalGap, 0, 2) + "m (needs " + nf(h.requiredHorizontalClearance, 0, 2) + "m)", panelX0, Y_control - 7 * this.view_S);
+
+      Y_control += 14 * this.view_S;
+      text("Vertical gap: " + nf(h.verticalGap, 0, 2) + "m (needs " + nf(h.requiredVerticalClearance, 0, 2) + "m)", panelX0, Y_control - 7 * this.view_S);
     }
   }
 

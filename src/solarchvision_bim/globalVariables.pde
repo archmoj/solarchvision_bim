@@ -59,7 +59,26 @@ float scheduleProductionRateMPerDay = 50;
 // globals just above. 1 (meter) is an arbitrary, easily-overridden
 // starting point, not a derived or "correct" default - there's no
 // single real-world clearance distance that fits every road/track.
+//
+// This is the HORIZONTAL (XY-plane) clearance - kept under its
+// original, pre-existing name, from before clash detection split a
+// single isotropic clearance into independent horizontal/vertical
+// ones (attemptClashDetection.pde's own header comment on why: a
+// bridge needs a modest vertical clearance regardless of how close it
+// sits horizontally, while two roads at the same grade need generous
+// horizontal clearance regardless of vertical alignment - a single
+// scalar can't represent both).
 float clashClearanceDefault = 1;
+
+// The VERTICAL (Z-axis) counterpart to clashClearanceDefault just
+// above - same fallback-default shape, same persistence, own separate
+// per-Polyline override key (attemptClashDetection.pde's own
+// CLASH_VERTICAL_CLEARANCE_KEY). Same arbitrary-but-reasonable 1-meter
+// starting point - a vertical clearance requirement (e.g. a bridge
+// soffit to the track below it) is every bit as real-world-specific as
+// the horizontal one, so this is just as easily overridden, not a
+// derived "correct" value either.
+float clashVerticalClearanceDefault = 1;
 
 // Whether attemptClashDetection() (attemptClashDetection.pde) tests a
 // CURVE_SPLINE or Arc Polyline (allPolylines.getCurveType()/getIsArc())

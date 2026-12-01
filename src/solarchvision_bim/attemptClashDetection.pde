@@ -74,41 +74,85 @@
 // Activity are one piece of work, not two trades competing for space -
 // never tested against each other, whatever their geometry.
 //
-// CLEARANCE: a project-wide default (clashClearanceDefault,
-// globalVariables.pde) plus an optional per-Polyline override
-// (CLASH_CLEARANCE_KEY below, in that Polyline's own extraParams -
-// same opaque-JSON-key mechanism scheduleLinking.pde's own
-// ACTIVITY_LINK_KEY already uses, so no new UI is needed for a first
-// cut: set one by hand through the Extra Params panel's Bulk Edit/
-// Assign Missing tabs, same as an Activity link). A pair's own combined
-// clearance is the SUM of each side's own effective clearance (override
-// if set, else the project-wide default) - two corridors clash once
-// they'd physically overlap, not just once their bare centerlines
-// touch.
+// CLEARANCE IS DIRECTIONAL - A BOX TEST, NOT A SPHERE TEST (revisited
+// after shipping a single isotropic clearance: a road passing over a
+// track on a bridge needs a modest VERTICAL clearance (soffit to
+// track) but two roads running side by side at the same grade need a
+// much larger HORIZONTAL one (lane/shoulder width), and there's no
+// reason those two numbers should be equal). So every pair's own gap
+// is decomposed into a horizontal component (distance in the XY
+// plane, between the same pair of closest points the old single-
+// distance check already found) and a vertical component (plain
+// |Δz|), each checked against its OWN combined clearance - a pair
+// clashes only when it's close on BOTH axes at once. Well separated
+// vertically (even if horizontally tight - the bridge case) is fine;
+// well separated horizontally (even if vertically tight - two roads at
+// the same grade, far apart) is also fine. This is an intentional
+// behavior change from the single-distance sphere test this feature
+// originally shipped with, even where both clearances happen to be
+// equal (a box and a sphere of the same radius don't contain the same
+// points - a diagonal point can be inside the box on both axes while
+// sitting outside the sphere) - simpler than trying to preserve the
+// old sphere check as a fallback, and the box is the physically
+// correct shape for two directional clearance requirements anyway.
+//
+// Both the horizontal and the vertical clearance follow the exact same
+// "project-wide default plus optional per-Polyline override" shape:
+// clashClearanceDefault/CLASH_CLEARANCE_KEY (horizontal - kept under
+// its original, pre-existing name/key, least churn since it was
+// already named generically) and clashVerticalClearanceDefault
+// (globalVariables.pde)/CLASH_VERTICAL_CLEARANCE_KEY (vertical - new),
+// both opaque-JSON-key overrides in that Polyline's own extraParams -
+// same mechanism scheduleLinking.pde's own ACTIVITY_LINK_KEY already
+// uses, so no new dedicated UI is needed for the override, only for
+// the two project-wide defaults (drawScheduleClashDetectionTab(),
+// uiRollout.pde). A pair's own combined clearance, on EACH axis
+// separately, is still the SUM of each side's own effective clearance
+// on that axis (override if set, else that axis's own project-wide
+// default) - two corridors clash once they'd physically overlap, not
+// just once their bare centerlines touch.
 //
 // REPORTING: ONE row per clashing Polyline PAIR, holding the single
-// overall minimum distance found across every segment x segment
-// combination between them - deliberately not one row per segment
-// pair. This is what keeps a shared-or-near-shared vertex from ever
-// producing duplicate report rows: several segment pairs around such a
-// vertex may all independently compute the very same minimum distance
-// (each one correctly clamped to that vertex), but taking a running
-// minimum across them just returns that one value once, not a list to
+// segment x segment combination with the smallest overall 3D distance
+// (the SAME pair of closest points the old single-distance version
+// tracked) - deliberately not one row per segment pair, and
+// deliberately not a separate search for "the worst horizontal gap"
+// and "the worst vertical gap" independently (those could come from
+// two different segment pairs entirely, needing two locationOnA/
+// locationOnB pairs instead of one - not attempted here: the single
+// closest-3D-point pair is a good enough proxy for "where this pair's
+// own worst conflict is" without that complexity). This is also what
+// keeps a shared-or-near-shared vertex from ever producing duplicate
+// report rows: several segment pairs around such a vertex may all
+// independently compute the very same minimum distance (each one
+// correctly clamped to that vertex), but taking a running minimum
+// across them just returns that one value once, not a list to
 // deduplicate.
 
-// Opaque extraParams key for a Polyline's own clearance override, in
-// the same canonical units as clashClearanceDefault (plain meters) -
-// see this file's own header comment above for why there's no new,
-// dedicated UI for setting it.
-final static String CLASH_CLEARANCE_KEY = "clashClearance";
+// Opaque extraParams keys for a Polyline's own clearance overrides, in
+// the same canonical units as clashClearanceDefault/
+// clashVerticalClearanceDefault (plain meters) - see this file's own
+// header comment above for why there's no new, dedicated UI for
+// setting either one.
+final static String CLASH_CLEARANCE_KEY = "clashClearance"; // horizontal - kept under its original name/key (pre-existing, before the horizontal/vertical split)
+final static String CLASH_VERTICAL_CLEARANCE_KEY = "clashVerticalClearance";
 
-// n's own effective clash clearance: its own CLASH_CLEARANCE_KEY
-// override if its extraParams carries one, else the project-wide
-// clashClearanceDefault (globalVariables.pde).
-float effectivePolylineClashClearance (int n) {
+// n's own effective HORIZONTAL clash clearance: its own
+// CLASH_CLEARANCE_KEY override if its extraParams carries one, else
+// the project-wide clashClearanceDefault (globalVariables.pde).
+float effectivePolylineHorizontalClashClearance (int n) {
   JSONObject obj = allPolylines.getExtraParamsObject(n);
   if (obj.hasKey(CLASH_CLEARANCE_KEY)) return obj.getFloat(CLASH_CLEARANCE_KEY);
   return clashClearanceDefault;
+}
+
+// n's own effective VERTICAL clash clearance - same fallback shape as
+// effectivePolylineHorizontalClashClearance() just above, its own
+// separate key and default.
+float effectivePolylineVerticalClashClearance (int n) {
+  JSONObject obj = allPolylines.getExtraParamsObject(n);
+  if (obj.hasKey(CLASH_VERTICAL_CLEARANCE_KEY)) return obj.getFloat(CLASH_VERTICAL_CLEARANCE_KEY);
+  return clashVerticalClearanceDefault;
 }
 
 // Polyline p's own raw, authored vertex positions, as {x,y,z} float
@@ -170,10 +214,12 @@ class ClashDetectionHit {
   int activityB;
   float overlapStart; // max(both Activities' own scheduleStart) - the overlapping window's own start
   float overlapFinish; // min(both Activities' own scheduleFinish) - the overlapping window's own finish
-  float[] locationOnA; // {x,y,z} - the point on Polyline A closest to Polyline B, at the pair's own overall minimum
+  float[] locationOnA; // {x,y,z} - the point on Polyline A closest to Polyline B, at the pair's own overall-closest 3D point pair
   float[] locationOnB; // {x,y,z} - the mirror point on Polyline B
-  float distance; // the pair's own overall minimum distance found
-  float requiredClearance; // effectivePolylineClashClearance(A) + effectivePolylineClashClearance(B)
+  float horizontalGap; // sqrt(dx^2+dy^2) between locationOnA/locationOnB - the XY-plane distance
+  float verticalGap; // abs(dz) between locationOnA/locationOnB
+  float requiredHorizontalClearance; // effectivePolylineHorizontalClashClearance(A) + effectivePolylineHorizontalClashClearance(B)
+  float requiredVerticalClearance; // effectivePolylineVerticalClashClearance(A) + effectivePolylineVerticalClashClearance(B)
 }
 
 // One completed (or attempted) Select Likely Spatio-Temporal Clashes
@@ -274,8 +320,19 @@ ClashDetectionResult attemptClashDetection () {
         }
       }
 
-      float requiredClearance = effectivePolylineClashClearance(pa) + effectivePolylineClashClearance(pb);
-      if (best < requiredClearance) {
+      // Decompose the SAME overall-closest 3D point pair found above
+      // into its horizontal (XY-plane) and vertical (Z) components -
+      // this file's own header comment on why a box/AND test rather
+      // than the single combined-distance sphere test this feature
+      // originally shipped with.
+      float dx = bestOnA[0] - bestOnB[0];
+      float dy = bestOnA[1] - bestOnB[1];
+      float dz = bestOnA[2] - bestOnB[2];
+      float horizontalGap = sqrt(dx * dx + dy * dy);
+      float verticalGap = abs(dz);
+      float requiredHorizontalClearance = effectivePolylineHorizontalClashClearance(pa) + effectivePolylineHorizontalClashClearance(pb);
+      float requiredVerticalClearance = effectivePolylineVerticalClashClearance(pa) + effectivePolylineVerticalClashClearance(pb);
+      if (horizontalGap < requiredHorizontalClearance && verticalGap < requiredVerticalClearance) {
         ClashDetectionHit h = new ClashDetectionHit();
         h.polylineA = pa;
         h.polylineB = pb;
@@ -285,18 +342,26 @@ ClashDetectionResult attemptClashDetection () {
         h.overlapFinish = overlapFinish;
         h.locationOnA = bestOnA;
         h.locationOnB = bestOnB;
-        h.distance = best;
-        h.requiredClearance = requiredClearance;
+        h.horizontalGap = horizontalGap;
+        h.verticalGap = verticalGap;
+        h.requiredHorizontalClearance = requiredHorizontalClearance;
+        h.requiredVerticalClearance = requiredVerticalClearance;
         result.hits.add(h);
       }
     }
   }
 
-  // Worst (smallest gap relative to what's required) first - same
-  // "report the most severe thing first" convention this codebase
-  // already applies wherever a one-shot sweep like this returns more
-  // than one result.
-  result.hits.sort((x, y) -> Float.compare(x.distance - x.requiredClearance, y.distance - y.requiredClearance));
+  // Worst (smallest gap relative to what's required, on WHICHEVER axis
+  // is more violated) first - generalizes the single-distance version's
+  // "x.distance - x.requiredClearance" sort key to the two-axis box
+  // model by taking the more-negative (more severe) of the two axes'
+  // own margins - same "report the most severe thing first" convention
+  // this codebase already applies wherever a one-shot sweep like this
+  // returns more than one result.
+  result.hits.sort((x, y) -> Float.compare(
+    max(x.horizontalGap - x.requiredHorizontalClearance, x.verticalGap - x.requiredVerticalClearance),
+    max(y.horizontalGap - y.requiredHorizontalClearance, y.verticalGap - y.requiredVerticalClearance)
+  ));
 
   return result;
 }

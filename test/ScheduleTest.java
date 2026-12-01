@@ -2657,8 +2657,10 @@ class ScheduleTest {
     assertEquals(actB, hit.activityB);
     assertEquals(5f, hit.overlapStart, 0.001f);
     assertEquals(10f, hit.overlapFinish, 0.001f);
-    assertEquals(0f, hit.distance, 0.001f); // the two segments genuinely cross at the origin
-    assertEquals(2 * app.clashClearanceDefault, hit.requiredClearance, 0.001f); // neither Polyline has its own override
+    assertEquals(0f, hit.horizontalGap, 0.001f); // the two segments genuinely cross at the origin
+    assertEquals(0f, hit.verticalGap, 0.001f); // both segments sit at z=0
+    assertEquals(2 * app.clashClearanceDefault, hit.requiredHorizontalClearance, 0.001f); // neither Polyline has its own override
+    assertEquals(2 * app.clashVerticalClearanceDefault, hit.requiredVerticalClearance, 0.001f); // neither Polyline has its own override
   }
 
   @Test
@@ -2719,7 +2721,7 @@ class ScheduleTest {
     solarchvision_bim.ClashDetectionResult withOverride = app.attemptClashDetection();
 
     assertEquals(1, withOverride.hits.size());
-    assertEquals(3.5f, withOverride.hits.get(0).requiredClearance, 0.001f); // 2.5 (A's override) + 1 (B's own default)
+    assertEquals(3.5f, withOverride.hits.get(0).requiredHorizontalClearance, 0.001f); // 2.5 (A's horizontal override) + 1 (B's own horizontal default)
   }
 
   @Test
@@ -2914,6 +2916,84 @@ class ScheduleTest {
 
     assertEquals(off.hits.size(), on.hits.size());
     assertEquals(1, on.hits.size());
-    assertEquals(off.hits.get(0).distance, on.hits.get(0).distance, 0.0001f);
+    assertEquals(off.hits.get(0).horizontalGap, on.hits.get(0).horizontalGap, 0.0001f);
+  }
+
+  // ----- box model: independent horizontal/vertical clearance --------
+  //
+  // The behavior this split actually exists for: a grade-separated
+  // crossing (road passing directly over a track on a bridge) has a
+  // near-zero HORIZONTAL gap in plan view - the two paths visually
+  // cross - but a generous VERTICAL gap (the soffit-to-track
+  // clearance). Under the old single-distance "sphere" model this used
+  // to pass only because the overall 3D distance (dominated by the
+  // vertical separation) happened to exceed the combined clearance;
+  // under the box/AND model it's correctly not a clash on its own
+  // terms - the horizontal gap alone would read as a clash, but the
+  // vertical gap clears its own (independently configurable, and here
+  // deliberately set much larger than the horizontal one) requirement,
+  // so the AND fails and no hit is reported. This directly answers
+  // "how do we handle crossovers" for the case a single scalar
+  // clearance couldn't represent: tight horizontally, generous
+  // vertically.
+  @Test
+  void attemptClashDetection_gradeSeparatedCrossing_tightHorizontallyButClearVertically_isNotAClash () {
+    int actA = app.allActivities.create("Road", -1);
+    app.allActivities.setScheduleStart(actA, 0);
+    app.allActivities.setScheduleFinish(actA, 10);
+    int actB = app.allActivities.create("Track", -1);
+    app.allActivities.setScheduleStart(actB, 0);
+    app.allActivities.setScheduleFinish(actB, 10);
+
+    // Road at z=5 (deck elevation) passing directly over Track at z=0 -
+    // horizontal gap 0 (they cross in plan view), vertical gap 5.
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{-1, 0, 5}, {1, 0, 5}});
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, -1, 0}, {0, 1, 0}});
+    int polyRoad = app.allPolylines.nodes.length - 2;
+    int polyTrack = app.allPolylines.nodes.length - 1;
+
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyRoad), actA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyTrack), actB);
+
+    app.clashClearanceDefault = 1; // combined horizontal 2 - the horizontal gap (0) alone WOULD be a clash
+    app.clashVerticalClearanceDefault = 1; // combined vertical 2 - the actual vertical gap (5) clears this easily
+
+    solarchvision_bim.ClashDetectionResult result = app.attemptClashDetection();
+
+    assertTrue(result.hits.isEmpty(), "horizontal gap (0) alone would clash, but the vertical gap (5) clears its own required clearance - AND fails, so no hit");
+  }
+
+  @Test
+  void attemptClashDetection_gradeSeparatedCrossing_withInsufficientVerticalClearance_isAClash () {
+    // Same crossing geometry as the test just above, but the vertical
+    // clearance requirement this time is larger than the actual
+    // vertical gap - a bridge deck sitting too close above the track
+    // it crosses. Both axes now read as a clash, so the AND succeeds.
+    int actA = app.allActivities.create("Road", -1);
+    app.allActivities.setScheduleStart(actA, 0);
+    app.allActivities.setScheduleFinish(actA, 10);
+    int actB = app.allActivities.create("Track", -1);
+    app.allActivities.setScheduleStart(actB, 0);
+    app.allActivities.setScheduleFinish(actB, 10);
+
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{-1, 0, 5}, {1, 0, 5}});
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, -1, 0}, {0, 1, 0}});
+    int polyRoad = app.allPolylines.nodes.length - 2;
+    int polyTrack = app.allPolylines.nodes.length - 1;
+
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyRoad), actA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyTrack), actB);
+
+    app.clashClearanceDefault = 1; // combined horizontal 2 - matches the actual horizontal gap (0)
+    app.clashVerticalClearanceDefault = 3; // combined vertical 6 - now exceeds the actual vertical gap (5) too
+
+    solarchvision_bim.ClashDetectionResult result = app.attemptClashDetection();
+
+    assertEquals(1, result.hits.size(), "both horizontal (0 < 2) and vertical (5 < 6) now read as a clash, so the AND succeeds");
+    solarchvision_bim.ClashDetectionHit hit = result.hits.get(0);
+    assertEquals(0f, hit.horizontalGap, 0.001f);
+    assertEquals(5f, hit.verticalGap, 0.001f);
+    assertEquals(2f, hit.requiredHorizontalClearance, 0.001f);
+    assertEquals(6f, hit.requiredVerticalClearance, 0.001f);
   }
 }

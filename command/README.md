@@ -2307,24 +2307,37 @@ click can't supply any extra target/text/number of its own:
     skew segments that never exactly touch, unlike plain segment
     intersection), and the single smallest
     distance found across every segment pair is kept as that pair's
-    overall gap - so multiple segment-pairs tying at a shared/near-
-    shared vertex still produce one report row, not several. Required
-    clearance for a pair is the sum of each side's own *effective*
-    clearance: a per-Polyline override, settable like any other opaque
-    Extra Params value via the Extra Params panel's Bulk Edit/Assign
-    Missing tabs under the key `clashClearance`, falling back to the
-    project-wide `Default Clearance (m)` field on the Schedule tab's own
-    Clash Detection sub-tab (persisted project-wide, meters only - no
-    unit toggle exists) when no override is set. A pair clashes only
-    when its gap is *less than* its required clearance; the report,
-    from that same sub-tab, lists every clashing pair's Polylines,
-    linked Activities, the overlapping date window, and the gap versus
-    the required clearance, worst (most negative) gap first. "Likely"
-    in the name is deliberate, not just evocative - the straight-
+    overall closest point pair - so multiple segment-pairs tying at a
+    shared/near-shared vertex still produce one report row, not
+    several. That single closest point pair's own gap is then split
+    into a horizontal (XY-plane) gap and a vertical (Z-axis) gap, each
+    checked against its own independently-configurable required
+    clearance - a pair clashes only when it is close on *both* axes at
+    once (not just one isotropic "sphere" distance), since a road
+    passing over or under a track on a bridge only needs a modest
+    vertical clearance (soffit to track) however tight their plan-view
+    gap is, while two roads running side by side at the same grade need
+    generous horizontal clearance (lane/shoulder width) however their
+    elevations line up - one scalar clearance can't represent both.
+    Required clearance for a pair, on each axis separately, is the sum
+    of each side's own *effective* clearance on that axis: a
+    per-Polyline override, settable like any other opaque Extra Params
+    value via the Extra Params panel's Bulk Edit/Assign Missing tabs
+    under the key `clashClearance` (horizontal) or
+    `clashVerticalClearance` (vertical), falling back to the
+    project-wide `Default Horizontal Clearance (m)` / `Default Vertical
+    Clearance (m)` fields on the Schedule tab's own Clash Detection
+    sub-tab (persisted project-wide, meters only - no unit toggle
+    exists) when no override is set. The report, from that same
+    sub-tab, lists every clashing pair's Polylines, linked Activities,
+    the overlapping date window, and both the horizontal and the
+    vertical gap versus their own required clearance, worst (most
+    severe on whichever axis is more violated) first. "Likely" in the
+    name is deliberate, not just evocative - the straight-
     control-polygon approximation near a curved Polyline's own
-    vertices, and a pure closest-segment-distance clearance check in
-    general, is a heuristic proxy for real-world conflict, not a
-    certified clash check. Despite the name, this command DOES act on
+    vertices, and a pure closest-point horizontal/vertical clearance
+    check in general, is a heuristic proxy for real-world conflict, not
+    a certified clash check. Despite the name, this command DOES act on
     the scene - unlike every other one-shot report in this section, it
     replaces the current 3D selection with every Polyline that took
     part in any hit found (deduplicated, so a Polyline clashing with
