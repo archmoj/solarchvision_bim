@@ -1041,6 +1041,16 @@ int scheduleDraftScheduleFromSelectedPolylines () {
 
   endScheduleChange();
   UI_rollout.revise();
+
+  if (scheduledCount == 0) {
+    // Same "looks like a silent no-op" case as the faces version above -
+    // selection and rate were both valid, but every selected polyline
+    // fell through the "not linked (or stale)" continue above, most
+    // commonly because it was never run through "Auto Link And Activity
+    // From Selected Polylines" (or linked any other way) first.
+    printError("Draft Schedule From Selected Polylines: none of the selected polylines are linked to an Activity yet - run \"Auto Link And Activity From Selected Polylines\" first.");
+  }
+
   return scheduledCount;
 }
 
