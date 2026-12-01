@@ -155,6 +155,7 @@ class UI_menuBar {
   static final String PARENT_DELETE     = "Delete";
   static final String PARENT_CAPTURE    = "Capture";
   static final String PARENT_SCHEDULE   = "Schedule";
+  static final String PARENT_SELECT_ALL = "$"; // the "Select All ..." family split out of Schedule - see buildMenuItems()'s own comment where this block starts
   static final String PARENT_GUIDE      = "Guide";
 
   String[][] buildMenuItems() {
@@ -835,6 +836,7 @@ class UI_menuBar {
       "New Calendar",
       ___divider___,
       "Compute Critical Path",
+      "Filter Critical", // the "Select All ..." family (incl. the rest of the Critical block) moved to PARENT_SELECT_ALL ("$") - this one stays, it filters the view rather than selecting entities
       ___divider___,
       "New Resource",
       "Check Resource Overallocation",
@@ -842,6 +844,30 @@ class UI_menuBar {
       "Sync Shading to Activities",
       "Sync Shading to As-Of Date",
       ___divider___,
+      "Link Current Selection",
+      "Auto Link And Activity From Selected Faces",
+      "Draft Schedule From Selected Faces",
+      "Auto Link And Activity From Selected Polylines",
+      "Draft Schedule From Selected Polylines",
+      ___divider___,
+      "Attempt Write Reduce Duration Candidates From Selected WBS",
+      "Attempt Revise Schedule From Candidate",
+      ___divider___,
+      "Put Activity On Hold",
+      "Resume Activity",
+      ___divider___,
+      "Delete Activity",
+      "Delete WBS",
+      "Purge Deleted Activities"
+    },
+    {
+      // Split out of PARENT_SCHEDULE - every literal "Select All ..."
+      // item that was there, plus the Immediate/All Successor/Predecessor
+      // quad (kept together as one family even though two of the four
+      // aren't literally "Select All ..."). "Filter Critical" stayed
+      // behind in Schedule (see its own comment there). Same blocks,
+      // same dividers, same order as before - just relocated.
+      PARENT_SELECT_ALL,
       "Select All Ongoing Faces",
       "Select All Ongoing Polylines",
       "Select All Ongoing Solids",
@@ -883,28 +909,11 @@ class UI_menuBar {
       "Select All Critical Model1Ds",
       "Select All Critical Model2Ds",
       "Select All Critical Groups",
-      "Filter Critical",
       ___divider___,
       "Select Immediate Successors",
       "Select All Successors",
       "Select Immediate Predecessors",
-      "Select All Predecessors",
-      ___divider___,
-      "Link Current Selection",
-      "Auto Link And Activity From Selected Faces",
-      "Draft Schedule From Selected Faces",
-      "Auto Link And Activity From Selected Polylines",
-      "Draft Schedule From Selected Polylines",
-      ___divider___,
-      "Attempt Write Reduce Duration Candidates From Selected WBS",
-      "Attempt Revise Schedule From Candidate",
-      ___divider___,
-      "Put Activity On Hold",
-      "Resume Activity",
-      ___divider___,
-      "Delete Activity",
-      "Delete WBS",
-      "Purge Deleted Activities"
+      "Select All Predecessors"
     },
     {
       PARENT_GUIDE,
@@ -977,6 +986,7 @@ class UI_menuBar {
     {"D", PARENT_DELETE},
     {"P", PARENT_CAPTURE},
     {"J", PARENT_SCHEDULE},
+    {"4", PARENT_SELECT_ALL}, // "$" sits above "4" on the keyboard - not a letter from its own name, since its name isn't a word
     {"G", PARENT_GUIDE}
   };
 

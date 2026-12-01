@@ -142,18 +142,21 @@ class UIMenuBarShortcutsTest {
   // ================= PARENT_SHORTCUTS self-consistency ====================
 
   @Test
-  void parentShortcuts_hasExactlyTwentyThreeEntries () {
+  void parentShortcuts_hasExactlyTwentyFourEntries () {
     // 19 + "G" for the "Guide" menu (uiKeyboardMap.pde's own
     // UIKeyboardMapTest.java covers that one specifically) + "K" for
     // "Make", split out of what used to be the single "Modify" menu +
     // "X" for "F(x,y)", split out of "Create" (its own parametric-
     // surface family, which had grown to 13 items on its own) + "J" for
-    // the new "Schedule" menu (this session - explicitly requested as
-    // "J" rather than drawn from the tab's own name, see
+    // the "Schedule" menu (explicitly requested as "J" rather than drawn
+    // from the tab's own name, see
     // parentShortcuts_everyLetterActuallyAppearsInItsOwnParentName()'s
-    // own comment just below on why that's its one documented
-    // exception).
-    assertEquals(23, app.UI_menuBar.PARENT_SHORTCUTS.length);
+    // own comment just below on why that's a documented exception) +
+    // "4" for "$", the "Select All ..." family split back out of
+    // Schedule - "$" sits above "4" on the keyboard, the other
+    // documented exception there, since "$" isn't a word with a letter
+    // of its own to draw from.
+    assertEquals(24, app.UI_menuBar.PARENT_SHORTCUTS.length);
   }
 
   @Test
@@ -166,13 +169,16 @@ class UIMenuBarShortcutsTest {
 
   @Test
   void parentShortcuts_everyLetterActuallyAppearsInItsOwnParentName () {
-    // One documented exception: "J" for "Schedule" - unlike "K" for
+    // Two documented exceptions. "J" for "Schedule" - unlike "K" for
     // "Make" (which only LOOKS like an exception; see this test's own
     // history below, it's actually a real letter in "Make" too), "J" is
     // genuinely not a letter in "SCHEDULE" at all. It was the person's
     // own explicit request for this specific tab, not drawn from the
     // tab's own name the way every other shortcut here is - so this is
-    // skipped rather than asserted on.
+    // skipped rather than asserted on. "4" for "$" (the "Select All ..."
+    // family split back out of Schedule) is the other: "$" has no
+    // letters at all to draw a shortcut from, so "4" (it sits directly
+    // above "$" on the keyboard) was used instead.
     //
     // Below that: this tab was "Faces" (split out of "Modify") when it
     // first got "K" - every letter actually in "Faces" was already
@@ -184,6 +190,7 @@ class UIMenuBarShortcutsTest {
       String letter = entry[0];
       String parentName = entry[1];
       if (parentName.equals(app.UI_menuBar.PARENT_SCHEDULE)) continue;
+      if (parentName.equals(app.UI_menuBar.PARENT_SELECT_ALL)) continue;
       assertTrue(
         parentName.toUpperCase().contains(letter),
         "\"" + letter + "\" is not a letter in \"" + parentName + "\""
