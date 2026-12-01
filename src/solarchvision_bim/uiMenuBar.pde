@@ -34,13 +34,18 @@ class UI_menuBar {
 
   // Background tint for each of the six schedule-status "Select All ..."
   // row families under PARENT_SELECT_ALL ("%") - see statusRowColor()
-  // and drawChildRow(), below.
-  static final int STATUS_CRITICAL_R    = 220, STATUS_CRITICAL_G    =  53, STATUS_CRITICAL_B    =  69; // #DC3545
-  static final int STATUS_DELAYED_R     = 253, STATUS_DELAYED_G     = 126, STATUS_DELAYED_B     =  20; // #FD7E14
-  static final int STATUS_COMPLETED_R   =  40, STATUS_COMPLETED_G   = 167, STATUS_COMPLETED_B   =  69; // #28A745
-  static final int STATUS_NOT_STARTED_R = 108, STATUS_NOT_STARTED_G = 117, STATUS_NOT_STARTED_B = 125; // #6C757D
-  static final int STATUS_IN_PROGRESS_R =   0, STATUS_IN_PROGRESS_G = 123, STATUS_IN_PROGRESS_B = 255; // #007BFF
-  static final int STATUS_ON_HOLD_R     = 111, STATUS_ON_HOLD_G     =  66, STATUS_ON_HOLD_B     = 193; // #6F42C1
+  // and drawChildRow(), below. One hue per status, in the same
+  // red/yellow/green/gray/blue/orange order the six status blocks
+  // themselves run in (Critical/Delayed/Completed/Not Started/In
+  // Progress/On Hold) - Delayed and On Hold each took one of the two
+  // original hex options offered for Delayed (amber/orange) rather than
+  // introducing a seventh color, since six statuses only need six hues.
+  static final int STATUS_CRITICAL_R    = 220, STATUS_CRITICAL_G    =  53, STATUS_CRITICAL_B    =  69; // #DC3545 red
+  static final int STATUS_DELAYED_R     = 255, STATUS_DELAYED_G     = 193, STATUS_DELAYED_B     =   7; // #FFC107 yellow
+  static final int STATUS_COMPLETED_R   =  40, STATUS_COMPLETED_G   = 167, STATUS_COMPLETED_B   =  69; // #28A745 green
+  static final int STATUS_NOT_STARTED_R = 108, STATUS_NOT_STARTED_G = 117, STATUS_NOT_STARTED_B = 125; // #6C757D gray
+  static final int STATUS_IN_PROGRESS_R =   0, STATUS_IN_PROGRESS_G = 123, STATUS_IN_PROGRESS_B = 255; // #007BFF blue
+  static final int STATUS_ON_HOLD_R     = 253, STATUS_ON_HOLD_G     = 126, STATUS_ON_HOLD_B     =  20; // #FD7E14 orange
 
   // ---------------------------------------------------------------------
   // Menu data
@@ -1439,16 +1444,16 @@ class UI_menuBar {
     // statuses, and only while this row isn't the hovered/keyboard-
     // selected one (that already gets its own HOVER_COLOR highlight
     // just above, which stays the clearer "this is the active row"
-    // signal). Inset by this dropdown's own corner radius r on both
-    // sides - same radius the rect() calls just above round the first/
-    // last row's own outer corners with - so this tint can never poke
-    // outside that rounded silhouette, and reads as a padded colored
-    // bar rather than a flush-edge block on every other row too.
+    // signal). Inset by half this dropdown's own corner radius r on
+    // each side - small enough to still read as a near-flush colored
+    // bar, but enough that it can never poke outside the rounded
+    // silhouette the first/last row's own rect() calls above round
+    // with that same r.
     int[] statusColor = (this.selected_child == j) ? null : statusRowColor(i, label);
     if (statusColor != null) {
       fill(statusColor[0], statusColor[1], statusColor[2]);
       noStroke();
-      rect(cx + r, rowTop, widthChildren - 2 * r, rowHeight);
+      rect(cx + 0.5 * r, rowTop, widthChildren - r, rowHeight);
     }
 
     textAlign(LEFT, CENTER);
@@ -1477,7 +1482,17 @@ class UI_menuBar {
     // starts a full rowHeight below here - ever touches this exact y
     // again, so it isn't painted over later either.
     if (this.childDividerBeforeRow[i][j]) {
-      stroke(0, 127, 255);
+      // Under PARENT_SELECT_ALL ("%") only, where every row around a
+      // divider now carries its own status tint, drawing the divider in
+      // the dropdown's own plain, untinted row color (rather than this
+      // menu's usual bright blue) keeps it from reading as a seventh
+      // color competing with the six status tints - it just draws a
+      // clean gap between two differently-tinted blocks instead.
+      if (PARENT_SELECT_ALL.equals(this.Items[i][0])) {
+        stroke(0, 0, 63);
+      } else {
+        stroke(0, 127, 255);
+      }
       strokeWeight(2);
       line(
         cx + padChildrenWidth,                                rowTop,
