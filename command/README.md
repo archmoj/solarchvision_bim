@@ -1645,7 +1645,7 @@ correctly, without driving the mouse:
 `^About`, `^File`, `^Edit`, `^Location`, `^Setup`, `^Layer`, `^Analysis`,
 `^Shade`, `^View`, `^Visibility`, `^Create`, `^Select`, `^Selection`,
 `^Convert`, `^Modify`, `^Match`, `^Transform`, `^Delete`, `^Capture`,
-`^Schedule`, `^$`, `^Guide`
+`^Schedule`, `^%`, `^Guide`
 
 For example, `^Select` opens the `Select` dropdown, after which any of
 its items (`Pick Select`, `Select All`, ...) can be run as its own
@@ -1778,12 +1778,12 @@ Solid); `Type Index`, `Degree Max`, `Seed`, `Trunk Size`, `Leaf Size`,
 ### Schedule
 
 The `Schedule` top-menu tab (`^Schedule`, alt key `J`, placed just
-before `$`) groups every command that acts on the Schedule tab's
+before `%`) groups every command that acts on the Schedule tab's
 own WBS/Activity/Link tree (see the main
 [README.md](../README.md)'s own Schedule section for what that tree
 is) - except the "Select All ..." family by schedule status and the
-Successor/Predecessor select commands, split out onto their own `$`
-tab just after this one (see "$" below). Everything below also
+Successor/Predecessor select commands, split out onto their own `%`
+tab just after this one (see "%" below). Everything below also
 works identically typed on the command line/in a script, and every one
 of these is also just a shared function call away from the rollout
 panel's own equivalent button or field - the menu, the command line,
@@ -2380,10 +2380,10 @@ its own, the same as a Calendar); `<assignmentIndex>` is the same
     unit count on an existing ResourceAssignment without removing and
     recreating it
 
-### $
+### %
 
-The `$` top-menu tab (`^$`, alt key `4` - it sits directly above `$`
-on the keyboard, since "$" itself has no letter of its own to draw a
+The `%` top-menu tab (`^%`, alt key `5` - it sits directly above `%`
+on the keyboard, since "%" itself has no letter of its own to draw a
 shortcut from; placed just after `Schedule`, just before `Guide`)
 holds the "Select All ..." family by schedule status, plus the
 Successor/Predecessor select commands - split out of `Schedule` above

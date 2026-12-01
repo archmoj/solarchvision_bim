@@ -152,10 +152,11 @@ class UIMenuBarShortcutsTest {
     // from the tab's own name, see
     // parentShortcuts_everyLetterActuallyAppearsInItsOwnParentName()'s
     // own comment just below on why that's a documented exception) +
-    // "4" for "$", the "Select All ..." family split back out of
-    // Schedule - "$" sits above "4" on the keyboard, the other
-    // documented exception there, since "$" isn't a word with a letter
-    // of its own to draw from.
+    // "5" for "%", the "Select All ..." family split back out of
+    // Schedule - "%" sits above "5" on the keyboard, the other
+    // documented exception there, since "%" isn't a word with a letter
+    // of its own to draw from ("$" was the first choice but is reserved
+    // for a future Cost feature instead).
     assertEquals(24, app.UI_menuBar.PARENT_SHORTCUTS.length);
   }
 
@@ -175,10 +176,10 @@ class UIMenuBarShortcutsTest {
     // genuinely not a letter in "SCHEDULE" at all. It was the person's
     // own explicit request for this specific tab, not drawn from the
     // tab's own name the way every other shortcut here is - so this is
-    // skipped rather than asserted on. "4" for "$" (the "Select All ..."
-    // family split back out of Schedule) is the other: "$" has no
-    // letters at all to draw a shortcut from, so "4" (it sits directly
-    // above "$" on the keyboard) was used instead.
+    // skipped rather than asserted on. "5" for "%" (the "Select All ..."
+    // family split back out of Schedule) is the other: "%" has no
+    // letters at all to draw a shortcut from, so "5" (it sits directly
+    // above "%" on the keyboard) was used instead.
     //
     // Below that: this tab was "Faces" (split out of "Modify") when it
     // first got "K" - every letter actually in "Faces" was already

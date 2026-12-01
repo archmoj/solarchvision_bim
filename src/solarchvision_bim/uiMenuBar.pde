@@ -155,7 +155,7 @@ class UI_menuBar {
   static final String PARENT_DELETE     = "Delete";
   static final String PARENT_CAPTURE    = "Capture";
   static final String PARENT_SCHEDULE   = "Schedule";
-  static final String PARENT_SELECT_ALL = "$"; // the "Select All ..." family split out of Schedule - see buildMenuItems()'s own comment where this block starts
+  static final String PARENT_SELECT_ALL = "%"; // the "Select All ..." family split out of Schedule - see buildMenuItems()'s own comment where this block starts. "$" was the first choice but is reserved for a future Cost feature instead
   static final String PARENT_GUIDE      = "Guide";
 
   String[][] buildMenuItems() {
@@ -836,7 +836,7 @@ class UI_menuBar {
       "New Calendar",
       ___divider___,
       "Compute Critical Path",
-      "Filter Critical", // the "Select All ..." family (incl. the rest of the Critical block) moved to PARENT_SELECT_ALL ("$") - this one stays, it filters the view rather than selecting entities
+      "Filter Critical", // the "Select All ..." family (incl. the rest of the Critical block) moved to PARENT_SELECT_ALL ("%") - this one stays, it filters the view rather than selecting entities
       ___divider___,
       "New Resource",
       "Check Resource Overallocation",
@@ -986,7 +986,7 @@ class UI_menuBar {
     {"D", PARENT_DELETE},
     {"P", PARENT_CAPTURE},
     {"J", PARENT_SCHEDULE},
-    {"4", PARENT_SELECT_ALL}, // "$" sits above "4" on the keyboard - not a letter from its own name, since its name isn't a word
+    {"5", PARENT_SELECT_ALL}, // "%" sits above "5" on the keyboard - not a letter from its own name, since its name isn't a word
     {"G", PARENT_GUIDE}
   };
 
