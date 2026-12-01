@@ -865,43 +865,29 @@ class UI_menuBar {
       // item that was there, plus the Immediate/All Successor/Predecessor
       // quad (kept together as one family even though two of the four
       // aren't literally "Select All ..."). "Filter Critical" stayed
-      // behind in Schedule (see its own comment there). Same blocks,
-      // same dividers, same order as before - just relocated.
+      // behind in Schedule (see its own comment there).
+      //
+      // Order, chosen deliberately rather than just carried over from
+      // Schedule:
+      // - Successor/Predecessor first - most accessible spot, for
+      //   reaching for them often during plan development - and grouped
+      //   by SCOPE (both Immediate pair, then both All/transitive-closure
+      //   pair) rather than by direction, since "one hop" vs. "the whole
+      //   up/downstream set" is the more useful split to reach for than
+      //   "successors" vs. "predecessors"
+      // - the six status blocks run Critical, Delayed, Ongoing, Planned,
+      //   Completed, On Hold - most-needs-attention first, most-settled
+      //   last - EXCEPT Ongoing/Planned/Completed are kept adjacent as a
+      //   trio despite that ordering, since they're one three-way split
+      //   of the same As-Of-Date comparison (see this family's own
+      //   README.md documentation), not three independent statuses -
+      //   scattering them apart would read as inconsistent with how the
+      //   feature is actually computed and explained
       PARENT_SELECT_ALL,
-      "Select All Ongoing Faces",
-      "Select All Ongoing Polylines",
-      "Select All Ongoing Solids",
-      "Select All Ongoing Model1Ds",
-      "Select All Ongoing Model2Ds",
-      "Select All Ongoing Groups",
-      ___divider___,
-      "Select All Completed Faces",
-      "Select All Completed Polylines",
-      "Select All Completed Solids",
-      "Select All Completed Model1Ds",
-      "Select All Completed Model2Ds",
-      "Select All Completed Groups",
-      ___divider___,
-      "Select All Planned Faces",
-      "Select All Planned Polylines",
-      "Select All Planned Solids",
-      "Select All Planned Model1Ds",
-      "Select All Planned Model2Ds",
-      "Select All Planned Groups",
-      ___divider___,
-      "Select All On Hold Faces",
-      "Select All On Hold Polylines",
-      "Select All On Hold Solids",
-      "Select All On Hold Model1Ds",
-      "Select All On Hold Model2Ds",
-      "Select All On Hold Groups",
-      ___divider___,
-      "Select All Delayed Faces",
-      "Select All Delayed Polylines",
-      "Select All Delayed Solids",
-      "Select All Delayed Model1Ds",
-      "Select All Delayed Model2Ds",
-      "Select All Delayed Groups",
+      "Select Immediate Successors",
+      "Select Immediate Predecessors",
+      "Select All Successors",
+      "Select All Predecessors",
       ___divider___,
       "Select All Critical Faces",
       "Select All Critical Polylines",
@@ -910,10 +896,40 @@ class UI_menuBar {
       "Select All Critical Model2Ds",
       "Select All Critical Groups",
       ___divider___,
-      "Select Immediate Successors",
-      "Select All Successors",
-      "Select Immediate Predecessors",
-      "Select All Predecessors"
+      "Select All Delayed Faces",
+      "Select All Delayed Polylines",
+      "Select All Delayed Solids",
+      "Select All Delayed Model1Ds",
+      "Select All Delayed Model2Ds",
+      "Select All Delayed Groups",
+      ___divider___,
+      "Select All Ongoing Faces",
+      "Select All Ongoing Polylines",
+      "Select All Ongoing Solids",
+      "Select All Ongoing Model1Ds",
+      "Select All Ongoing Model2Ds",
+      "Select All Ongoing Groups",
+      ___divider___,
+      "Select All Planned Faces",
+      "Select All Planned Polylines",
+      "Select All Planned Solids",
+      "Select All Planned Model1Ds",
+      "Select All Planned Model2Ds",
+      "Select All Planned Groups",
+      ___divider___,
+      "Select All Completed Faces",
+      "Select All Completed Polylines",
+      "Select All Completed Solids",
+      "Select All Completed Model1Ds",
+      "Select All Completed Model2Ds",
+      "Select All Completed Groups",
+      ___divider___,
+      "Select All On Hold Faces",
+      "Select All On Hold Polylines",
+      "Select All On Hold Solids",
+      "Select All On Hold Model1Ds",
+      "Select All On Hold Model2Ds",
+      "Select All On Hold Groups"
     },
     {
       PARENT_GUIDE,
