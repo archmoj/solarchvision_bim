@@ -822,6 +822,18 @@ int scheduleDraftScheduleFromSelectedFaces () {
 
   endScheduleChange();
   UI_rollout.revise();
+
+  if (scheduledCount == 0) {
+    // Selection and rate were both valid, but every selected face fell
+    // through the "not linked (or stale)" continue above - the most
+    // common cause by far being faces that were just selected on a
+    // fresh primitive (House2, a sphere/box, ...) and never run through
+    // "Auto Link And Activity From Selected Faces" first, so there's no
+    // Activity yet for this command to (re)schedule. Without this
+    // message the command looks like it silently does nothing.
+    printError("Draft Schedule From Selected Faces: none of the selected faces are linked to an Activity yet - run \"Auto Link And Activity From Selected Faces\" first.");
+  }
+
   return scheduledCount;
 }
 
