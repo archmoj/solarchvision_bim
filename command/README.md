@@ -2195,6 +2195,72 @@ click can't supply any extra target/text/number of its own:
     unit-toggle system anywhere, so this stays in meters - the field's
     own Spinner just uses a wider range than the m²/day one, since
     roads/tracks can run to tens of kilometers
+-   `Attempt Write Reduce Duration Candidates From Selected WBS` /
+    `Attempt Revise Schedule From Candidate`: the first "Reduce X"
+    strategy (discussed when `Draft Schedule` was itself renamed from
+    `Auto Schedule` - this is the genuinely "Auto" one, that actually
+    searches for a better schedule rather than applying one fixed
+    formula). "Reduce", not "Minimize" - minimize implies driving
+    toward zero, which isn't a real possibility here.
+
+    Unlike every `...From Selected Faces`/`...From Selected Polylines`
+    command above, this one operates on a selection of ACTIVITIES in
+    the schedule network itself - specifically, every Activity under
+    the currently selected WBS node's own subtree (its descendants
+    included), whether or not any of them is linked to a Face, a
+    Polyline, or nothing at all.
+
+    `Attempt Write...` never touches the live project - it only ever
+    searches, then writes what it finds to disk, leaving the actual
+    decision to apply any of it for a separate, later, explicit step
+    (`Attempt Revise...` below). It tries re-timing the selected
+    Activities under a handful of different priority rules (Longest
+    Duration First, Shortest Duration First, Most Resource-Hungry
+    First, Earliest Currently Scheduled First) - each a different,
+    principled way to decide which Activity goes first whenever two
+    Activities with no Link between them compete for the same Resource
+    (`New Resource` above) - keeping every Link (precedence) and every
+    Activity's own existing duration fixed throughout. An Activity
+    outside the selected subtree that's linked to one inside it (by a
+    Link crossing the subtree's own boundary) is treated as a fixed
+    boundary: its own dates anchor the in-subtree Activity's own
+    earliest start where it's an external predecessor, but are never
+    themselves touched - and an external SUCCESSOR relationship isn't
+    checked by the search itself at all (safe only because nothing
+    reaches the live project until a person explicitly reviews and
+    applies a candidate - see `Attempt Revise...` below).
+
+    Every resulting candidate that doesn't actually finish earlier than
+    the subtree's own current schedule is discarded; what's left is
+    de-duplicated (several priority rules often agree when there's
+    little or no contention to resolve) and sorted earliest-finish
+    first. One XML file is written per surviving candidate into the
+    project's own folder, named
+    `<ProjectName>_ReduceDuration_<WbsNodeName>_Rank<N>.xml` (Rank 1 =
+    earliest finish) - never into the project file itself. "Attempt",
+    on both these commands and no other command in this file: every
+    other `...From Selected X` command above only ever no-ops for a
+    reason entirely within the caller's own control (nothing selected,
+    a rate left at 0); a correctly-invoked `Attempt Write...` can still
+    come back with nothing (a message, not an error) because the
+    selected subtree genuinely has no Resource contention worth
+    resequencing or no recoverable schedule slack, and a correctly-
+    invoked `Attempt Revise...` can fail because the live schedule
+    drifted out from under a file written earlier - neither outcome
+    means the person did anything wrong, which is exactly what
+    "Attempt" is meant to signal.
+
+    `Attempt Revise Schedule From Candidate` opens a file-picker (same
+    open-style dialog `Open`/`Import gbXML` etc. above already use,
+    starting in the project's own folder) for one of those XML files,
+    then applies it - the one point in this whole feature that ever
+    writes to the live schedule. Each Activity it names is looked up by
+    its own stable `persistentId` (not by array index), so this stays
+    safe even if Activities were created or purged in the meantime; any
+    Activity no longer found (since deleted) is silently skipped, not
+    an error on its own - only reported if nothing in the file could be
+    applied at all. One undo step for the whole file, same granularity
+    `Draft Schedule From Selected Faces`'s own apply step already uses
 -   `New Calendar`: creates a new Calendar named "Calendar N" with a
     default Monday-Friday working-days pattern and no exception days.
     The very first Calendar created in a project also becomes the

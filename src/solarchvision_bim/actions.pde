@@ -1034,6 +1034,14 @@ void build_allActions() {
     scheduleSetProductionRateForPolylines(rate);
   });
 
+  putAction("Attempt Write Reduce Duration Candidates From Selected WBS", () -> {
+    scheduleAttemptWriteReduceDurationCandidatesFromSelectedWbs();
+  });
+
+  putAction("Attempt Revise Schedule From Candidate", () -> {
+    selectFile_AttemptReviseScheduleFromCandidate();
+  });
+
   putAction("UnlinkObject", (args) -> {
     if (args.length < 3) { printError("UnlinkObject <category> <index>"); return; }
     int idx;

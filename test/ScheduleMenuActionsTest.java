@@ -3302,4 +3302,364 @@ class ScheduleMenuActionsTest {
 
     assertEquals(app.UI_rollout.CHILD_SCHEDULE_ACTIVITIES, app.UI_rollout.child);
   }
+
+  // ================= wbsSubtreeNodeIndexes / activitiesUnderWbsSubtree /
+  // totalResourceUnitsForActivity / runReduceDurationScheduleGenerationScheme /
+  // computeReduceDurationCandidates / scheduleAttemptWriteReduceDuration-
+  // CandidatesFromSelectedWbs / scheduleAttemptReviseScheduleFromCandidateFile
+  // (scheduleReduceDuration.pde) =============================================
+  // "Attempt Write Reduce Duration Candidates From Selected WBS"/"Attempt
+  // Revise Schedule From Candidate" - see that file's own header comment
+  // for the full design. File-writing tests need Folder_Project/
+  // ProjectName actually set (this class's own setUp() above doesn't,
+  // since no other test here needed it) - enableProjectFolder() below
+  // does just that, same two calls ExportAutocadScriptTest.java's own
+  // setUp() already uses.
+
+  private void enableProjectFolder () {
+    app.reset_project_folder_to_default();
+    app.update_project_folders();
+  }
+
+  @Test
+  void wbsSubtreeNodeIndexes_includesEveryDescendantAtEveryDepth () {
+    int root = app.allWbsNodes.create("", "Root", -1);
+    int child = app.allWbsNodes.create("", "Child", root);
+    int grandchild = app.allWbsNodes.create("", "Grandchild", child);
+    int unrelated = app.allWbsNodes.create("", "Unrelated", -1);
+
+    ArrayList<Integer> subtree = app.wbsSubtreeNodeIndexes(root);
+
+    assertEquals(3, subtree.size());
+    assertTrue(subtree.contains(root));
+    assertTrue(subtree.contains(child));
+    assertTrue(subtree.contains(grandchild));
+    assertFalse(subtree.contains(unrelated));
+  }
+
+  @Test
+  void activitiesUnderWbsSubtree_collectsActivitiesAtEveryDepthButNotDeletedOrUnrelatedOnes () {
+    int root = app.allWbsNodes.create("", "Root", -1);
+    int child = app.allWbsNodes.create("", "Child", root);
+    int unrelated = app.allWbsNodes.create("", "Unrelated", -1);
+
+    int aAtRoot = app.allActivities.create("At root", root);
+    int aAtChild = app.allActivities.create("At child", child);
+    int aUnrelated = app.allActivities.create("Unrelated", unrelated);
+    int aDeleted = app.allActivities.create("Deleted", root);
+    app.allActivities.markDeleted(aDeleted);
+
+    ArrayList<Integer> result = app.activitiesUnderWbsSubtree(root);
+
+    assertEquals(2, result.size());
+    assertTrue(result.contains(aAtRoot));
+    assertTrue(result.contains(aAtChild));
+    assertFalse(result.contains(aUnrelated));
+    assertFalse(result.contains(aDeleted));
+  }
+
+  @Test
+  void totalResourceUnitsForActivity_sumsAcrossEveryAssignmentForThatActivityOnly () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    int r1 = app.allResources.create("Crew 1");
+    int r2 = app.allResources.create("Crew 2");
+    app.allResourceAssignments.create(a, r1, 2);
+    app.allResourceAssignments.create(a, r2, 3);
+    app.allResourceAssignments.create(b, r1, 100); // a different Activity - must not be counted
+
+    assertEquals(5, app.totalResourceUnitsForActivity(a), 0.0001);
+  }
+
+  @Test
+  void runReduceDurationScheduleGenerationScheme_resourceContention_bumpsTheSecondActivityToTheNextFreeWorkingDay () {
+    // A, B: both anchored Monday, both duration 1 (own current start/
+    // finish exactly 1 working day apart), both consuming the one unit
+    // a capacity-1 Resource has - mutually exclusive, no Links between
+    // them. "Longest Duration First" ties on duration, so the lower
+    // Activity index (A) wins the tie and is placed first.
+    int monday = app.allActivities.daysFromYMD(2026, 1, 5); // a real Monday
+    int tuesday = app.allActivities.daysFromYMD(2026, 1, 6);
+    int wednesday = app.allActivities.daysFromYMD(2026, 1, 7);
+    int thursday = app.allActivities.daysFromYMD(2026, 1, 8);
+
+    int root = app.allWbsNodes.create("", "Root", -1);
+    int a = app.allActivities.create("A", root);
+    app.allActivities.setScheduleStart(a, monday);
+    app.allActivities.setScheduleFinish(a, tuesday);
+    int b = app.allActivities.create("B", root);
+    app.allActivities.setScheduleStart(b, monday);
+    app.allActivities.setScheduleFinish(b, tuesday);
+
+    int r = app.allResources.create("Crew");
+    app.allResources.setMaxAvailability(r, 1);
+    app.allResourceAssignments.create(a, r, 1);
+    app.allResourceAssignments.create(b, r, 1);
+
+    ArrayList<Integer> subtree = new ArrayList<Integer>();
+    subtree.add(a);
+    subtree.add(b);
+
+    solarchvision_bim.ReduceDurationCandidate candidate = app.runReduceDurationScheduleGenerationScheme(subtree, "Longest Duration First");
+    assertNotNull(candidate);
+
+    java.util.LinkedHashMap<Integer, float[]> dates = candidate.datesByActivity;
+
+    assertEquals(monday, dates.get(a)[0], 0.0001);
+    assertEquals(tuesday, dates.get(a)[1], 0.0001);
+    // B can't share Monday/Tuesday with A (capacity 1, both already
+    // used) - bumped forward to the next working day free of A's own
+    // occupancy, Wednesday, finishing Thursday.
+    assertEquals(wednesday, dates.get(b)[0], 0.0001);
+    assertEquals(thursday, dates.get(b)[1], 0.0001);
+  }
+
+  @Test
+  void computeReduceDurationCandidates_noContentionAndNoSlack_findsNoImprovingCandidate () {
+    int root = app.allWbsNodes.create("", "Root", -1);
+    int monday = app.allActivities.daysFromYMD(2026, 1, 5);
+    int tuesday = app.allActivities.daysFromYMD(2026, 1, 6);
+
+    int a = app.allActivities.create("A", root);
+    app.allActivities.setScheduleStart(a, monday);
+    app.allActivities.setScheduleFinish(a, tuesday);
+    int b = app.allActivities.create("B", root);
+    app.allActivities.setScheduleStart(b, tuesday);
+    app.allActivities.setScheduleFinish(b, app.allActivities.daysFromYMD(2026, 1, 7));
+
+    ArrayList<solarchvision_bim.ReduceDurationCandidate> candidates = app.computeReduceDurationCandidates(root);
+
+    assertTrue(candidates.isEmpty()); // nothing to resequence, no slack to recover - current schedule is already as early as it gets
+  }
+
+  @Test
+  void computeReduceDurationCandidates_linkSlack_findsACandidateThatPullsTheSuccessorEarlier () {
+    // D finishes Monday; C is D's own FS/0-lag successor, so the
+    // network alone would let C start Monday too - but C's own
+    // CURRENTLY STORED start is padded all the way out to Friday (the
+    // same kind of hand-built slack computeCriticalPath()'s own header
+    // comment describes surfacing). No Resource is involved at all -
+    // this is pure network slack recovery, true regardless of which
+    // priority rule runs, so every rule should agree on one candidate.
+    int root = app.allWbsNodes.create("", "Root", -1);
+    int monday = app.allActivities.daysFromYMD(2026, 1, 5);
+    int tuesday = app.allActivities.daysFromYMD(2026, 1, 6);
+    int friday = app.allActivities.daysFromYMD(2026, 1, 9);
+    int nextMonday = app.allActivities.daysFromYMD(2026, 1, 12);
+
+    int d = app.allActivities.create("D", root);
+    app.allActivities.setScheduleStart(d, monday);
+    app.allActivities.setScheduleFinish(d, monday); // milestone, duration 0
+
+    int c = app.allActivities.create("C", root);
+    app.allActivities.setScheduleStart(c, friday); // padded - the network only needs Monday
+    app.allActivities.setScheduleFinish(c, nextMonday);
+
+    app.allLinks.create(d, c, "FS", 0);
+
+    ArrayList<solarchvision_bim.ReduceDurationCandidate> candidates = app.computeReduceDurationCandidates(root);
+
+    assertEquals(1, candidates.size()); // every rule agrees - deduped to one
+    java.util.LinkedHashMap<Integer, float[]> dates = candidates.get(0).datesByActivity;
+    assertEquals(monday, dates.get(d)[0], 0.0001);
+    assertEquals(monday, dates.get(c)[0], 0.0001); // pulled all the way back to what the network actually requires
+    assertEquals(tuesday, dates.get(c)[1], 0.0001);
+  }
+
+  @Test
+  void attemptWriteReduceDurationCandidates_noOpWhenNoWbsIsCurrentlySelected () {
+    enableProjectFolder();
+    app.UI_rollout.currentWbsNodeIndex = -1;
+    app.UI_rollout.currentScheduleSelectionKind = "";
+
+    int written = app.scheduleAttemptWriteReduceDurationCandidatesFromSelectedWbs();
+
+    assertEquals(0, written);
+  }
+
+  @Test
+  void attemptWriteReduceDurationCandidates_noOpWhenTheSelectedWbsHasNoActivities () {
+    enableProjectFolder();
+    int root = app.allWbsNodes.create("", "Root", -1);
+    app.UI_rollout.currentWbsNodeIndex = root;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+
+    int written = app.scheduleAttemptWriteReduceDurationCandidatesFromSelectedWbs();
+
+    assertEquals(0, written);
+  }
+
+  @Test
+  void attemptWriteReduceDurationCandidates_noOpWhenNoCandidateImproves () {
+    enableProjectFolder();
+    int root = app.allWbsNodes.create("", "Root", -1);
+    int a = app.allActivities.create("A", root);
+    app.allActivities.setScheduleStart(a, app.allActivities.daysFromYMD(2026, 1, 5));
+    app.allActivities.setScheduleFinish(a, app.allActivities.daysFromYMD(2026, 1, 6));
+    app.UI_rollout.currentWbsNodeIndex = root;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+
+    int written = app.scheduleAttemptWriteReduceDurationCandidatesFromSelectedWbs();
+
+    assertEquals(0, written); // one lone Activity, nothing to resequence, no slack to recover
+  }
+
+  @Test
+  void attemptWriteReduceDurationCandidates_writesOneFileForTheOneSurvivingCandidate () throws java.io.IOException {
+    enableProjectFolder();
+    int root = app.allWbsNodes.create("", "Reduce Me", -1);
+    int monday = app.allActivities.daysFromYMD(2026, 1, 5);
+    int friday = app.allActivities.daysFromYMD(2026, 1, 9);
+    int nextMonday = app.allActivities.daysFromYMD(2026, 1, 12);
+
+    int d = app.allActivities.create("D", root);
+    app.allActivities.setScheduleStart(d, monday);
+    app.allActivities.setScheduleFinish(d, monday);
+    int c = app.allActivities.create("C", root);
+    app.allActivities.setScheduleStart(c, friday);
+    app.allActivities.setScheduleFinish(c, nextMonday);
+    app.allLinks.create(d, c, "FS", 0);
+
+    app.UI_rollout.currentWbsNodeIndex = root;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+
+    int written = app.scheduleAttemptWriteReduceDurationCandidatesFromSelectedWbs();
+
+    assertEquals(1, written);
+
+    java.io.File dir = new java.io.File(app.Folder_Project);
+    java.io.File[] matches = dir.listFiles((d2, name) -> name.contains("ReduceDuration") && name.endsWith(".xml"));
+    assertNotNull(matches);
+    assertEquals(1, matches.length);
+    assertTrue(matches[0].getName().contains("Rank1"));
+  }
+
+  @Test
+  void attemptReviseScheduleFromCandidateFile_fullRoundTrip_appliesTheWrittenCandidateToTheLiveActivities () throws java.io.IOException {
+    enableProjectFolder();
+    int root = app.allWbsNodes.create("", "Reduce Me", -1);
+    int monday = app.allActivities.daysFromYMD(2026, 1, 5);
+    int friday = app.allActivities.daysFromYMD(2026, 1, 9);
+    int nextMonday = app.allActivities.daysFromYMD(2026, 1, 12);
+
+    int d = app.allActivities.create("D", root);
+    app.allActivities.setScheduleStart(d, monday);
+    app.allActivities.setScheduleFinish(d, monday);
+    int c = app.allActivities.create("C", root);
+    app.allActivities.setScheduleStart(c, friday);
+    app.allActivities.setScheduleFinish(c, nextMonday);
+    app.allLinks.create(d, c, "FS", 0);
+
+    app.UI_rollout.currentWbsNodeIndex = root;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+    app.scheduleAttemptWriteReduceDurationCandidatesFromSelectedWbs();
+
+    java.io.File dir = new java.io.File(app.Folder_Project);
+    java.io.File[] matches = dir.listFiles((d2, name) -> name.contains("ReduceDuration") && name.endsWith(".xml"));
+    assertEquals(1, matches.length);
+
+    int revised = app.scheduleAttemptReviseScheduleFromCandidateFile(matches[0].getAbsolutePath());
+
+    assertEquals(2, revised); // D and C both
+    assertEquals(monday, app.allActivities.getScheduleStart(c), 0.0001); // C's own slack is gone
+  }
+
+  @Test
+  void attemptReviseScheduleFromCandidateFile_skipsAStalePersistentIdWithoutFailingTheWholeFile () throws java.io.IOException {
+    enableProjectFolder();
+    int root = app.allWbsNodes.create("", "Reduce Me", -1);
+    int monday = app.allActivities.daysFromYMD(2026, 1, 5);
+    int friday = app.allActivities.daysFromYMD(2026, 1, 9);
+    int nextMonday = app.allActivities.daysFromYMD(2026, 1, 12);
+
+    int d = app.allActivities.create("D", root);
+    app.allActivities.setScheduleStart(d, monday);
+    app.allActivities.setScheduleFinish(d, monday);
+    int c = app.allActivities.create("C", root);
+    app.allActivities.setScheduleStart(c, friday);
+    app.allActivities.setScheduleFinish(c, nextMonday);
+    app.allLinks.create(d, c, "FS", 0);
+
+    app.UI_rollout.currentWbsNodeIndex = root;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+    app.scheduleAttemptWriteReduceDurationCandidatesFromSelectedWbs();
+
+    java.io.File dir = new java.io.File(app.Folder_Project);
+    java.io.File[] matches = dir.listFiles((d2, name) -> name.contains("ReduceDuration") && name.endsWith(".xml"));
+
+    // C's own persistentId, captured before purgeDeleted() below
+    // potentially shifts every Activity index - this file's own
+    // persistentId-based lookup already makes the REVISE step itself
+    // index-shift-safe; this test needs the exact same care to check
+    // the result afterward, which is all this is for.
+    String cPersistentId = app.allActivities.getPersistentId(c);
+
+    // D is deleted AFTER the candidate file was written - simulating
+    // "the schedule changed between write and read", exactly the
+    // scenario "Attempt" in this command's own name warns about.
+    // purgeDeleted(), not just markDeleted() - findByPersistentId()
+    // only returns -1 once an Activity is actually purged, not merely
+    // tombstoned (activities.pde's own header comment on that method).
+    app.allActivities.markDeleted(d);
+    app.allActivities.purgeDeleted();
+
+    int revised = app.scheduleAttemptReviseScheduleFromCandidateFile(matches[0].getAbsolutePath());
+
+    assertEquals(1, revised); // only C - D's own persistentId is no longer found, skipped rather than failing the whole file
+    int cNow = app.allActivities.findByPersistentId(cPersistentId);
+    assertEquals(monday, app.allActivities.getScheduleStart(cNow), 0.0001);
+  }
+
+  @Test
+  void attemptReviseScheduleFromCandidateFile_everyActivityStale_reportsNothingApplied () throws java.io.IOException {
+    enableProjectFolder();
+    int root = app.allWbsNodes.create("", "Reduce Me", -1);
+    int monday = app.allActivities.daysFromYMD(2026, 1, 5);
+    int friday = app.allActivities.daysFromYMD(2026, 1, 9);
+    int nextMonday = app.allActivities.daysFromYMD(2026, 1, 12);
+
+    int d = app.allActivities.create("D", root);
+    app.allActivities.setScheduleStart(d, monday);
+    app.allActivities.setScheduleFinish(d, monday);
+    int c = app.allActivities.create("C", root);
+    app.allActivities.setScheduleStart(c, friday);
+    app.allActivities.setScheduleFinish(c, nextMonday);
+    app.allLinks.create(d, c, "FS", 0);
+
+    app.UI_rollout.currentWbsNodeIndex = root;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+    app.scheduleAttemptWriteReduceDurationCandidatesFromSelectedWbs();
+
+    java.io.File dir = new java.io.File(app.Folder_Project);
+    java.io.File[] matches = dir.listFiles((d2, name) -> name.contains("ReduceDuration") && name.endsWith(".xml"));
+
+    app.allActivities.markDeleted(d);
+    app.allActivities.markDeleted(c);
+    app.allActivities.purgeDeleted(); // see the previous test's own comment on why purgeDeleted(), not just markDeleted()
+
+    int revised = app.scheduleAttemptReviseScheduleFromCandidateFile(matches[0].getAbsolutePath());
+
+    assertEquals(0, revised);
+  }
+
+  @Test
+  void fileSelected_attemptReviseScheduleFromCandidate_nullSelectionIsANoOp () {
+    enableProjectFolder();
+    assertDoesNotThrow(() -> app._fileSelected_AttemptReviseScheduleFromCandidate(null));
+  }
+
+  @Test
+  void commandLine_attemptWriteReduceDurationCandidatesFromSelectedWbs_runsThroughRealDispatch () {
+    enableProjectFolder();
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int root = app.allWbsNodes.create("", "Root", -1);
+    app.UI_rollout.currentWbsNodeIndex = root;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+
+    // No Activities under this WBS node - the dispatch itself is what's
+    // under test here, not a successful write; "no-op, no crash" is
+    // enough to prove the command string is actually wired up.
+    assertDoesNotThrow(() -> app.runScriptLine("Attempt Write Reduce Duration Candidates From Selected WBS"));
+  }
 }

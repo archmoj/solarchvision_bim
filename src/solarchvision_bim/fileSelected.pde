@@ -28,6 +28,16 @@ void selectFile_SaveAs () {
   selectOutput("Select a file to write to:", "_fileSelected_SaveAs", new File(Folder_Project + "/_.xml"));
 }
 
+// "Attempt Revise Schedule From Candidate" (scheduleReduceDuration.pde) -
+// an open-style dialog, same as selectFile_Open() above, since it's
+// always picking one of the XML files "Attempt Write Reduce Duration
+// Candidates From Selected WBS" already wrote into Folder_Project, never
+// naming a new one.
+void selectFile_AttemptReviseScheduleFromCandidate () {
+  isFileOperationInProgress = true;
+  selectInput("Select a Reduce Duration candidate file:", "_fileSelected_AttemptReviseScheduleFromCandidate", new File(Folder_Project + "/_.xml"));
+}
+
 void selectFile_ImportObj () {
   // Arms objImportShowOptionsDialog (importObj.pde) the same
   // way selectFile_ImportIfc() below arms ifcImportShowOptionsDialog for
@@ -1017,6 +1027,27 @@ void _fileSelected_Open (File selectedFile) {
 
     isFileOperationInProgress = false;
   }
+}
+
+// selectFile_AttemptReviseScheduleFromCandidate()'s own callback, above -
+// thin on purpose, same shape every other _fileSelected_Import*()
+// callback already has: resolve the path (or bail on a cancelled
+// dialog), then hand off to the real logic
+// (scheduleAttemptReviseScheduleFromCandidateFile(), scheduleReduceDuration.pde),
+// which is directly callable/testable on its own with a plain filename,
+// no dialog needed.
+void _fileSelected_AttemptReviseScheduleFromCandidate (File selectedFile) {
+  isFileOperationInProgress = true;
+
+  if (selectedFile == null) {
+    isFileOperationInProgress = false;
+    return;
+  }
+
+  String Filename = _getSelectedFile(selectedFile);
+  scheduleAttemptReviseScheduleFromCandidateFile(Filename);
+
+  isFileOperationInProgress = false;
 }
 
 void _fileSelected_SaveAs (File selectedFile) {
