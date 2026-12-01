@@ -4125,6 +4125,34 @@ class ScheduleMenuActionsTest {
     assertEquals(1, app.allWbsNodes.num); // wrap requested via the trailing "true" - no pre-existing WBS here, so exactly one new node
   }
 
+  @Test
+  void commandLine_parallelizeActivity_missingArgsIsReportedNotThrown () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 100);
+    app.UI_rollout.currentActivityIndex = a;
+
+    assertDoesNotThrow(() -> app.runScriptLine("ParallelizeActivity 3 5")); // finishPercent missing
+    assertEquals(1, app.allActivities.num); // no-op, nothing created
+  }
+
+  @Test
+  void commandLine_parallelizeActivity_nonNumericArgIsReportedNotThrown () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 100);
+    app.UI_rollout.currentActivityIndex = a;
+
+    assertDoesNotThrow(() -> app.runScriptLine("ParallelizeActivity notanumber 5 10"));
+    assertDoesNotThrow(() -> app.runScriptLine("ParallelizeActivity 3 notanumber 10"));
+    assertDoesNotThrow(() -> app.runScriptLine("ParallelizeActivity 3 5 notanumber"));
+    assertEquals(1, app.allActivities.num); // every one of the three a no-op
+  }
+
   // ================= scheduleSplitActivity (Split Activity) =================
 
   @Test
@@ -4396,5 +4424,32 @@ class ScheduleMenuActionsTest {
     app.UI_rollout.currentActivityIndex = b;
     assertDoesNotThrow(() -> app.runScriptLine("SplitActivity 99 999 false")); // n/gap ignored on this branch
     assertEquals(5, app.allActivities.num); // 3 from above + B itself + its new Completed piece
+  }
+
+  @Test
+  void commandLine_splitActivity_missingArgsIsReportedNotThrown () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 90);
+    app.UI_rollout.currentActivityIndex = a;
+
+    assertDoesNotThrow(() -> app.runScriptLine("SplitActivity 3")); // gap missing
+    assertEquals(1, app.allActivities.num); // no-op, nothing created
+  }
+
+  @Test
+  void commandLine_splitActivity_nonNumericArgIsReportedNotThrown () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 90);
+    app.UI_rollout.currentActivityIndex = a;
+
+    assertDoesNotThrow(() -> app.runScriptLine("SplitActivity notanumber 0"));
+    assertDoesNotThrow(() -> app.runScriptLine("SplitActivity 3 notanumber"));
+    assertEquals(1, app.allActivities.num); // both a no-op
   }
 }

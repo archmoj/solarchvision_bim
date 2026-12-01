@@ -921,7 +921,7 @@ void build_allActions() {
   });
 
   // "Parallelize Activity" (scheduleParallelizeActivityForkJoin(), scheduleParallelizeActivity.pde's
-  // own header comment has the full design) - n <preatePercent> <postPercent> <wrap>,
+  // own header comment has the full design) - n <startPercent> <finishPercent> <wrap>,
   // wrap being "true"/"false" (anything else defaults false, same
   // tolerant boolean-parsing style scheduleDraftScheduleSequential's
   // own Spinner(boolean) uses elsewhere in this app).
