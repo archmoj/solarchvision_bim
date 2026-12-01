@@ -837,6 +837,14 @@ void build_allActions() {
     scheduleSelectAllSuccessors();
   });
 
+  putAction("Select Immediate Predecessors", () -> {
+    scheduleSelectImmediatePredecessors();
+  });
+
+  putAction("Select All Predecessors", () -> {
+    scheduleSelectAllPredecessors();
+  });
+
   putAction("Put Activity On Hold", () -> {
     schedulePutActivityOnHold();
   });

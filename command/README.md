@@ -2057,6 +2057,14 @@ click can't supply any extra target/text/number of its own:
     Critical` above - never changes which category's tab the Extra
     Params panel shows, since the result may span several categories at
     once
+-   `Select Immediate Predecessors`, `Select All Predecessors`: the
+    exact mirror image of `Select Immediate Successors`/`Select All
+    Successors` just above, walking the Links network backward instead
+    of forward - every Activity a Link points FROM, into the currently
+    selected Activity, rather than every Activity it points out TO.
+    Same one-hop-vs-transitive-closure split, same cycle safety, same
+    guard, same cross-category replace, same exclusion of the currently
+    selected Activity's own linked entities
 -   `Link Current Selection`: links every entity currently selected in
     the 3D scene (the same selection the Extra Params panel's own Bulk
     Edit/Assign Missing tabs act on) to the currently selected Activity,

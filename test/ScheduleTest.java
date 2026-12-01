@@ -1630,6 +1630,144 @@ class ScheduleTest {
     assertTrue(successorsOfA.isEmpty());
   }
 
+  // ================= immediatePredecessorActivities / allPredecessorActivities
+  // (scheduleLinking.pde) - exact mirror of the Successors tests above, walking
+  // the Links graph backward instead of forward ===============================
+
+  @Test
+  void immediatePredecessors_leafActivity_isEmpty () {
+    int a = app.allActivities.create("Leaf", -1);
+
+    assertTrue(app.immediatePredecessorActivities(a).isEmpty());
+  }
+
+  @Test
+  void immediatePredecessors_findsOnlyActivitiesDirectlyLinkedTo_notTransitively () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    int c = app.allActivities.create("C", -1);
+    app.allLinks.create(a, b, "FS", 0);
+    app.allLinks.create(b, c, "FS", 0); // A -> B -> C, but C's own IMMEDIATE predecessor is only B
+
+    java.util.Set<Integer> predecessorsOfC = app.immediatePredecessorActivities(c);
+
+    assertEquals(1, predecessorsOfC.size());
+    assertTrue(predecessorsOfC.contains(b));
+    assertFalse(predecessorsOfC.contains(a));
+  }
+
+  @Test
+  void immediatePredecessors_anyLinkTypeCounts_notJustFS () {
+    int a = app.allActivities.create("A", -1);
+    int ss = app.allActivities.create("SS", -1);
+    int ff = app.allActivities.create("FF", -1);
+    int sf = app.allActivities.create("SF", -1);
+    app.allLinks.create(ss, a, "SS", 0);
+    app.allLinks.create(ff, a, "FF", 0);
+    app.allLinks.create(sf, a, "SF", 0);
+
+    java.util.Set<Integer> predecessorsOfA = app.immediatePredecessorActivities(a);
+
+    assertEquals(3, predecessorsOfA.size());
+    assertTrue(predecessorsOfA.contains(ss));
+    assertTrue(predecessorsOfA.contains(ff));
+    assertTrue(predecessorsOfA.contains(sf));
+  }
+
+  @Test
+  void immediatePredecessors_dedupesMultipleLinksFromTheSameSource () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    app.allLinks.create(a, b, "FS", 0);
+    app.allLinks.create(a, b, "SS", 2); // a second, different Link between the same pair
+
+    assertEquals(1, app.immediatePredecessorActivities(b).size());
+  }
+
+  @Test
+  void immediatePredecessors_excludesALinkSourceThatsBeenDeleted () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    app.allLinks.create(a, b, "FS", 0);
+    app.allActivities.markDeleted(a); // tombstoned, not yet purged - the dangling Link is left in place
+
+    assertTrue(app.immediatePredecessorActivities(b).isEmpty());
+  }
+
+  @Test
+  void immediatePredecessors_outOfRangeActivityIndex_isEmpty () {
+    assertTrue(app.immediatePredecessorActivities(-1).isEmpty());
+    assertTrue(app.immediatePredecessorActivities(999).isEmpty());
+  }
+
+  @Test
+  void allPredecessors_walksTheFullTransitiveClosure_notJustOneHop () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    int c = app.allActivities.create("C", -1);
+    int d = app.allActivities.create("D", -1);
+    app.allLinks.create(a, b, "FS", 0);
+    app.allLinks.create(b, c, "FS", 0);
+    app.allLinks.create(c, d, "FS", 0);
+
+    java.util.Set<Integer> predecessorsOfD = app.allPredecessorActivities(d);
+
+    assertEquals(3, predecessorsOfD.size());
+    assertTrue(predecessorsOfD.contains(a));
+    assertTrue(predecessorsOfD.contains(b));
+    assertTrue(predecessorsOfD.contains(c));
+  }
+
+  @Test
+  void allPredecessors_diamondConverge_neverDuplicatesTheSharedAncestor () {
+    int source = app.allActivities.create("Source", -1);
+    int b = app.allActivities.create("B", -1);
+    int c = app.allActivities.create("C", -1);
+    int join = app.allActivities.create("Join", -1);
+    app.allLinks.create(source, b, "FS", 0);
+    app.allLinks.create(source, c, "FS", 0);
+    app.allLinks.create(b, join, "FS", 0);
+    app.allLinks.create(c, join, "FS", 0); // source is reachable through BOTH branches
+
+    java.util.Set<Integer> predecessorsOfJoin = app.allPredecessorActivities(join);
+
+    assertEquals(3, predecessorsOfJoin.size()); // source, b, c - source counted once, not twice
+    assertTrue(predecessorsOfJoin.contains(source));
+    assertTrue(predecessorsOfJoin.contains(b));
+    assertTrue(predecessorsOfJoin.contains(c));
+  }
+
+  @Test
+  void allPredecessors_cycleInTheNetwork_terminatesAndNeverIncludesTheStartingActivityItself () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    int c = app.allActivities.create("C", -1);
+    app.allLinks.create(a, b, "FS", 0);
+    app.allLinks.create(b, c, "FS", 0);
+    app.allLinks.create(c, a, "FS", 0); // closes the cycle back to A
+
+    java.util.Set<Integer> predecessorsOfA = app.allPredecessorActivities(a); // must terminate, not loop forever
+
+    assertEquals(2, predecessorsOfA.size());
+    assertTrue(predecessorsOfA.contains(b));
+    assertTrue(predecessorsOfA.contains(c));
+    assertFalse(predecessorsOfA.contains(a)); // never includes the starting Activity itself, cycle or not
+  }
+
+  @Test
+  void allPredecessors_excludesAPredecessorThatsBeenDeletedAndAnythingOnlyReachableThroughIt () {
+    int a = app.allActivities.create("A", -1); // only reachable through B
+    int b = app.allActivities.create("B", -1);
+    int c = app.allActivities.create("C", -1);
+    app.allLinks.create(a, b, "FS", 0);
+    app.allLinks.create(b, c, "FS", 0);
+    app.allActivities.markDeleted(b);
+
+    java.util.Set<Integer> predecessorsOfC = app.allPredecessorActivities(c);
+
+    assertTrue(predecessorsOfC.isEmpty());
+  }
+
   // ================= scheduleShading.pde (Phase Ratio <- Activity) ======
 
   @Test

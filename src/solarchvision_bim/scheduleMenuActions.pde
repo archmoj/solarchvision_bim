@@ -545,6 +545,29 @@ int scheduleSelectAllSuccessors () {
   return selectEntitiesAcrossAllCategoriesLinkedToAnyOf(allSuccessorActivities(n));
 }
 
+// "Select Immediate Predecessors"/"Select All Predecessors" - the exact
+// mirror image of "Select Immediate Successors"/"Select All Successors"
+// just above, walking the Links network backward instead of forward
+// (immediatePredecessorActivities()/allPredecessorActivities(),
+// scheduleLinking.pde) - same guard, same cross-category replace.
+int scheduleSelectImmediatePredecessors () {
+  int n = UI_rollout.currentActivityIndex;
+  if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+    printError("Select Immediate Predecessors: select an Activity first.");
+    return 0;
+  }
+  return selectEntitiesAcrossAllCategoriesLinkedToAnyOf(immediatePredecessorActivities(n));
+}
+
+int scheduleSelectAllPredecessors () {
+  int n = UI_rollout.currentActivityIndex;
+  if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+    printError("Select All Predecessors: select an Activity first.");
+    return 0;
+  }
+  return selectEntitiesAcrossAllCategoriesLinkedToAnyOf(allPredecessorActivities(n));
+}
+
 // UnlinkObject <category> <index> - the command-line counterpart to the
 // Linked Objects list's own inline "x" button (uiRollout.pde), same
 // "every list's own x Remove also has a typed command" shape

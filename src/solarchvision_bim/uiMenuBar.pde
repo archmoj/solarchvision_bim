@@ -887,6 +887,8 @@ class UI_menuBar {
       ___divider___,
       "Select Immediate Successors",
       "Select All Successors",
+      "Select Immediate Predecessors",
+      "Select All Predecessors",
       ___divider___,
       "Link Current Selection",
       ___divider___,

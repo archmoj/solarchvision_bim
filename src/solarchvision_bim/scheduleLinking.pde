@@ -147,3 +147,45 @@ java.util.LinkedHashSet<Integer> allSuccessorActivities (int activityIndex) {
   visited.remove(activityIndex);
   return visited;
 }
+
+// The mirror image of immediateSuccessorActivities() above - every
+// Activity index some Link points TO activityIndex FROM directly
+// ("predecessor"), same "any Link type/lag counts, deleted targets
+// skipped" scope, just walking fromActivity/toActivity the other way
+// round.
+java.util.LinkedHashSet<Integer> immediatePredecessorActivities (int activityIndex) {
+  java.util.LinkedHashSet<Integer> found = new java.util.LinkedHashSet<Integer>();
+  if (activityIndex < 0 || activityIndex >= allActivities.num) return found;
+
+  for (int l = 0; l < allLinks.num; l++) {
+    if (allLinks.getToActivity(l) != activityIndex) continue;
+    int from = allLinks.getFromActivity(l);
+    if (from < 0 || from >= allActivities.num) continue;
+    if (allActivities.isDeleted(from)) continue;
+    found.add(from);
+  }
+  return found;
+}
+
+// The mirror image of allSuccessorActivities() above - the full
+// transitive closure of immediatePredecessorActivities(), walking the
+// network backward instead of forward. Same cycle-safe
+// seed-with-the-root-then-remove-it shape, for the same reason.
+java.util.LinkedHashSet<Integer> allPredecessorActivities (int activityIndex) {
+  java.util.LinkedHashSet<Integer> visited = new java.util.LinkedHashSet<Integer>();
+  visited.add(activityIndex);
+  java.util.ArrayDeque<Integer> queue = new java.util.ArrayDeque<Integer>();
+  queue.addAll(immediatePredecessorActivities(activityIndex));
+
+  while (!queue.isEmpty()) {
+    int a = queue.poll();
+    if (visited.contains(a)) continue;
+    visited.add(a);
+    for (int next : immediatePredecessorActivities(a)) {
+      if (!visited.contains(next)) queue.add(next);
+    }
+  }
+
+  visited.remove(activityIndex);
+  return visited;
+}

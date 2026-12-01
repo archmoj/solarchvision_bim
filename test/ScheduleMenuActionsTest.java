@@ -1945,6 +1945,40 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
+  void commandLine_selectImmediatePredecessors_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    app.allFaces.makeEmpty(1);
+    int predecessor = app.allActivities.create("Predecessor", -1);
+    int current = app.allActivities.create("Current", -1);
+    app.allLinks.create(predecessor, current, "FS", 0);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), predecessor);
+    app.UI_rollout.currentActivityIndex = current;
+
+    app.runScriptLine("Select Immediate Predecessors");
+
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+  }
+
+  @Test
+  void commandLine_selectAllPredecessors_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    app.allFaces.makeEmpty(1);
+    int transitive = app.allActivities.create("Transitive", -1);
+    int immediate = app.allActivities.create("Immediate", -1);
+    int current = app.allActivities.create("Current", -1);
+    app.allLinks.create(transitive, immediate, "FS", 0);
+    app.allLinks.create(immediate, current, "FS", 0);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), transitive);
+    app.UI_rollout.currentActivityIndex = current;
+
+    app.runScriptLine("Select All Predecessors");
+
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+  }
+
+  @Test
   void commandLine_putActivityOnHold_runsThroughRealDispatch () {
     app.allActions = new java.util.HashMap<>();
     app.build_allActions();
