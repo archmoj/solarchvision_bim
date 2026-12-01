@@ -167,3 +167,31 @@ int selectOnHoldEntitiesOfCategory (String category, float asOfDays) {
 int selectDelayedEntitiesOfCategory (String category, float asOfDays) {
   return selectEntitiesOfCategoryByActivityStatus(category, asOfDays, (activityIndex, days) -> allActivities.isDelayedAsOf(activityIndex, days) && !allActivities.isOnHoldAsOf(activityIndex, days));
 }
+
+// Critical Path is a different kind of attribute than the five above -
+// a schedule-wide, zero-or-negative-total-float verdict from the last
+// completed computeCriticalPath() pass (criticalPath.pde), not anything
+// derived from the project's own current As-Of Date. Settled design:
+// this reads ONLY the cached UI_rollout.criticalPathResult - whatever
+// "Compute Critical Path" last actually computed - rather than running
+// computeCriticalPath() fresh itself. Selects nothing (not an error) on
+// a project where that's never been run yet (criticalPathResult still
+// null), and nothing either if the last run found a cycle
+// (result.hasCycle - CriticalPathResult's own header comment, criticalPath.pde,
+// on why critical[] is never true for any Activity in that case).
+// activityIndex is also bounds-checked against result.num - a later
+// Activity created after that last computation has no slot in this
+// (now-stale) result at all, so it reads as "not critical" rather than
+// risking an out-of-range read.
+//
+// No On-Hold/Delayed exclusion the other four commands have - Critical
+// is purely "zero or negative float in the network", orthogonal to
+// "where are we right now" - an Activity can be Critical AND Ongoing,
+// Critical AND On Hold, Critical AND Delayed, all at once, same asOfDays
+// parameter this shares with the others left genuinely unused here
+// (ActivityStatusPredicate's own shape still takes it, even though this
+// one predicate has no use for it).
+int selectCriticalEntitiesOfCategory (String category) {
+  CriticalPathResult result = UI_rollout.criticalPathResult;
+  return selectEntitiesOfCategoryByActivityStatus(category, 0, (activityIndex, days) -> result != null && !result.hasCycle && activityIndex >= 0 && activityIndex < result.num && result.critical[activityIndex]);
+}

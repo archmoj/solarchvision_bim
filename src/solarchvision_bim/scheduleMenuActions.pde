@@ -819,6 +819,39 @@ int scheduleSelectAllDelayedGroups () {
   return selectDelayedEntitiesOfCategory("group", scheduleAsOfDate);
 }
 
+// "Select Critical X" - same shape again, wrapping
+// selectCriticalEntitiesOfCategory(): every entity linked (directly, or
+// via a linked Group) to an Activity the last "Compute Critical Path"
+// run found critical (total float <= 0). Unlike every Select-All-X
+// command above, this one takes no asOfDays at all - selectCriticalEntitiesOfCategory()'s
+// own header comment (scheduleSelection.pde) on why it reads only the
+// cached UI_rollout.criticalPathResult rather than recomputing fresh.
+// Selects nothing on a project where Compute Critical Path has never
+// been run, or where the last run found a cycle.
+int scheduleSelectAllCriticalFaces () {
+  return selectCriticalEntitiesOfCategory("face");
+}
+
+int scheduleSelectAllCriticalPolylines () {
+  return selectCriticalEntitiesOfCategory("polyline");
+}
+
+int scheduleSelectAllCriticalSolids () {
+  return selectCriticalEntitiesOfCategory("solid");
+}
+
+int scheduleSelectAllCriticalModel1Ds () {
+  return selectCriticalEntitiesOfCategory("model1d");
+}
+
+int scheduleSelectAllCriticalModel2Ds () {
+  return selectCriticalEntitiesOfCategory("model2d");
+}
+
+int scheduleSelectAllCriticalGroups () {
+  return selectCriticalEntitiesOfCategory("group");
+}
+
 void scheduleSetBaseline2 () {
   beginScheduleChange();
   for (int a = 0; a < allActivities.num; a++) {

@@ -801,6 +801,30 @@ void build_allActions() {
     scheduleSelectAllDelayedGroups();
   });
 
+  putAction("Select All Critical Faces", () -> {
+    scheduleSelectAllCriticalFaces();
+  });
+
+  putAction("Select All Critical Polylines", () -> {
+    scheduleSelectAllCriticalPolylines();
+  });
+
+  putAction("Select All Critical Solids", () -> {
+    scheduleSelectAllCriticalSolids();
+  });
+
+  putAction("Select All Critical Model1Ds", () -> {
+    scheduleSelectAllCriticalModel1Ds();
+  });
+
+  putAction("Select All Critical Model2Ds", () -> {
+    scheduleSelectAllCriticalModel2Ds();
+  });
+
+  putAction("Select All Critical Groups", () -> {
+    scheduleSelectAllCriticalGroups();
+  });
+
   putAction("Put Activity On Hold", () -> {
     schedulePutActivityOnHold();
   });

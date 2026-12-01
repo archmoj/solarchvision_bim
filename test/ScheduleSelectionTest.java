@@ -1079,4 +1079,241 @@ class ScheduleSelectionTest {
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
   }
+
+  // ================= selectCriticalEntitiesOfCategory =====================
+  // (scheduleSelection.pde) - unlike every predicate above, this reads
+  // ONLY the cached UI_rollout.criticalPathResult (whatever the most
+  // recent scheduleComputeCriticalPath() run left there), takes no
+  // asOfDays, and imposes no On-Hold/Delayed exclusion the other way
+  // either - selectCriticalEntitiesOfCategory()'s own header comment on
+  // why.
+
+  @Test
+  void selectCritical_selectsOnlyTheDirectlyLinkedFaceWhoseActivityIsCriticalInTheCachedResult () {
+    app.allFaces.makeEmpty(2);
+    int c = app.scheduleCreateCalendar();
+    int solo = app.allActivities.create("Solo", -1);
+    app.allActivities.setScheduleStart(solo, 0);
+    app.allActivities.setScheduleFinish(solo, app.allCalendars.addWorkingDays(c, 0, 3));
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), solo);
+    // face index 1 left unlinked entirely.
+    app.scheduleComputeCriticalPath();
+
+    int count = app.selectCriticalEntitiesOfCategory("face");
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectCritical_excludesADirectlyLinkedFaceWhoseActivityHasFloat () {
+    app.allFaces.makeEmpty(1);
+    int c = app.scheduleCreateCalendar();
+    int longPath = app.allActivities.create("Long", -1);
+    app.allActivities.setScheduleStart(longPath, 0);
+    app.allActivities.setScheduleFinish(longPath, app.allCalendars.addWorkingDays(c, 0, 5));
+    int shortPath = app.allActivities.create("Short", -1);
+    app.allActivities.setScheduleStart(shortPath, 0);
+    app.allActivities.setScheduleFinish(shortPath, app.allCalendars.addWorkingDays(c, 0, 2));
+    int join = app.allActivities.create("Join", -1);
+    app.allActivities.setScheduleStart(join, 2000);
+    app.allActivities.setScheduleFinish(join, app.allCalendars.addWorkingDays(c, 2000, 1));
+    app.allLinks.create(longPath, join, "FS", 0);
+    app.allLinks.create(shortPath, join, "FS", 0);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), shortPath); // the one with float
+    app.scheduleComputeCriticalPath();
+
+    int count = app.selectCriticalEntitiesOfCategory("face");
+
+    assertEquals(0, count);
+    assertArrayEquals(new int[0], app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectCritical_selectsNothingWhenCriticalPathHasNeverBeenComputed () {
+    app.allFaces.makeEmpty(1);
+    int a = app.allActivities.create("Solo", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 10);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a);
+    // scheduleComputeCriticalPath() deliberately never called.
+
+    assertNull(app.UI_rollout.criticalPathResult);
+
+    int count = app.selectCriticalEntitiesOfCategory("face");
+
+    assertEquals(0, count);
+    assertArrayEquals(new int[0], app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectCritical_selectsNothingWhenTheCachedResultHasACycle () {
+    app.allFaces.makeEmpty(1);
+    int a1 = app.allActivities.create("A1", -1);
+    int a2 = app.allActivities.create("A2", -1);
+    app.allLinks.create(a1, a2, "FS", 0);
+    app.allLinks.create(a2, a1, "FS", 0);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a1);
+    app.scheduleComputeCriticalPath();
+    assertTrue(app.UI_rollout.criticalPathResult.hasCycle);
+
+    int count = app.selectCriticalEntitiesOfCategory("face");
+
+    assertEquals(0, count);
+    assertArrayEquals(new int[0], app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectCritical_linkedGroupCascadesItsOwnCriticalVerdictToEveryMember () {
+    app.allFaces.makeEmpty(3);
+    app.allGroups.makeEmpty(1);
+    app.allGroups.setStart_Face(0, 0);
+    app.allGroups.setStop_Face(0, 2);
+    int c = app.scheduleCreateCalendar();
+    int solo = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setScheduleStart(solo, 0);
+    app.allActivities.setScheduleFinish(solo, app.allCalendars.addWorkingDays(c, 0, 3));
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), solo);
+    app.scheduleComputeCriticalPath();
+
+    int count = app.selectCriticalEntitiesOfCategory("face");
+
+    assertEquals(3, count);
+    assertArrayEquals(new int[]{ 0, 1, 2 }, app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectCritical_worksForGroupsToo_directLinkOnly_noCascade () {
+    app.allGroups.makeEmpty(1);
+    int c = app.scheduleCreateCalendar();
+    int solo = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setScheduleStart(solo, 0);
+    app.allActivities.setScheduleFinish(solo, app.allCalendars.addWorkingDays(c, 0, 3));
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), solo);
+    app.scheduleComputeCriticalPath();
+
+    int count = app.selectCriticalEntitiesOfCategory("group");
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
+  }
+
+  @Test
+  void selectCritical_doesNotExcludeAFaceWhoseActivityIsAlsoOnHold_unlikeTheOtherFourCommands () {
+    // Critical is orthogonal to the as-of-date status family - settled
+    // design, selectCriticalEntitiesOfCategory()'s own header comment -
+    // so an Activity being On Hold has no bearing on it whatsoever.
+    app.allFaces.makeEmpty(1);
+    int c = app.scheduleCreateCalendar();
+    int solo = app.allActivities.create("Solo", -1);
+    app.allActivities.setScheduleStart(solo, 0);
+    app.allActivities.setScheduleFinish(solo, app.allCalendars.addWorkingDays(c, 0, 3));
+    app.allActivities.setSuspendDate(solo, 1); // also on hold
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), solo);
+    app.scheduleComputeCriticalPath();
+
+    int count = app.selectCriticalEntitiesOfCategory("face");
+
+    assertEquals(1, count); // still selected - On Hold never excludes from Critical
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+  }
+
+  // ================= scheduleSelectAllCritical<X> and siblings ===========
+  // (scheduleMenuActions.pde)
+
+  @Test
+  void selectAllCriticalFaces_usesTheCachedCriticalPathResult () {
+    app.allFaces.makeEmpty(1);
+    int c = app.scheduleCreateCalendar();
+    int solo = app.allActivities.create("Solo", -1);
+    app.allActivities.setScheduleStart(solo, 0);
+    app.allActivities.setScheduleFinish(solo, app.allCalendars.addWorkingDays(c, 0, 3));
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), solo);
+    app.scheduleComputeCriticalPath();
+
+    int count = app.scheduleSelectAllCriticalFaces();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectAllCriticalPolylines_usesTheCachedCriticalPathResult () {
+    app.allPolylines.makeEmpty(1);
+    int c = app.scheduleCreateCalendar();
+    int solo = app.allActivities.create("Dig Trench", -1);
+    app.allActivities.setScheduleStart(solo, 0);
+    app.allActivities.setScheduleFinish(solo, app.allCalendars.addWorkingDays(c, 0, 3));
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", 0), solo);
+    app.scheduleComputeCriticalPath();
+
+    int count = app.scheduleSelectAllCriticalPolylines();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.polylineSelection);
+  }
+
+  @Test
+  void selectAllCriticalSolids_usesTheCachedCriticalPathResult () {
+    app.allSolids.create(0, 0, 0, 4, 1, 1, 1, 1, 1, 0, 0, 0, 0);
+    int c = app.scheduleCreateCalendar();
+    int solo = app.allActivities.create("Pour Slab", -1);
+    app.allActivities.setScheduleStart(solo, 0);
+    app.allActivities.setScheduleFinish(solo, app.allCalendars.addWorkingDays(c, 0, 3));
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("solid", 0), solo);
+    app.scheduleComputeCriticalPath();
+
+    int count = app.scheduleSelectAllCriticalSolids();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.solidSelection);
+  }
+
+  @Test
+  void selectAllCriticalModel1Ds_usesTheCachedCriticalPathResult () {
+    app.allModel1Ds.create(0, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+    int c = app.scheduleCreateCalendar();
+    int solo = app.allActivities.create("Run Conduit", -1);
+    app.allActivities.setScheduleStart(solo, 0);
+    app.allActivities.setScheduleFinish(solo, app.allCalendars.addWorkingDays(c, 0, 3));
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("model1d", 0), solo);
+    app.scheduleComputeCriticalPath();
+
+    int count = app.scheduleSelectAllCriticalModel1Ds();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.model1DSelection);
+  }
+
+  @Test
+  void selectAllCriticalModel2Ds_usesTheCachedCriticalPathResult () {
+    app.allModel2Ds.create("TREES", 2, 0, 0, 0, 1);
+    int c = app.scheduleCreateCalendar();
+    int solo = app.allActivities.create("Plant Trees", -1);
+    app.allActivities.setScheduleStart(solo, 0);
+    app.allActivities.setScheduleFinish(solo, app.allCalendars.addWorkingDays(c, 0, 3));
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("model2d", 0), solo);
+    app.scheduleComputeCriticalPath();
+
+    int count = app.scheduleSelectAllCriticalModel2Ds();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.model2DSelection);
+  }
+
+  @Test
+  void selectAllCriticalGroups_usesTheCachedCriticalPathResult () {
+    app.allGroups.makeEmpty(1);
+    int c = app.scheduleCreateCalendar();
+    int solo = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setScheduleStart(solo, 0);
+    app.allActivities.setScheduleFinish(solo, app.allCalendars.addWorkingDays(c, 0, 3));
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), solo);
+    app.scheduleComputeCriticalPath();
+
+    int count = app.scheduleSelectAllCriticalGroups();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
+  }
 }

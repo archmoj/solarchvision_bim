@@ -1984,6 +1984,28 @@ click can't supply any extra target/text/number of its own:
     (first five) and the same cascade skip for
     `Select All Delayed Groups` itself as every other
     `Select All...` command above
+-   `Select All Critical Faces`, `Select All Critical Polylines`,
+    `Select All Critical Solids`, `Select All Critical Model1Ds`,
+    `Select All Critical Model2Ds`, `Select All Critical Groups`: selects
+    every entity linked to an Activity the most recent `Compute Critical
+    Path` run (just below) found critical (its own Total Float <= 0) -
+    unlike every other `Select All...` command above, this reads ONLY
+    that cached result rather than running the computation fresh itself,
+    so it selects nothing on a project where `Compute Critical Path` has
+    never been run this session, or where that run found a dependency
+    cycle (reported there, not here). It also never goes back and
+    re-checks that cached result's own Activity indices against the
+    project's current state, so an Activity created or purged since the
+    last `Compute Critical Path` run simply reads as not critical rather
+    than risking a stale match. Unlike `Select All Ongoing...`/
+    `Select All Completed...`/`Select All Planned...`/
+    `Select All Delayed...` above, this one takes no As-Of Date and
+    excludes nothing for being On Hold or Delayed - Critical is purely a
+    property of the schedule's own network structure, independent of
+    "where are we right now", so an entity can be selected by this AND
+    by any of the other four at once. Same Group-link cascade (first
+    five) and the same cascade skip for `Select All Critical Groups`
+    itself as every other `Select All...` command above
 -   `Put Activity On Hold`: puts the currently selected Activity on
     hold as of the project's own current As-Of Date. A no-op (with a
     message, not an error) if no Activity is selected, the Activity is
