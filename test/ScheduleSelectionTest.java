@@ -1527,4 +1527,112 @@ class ScheduleSelectionTest {
     assertEquals(3, filterCount);
     assertArrayEquals(new int[]{ 0, 1, 3 }, app.Select3D.faceSelection);
   }
+
+  // ================= scheduleSelectImmediateSuccessors/scheduleSelectAllSuccessors
+  // (scheduleMenuActions.pde) ================================================
+  // Rooted at UI_rollout.currentActivityIndex, same single-Activity
+  // source Put Activity On Hold/Resume Activity/Link Current Selection
+  // all already use, and - unlike every selectXEntitiesOfCategory()
+  // above - replace the selection across EVERY category at once rather
+  // than one named category.
+
+  @Test
+  void selectImmediateSuccessors_noOpWhenNoActivityIsSelected () {
+    app.allFaces.makeEmpty(1);
+    app.Select3D.faceSelection = new int[]{ 0 }; // some pre-existing selection
+    app.UI_rollout.currentActivityIndex = -1;
+
+    int count = app.scheduleSelectImmediateSuccessors();
+
+    assertEquals(0, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection); // left untouched - never even attempted
+  }
+
+  @Test
+  void selectImmediateSuccessors_replacesTheWholeSelectionAcrossCategories_withOnlyTheDirectSuccessors () {
+    app.allFaces.makeEmpty(2);
+    app.allSolids.create(0, 0, 0, 4, 1, 1, 1, 1, 1, 0, 0, 0, 0);
+    int current = app.allActivities.create("Current", -1);
+    int immediate = app.allActivities.create("Immediate", -1);
+    int transitive = app.allActivities.create("Transitive", -1); // two hops away - NOT an immediate successor
+    app.allLinks.create(current, immediate, "FS", 0);
+    app.allLinks.create(immediate, transitive, "FS", 0);
+
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), current); // the current Activity's own link - never selected
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 1), immediate);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("solid", 0), transitive); // not selected - too far for "Immediate"
+
+    app.UI_rollout.currentActivityIndex = current;
+    app.Select3D.faceSelection = new int[]{ 0 }; // some unrelated pre-existing selection, must be fully replaced
+
+    int count = app.scheduleSelectImmediateSuccessors();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 1 }, app.Select3D.faceSelection); // face 0 (current itself) dropped, face 1 (immediate) kept
+    assertArrayEquals(new int[0], app.Select3D.solidSelection); // transitive's own solid never pulled in by "Immediate"
+  }
+
+  @Test
+  void selectAllSuccessors_walksTheFullTransitiveClosureAcrossCategories () {
+    app.allFaces.makeEmpty(1);
+    app.allSolids.create(0, 0, 0, 4, 1, 1, 1, 1, 1, 0, 0, 0, 0);
+    int current = app.allActivities.create("Current", -1);
+    int immediate = app.allActivities.create("Immediate", -1);
+    int transitive = app.allActivities.create("Transitive", -1);
+    app.allLinks.create(current, immediate, "FS", 0);
+    app.allLinks.create(immediate, transitive, "FS", 0);
+
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), immediate);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("solid", 0), transitive); // two hops away - still included by "All"
+
+    app.UI_rollout.currentActivityIndex = current;
+
+    int count = app.scheduleSelectAllSuccessors();
+
+    assertEquals(2, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.solidSelection);
+  }
+
+  @Test
+  void selectAllSuccessors_linkedGroupCascadesItsOwnSuccessorMembershipToEveryMember () {
+    app.allFaces.makeEmpty(3);
+    app.allGroups.makeEmpty(1);
+    app.allGroups.setStart_Face(0, 0);
+    app.allGroups.setStop_Face(0, 2);
+    int current = app.allActivities.create("Current", -1);
+    int successor = app.allActivities.create("Successor", -1);
+    app.allLinks.create(current, successor, "FS", 0);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), successor);
+    app.UI_rollout.currentActivityIndex = current;
+
+    int count = app.scheduleSelectAllSuccessors();
+
+    // The Group itself is also directly linked to the successor, so it
+    // is selected in its own right too, on top of the 3 faces its own
+    // cascade pulls in - 4 total, same "the Group is a selectable
+    // target too, not just a cascade source" shape every other
+    // cross-category command here already has.
+    assertEquals(4, count);
+    assertArrayEquals(new int[]{ 0, 1, 2 }, app.Select3D.faceSelection);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
+  }
+
+  @Test
+  void selectAllSuccessors_onACycleBackToTheCurrentActivity_neverSelectsItsOwnLinkedEntities () {
+    app.allFaces.makeEmpty(2);
+    int current = app.allActivities.create("Current", -1);
+    int other = app.allActivities.create("Other", -1);
+    app.allLinks.create(current, other, "FS", 0);
+    app.allLinks.create(other, current, "FS", 0); // cycle back to Current
+
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), current);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 1), other);
+    app.UI_rollout.currentActivityIndex = current;
+
+    int count = app.scheduleSelectAllSuccessors(); // must terminate, not loop forever on the cycle
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 1 }, app.Select3D.faceSelection); // face 0 (Current's own link) never included
+  }
 }

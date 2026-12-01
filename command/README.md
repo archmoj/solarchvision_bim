@@ -2037,6 +2037,26 @@ click can't supply any extra target/text/number of its own:
     Start, both Actual dates, and both Baselines are left untouched.
     A no-op (with a message) if the selected Activity isn't currently
     on hold
+-   `Select Immediate Successors`, `Select All Successors`: replace the
+    ENTIRE current 3D-scene selection, across every category at once
+    (not one named category the way every `Select All X` command above
+    is), with every entity linked to one of the currently selected
+    Activity's own successors - any Activity a Link (`AddLink` below)
+    points to directly FROM it, whatever that Link's own type (FS/SS/
+    FF/SF) or lag. `Select Immediate Successors` is one hop only;
+    `Select All Successors` is the full transitive closure - every
+    Activity reachable by following any number of outgoing Links
+    forward, however many hops deep, safe on a network with a cycle in
+    it (it just stops revisiting an Activity it's already reached,
+    rather than looping forever or reporting an error the way `Compute
+    Critical Path` does for the same network). Neither command ever
+    includes the currently selected Activity's own linked entities, only
+    its successors'. A no-op (with a message, not an error) if no
+    Activity is selected. Same direct-link-wins/Group-cascade precedence
+    every other selection command here already uses, and - like `Filter
+    Critical` above - never changes which category's tab the Extra
+    Params panel shows, since the result may span several categories at
+    once
 -   `Link Current Selection`: links every entity currently selected in
     the 3D scene (the same selection the Extra Params panel's own Bulk
     Edit/Assign Missing tabs act on) to the currently selected Activity,

@@ -278,3 +278,36 @@ int filterCriticalFromCurrentSelection () {
 
   return totalKept;
 }
+
+// Replaces the ENTIRE current 3D-scene selection, across every one of
+// EXTRAPARAMS_CATEGORIES' own 8 categories at once, with every entity
+// linked (directly, or - for one of PHASE_RATIO_CATEGORIES' own 5
+// categories - via a linking Group's own cascade, same precedence every
+// "Select All X" command above already uses) to ANY Activity in
+// activityIndices. "Select Immediate Successors"/"Select All
+// Successors" (scheduleMenuActions.pde) are both rooted at a single
+// currently selected Activity, not any one object category - there is
+// no one category to replace, so every category gets its own full
+// replace in the same pass instead, same "touch every category the
+// selection could span" shape filterCriticalFromCurrentSelection()
+// above already has, just REPLACING each category's own selection
+// outright (this is a "Select", not a "Filter") rather than narrowing
+// whatever happened to already be selected. Never calls
+// switch_category() for the same reason that function never does
+// either - collapsing a selection spanning several categories down to
+// whichever one happened to be checked last would defeat the point.
+// Returns how many entities ended up selected in total, across every
+// category combined.
+int selectEntitiesAcrossAllCategoriesLinkedToAnyOf (java.util.Set<Integer> activityIndices) {
+  ActivityStatusPredicate predicate = (activityIndex, days) -> activityIndices.contains(activityIndex);
+
+  int totalSelected = 0;
+  for (String category : EXTRAPARAMS_CATEGORIES) {
+    boolean[] shouldSelect = activityStatusShouldSelectArrayForCategory(category, 0, predicate);
+    IntList ids = new IntList();
+    for (int i = 0; i < shouldSelect.length; i++) if (shouldSelect[i]) ids.append(i);
+    setExtraParamsSelectionArrayFor(category, ids.array());
+    totalSelected += ids.size();
+  }
+  return totalSelected;
+}

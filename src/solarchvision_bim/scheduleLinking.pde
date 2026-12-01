@@ -89,3 +89,61 @@ ArrayList<ExtraParamsSelectionTarget> targetsLinkedToActivity (int activityIndex
   }
   return found;
 }
+
+// Every Activity index some Link (links.pde) points FROM activityIndex
+// TO directly - "successor", in the plain CPM sense settled before this
+// was built: any outgoing Link counts, whatever its own type (FS/SS/
+// FF/SF) or lag - the same "connectivity only, not the scheduling math
+// itself" scope computeCriticalPath()'s own adjacency walk
+// (criticalPath.pde) already uses for its incoming/outgoing lists.
+// Deleted (tombstoned) Activities are skipped, same "not really there"
+// treatment that pass gives them too - a dangling Link pointing at one
+// is left over until purgeDeleted() actually removes it (Links' own
+// header comment, links.pde, on why one can linger). Returned in
+// Link-creation order, each listed once even if duplicated across more
+// than one Link between the same pair.
+java.util.LinkedHashSet<Integer> immediateSuccessorActivities (int activityIndex) {
+  java.util.LinkedHashSet<Integer> found = new java.util.LinkedHashSet<Integer>();
+  if (activityIndex < 0 || activityIndex >= allActivities.num) return found;
+
+  for (int l = 0; l < allLinks.num; l++) {
+    if (allLinks.getFromActivity(l) != activityIndex) continue;
+    int to = allLinks.getToActivity(l);
+    if (to < 0 || to >= allActivities.num) continue;
+    if (allActivities.isDeleted(to)) continue;
+    found.add(to);
+  }
+  return found;
+}
+
+// The full transitive closure of immediateSuccessorActivities() above -
+// every Activity reachable by following any number of outgoing Links
+// forward from activityIndex, however many hops away. Never includes
+// activityIndex itself, even where a cycle in the network would
+// otherwise loop back to it - the visited set below keeps this plain
+// reachability walk safe on a cyclic network the same way
+// computeCriticalPath()'s own Kahn's-algorithm pass avoids looping
+// forever on one, just without that pass's own hasCycle reporting -
+// this is connectivity only, not a scheduling computation.
+java.util.LinkedHashSet<Integer> allSuccessorActivities (int activityIndex) {
+  java.util.LinkedHashSet<Integer> visited = new java.util.LinkedHashSet<Integer>();
+  // Seeded with activityIndex itself purely to block a cycle from ever
+  // walking back onto the starting Activity and re-enqueuing it -
+  // removed again before returning, since the root is never its own
+  // successor, cycle or not.
+  visited.add(activityIndex);
+  java.util.ArrayDeque<Integer> queue = new java.util.ArrayDeque<Integer>();
+  queue.addAll(immediateSuccessorActivities(activityIndex));
+
+  while (!queue.isEmpty()) {
+    int a = queue.poll();
+    if (visited.contains(a)) continue;
+    visited.add(a);
+    for (int next : immediateSuccessorActivities(a)) {
+      if (!visited.contains(next)) queue.add(next);
+    }
+  }
+
+  visited.remove(activityIndex);
+  return visited;
+}

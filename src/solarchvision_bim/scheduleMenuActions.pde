@@ -513,6 +513,38 @@ int scheduleLinkCurrentSelectionToCurrentActivity () {
   return targets.size();
 }
 
+// "Select Immediate Successors"/"Select All Successors" - same
+// single-Activity source (UI_rollout.currentActivityIndex) and the same
+// "select an Activity first" guard scheduleLinkCurrentSelectionToCurrentActivity()
+// just above already uses, but the other direction: rather than
+// linking whatever's currently selected TO the current Activity, these
+// REPLACE the current 3D selection with every entity linked to one of
+// the current Activity's own successors -
+// immediateSuccessorActivities()/allSuccessorActivities()
+// (scheduleLinking.pde) supply which Activities count (any outgoing
+// Link counts toward "successor", whatever its own type or lag -
+// settled design), selectEntitiesAcrossAllCategoriesLinkedToAnyOf()
+// (scheduleSelection.pde) turns that Activity set into the actual
+// cross-category 3D selection. "Immediate" is one hop only; "All" is
+// the full transitive closure, however many hops deep, cycle-safe.
+int scheduleSelectImmediateSuccessors () {
+  int n = UI_rollout.currentActivityIndex;
+  if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+    printError("Select Immediate Successors: select an Activity first.");
+    return 0;
+  }
+  return selectEntitiesAcrossAllCategoriesLinkedToAnyOf(immediateSuccessorActivities(n));
+}
+
+int scheduleSelectAllSuccessors () {
+  int n = UI_rollout.currentActivityIndex;
+  if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+    printError("Select All Successors: select an Activity first.");
+    return 0;
+  }
+  return selectEntitiesAcrossAllCategoriesLinkedToAnyOf(allSuccessorActivities(n));
+}
+
 // UnlinkObject <category> <index> - the command-line counterpart to the
 // Linked Objects list's own inline "x" button (uiRollout.pde), same
 // "every list's own x Remove also has a typed command" shape

@@ -829,6 +829,14 @@ void build_allActions() {
     scheduleFilterCritical();
   });
 
+  putAction("Select Immediate Successors", () -> {
+    scheduleSelectImmediateSuccessors();
+  });
+
+  putAction("Select All Successors", () -> {
+    scheduleSelectAllSuccessors();
+  });
+
   putAction("Put Activity On Hold", () -> {
     schedulePutActivityOnHold();
   });

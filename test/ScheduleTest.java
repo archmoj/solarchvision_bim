@@ -1493,6 +1493,143 @@ class ScheduleTest {
     assertEquals(0, linkedToA.get(0).index);
   }
 
+  // ================= immediateSuccessorActivities / allSuccessorActivities
+  // (scheduleLinking.pde) ====================================================
+
+  @Test
+  void immediateSuccessors_leafActivity_isEmpty () {
+    int a = app.allActivities.create("Leaf", -1);
+
+    assertTrue(app.immediateSuccessorActivities(a).isEmpty());
+  }
+
+  @Test
+  void immediateSuccessors_findsOnlyActivitiesDirectlyLinkedFrom_notTransitively () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    int c = app.allActivities.create("C", -1);
+    app.allLinks.create(a, b, "FS", 0);
+    app.allLinks.create(b, c, "FS", 0); // A -> B -> C, but A's own IMMEDIATE successor is only B
+
+    java.util.Set<Integer> successorsOfA = app.immediateSuccessorActivities(a);
+
+    assertEquals(1, successorsOfA.size());
+    assertTrue(successorsOfA.contains(b));
+    assertFalse(successorsOfA.contains(c));
+  }
+
+  @Test
+  void immediateSuccessors_anyLinkTypeCounts_notJustFS () {
+    int a = app.allActivities.create("A", -1);
+    int ss = app.allActivities.create("SS", -1);
+    int ff = app.allActivities.create("FF", -1);
+    int sf = app.allActivities.create("SF", -1);
+    app.allLinks.create(a, ss, "SS", 0);
+    app.allLinks.create(a, ff, "FF", 0);
+    app.allLinks.create(a, sf, "SF", 0);
+
+    java.util.Set<Integer> successorsOfA = app.immediateSuccessorActivities(a);
+
+    assertEquals(3, successorsOfA.size());
+    assertTrue(successorsOfA.contains(ss));
+    assertTrue(successorsOfA.contains(ff));
+    assertTrue(successorsOfA.contains(sf));
+  }
+
+  @Test
+  void immediateSuccessors_dedupesMultipleLinksToTheSameTarget () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    app.allLinks.create(a, b, "FS", 0);
+    app.allLinks.create(a, b, "SS", 2); // a second, different Link between the same pair
+
+    assertEquals(1, app.immediateSuccessorActivities(a).size());
+  }
+
+  @Test
+  void immediateSuccessors_excludesALinkTargetThatsBeenDeleted () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    app.allLinks.create(a, b, "FS", 0);
+    app.allActivities.markDeleted(b); // tombstoned, not yet purged - the dangling Link is left in place
+
+    assertTrue(app.immediateSuccessorActivities(a).isEmpty());
+  }
+
+  @Test
+  void immediateSuccessors_outOfRangeActivityIndex_isEmpty () {
+    assertTrue(app.immediateSuccessorActivities(-1).isEmpty());
+    assertTrue(app.immediateSuccessorActivities(999).isEmpty());
+  }
+
+  @Test
+  void allSuccessors_walksTheFullTransitiveClosure_notJustOneHop () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    int c = app.allActivities.create("C", -1);
+    int d = app.allActivities.create("D", -1);
+    app.allLinks.create(a, b, "FS", 0);
+    app.allLinks.create(b, c, "FS", 0);
+    app.allLinks.create(c, d, "FS", 0);
+
+    java.util.Set<Integer> successorsOfA = app.allSuccessorActivities(a);
+
+    assertEquals(3, successorsOfA.size());
+    assertTrue(successorsOfA.contains(b));
+    assertTrue(successorsOfA.contains(c));
+    assertTrue(successorsOfA.contains(d));
+  }
+
+  @Test
+  void allSuccessors_diamondReconverge_neverDuplicatesTheSharedDescendant () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    int c = app.allActivities.create("C", -1);
+    int join = app.allActivities.create("Join", -1);
+    app.allLinks.create(a, b, "FS", 0);
+    app.allLinks.create(a, c, "FS", 0);
+    app.allLinks.create(b, join, "FS", 0);
+    app.allLinks.create(c, join, "FS", 0); // join is reachable through BOTH branches
+
+    java.util.Set<Integer> successorsOfA = app.allSuccessorActivities(a);
+
+    assertEquals(3, successorsOfA.size()); // b, c, join - join counted once, not twice
+    assertTrue(successorsOfA.contains(b));
+    assertTrue(successorsOfA.contains(c));
+    assertTrue(successorsOfA.contains(join));
+  }
+
+  @Test
+  void allSuccessors_cycleInTheNetwork_terminatesAndNeverIncludesTheStartingActivityItself () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    int c = app.allActivities.create("C", -1);
+    app.allLinks.create(a, b, "FS", 0);
+    app.allLinks.create(b, c, "FS", 0);
+    app.allLinks.create(c, a, "FS", 0); // closes the cycle back to A
+
+    java.util.Set<Integer> successorsOfA = app.allSuccessorActivities(a); // must terminate, not loop forever
+
+    assertEquals(2, successorsOfA.size());
+    assertTrue(successorsOfA.contains(b));
+    assertTrue(successorsOfA.contains(c));
+    assertFalse(successorsOfA.contains(a)); // never includes the starting Activity itself, cycle or not
+  }
+
+  @Test
+  void allSuccessors_excludesASuccessorThatsBeenDeletedAndAnythingOnlyReachableThroughIt () {
+    int a = app.allActivities.create("A", -1);
+    int b = app.allActivities.create("B", -1);
+    int c = app.allActivities.create("C", -1); // only reachable through B
+    app.allLinks.create(a, b, "FS", 0);
+    app.allLinks.create(b, c, "FS", 0);
+    app.allActivities.markDeleted(b);
+
+    java.util.Set<Integer> successorsOfA = app.allSuccessorActivities(a);
+
+    assertTrue(successorsOfA.isEmpty());
+  }
+
   // ================= scheduleShading.pde (Phase Ratio <- Activity) ======
 
   @Test
