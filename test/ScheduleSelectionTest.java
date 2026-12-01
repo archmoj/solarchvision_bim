@@ -1464,4 +1464,67 @@ class ScheduleSelectionTest {
     assertEquals(1, remaining);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
   }
+
+  // ================= Select All Critical / Filter Critical - a complex
+  // network ================================================================
+  // Every selectCritical_*/filterCritical_* test above links a face/
+  // solid/group directly to a plain 2- or 3-Activity fixture. This
+  // exercises both commands against the SAME diverge-then-reconverge
+  // diamond ScheduleTest.java's own
+  // computeCriticalPath_diamondNetwork_divergeThenReconverge... test
+  // covers at the algorithm level - checking the selection commands
+  // built on top of computeCriticalPath() read a genuinely multi-hop,
+  // multi-branch result correctly, not just a trivial one-join network.
+
+  @Test
+  void selectAllCriticalFaces_andFilterCritical_agreeWithEachOtherOnADiamondNetwork () {
+    app.allFaces.makeEmpty(5);
+    int c = app.scheduleCreateCalendar();
+
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, app.allCalendars.addWorkingDays(c, 0, 2));
+
+    int longBranch = app.allActivities.create("LongBranch", -1);
+    app.allActivities.setScheduleStart(longBranch, 2000);
+    app.allActivities.setScheduleFinish(longBranch, app.allCalendars.addWorkingDays(c, 2000, 5));
+
+    int shortBranch = app.allActivities.create("ShortBranch", -1);
+    app.allActivities.setScheduleStart(shortBranch, 3000);
+    app.allActivities.setScheduleFinish(shortBranch, app.allCalendars.addWorkingDays(c, 3000, 2));
+
+    int join = app.allActivities.create("Join", -1);
+    app.allActivities.setScheduleStart(join, 4000);
+    app.allActivities.setScheduleFinish(join, app.allCalendars.addWorkingDays(c, 4000, 1));
+
+    app.allLinks.create(a, longBranch, "FS", 0);
+    app.allLinks.create(a, shortBranch, "FS", 0);
+    app.allLinks.create(longBranch, join, "FS", 0);
+    app.allLinks.create(shortBranch, join, "FS", 0);
+
+    // face 0 -> A (critical), face 1 -> longBranch (critical), face 2 ->
+    // shortBranch (NOT critical - carries the diamond's own slack),
+    // face 3 -> join (critical), face 4 left entirely unlinked.
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 1), longBranch);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 2), shortBranch);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 3), join);
+    app.scheduleComputeCriticalPath();
+    assertFalse(app.UI_rollout.criticalPathResult.hasCycle);
+
+    int selectAllCount = app.scheduleSelectAllCriticalFaces();
+
+    assertEquals(3, selectAllCount);
+    assertArrayEquals(new int[]{ 0, 1, 3 }, app.Select3D.faceSelection); // shortBranch (2) and the unlinked face (4) excluded
+
+    // Filter Critical, starting from a selection that includes EVERY
+    // face (critical or not, linked or not), must land on the exact
+    // same set Select All Critical just replaced it with.
+    app.Select3D.faceSelection = new int[]{ 0, 1, 2, 3, 4 };
+
+    int filterCount = app.filterCriticalFromCurrentSelection();
+
+    assertEquals(3, filterCount);
+    assertArrayEquals(new int[]{ 0, 1, 3 }, app.Select3D.faceSelection);
+  }
 }

@@ -2026,4 +2026,253 @@ class ScheduleTest {
     assertEquals(0f, result.earlyFinish[a2], 0.001f);
     assertFalse(result.critical[a2]);
   }
+
+  // ================= computeCriticalPath - complex networks ==============
+  // Every test above exercises exactly one link, or (at most) two
+  // predecessors of the SAME type feeding the same successor. These
+  // exercise shapes the single-link tests above can't reach at all:
+  // a diverge-then-reconverge diamond, two fully tied critical paths at
+  // once, a successor/predecessor with DIFFERENT-typed constraints
+  // competing against each other simultaneously (the esConstraint-vs-
+  // efConstraint and lfConstraint-vs-lsConstraint max()/min() combines,
+  // criticalPath.pde's own forward/backward pass bodies), and a longer
+  // multi-hop chain with a near-critical (but not critical) side branch
+  // buried in the middle rather than right next to the join itself.
+
+  @Test
+  void computeCriticalPath_diamondNetwork_divergeThenReconverge_onlyTheLongerBranchIsCritical () {
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, app.allCalendars.addWorkingDays(c, 0, 2));
+
+    int longBranch = app.allActivities.create("LongBranch", -1);
+    app.allActivities.setScheduleStart(longBranch, 2000);
+    app.allActivities.setScheduleFinish(longBranch, app.allCalendars.addWorkingDays(c, 2000, 5));
+
+    int shortBranch = app.allActivities.create("ShortBranch", -1);
+    app.allActivities.setScheduleStart(shortBranch, 3000);
+    app.allActivities.setScheduleFinish(shortBranch, app.allCalendars.addWorkingDays(c, 3000, 2));
+
+    int join = app.allActivities.create("Join", -1);
+    app.allActivities.setScheduleStart(join, 4000);
+    app.allActivities.setScheduleFinish(join, app.allCalendars.addWorkingDays(c, 4000, 1));
+
+    int tail = app.allActivities.create("Tail", -1);
+    app.allActivities.setScheduleStart(tail, 5000);
+    app.allActivities.setScheduleFinish(tail, app.allCalendars.addWorkingDays(c, 5000, 3));
+
+    app.allLinks.create(a, longBranch, "FS", 0);
+    app.allLinks.create(a, shortBranch, "FS", 0);
+    app.allLinks.create(longBranch, join, "FS", 0);
+    app.allLinks.create(shortBranch, join, "FS", 0);
+    app.allLinks.create(join, tail, "FS", 0);
+
+    solarchvision_bim.CriticalPathResult result = app.computeCriticalPath();
+
+    assertFalse(result.hasCycle);
+    // Every node on the diverge->longBranch->join->tail spine is
+    // critical - a diamond's own longer branch, unlike the simpler
+    // two-node "parallel paths" test above, sits in the MIDDLE of a
+    // 5-activity chain rather than right next to the join.
+    assertTrue(result.critical[a]);
+    assertTrue(result.critical[longBranch]);
+    assertTrue(result.critical[join]);
+    assertTrue(result.critical[tail]);
+    assertEquals(0f, result.totalFloat[a], 0.001f);
+    assertEquals(0f, result.totalFloat[longBranch], 0.001f);
+    assertEquals(0f, result.totalFloat[join], 0.001f);
+    assertEquals(0f, result.totalFloat[tail], 0.001f);
+    // The shorter branch alone carries the slack the diamond creates -
+    // exactly how much shorter it is than longBranch.
+    assertTrue(result.totalFloat[shortBranch] > 0f);
+    assertFalse(result.critical[shortBranch]);
+    // join's own Early Start is driven by the LONGER branch's own
+    // finish, not the shorter one's - the max()-across-predecessors
+    // combine in the forward pass's own FS branch, same mechanism the
+    // "parallel paths" test above already covers for a 2-predecessor
+    // join, just one hop further from A than that test ever places it.
+    assertEquals(result.earlyFinish[longBranch], result.earlyStart[join], 0.001f);
+  }
+
+  @Test
+  void computeCriticalPath_twoEquallyLongPaths_bothFullyCritical () {
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+
+    int pathOne = app.allActivities.create("PathOne", -1);
+    app.allActivities.setScheduleStart(pathOne, 0);
+    app.allActivities.setScheduleFinish(pathOne, app.allCalendars.addWorkingDays(c, 0, 4));
+
+    int pathTwo = app.allActivities.create("PathTwo", -1);
+    app.allActivities.setScheduleStart(pathTwo, 0); // same start as PathOne - both are network "start" nodes, anchored to their own raw Planned Start
+    app.allActivities.setScheduleFinish(pathTwo, app.allCalendars.addWorkingDays(c, 0, 4)); // same duration as PathOne
+
+    int join = app.allActivities.create("Join", -1);
+    app.allActivities.setScheduleStart(join, 2000);
+    app.allActivities.setScheduleFinish(join, app.allCalendars.addWorkingDays(c, 2000, 1));
+
+    app.allLinks.create(pathOne, join, "FS", 0);
+    app.allLinks.create(pathTwo, join, "FS", 0);
+
+    solarchvision_bim.CriticalPathResult result = app.computeCriticalPath();
+
+    assertFalse(result.hasCycle);
+    // Neither path is "the" critical path on its own here - with equal
+    // durations and no other distinguishing constraint, totalFloat <= 0
+    // makes BOTH critical at once, unlike every other test in this file
+    // where exactly one branch ends up with slack.
+    assertEquals(0f, result.totalFloat[pathOne], 0.001f);
+    assertEquals(0f, result.totalFloat[pathTwo], 0.001f);
+    assertTrue(result.critical[pathOne]);
+    assertTrue(result.critical[pathTwo]);
+    assertTrue(result.critical[join]);
+  }
+
+  @Test
+  void computeCriticalPath_successorWithBothAnFsAndAnFfPredecessorAtOnce_earlyStartIsTheMaxOfBothDerivedConstraints () {
+    // The forward pass (criticalPath.pde) keeps an FS/SS-derived
+    // esConstraint and an FF/SF-derived efConstraint entirely separately
+    // per successor, then takes proposedES = max(esFromES, esFromEF) -
+    // every existing FS/SS/FF/SF test above only ever gives its
+    // successor ONE predecessor, so that max() between two DIFFERENT
+    // constraint kinds on the very same successor has never actually
+    // been exercised until now. Chosen so the FF-derived constraint
+    // (efConstraint, converted back to an ES via subtractWorkingDays)
+    // dominates the FS-derived one (esConstraint) outright.
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+
+    int fsPred = app.allActivities.create("FsPred", -1); // finishes early - a weak constraint on its own
+    app.allActivities.setScheduleStart(fsPred, 0);
+    app.allActivities.setScheduleFinish(fsPred, app.allCalendars.addWorkingDays(c, 0, 1));
+
+    int ffPred = app.allActivities.create("FfPred", -1); // finishes much later - the dominant constraint
+    app.allActivities.setScheduleStart(ffPred, 1000);
+    app.allActivities.setScheduleFinish(ffPred, app.allCalendars.addWorkingDays(c, 1000, 10));
+
+    int succDuration = 2;
+    int succ = app.allActivities.create("Succ", -1);
+    app.allActivities.setScheduleStart(succ, 2000);
+    app.allActivities.setScheduleFinish(succ, app.allCalendars.addWorkingDays(c, 2000, succDuration));
+
+    app.allLinks.create(fsPred, succ, "FS", 0);
+    app.allLinks.create(ffPred, succ, "FF", 0);
+
+    solarchvision_bim.CriticalPathResult result = app.computeCriticalPath();
+
+    assertFalse(result.hasCycle);
+    float esFromEF = app.allCalendars.subtractWorkingDays(c, (int) result.earlyFinish[ffPred], succDuration);
+    assertTrue(esFromEF > result.earlyFinish[fsPred]); // confirms this fixture actually exercises the "FF wins" case
+    assertEquals(esFromEF, result.earlyStart[succ], 0.001f); // the FF-derived constraint wins, not the (earlier) FS one
+    assertEquals(result.earlyFinish[ffPred], result.earlyFinish[succ], 0.001f); // FF's own "same finish day" guarantee still holds
+  }
+
+  @Test
+  void computeCriticalPath_predecessorWithBothAnFfAndAnSsSuccessorAtOnce_lateFinishIsTheMinOfBothDerivedConstraints () {
+    // The backward pass's own mirror of the forward-pass test above:
+    // proposedLF = min(lfFromLF, lfFromLS), combining an FF-successor's
+    // own lateFinish-derived lfConstraint with an SS-successor's own
+    // lateStart-derived lsConstraint (converted back to an LF via
+    // addWorkingDays) on the very same predecessor at once.
+    //
+    // ffSucc is left a bare leaf on purpose (its own Late Finish is
+    // then exactly the network's own projectFinish, same "no further
+    // constraint" default every other leaf gets). ssSucc is deliberately
+    // given one more hop of its own (ssTail) so its own Late Finish is
+    // forced genuinely earlier than projectFinish by ssTail's own
+    // duration - pinning ssSucc (and so Pred) to a provably tighter
+    // Late Finish than the FF branch alone would ever produce, rather
+    // than both successors coincidentally landing on the same
+    // leaf-default value.
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+
+    int predDuration = 3;
+    int pred = app.allActivities.create("Pred", -1);
+    app.allActivities.setScheduleStart(pred, 0);
+    app.allActivities.setScheduleFinish(pred, app.allCalendars.addWorkingDays(c, 0, predDuration));
+
+    int ffSucc = app.allActivities.create("FfSucc", -1); // a bare leaf - its own Late Finish is exactly projectFinish
+    app.allActivities.setScheduleStart(ffSucc, 1000);
+    app.allActivities.setScheduleFinish(ffSucc, app.allCalendars.addWorkingDays(c, 1000, 20));
+
+    int ssSuccDuration = 1;
+    int ssSucc = app.allActivities.create("SsSucc", -1);
+    app.allActivities.setScheduleStart(ssSucc, 2000);
+    app.allActivities.setScheduleFinish(ssSucc, app.allCalendars.addWorkingDays(c, 2000, ssSuccDuration));
+
+    int ssTail = app.allActivities.create("SsTail", -1); // forces ssSucc's own Late Finish earlier than a bare leaf's
+    app.allActivities.setScheduleStart(ssTail, 3000);
+    app.allActivities.setScheduleFinish(ssTail, app.allCalendars.addWorkingDays(c, 3000, 5));
+
+    app.allLinks.create(pred, ffSucc, "FF", 0);
+    app.allLinks.create(pred, ssSucc, "SS", 0);
+    app.allLinks.create(ssSucc, ssTail, "FS", 0);
+
+    solarchvision_bim.CriticalPathResult result = app.computeCriticalPath();
+
+    assertFalse(result.hasCycle);
+    float lfFromLF = result.lateFinish[ffSucc]; // the FF-derived candidate, read straight off its own leaf-default Late Finish
+    float lfFromLS = app.allCalendars.addWorkingDays(c, (int) result.lateStart[ssSucc], predDuration); // the SS-derived candidate
+    assertTrue(lfFromLS < lfFromLF); // confirms this fixture actually exercises the "SS wins" case, not a tie
+    assertEquals(lfFromLS, result.lateFinish[pred], 0.001f); // the SS-derived constraint wins the min(), not the looser FF one
+  }
+
+  @Test
+  void computeCriticalPath_longerChainWithANearCriticalSideBranchBuriedInTheMiddle_floatOfOneIsStillNotCritical () {
+    // A 6-activity network (A -> B -> {onSpine, sideBranch} -> D -> E,
+    // sideBranch one working day shorter than onSpine) - checks the
+    // float-<=0 boundary still holds precisely once it's buried several
+    // hops deep in a longer chain, not computed from a bare 2-activity
+    // join the way every float-boundary test elsewhere in this file is.
+    int c = app.allCalendars.create("Standard");
+    app.allDefaultCalendarIndex = c;
+
+    int aAct = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(aAct, 0);
+    app.allActivities.setScheduleFinish(aAct, app.allCalendars.addWorkingDays(c, 0, 2));
+
+    int bAct = app.allActivities.create("B", -1);
+    app.allActivities.setScheduleStart(bAct, 1000);
+    app.allActivities.setScheduleFinish(bAct, app.allCalendars.addWorkingDays(c, 1000, 2));
+
+    int onSpine = app.allActivities.create("OnSpine", -1);
+    app.allActivities.setScheduleStart(onSpine, 2000);
+    app.allActivities.setScheduleFinish(onSpine, app.allCalendars.addWorkingDays(c, 2000, 4));
+
+    int sideBranch = app.allActivities.create("SideBranch", -1); // exactly 1 working day shorter than onSpine
+    app.allActivities.setScheduleStart(sideBranch, 3000);
+    app.allActivities.setScheduleFinish(sideBranch, app.allCalendars.addWorkingDays(c, 3000, 3));
+
+    int dAct = app.allActivities.create("D", -1);
+    app.allActivities.setScheduleStart(dAct, 4000);
+    app.allActivities.setScheduleFinish(dAct, app.allCalendars.addWorkingDays(c, 4000, 1));
+
+    int eAct = app.allActivities.create("E", -1);
+    app.allActivities.setScheduleStart(eAct, 5000);
+    app.allActivities.setScheduleFinish(eAct, app.allCalendars.addWorkingDays(c, 5000, 2));
+
+    app.allLinks.create(aAct, bAct, "FS", 0);
+    app.allLinks.create(bAct, onSpine, "FS", 0);
+    app.allLinks.create(bAct, sideBranch, "FS", 0);
+    app.allLinks.create(onSpine, dAct, "FS", 0);
+    app.allLinks.create(sideBranch, dAct, "FS", 0);
+    app.allLinks.create(dAct, eAct, "FS", 0);
+
+    solarchvision_bim.CriticalPathResult result = app.computeCriticalPath();
+
+    assertFalse(result.hasCycle);
+    assertTrue(result.critical[aAct]);
+    assertTrue(result.critical[bAct]);
+    assertTrue(result.critical[onSpine]);
+    assertTrue(result.critical[dAct]);
+    assertTrue(result.critical[eAct]);
+    // sideBranch is exactly 1 working day shorter than onSpine - just
+    // barely off the critical path, not merely "somewhere positive".
+    assertEquals(1f, result.totalFloat[sideBranch], 0.001f);
+    assertFalse(result.critical[sideBranch]);
+  }
 }
