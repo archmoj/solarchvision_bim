@@ -562,8 +562,14 @@ class Functions {
   // Polylines (a road and a track) that cross at different elevations
   // but genuinely conflict if one needs the other's corridor clear.
   // Returns {closestOnA_x, closestOnA_y, closestOnA_z, closestOnB_x,
-  // closestOnB_y, closestOnB_z, distance} - the nearest point on each
-  // segment and the distance between them. Unlike
+  // closestOnB_y, closestOnB_z, distance, gapX, gapY, gapZ} - the
+  // nearest point on each segment (for reporting/display - world
+  // scale, so its own precision is capped by float32 storage the same
+  // as any other modeled point, same ceiling no computation here
+  // changes), the distance between them, and that same gap as a plain
+  // vector (closestOnA - closestOnB, attemptClashDetection.pde's own
+  // box-model horizontal/vertical split needs the components, not
+  // just the magnitude - see that file's own CLEARANCE comment). Unlike
   // intersect_segmentXsegment(), this is always defined (never
   // FLOAT_undefined) - "how far apart are these two segments" always
   // has an answer, even for two parallel, skew, or coincident ones.
@@ -571,22 +577,78 @@ class Functions {
   // own endpoint (a shared or near-shared vertex) with no special-
   // casing needed at the call site - the clamps below are exactly what
   // make that case fall out right.
+  //
+  // DOUBLE PRECISION, AND DISTANCE/GAP COMPUTED IN DELTA SPACE (session
+  // discussion: "should we use double for collision detection?", then
+  // "how bad is our detection 150km from the origin?") - two distinct
+  // fixes, both scoped to this one function's own internals, neither
+  // touching its float[]-in/float[]-out signature or any other
+  // function:
+  //
+  // 1) d1/d2/r (below) are each a difference of two points that are
+  //    always within a factor of 2 of each other in magnitude for any
+  //    real segment, so computing them is already exact in float32
+  //    (Sterbenz's lemma) - widening THAT step to double recovers
+  //    nothing. What double actually protects is the arithmetic built
+  //    from these small deltas next: a/e/b/c/f/denom below multiply
+  //    and difference several dot products of already-squared
+  //    quantities, and denom = a*e - b*b specifically is a subtraction
+  //    of two nearly-equal numbers whenever segments A and B are
+  //    nearly (not exactly) parallel - float32's ~7 significant digits
+  //    get eaten fast right there, and the division that follows
+  //    amplifies whatever's left. Double buys real headroom on exactly
+  //    that division, independent of how far the scene sits from the
+  //    origin - two nearly-parallel corridors right at the origin have
+  //    the same instability as two 150km out.
+  //
+  // 2) dist (and the new gapX/Y/Z below) are computed directly from
+  //    d1/d2/r/s/t - quantities that are already small/local, however
+  //    far the scene itself sits from the origin - rather than by
+  //    reconstructing closestA/closestB as big absolute coordinates
+  //    and then resubtracting THOSE (this function used to compute
+  //    `dist = vec3_dist(closestA, closestB)`, and
+  //    attemptClashDetection.pde used to resubtract bestOnA/bestOnB
+  //    the same way for its own horizontal/vertical split). Each
+  //    reconstructed absolute point independently rounds to its own
+  //    magnitude's own float32 ULP first (around 1.5cm at 150km from
+  //    the origin) - resubtracting two independently-rounded big
+  //    numbers can manufacture centimeters of spurious gap on top of
+  //    that, purely from how the arithmetic was ordered, not from any
+  //    real ambiguity in the input data. Working the whole way through
+  //    in delta space (closestA - closestB = (A1-B1) + s*d1 - t*d2 = r
+  //    + s*d1 - t*d2, algebraically identical, never materializing
+  //    either big absolute point for this purpose) removes that
+  //    avoidable error entirely - what's left is only the one, truly
+  //    irreducible ceiling: the ~1.5cm-at-150km resolution the INPUT
+  //    coordinates already carry from being stored as float32 in the
+  //    first place, which no downstream computation, in float or
+  //    double, can recover (the data was already rounded before this
+  //    function ever saw it). closestA/closestB themselves are kept
+  //    exactly as before (plain float32 reconstruction) - they're
+  //    for display/location reporting, where that ceiling was already
+  //    being accepted anyway, and nothing here claims otherwise.
   float[] closestPoints_segmentXsegment (float[] A1, float[] A2, float[] B1, float[] B2) {
-    float[] d1 = this.vec3_diff(A1, A2); // A2 - A1 (vec3_diff(a,b) above returns b-a) - direction along segment A
-    float[] d2 = this.vec3_diff(B1, B2); // B2 - B1 - direction along segment B
-    float[] r = this.vec3_diff(B1, A1); // A1 - B1
+    double d1x = (double) A2[0] - A1[0]; // A2 - A1 - direction along segment A
+    double d1y = (double) A2[1] - A1[1];
+    double d1z = (double) A2[2] - A1[2];
+    double d2x = (double) B2[0] - B1[0]; // B2 - B1 - direction along segment B
+    double d2y = (double) B2[1] - B1[1];
+    double d2z = (double) B2[2] - B1[2];
+    double rx = (double) A1[0] - B1[0]; // A1 - B1
+    double ry = (double) A1[1] - B1[1];
+    double rz = (double) A1[2] - B1[2];
 
-    float a = this.vec3_dot(d1, d1); // squared length of segment A
-    float e = this.vec3_dot(d2, d2); // squared length of segment B
+    double a = d1x * d1x + d1y * d1y + d1z * d1z; // squared length of segment A
+    double e = d2x * d2x + d2y * d2y + d2z * d2z; // squared length of segment B
     // Squared-length tolerance - NOT this.EPSILON_POSITION itself (a
     // linear-distance tolerance tuned for how close two POINTS are,
     // used everywhere else in this file): a or e this small means
     // segment A/B is itself degenerate (its own two endpoints
     // effectively coincide), a different thing from the two segments
     // being close to each other.
-    float lenEps = this.EPSILON_POSITION * this.EPSILON_POSITION;
+    double lenEps = (double) this.EPSILON_POSITION * this.EPSILON_POSITION;
 
-    float s, t;
+    double s, t;
 
     if (a <= lenEps && e <= lenEps) {
       // Both segments are degenerate points - the only possible answer.
@@ -595,18 +657,19 @@ class Functions {
     } else if (a <= lenEps) {
       // Segment A is a point - project it onto segment B only.
       s = 0;
-      t = constrain(this.vec3_dot(d2, r) / e, 0, 1);
+      double dot_d2_r = d2x * rx + d2y * ry + d2z * rz;
+      t = constrainD(dot_d2_r / e, 0, 1);
     } else {
-      float c = this.vec3_dot(d1, r);
+      double c = d1x * rx + d1y * ry + d1z * rz;
       if (e <= lenEps) {
         // Segment B is a point - project it onto segment A only.
         t = 0;
-        s = constrain(-c / a, 0, 1);
+        s = constrainD(-c / a, 0, 1);
       } else {
-        float b = this.vec3_dot(d1, d2);
-        float f = this.vec3_dot(d2, r);
-        float denom = a * e - b * b; // 0 exactly when segments A and B run parallel
-        s = (denom != 0) ? constrain((b * f - c * e) / denom, 0, 1) : 0;
+        double b = d1x * d2x + d1y * d2y + d1z * d2z;
+        double f = d2x * rx + d2y * ry + d2z * rz;
+        double denom = a * e - b * b; // 0 exactly when segments A and B run parallel
+        s = (denom != 0) ? constrainD((b * f - c * e) / denom, 0, 1) : 0;
         t = (b * s + f) / e;
         // t landing outside [0,1] means the unclamped closest point on
         // B falls off its own segment - reclamp t, then recompute s
@@ -615,19 +678,45 @@ class Functions {
         // wrong pair of points right near a segment's own endpoint).
         if (t < 0) {
           t = 0;
-          s = constrain(-c / a, 0, 1);
+          s = constrainD(-c / a, 0, 1);
         } else if (t > 1) {
           t = 1;
-          s = constrain((b - c) / a, 0, 1);
+          s = constrainD((b - c) / a, 0, 1);
         }
       }
     }
 
-    float[] closestA = this.vec3_sum(A1, this.vec3_scale(d1, s));
-    float[] closestB = this.vec3_sum(B1, this.vec3_scale(d2, t));
-    float dist = this.vec3_dist(closestA, closestB);
+    // Absolute, display/location-only reconstruction - plain float32,
+    // same ceiling every other modeled point already carries (this
+    // function's own header comment on why that's fine here but not
+    // for the distance/gap below).
+    float[] closestA = { A1[0] + (float) (s * d1x), A1[1] + (float) (s * d1y), A1[2] + (float) (s * d1z) };
+    float[] closestB = { B1[0] + (float) (t * d2x), B1[1] + (float) (t * d2y), B1[2] + (float) (t * d2z) };
 
-    return new float[] { closestA[0], closestA[1], closestA[2], closestB[0], closestB[1], closestB[2], dist };
+    // The gap vector (closestA - closestB), straight from the
+    // already-local/small r/d1/d2/s/t above - this function's own
+    // header comment on why this, not vec3_dist(closestA, closestB),
+    // is what's actually origin-distance-independent.
+    double gapX = rx + s * d1x - t * d2x;
+    double gapY = ry + s * d1y - t * d2y;
+    double gapZ = rz + s * d1z - t * d2z;
+    double dist = Math.sqrt(gapX * gapX + gapY * gapY + gapZ * gapZ);
+
+    return new float[] {
+      closestA[0], closestA[1], closestA[2],
+      closestB[0], closestB[1], closestB[2],
+      (float) dist,
+      (float) gapX, (float) gapY, (float) gapZ
+    };
+  }
+
+  // Plain double constrain() - Processing's own built-in only overloads
+  // float/int, not double, and this function's own double-precision
+  // pass (just above) needs one.
+  double constrainD (double value, double low, double high) {
+    if (value < low) return low;
+    if (value > high) return high;
+    return value;
   }
 
   float computeAngleWithXYPlane(float[] A, float[] B) {

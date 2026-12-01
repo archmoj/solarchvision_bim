@@ -317,6 +317,76 @@ class FunctionsTest {
   }
 
   @Test
+  void closestPoints_segmentXsegment_returnsTheGapVectorAlongsideTheScalarDistance () {
+    // Same geometry as disjointSegments_clampsToTheNearerEndpoints just
+    // above - result[7..9] should be closestA - closestB component by
+    // component ((10,0,0) - (10,4,0) = (0,-4,0)), not merely something
+    // that agrees with result[6]'s magnitude - attemptClashDetection.pde's
+    // own box-model horizontal/vertical split reads these three
+    // components directly (this function's own header comment on why,
+    // rather than resubtracting result[0..2] - result[3..5] itself).
+    float[] result = funcs.closestPoints_segmentXsegment(
+      new float[]{0, 0, 0}, new float[]{10, 0, 0},
+      new float[]{10, 4, 0}, new float[]{20, 4, 0});
+    assertArrayEquals(new float[]{0, -4, 0}, new float[]{result[7], result[8], result[9]}, EPS);
+  }
+
+  @Test
+  void closestPoints_segmentXsegment_farFromTheOrigin_stillFindsThePreciseGap () {
+    // The exact parallelSegments_returnsTheirConstantSeparation geometry
+    // above, translated 150km out along X - float32's own ULP out there
+    // is already around 1.5cm (one ULP at that magnitude is 2^-6 m), so
+    // this is squarely the distance this session's own "how bad is our
+    // detection 150km from the origin" discussion was about: a check
+    // that the gap/distance this function reports for a real-world-
+    // scale pair of segments stays correct to the SAME 0.001m tolerance
+    // the origin-centered version above uses, this far out from (0,0,0),
+    // not just near it. (This particular geometry's own closest points
+    // happen to share an X coordinate on both segments, so it doesn't
+    // by itself exercise the specific closestA/closestB-resubtraction
+    // failure mode this function's own header comment describes - the
+    // nearlyButNotExactlyParallelSegments test below exercises the
+    // OTHER precision risk, the a*e-b*b near-parallel denominator, at a
+    // scale where it's actually fragile.)
+    float offset = 150000;
+    float[] result = funcs.closestPoints_segmentXsegment(
+      new float[]{offset + 0, 0, 0}, new float[]{offset + 10, 0, 0},
+      new float[]{offset + 0, 3, 0}, new float[]{offset + 10, 3, 0});
+    assertEquals(3f, result[6], EPS);
+    assertArrayEquals(new float[]{0, -3, 0}, new float[]{result[7], result[8], result[9]}, EPS);
+  }
+
+  @Test
+  void closestPoints_segmentXsegment_nearlyButNotExactlyParallelSegments_isStable () {
+    // denom = a*e - b*b (this function's own header comment) is a
+    // subtraction of two nearly-equal, already-squared quantities
+    // whenever the two segments run nearly, but not exactly, parallel -
+    // float32 is the fragile case this session's own "should we use
+    // double for collision detection" discussion was about: with
+    // segments this long (1000 units), a/e/b themselves are already
+    // ~1e6, and the ~1e-6 relative tilt between them lands below
+    // float32's own ~7-significant-digit precision at that magnitude -
+    // exactly the regime two long, nearly (but not quite) parallel
+    // corridors in a real project would hit.
+    //
+    // Segment A runs along y=0 for x in [0,1000]; segment B runs
+    // alongside it, offset by 1 in y at x=0 and drifting up to 1.001 by
+    // x=1000 - nearly parallel, offset, never touching or crossing
+    // within either segment's own range. B's own y is always >= 1
+    // while A's is always 0, so the true minimum gap, over every pair
+    // of points on the two segments (not just same-x pairs), is
+    // exactly 1 - attained uniquely at the two segments' own starting
+    // corners (any other pairing adds either a bigger y-gap or a
+    // nonzero x-offset on top of it).
+    float[] result = funcs.closestPoints_segmentXsegment(
+      new float[]{0, 0, 0}, new float[]{1000, 0, 0},
+      new float[]{0, 1, 0}, new float[]{1000, 1.001f, 0});
+    assertTrue(Float.isFinite(result[6]), "a destabilized near-parallel denom must never produce NaN/Infinity");
+    assertEquals(1f, result[6], EPS);
+    assertArrayEquals(new float[]{0, -1, 0}, new float[]{result[7], result[8], result[9]}, EPS);
+  }
+
+  @Test
   void closestPoints_segmentXsegment_sharedVertex_distanceIsZero () {
     // Two segments that genuinely share an endpoint (a deliberately
     // designed at-grade crossing) - this file's own discussion on why

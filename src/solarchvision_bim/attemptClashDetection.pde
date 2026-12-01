@@ -303,6 +303,9 @@ ClashDetectionResult attemptClashDetection () {
       float best = Float.POSITIVE_INFINITY;
       float[] bestOnA = null;
       float[] bestOnB = null;
+      float bestGapX = 0;
+      float bestGapY = 0;
+      float bestGapZ = 0;
 
       for (int sa = 0; sa < segCountA; sa++) {
         float[] A1 = vertsA[sa];
@@ -316,6 +319,9 @@ ClashDetectionResult attemptClashDetection () {
             best = hit[6];
             bestOnA = new float[] { hit[0], hit[1], hit[2] };
             bestOnB = new float[] { hit[3], hit[4], hit[5] };
+            bestGapX = hit[7];
+            bestGapY = hit[8];
+            bestGapZ = hit[9];
           }
         }
       }
@@ -324,12 +330,18 @@ ClashDetectionResult attemptClashDetection () {
       // into its horizontal (XY-plane) and vertical (Z) components -
       // this file's own header comment on why a box/AND test rather
       // than the single combined-distance sphere test this feature
-      // originally shipped with.
-      float dx = bestOnA[0] - bestOnB[0];
-      float dy = bestOnA[1] - bestOnB[1];
-      float dz = bestOnA[2] - bestOnB[2];
-      float horizontalGap = sqrt(dx * dx + dy * dy);
-      float verticalGap = abs(dz);
+      // originally shipped with. Uses closestPoints_segmentXsegment()'s
+      // own gapX/Y/Z (hit[7..9]) directly, rather than resubtracting
+      // bestOnA - bestOnB here - that function's own header comment
+      // explains why the two are only algebraically equal, not
+      // numerically equal: bestOnA/bestOnB are big absolute
+      // coordinates, each independently rounded to its own magnitude's
+      // float32 ULP, and resubtracting them here would reintroduce
+      // exactly the avoidable, origin-distance-dependent error that
+      // function's own delta-space gapX/Y/Z was computed specifically
+      // to avoid.
+      float horizontalGap = sqrt(bestGapX * bestGapX + bestGapY * bestGapY);
+      float verticalGap = abs(bestGapZ);
       float requiredHorizontalClearance = effectivePolylineHorizontalClashClearance(pa) + effectivePolylineHorizontalClashClearance(pb);
       float requiredVerticalClearance = effectivePolylineVerticalClashClearance(pa) + effectivePolylineVerticalClashClearance(pb);
       if (horizontalGap < requiredHorizontalClearance && verticalGap < requiredVerticalClearance) {
