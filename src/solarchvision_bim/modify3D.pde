@@ -4954,6 +4954,19 @@ class Modify3D {
 
     this.selectFacesAndGroups_fromCurrentSelection();
 
+    // Captured BEFORE deselect_Faces() clears Select3D.faceSelection out
+    // from under us (same reason every sibling fix - corrugateFaces_
+    // Selection()/extrudeFaceEdges_Selection()/thickenFaces_Selection()/
+    // mergeCoplanarFaces_Selection() - captures its own primary_list
+    // first): the ungrouped-face loop below needs the ORIGINAL selection
+    // to find which selected faces have no owning group, and reading
+    // Select3D.faceSelection directly there (as this used to) always saw
+    // the just-cleared empty array instead - silently making every
+    // ungrouped face invisible to capHoles_Selection() specifically,
+    // even though the surrounding comment already claimed this was
+    // handled.
+    int[] primary_list = Select3D.faceSelection;
+
     Select3D.deselect_Faces();
 
     int baseLen = allFaces.nodes.length;
@@ -4983,7 +4996,7 @@ class Modify3D {
     // same hole-finding/capping logic, as if it were one more "object"
     // of its own.
     ArrayList<Integer> ungroupedFaces_L = new ArrayList<Integer>();
-    for (int f : Select3D.faceSelection) {
+    for (int f : primary_list) {
       boolean owned = false;
       for (int o = 0; o < Select3D.groupSelection.length; o++) {
         if (isFaceInGroupRange(f, Select3D.groupSelection[o])) { owned = true; break; }

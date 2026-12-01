@@ -313,6 +313,31 @@ class ModifyGeometryTest {
     assertArrayEquals(new int[]{0, 1, 2, 3}, app.Select3D.faceSelection);
   }
 
+  // --- a face that belongs to no group at all ---------------------------
+  // Before the fix (modify3D.pde's own groups.pde header comment on
+  // inserted_nFaces(fromFace, howMany)), every face-splicing modifier
+  // resolved an owning group first via findOwningGroupId()/
+  // isFaceInGroupRange() and silently skipped the face outright when
+  // there wasn't one. Same fixture as the grouped test just above, minus
+  // the allGroups.makeEmpty()/Faces[] setup entirely - allGroups.num
+  // stays 0 throughout.
+  @Test
+  void tessellateRectangular_stillTessellatesAFaceThatBelongsToNoGroupAtAll () {
+    app.allVertices = new float[][]{{0, 0, 0}, {2, 0, 0}, {2, 2, 0}, {0, 2, 0}};
+    app.allFaces.nodes = new int[][]{{0, 1, 2, 3}};
+    app.allFaces.options = new int[][]{{0, 0, 0, 0, 0, 0}};
+    assertEquals(0, app.allGroups.num, "setup check - no group should exist for this face");
+
+    app.Select3D.faceSelection = new int[]{0};
+    app.currentObjectCategory = app.ObjectCategory.FACE;
+
+    app.Modify3D.tessellateRectangular_Selection();
+
+    assertEquals(4, app.allFaces.nodes.length, "the quad should still split into 4 sub-quads even though it belongs to no group");
+    assertEquals(9, app.allVertices.length);
+    assertArrayEquals(new int[]{0, 1, 2, 3}, app.Select3D.faceSelection);
+  }
+
   // This is the fix for a real bug: running Quad Tessellate a
   // SECOND time on an already-tessellated selection used to create a
   // brand-new, separate vertex for every edge shared between two
@@ -1034,6 +1059,25 @@ class ModifyGeometryTest {
     assertArrayEquals(new int[]{0, 1, 2, 3, 4}, app.Select3D.faceSelection);
   }
 
+  // --- a quad that belongs to no group at all ---------------------------
+
+  @Test
+  void forceTriangulate_stillTriangulatesAQuadThatBelongsToNoGroupAtAll () {
+    app.allVertices = new float[][]{{0, 0, 0}, {2, 0, 0}, {2, 2, 0}, {0, 2, 0}};
+    app.allFaces.nodes = new int[][]{{0, 1, 2, 3}};
+    app.allFaces.options = new int[][]{{0, 0, 0, 0, 0, 0}};
+    assertEquals(0, app.allGroups.num, "setup check - no group should exist for this face");
+
+    app.Select3D.faceSelection = new int[]{0};
+    app.currentObjectCategory = app.ObjectCategory.FACE;
+
+    app.Modify3D.forceTriangulateFaces_Selection();
+
+    assertEquals(4, app.allFaces.nodes.length, "the quad should still fan-triangulate into 4 triangles even though it belongs to no group");
+    assertEquals(5, app.allVertices.length);
+    assertArrayEquals(new int[]{0, 1, 2, 3}, app.Select3D.faceSelection);
+  }
+
   // --- optimizeFace_Selection (a full integration test) ----------------
 
   @Test
@@ -1537,6 +1581,33 @@ class ModifyGeometryTest {
     assertArrayEquals(new int[]{4}, app.Select3D.faceSelection);
   }
 
+  // --- a face that belongs to no group at all ---------------------------
+
+  @Test
+  void extrudeFaceEdges_stillExtrudesAFaceThatBelongsToNoGroupAtAll () {
+    app.allVertices = new float[][]{{0, 0, 0}, {2, 0, 0}, {0, 2, 0}}; // a flat triangle, facing +Z
+    app.allFaces.nodes = new int[][]{{0, 1, 2}};
+    app.allFaces.options = new int[][]{{0, 0, 0, 0, 0, 0}};
+    app.User3D.modifierOpeningDepth = 1f;
+    assertEquals(0, app.allGroups.num, "setup check - no group should exist for this face");
+
+    app.Select3D.faceSelection = new int[]{0};
+    app.currentObjectCategory = app.ObjectCategory.FACE;
+
+    app.Modify3D.extrudeFaceEdges_Selection();
+
+    assertEquals(5, app.allFaces.nodes.length, "the triangle should still extrude into walls + a cap even though it belongs to no group");
+    assertEquals(9, app.allVertices.length);
+
+    // A brand-new group is still created for the new walls+cap, anchored
+    // (beginNewGroup(), groups.pde) at the face count BEFORE those new
+    // faces were appended - index 1 (the original, untouched triangle
+    // is index 0) through 4.
+    assertEquals(1, app.allGroups.num);
+    assertArrayEquals(new int[]{1, 4}, app.allGroups.Faces[0]);
+    assertArrayEquals(new int[]{4}, app.Select3D.faceSelection);
+  }
+
   // --- flattenTerrainVertices ------------------------------------------
 
   @Test
@@ -1887,6 +1958,35 @@ class ModifyGeometryTest {
     assertTrue(sawBottomCap, "should have filled the bottom hole");
   }
 
+  // --- faces that belong to no group at all ------------------------------
+  // Unlike the grouped test above (which only needs face 0 selected,
+  // because selectFacesAndGroups_fromCurrentSelection() expands that
+  // into face 0's own owning GROUP's whole face range), an ungrouped
+  // box has no group range to expand into - every side face that should
+  // be checked for a hole has to actually be selected up front.
+
+  @Test
+  void capHoles_stillCapsAnOpenToppedBoxThatBelongsToNoGroupAtAll () {
+    app.allVertices = new float[][]{
+      {0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}, // bottom corners 0-3
+      {0, 0, 1}, {1, 0, 1}, {1, 1, 1}, {0, 1, 1}  // top corners 4-7
+    };
+    app.allFaces.nodes = new int[][]{
+      {0, 1, 5, 4}, {1, 2, 6, 5}, {2, 3, 7, 6}, {3, 0, 4, 7}
+    };
+    app.allFaces.options = new int[][]{
+      {7, 0, 0, 0, 0, 0}, {7, 0, 0, 0, 0, 0}, {7, 0, 0, 0, 0, 0}, {7, 0, 0, 0, 0, 0}
+    };
+    assertEquals(0, app.allGroups.num, "setup check - no group should exist for this box");
+
+    app.Select3D.faceSelection = new int[]{0, 1, 2, 3}; // every side face, since there's no group range to pull the rest in
+    app.currentObjectCategory = app.ObjectCategory.FACE;
+
+    app.Modify3D.capHoles_Selection();
+
+    assertEquals(6, app.allFaces.nodes.length, "both the top and bottom holes should still be capped even though none of these faces belong to a group");
+  }
+
   @Test
   void capHoles_doesNothingToAnAlreadyClosedSolid () {
     // A tetrahedron: every one of its 6 edges is shared by exactly 2 of
@@ -2043,6 +2143,37 @@ class ModifyGeometryTest {
       assertEquals(expectedXY[v][0], app.allVertices[v][0], 0.0001f);
       assertEquals(expectedXY[v][1], app.allVertices[v][1], 0.0001f);
     }
+  }
+
+  // --- a quad grid that belongs to no group at all -----------------------
+  // corrugateFaces_Selection() buckets every selected quad with no
+  // owning group at all into one shared "no group" bucket (this file's
+  // own header comment above, scheduleSelection... no, groups.pde's)
+  // and runs the exact same checkerboard logic on it - same fixture as
+  // corrugate_2x2FlatGrid... above, minus the group entirely.
+
+  @Test
+  void corrugate_stillCorrugatesAQuadGridThatBelongsToNoGroupAtAll () {
+    app.allVertices = new float[][]{
+      {0, 0, 0}, {0, 1, 0}, {0, 2, 0},
+      {1, 0, 0}, {1, 1, 0}, {1, 2, 0},
+      {2, 0, 0}, {2, 1, 0}, {2, 2, 0}
+    };
+    app.allFaces.nodes = new int[][]{{0, 3, 4, 1}, {3, 6, 7, 4}, {1, 4, 5, 2}, {4, 7, 8, 5}};
+    app.allFaces.options = new int[][]{{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}};
+    app.User3D.modifierCorrugateBumpAmount = 0.25f;
+    assertEquals(0, app.allGroups.num, "setup check - no group should exist for these 4 quads");
+
+    app.Select3D.faceSelection = new int[]{0, 1, 2, 3};
+    app.currentObjectCategory = app.ObjectCategory.FACE;
+
+    app.Modify3D.corrugateFaces_Selection();
+
+    // Same result as the grouped version above - 4 quads -> 8 triangles,
+    // no new vertices - just with no group to extend at all.
+    assertEquals(8, app.allFaces.nodes.length, "the 4 quads should still corrugate into 8 triangles even though they belong to no group");
+    assertEquals(9, app.allVertices.length);
+    assertArrayEquals(new int[]{0, 1, 2, 3, 4, 5, 6, 7}, app.Select3D.faceSelection);
   }
 
   @Test
@@ -2435,6 +2566,31 @@ class ModifyGeometryTest {
     assertArrayEquals(new int[]{0}, app.Select3D.faceSelection);
   }
 
+  // --- faces that belong to no group at all ------------------------------
+
+  @Test
+  void mergeCoplanar_stillMergesTwoTrianglesThatBelongToNoGroupAtAll () {
+    app.allVertices = new float[][]{{0, 0, 0}, {2, 0, 0}, {2, 2, 0}, {0, 2, 0}};
+    app.allFaces.nodes = new int[][]{
+      {0, 1, 2}, // triangle A
+      {0, 2, 3}  // triangle B - shares the 0-2 diagonal with A
+    };
+    app.allFaces.options = new int[][]{
+      {3, 0, 0, 0, 0, 0}, {3, 0, 0, 0, 0, 0}
+    };
+    assertEquals(0, app.allGroups.num, "setup check - no group should exist for either triangle");
+
+    app.Select3D.faceSelection = new int[]{0, 1};
+    app.currentObjectCategory = app.ObjectCategory.FACE;
+
+    app.Modify3D.mergeCoplanarFaces_Selection();
+
+    assertEquals(1, app.allFaces.nodes.length, "the 2 coplanar triangles should still merge into 1 face even though neither belongs to a group");
+    assertEquals(4, app.allVertices.length);
+    assertEquals(0, app.allGroups.num, "merging ungrouped faces must not spin up a new group for them either");
+    assertArrayEquals(new int[]{0}, app.Select3D.faceSelection);
+  }
+
   @Test
   void mergeCoplanar_leavesATiltedNeighborAloneAndKeepsItSelected () {
     // Face 0 is flat at z=0. Face 1 shares face 0's 1-2 edge but tilts
@@ -2585,6 +2741,26 @@ class ModifyGeometryTest {
 
     assertArrayEquals(new int[]{0, 4}, app.allGroups.Faces[0]);
     assertArrayEquals(new int[]{0}, app.Select3D.faceSelection); // left untouched, same as the Insert ...Openings family
+  }
+
+  // --- a face that belongs to no group at all ---------------------------
+
+  @Test
+  void insetFaces_stillInsetsAFaceThatBelongsToNoGroupAtAll () {
+    app.allVertices = new float[][]{{0, 0, 0}, {2, 0, 0}, {2, 2, 0}, {0, 2, 0}};
+    app.allFaces.nodes = new int[][]{{0, 1, 2, 3}};
+    app.allFaces.options = new int[][]{{0, 0, 0, 0, 0, 0}};
+    app.User3D.modifierInsetDepth = 0.5f;
+    assertEquals(0, app.allGroups.num, "setup check - no group should exist for this face");
+
+    app.Select3D.faceSelection = new int[]{0};
+    app.currentObjectCategory = app.ObjectCategory.FACE;
+
+    app.Modify3D.insetFaces_Selection();
+
+    assertEquals(5, app.allFaces.nodes.length, "the square should still inset into a base face + 4 ring quads even though it belongs to no group");
+    assertEquals(8, app.allVertices.length);
+    assertArrayEquals(new int[]{0}, app.Select3D.faceSelection);
   }
 
   @Test
