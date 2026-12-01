@@ -2171,6 +2171,53 @@ click can't supply any extra target/text/number of its own:
     more (leaving no room for the parallel pieces' own window), or if
     the selected Activity doesn't already have a positive Planned
     Start/Finish range to split
+-   `SplitActivity <n 2..16> <gap> [wrapInWbs true|false]`: one command,
+    two different behaviors depending on whether the currently-selected
+    Activity is On Hold (`Activities.isCurrentlyOnHold()`) - `n` and
+    `gap` are only ever used by the second of the two:
+
+      - **On Hold**: splits off the historical, already-finished
+        portion into a new "Completed" Activity (spanning the original's
+        own Planned Start through its `suspendDate`, with its own
+        Actual Start/Finish set and Completion set to 100%), and leaves
+        the ORIGINAL Activity as the remaining piece - still On Hold,
+        its own `suspendDate`/`resumeDate` completely untouched, only
+        its own Planned Start moved forward to where the completed work
+        left off. `n`/`gap` are ignored entirely on this branch - there
+        is no manual input, the cut point is simply the Activity's own
+        `suspendDate`. The existing, unmodified `Resume Activity` is
+        exactly what later closes out the remaining piece and pushes
+        its own Planned Finish out by however long it sat held, same
+        as it always has. Refuses with an error if the Activity hadn't
+        actually started yet when it went on hold (nothing to split
+        off as "Completed").
+      - **Not On Hold**: the general-purpose version - `n` pieces
+        chained FS end-to-end, a single shared `gap` (Link lag) between
+        every consecutive pair, each piece sized by equal division of
+        the remaining duration (any rounding remainder absorbed into
+        the very last piece, so it still lands exactly on the
+        original's own Planned Finish). Refuses with an error if `n` is
+        outside 2..16, if `gap` is negative, if `gap` leaves no positive
+        duration for the pieces themselves, or if the selected Activity
+        doesn't already have a positive Planned Start/Finish range to
+        split.
+
+    Both branches keep one piece as the ORIGINAL Activity (same
+    index/`persistentId` - zero repointing for anything pointing at
+    whichever end stays with it) and spin off the rest as brand-new
+    Activities, same `scheduleParallelizeActivityForkJoin()` precedent
+    just above, just differing in WHICH end stays original: the earliest
+    piece when not On Hold, the remaining (latest) piece when On Hold.
+    Any pre-existing Link where the original Activity was the
+    PREDECESSOR is re-pointed onto the new LAST piece in the Not On
+    Hold branch (same reasoning as `ParallelizeActivity`'s own Post
+    repoint); the On Hold branch needs no repointing at all, since the
+    original's own Planned Finish never changes there. The original
+    Activity's own Resource Assignments are copied onto every new piece
+    in both branches; `wrapInWbs` (default false) optionally creates one
+    new WbsNode, as a child of whatever WbsNode the original Activity
+    already belonged to, and reparents every piece under it - same as
+    `ParallelizeActivity`.
 -   `New Calendar`: creates a new Calendar named "Calendar N" with a
     default Monday-Friday working-days pattern and no exception days.
     The very first Calendar created in a project also becomes the

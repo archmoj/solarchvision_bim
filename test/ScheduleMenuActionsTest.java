@@ -4109,4 +4109,277 @@ class ScheduleMenuActionsTest {
     assertEquals(1 + 3 + 1, app.allActivities.num);
     assertEquals(1, app.allWbsNodes.num); // wrap requested via the trailing "true" - no pre-existing WBS here, so exactly one new node
   }
+
+  // ================= scheduleSplitActivity (Split Activity) =================
+
+  @Test
+  void splitActivity_withNoActivitySelected_isANoOp () {
+    app.UI_rollout.currentActivityIndex = -1;
+    app.scheduleSplitActivity(2, 0, false);
+    assertEquals(0, app.allActivities.num);
+  }
+
+  // ---- On Hold branch ----
+
+  @Test
+  void splitActivity_onHold_refusesIfNothingWasDoneBeforeTheHold () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 10);
+    app.allActivities.setScheduleFinish(a, 100);
+    app.allActivities.setSuspendDate(a, 10); // put on hold the same day it was due to start - nothing completed yet
+    app.allActivities.setResumeDate(a, 0);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.scheduleSplitActivity(2, 0, false); // n/gap irrelevant here - On Hold branch ignores them
+    assertEquals(1, app.allActivities.num); // nothing created
+  }
+
+  @Test
+  void splitActivity_onHold_createsACompletedPieceAndLeavesOriginalAsTheRemainingOnHoldPiece () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 100);
+    app.allActivities.setActualStart(a, 0);
+    app.allActivities.setSuspendDate(a, 30); // on hold since day 30
+    app.allActivities.setResumeDate(a, 0);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.scheduleSplitActivity(99, 999, false); // n/gap must be ignored entirely on this branch
+    assertEquals(2, app.allActivities.num);
+
+    int completed = 1; // the only new Activity
+    assertEquals(0, app.allActivities.getScheduleStart(completed), 0.0001);
+    assertEquals(30, app.allActivities.getScheduleFinish(completed), 0.0001);
+    assertEquals(0, app.allActivities.getActualStart(completed), 0.0001);
+    assertEquals(30, app.allActivities.getActualFinish(completed), 0.0001);
+    assertEquals(1, app.allActivities.getCompletion(completed), 0.0001); // 0..1 fraction, not 0..100
+
+    // Original - still On Hold, own hold fields completely untouched,
+    // only its own start moved forward to where the completed work left off.
+    assertEquals(30, app.allActivities.getScheduleStart(a), 0.0001);
+    assertEquals(100, app.allActivities.getScheduleFinish(a), 0.0001); // unchanged - Resume Activity is what pushes this out later
+    assertEquals(30, app.allActivities.getSuspendDate(a), 0.0001);
+    assertEquals(0, app.allActivities.getResumeDate(a), 0.0001);
+    assertTrue(app.allActivities.isCurrentlyOnHold(a));
+
+    assertEquals(1, app.allLinks.num);
+    assertEquals(completed, app.allLinks.getFromActivity(0));
+    assertEquals(a, app.allLinks.getToActivity(0));
+    assertEquals("FS", app.allLinks.getType(0));
+  }
+
+  @Test
+  void splitActivity_onHold_leavesAPreExistingSuccessorLinkOnTheOriginalUnchanged () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 100);
+    app.allActivities.setSuspendDate(a, 30);
+    app.allActivities.setResumeDate(a, 0);
+
+    int successor = app.allActivities.create("Successor", -1);
+    app.allActivities.setScheduleStart(successor, 100);
+    app.allActivities.setScheduleFinish(successor, 110);
+    int successorLink = app.allLinks.create(a, successor, "FS", 0); // a is the PREDECESSOR here
+
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSplitActivity(2, 0, false);
+
+    // a still represents when the whole thing truly finishes - no repointing needed.
+    assertEquals(a, app.allLinks.getFromActivity(successorLink));
+    assertEquals(successor, app.allLinks.getToActivity(successorLink));
+  }
+
+  @Test
+  void splitActivity_onHold_duplicatesResourceAssignmentsOntoTheCompletedPieceOnly () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 100);
+    app.allActivities.setSuspendDate(a, 30);
+    app.allActivities.setResumeDate(a, 0);
+    int r = app.allResources.create("Crew");
+    app.allResourceAssignments.create(a, r, 2);
+
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSplitActivity(2, 0, false);
+
+    int onOriginal = 0, onCompleted = 0;
+    for (int ra = 0; ra < app.allResourceAssignments.num; ra++) {
+      if (app.allResourceAssignments.getActivityIndex(ra) == a) onOriginal++;
+      else onCompleted++;
+    }
+    assertEquals(1, onOriginal);
+    assertEquals(1, onCompleted);
+  }
+
+  @Test
+  void splitActivity_onHold_withWrapInWbsTrue_reparentsBothPiecesUnderANewChildWbsNode () {
+    int origWbs = app.allWbsNodes.create("1", "Original Parent", -1);
+    int a = app.allActivities.create("A", origWbs);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 100);
+    app.allActivities.setSuspendDate(a, 30);
+    app.allActivities.setResumeDate(a, 0);
+
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSplitActivity(2, 0, true);
+
+    assertEquals(2, app.allWbsNodes.num);
+    int groupWbs = 1;
+    assertEquals(origWbs, app.allWbsNodes.getParentIndex(groupWbs));
+    assertEquals(groupWbs, app.allActivities.getWbsNodeIndex(a));
+    assertEquals(groupWbs, app.allActivities.getWbsNodeIndex(1)); // the Completed piece
+  }
+
+  // ---- Not On Hold (sequential) branch ----
+
+  @Test
+  void splitActivity_notOnHold_rejectsNOutsideOfRange () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 100);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.scheduleSplitActivity(1, 0, false);
+    assertEquals(1, app.allActivities.num);
+    app.scheduleSplitActivity(17, 0, false);
+    assertEquals(1, app.allActivities.num);
+  }
+
+  @Test
+  void splitActivity_notOnHold_rejectsANegativeGap () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 100);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.scheduleSplitActivity(2, -1, false);
+    assertEquals(1, app.allActivities.num);
+  }
+
+  @Test
+  void splitActivity_notOnHold_rejectsAGapTooLargeForTheDurationAndPieceCount () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 10);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.scheduleSplitActivity(2, 10, false); // 1 gap x 10 = whole duration, no room left for either piece
+    assertEquals(1, app.allActivities.num);
+  }
+
+  @Test
+  void splitActivity_notOnHold_chainsNPiecesWithTheSharedGapAndEqualDivision () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 100); // 100-day total, 3 pieces, gap 5 -> (100 - 2*5)/3 = 30 per piece
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.scheduleSplitActivity(3, 5, false);
+
+    assertEquals(3, app.allActivities.num);
+    assertEquals(0, app.allActivities.getScheduleStart(a), 0.0001);
+    assertEquals(30, app.allActivities.getScheduleFinish(a), 0.0001);
+
+    int piece2 = 1, piece3 = 2;
+    assertEquals(35, app.allActivities.getScheduleStart(piece2), 0.0001); // 30 + gap 5
+    assertEquals(65, app.allActivities.getScheduleFinish(piece2), 0.0001);
+    assertEquals(70, app.allActivities.getScheduleStart(piece3), 0.0001); // 65 + gap 5
+    assertEquals(100, app.allActivities.getScheduleFinish(piece3), 0.0001); // lands exactly on the original's own finish
+
+    assertEquals(2, app.allLinks.num);
+    assertEquals(a, app.allLinks.getFromActivity(0));
+    assertEquals(piece2, app.allLinks.getToActivity(0));
+    assertEquals(5, app.allLinks.getLag(0), 0.0001);
+    assertEquals(piece2, app.allLinks.getFromActivity(1));
+    assertEquals(piece3, app.allLinks.getToActivity(1));
+    assertEquals(5, app.allLinks.getLag(1), 0.0001);
+  }
+
+  @Test
+  void splitActivity_notOnHold_rePointsAPreExistingSuccessorLinkOntoTheLastPiece () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 90);
+
+    int successor = app.allActivities.create("Successor", -1);
+    app.allActivities.setScheduleStart(successor, 90);
+    app.allActivities.setScheduleFinish(successor, 100);
+    int successorLink = app.allLinks.create(a, successor, "FS", 0);
+
+    int predecessor = app.allActivities.create("Predecessor", -1);
+    app.allActivities.setScheduleStart(predecessor, -10);
+    app.allActivities.setScheduleFinish(predecessor, 0);
+    int predecessorLink = app.allLinks.create(predecessor, a, "FS", 0);
+
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSplitActivity(3, 0, false);
+
+    int lastPiece = app.allActivities.num - 1;
+    assertEquals(lastPiece, app.allLinks.getFromActivity(successorLink));
+    assertEquals(successor, app.allLinks.getToActivity(successorLink));
+
+    assertEquals(predecessor, app.allLinks.getFromActivity(predecessorLink)); // untouched - a is still the successor here, Piece 1 keeps a's own start
+    assertEquals(a, app.allLinks.getToActivity(predecessorLink));
+  }
+
+  @Test
+  void splitActivity_notOnHold_duplicatesResourceAssignmentsOntoEveryNewPieceButNotOntoPiece1Again () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 90);
+    int r = app.allResources.create("Crew");
+    app.allResourceAssignments.create(a, r, 2);
+
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSplitActivity(3, 0, false); // 2 brand-new pieces
+
+    int onPiece1 = 0, onOtherPieces = 0;
+    for (int ra = 0; ra < app.allResourceAssignments.num; ra++) {
+      if (app.allResourceAssignments.getActivityIndex(ra) == a) onPiece1++;
+      else onOtherPieces++;
+    }
+    assertEquals(1, onPiece1);
+    assertEquals(2, onOtherPieces);
+  }
+
+  @Test
+  void splitActivity_notOnHold_withWrapInWbsTrue_reparentsEveryPiece () {
+    int origWbs = app.allWbsNodes.create("1", "Original Parent", -1);
+    int a = app.allActivities.create("A", origWbs);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 90);
+
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleSplitActivity(3, 0, true);
+
+    assertEquals(2, app.allWbsNodes.num);
+    int groupWbs = 1;
+    assertEquals(origWbs, app.allWbsNodes.getParentIndex(groupWbs));
+    for (int p = 0; p < app.allActivities.num; p++) {
+      assertEquals(groupWbs, app.allActivities.getWbsNodeIndex(p));
+    }
+  }
+
+  @Test
+  void commandLine_splitActivity_runsThroughRealDispatch_bothBranches () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 90);
+    app.UI_rollout.currentActivityIndex = a;
+    assertDoesNotThrow(() -> app.runScriptLine("SplitActivity 3 0 true"));
+    assertEquals(3, app.allActivities.num);
+    assertEquals(1, app.allWbsNodes.num);
+
+    int b = app.allActivities.create("B", -1);
+    app.allActivities.setScheduleStart(b, 0);
+    app.allActivities.setScheduleFinish(b, 90);
+    app.allActivities.setSuspendDate(b, 20);
+    app.allActivities.setResumeDate(b, 0);
+    app.UI_rollout.currentActivityIndex = b;
+    assertDoesNotThrow(() -> app.runScriptLine("SplitActivity 99 999 false")); // n/gap ignored on this branch
+    assertEquals(5, app.allActivities.num); // 3 from above + B itself + its new Completed piece
+  }
 }

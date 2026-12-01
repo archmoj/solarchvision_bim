@@ -4599,6 +4599,18 @@ class UI_rollout {
   float parallelizeActivityFinishPercent = 10;
   boolean parallelizeActivityWrapInWbs = false;
 
+  // drawScheduleSelectedActivityTab()'s own "Split Activity" form state
+  // (scheduleSplitActivity.pde's own header comment has the full
+  // two-branch design) - same shape as the Parallelize fields just
+  // above. splitActivityN/Gap are only ever shown/used by the NOT-On-
+  // Hold branch - the On Hold branch needs no staged input at all
+  // (its own cut point is just the Activity's own suspendDate), so the
+  // form only ever draws them when isCurrentlyOnHold() is false.
+  int splitActivityFormOpenFor = -1;
+  int splitActivityN = 2;
+  float splitActivityGap = 0;
+  boolean splitActivityWrapInWbs = false;
+
   // drawScheduleCriticalPathTab()'s own cached result - null until
   // scheduleComputeCriticalPath() (scheduleMenuActions.pde) has run at
   // least once, then held transiently (never saved to the project file)
@@ -5650,6 +5662,43 @@ class UI_rollout {
       // cases where a button genuinely never applies.
       if (this.drawScheduleTextButton(Y_control, "Put Activity On Hold")) {
         schedulePutActivityOnHold();
+      }
+    }
+
+    // "Split Activity" - scheduleSplitActivity.pde's own header comment
+    // has the full two-branch design. Same open/close toggle shape as
+    // "Parallelize Activity" just below, but the form's own fields
+    // differ depending on isCurrentlyOnHold(n): On Hold shows no
+    // numeric fields at all (the cut point and gap are both derived
+    // automatically from the Activity's own suspendDate), while not
+    // On Hold shows the generic n/gap fields.
+    Y_control += 20 * this.view_S;
+    boolean activityOnHoldForSplit = allActivities.isCurrentlyOnHold(n);
+    boolean splitFormOpenHere = this.splitActivityFormOpenFor == n;
+    if (this.drawScheduleTextButton(Y_control, splitFormOpenHere ? "- Split Activity" : "Split Activity")) {
+      if (!splitFormOpenHere) {
+        this.splitActivityN = 2;
+        this.splitActivityGap = 0;
+        this.splitActivityWrapInWbs = false;
+      }
+      this.splitActivityFormOpenFor = splitFormOpenHere ? -1 : n;
+      UI_rollout.revise();
+    }
+
+    if (splitFormOpenHere) {
+      Y_control += 10 * this.view_S;
+
+      if (activityOnHoldForSplit) {
+        this.modifySelectedMessage("This Activity is On Hold - Split will create a new \"Completed\" piece for the work already done (up to day " + nf(allActivities.getSuspendDate(n), 0, 0) + ") and leave this Activity as the remaining On Hold piece, still waiting on Resume Activity.", 20 * this.view_S);
+      } else {
+        this.splitActivityN = (int) this.Spinner(X_control, Y_control, 0, 0, 0, "Number Of Pieces", this.splitActivityN, 2, 16, 1);
+        this.splitActivityGap = this.Spinner(X_control, Y_control, 0, 0, 0, "Gap Between Pieces", this.splitActivityGap, 0, 3650, 1);
+      }
+      this.splitActivityWrapInWbs = this.Spinner(X_control, Y_control, 0, 0, 0, "Wrap in new WBS node", this.splitActivityWrapInWbs);
+
+      if (this.drawScheduleTextButton(Y_control, "Split Activity")) {
+        scheduleSplitActivity(this.splitActivityN, this.splitActivityGap, this.splitActivityWrapInWbs);
+        this.splitActivityFormOpenFor = -1;
       }
     }
 

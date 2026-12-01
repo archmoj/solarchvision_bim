@@ -940,6 +940,25 @@ void build_allActions() {
     scheduleParallelizeActivityForkJoin(n, startPercent, finishPercent, wrapInWbs);
   });
 
+  // "Split Activity" (scheduleSplitActivity(), scheduleSplitActivity.pde's
+  // own header comment has the full two-branch design) - <n> and <gap>
+  // are IGNORED when the selected Activity is currently On Hold (that
+  // branch derives its own cut point from suspendDate, no manual input
+  // needed), but still required here since this one command line
+  // covers both branches.
+  putAction("SplitActivity", (args) -> {
+    String usage = "SplitActivity <n 2..16> <gap> [wrapInWbs true|false]";
+    if (args.length < 3) { printError(usage); return; }
+    int n;
+    float gap;
+    try { n = Integer.parseInt(args[1]); }
+    catch (Exception ex) { printError("Invalid number of pieces for SplitActivity: " + args[1]); return; }
+    try { gap = Float.parseFloat(args[2]); }
+    catch (Exception ex) { printError("Invalid gap for SplitActivity: " + args[2]); return; }
+    boolean wrapInWbs = args.length >= 4 && args[3].equalsIgnoreCase("true");
+    scheduleSplitActivity(n, gap, wrapInWbs);
+  });
+
   putAction("SetActivityPlannedStart", (args) -> {
     if (args.length < 2) { printError("SetActivityPlannedStart <yyyy-MM-dd|clear>"); return; }
     scheduleSetActivityPlannedStart(args[1]);
