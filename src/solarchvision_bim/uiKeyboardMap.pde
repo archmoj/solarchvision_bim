@@ -442,8 +442,17 @@ class UI_keyboardMap {
     float[] box = boundingBox();
     float padding = unit;
 
+    // Top margin only, kept much smaller than the left margin - shifts
+    // the whole keyboard (and, with it, mainClusterBottom() below)
+    // upward, freeing extra vertical room beneath it for the hover-text
+    // columns in draw(). Needed headroom there keeps growing as more
+    // Alt+<digit> menu shortcuts (PARENT_SHORTCUTS, uiMenuBar.pde) get
+    // added - Alt+5 ("%") already pushed ALT_L's own aggregated list
+    // past what used to fit; a future Alt+4 would need still more.
+    float topPadding = 0.25 * unit;
+
     float mainLeft = box[0] + padding;
-    float mainTop = box[1] + padding;
+    float mainTop = box[1] + topPadding;
 
     // Esc + F1-F12 (3 groups of 4), top-left corner of the overlay,
     // above everything else.
