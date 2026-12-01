@@ -2142,34 +2142,42 @@ click can't supply any extra target/text/number of its own:
 -   `ParallelizeActivity <n 2..16> <startPercent> <finishPercent> [wrapInWbs
     true|false]`: turns the currently-selected Activity into a fork/join
     - a pre step, `n` Activities that run in PARALLEL, and a post step
-    that merges them back together. The ORIGINAL Activity becomes the
-    pre step, shrunk in place to `startPercent` of its own current
-    duration (same index/`persistentId` - every existing Link or linked
-    scene object pointing at its own START stays valid, untouched); `n`
+    that merges them back together. `startPercent`/`finishPercent` are
+    ADDED ON TOP of the original Activity's own duration, not carved out
+    of it: the pre step's duration is `startPercent` of the original's
+    own duration, the post step's duration is `finishPercent` of it, and
+    the `n` parallel pieces keep the ORIGINAL's full, un-shrunk duration
+    as their own window - so the overall finish lands LATER than the
+    original Activity's own Planned Finish by `startPercent + finishPercent`
+    percent of its duration (real fork/join overhead, like CI setup/
+    teardown or render pre/post-passes, takes real additional wall-clock
+    rather than eating into the job's own budget). The ORIGINAL Activity
+    becomes the pre step in place (same index/`persistentId` - every
+    existing Link or linked scene object pointing at its own START stays
+    valid, untouched; only its Planned Finish moves, from
+    `startPercent` of its own duration past its own Planned Start); `n`
     brand-new Activities each get an FS Link from the pre step (lag 0)
-    and default to spanning the entire remaining "middle" window (same
-    start/finish as each other - the post step's own converging Links,
-    below, already wait for whichever one actually finishes last, so
-    there's no need to pre-guess an uneven split); one more brand-new
-    Activity becomes the post step, sized to `finishPercent`, with one
-    converging FS Link from EACH of the `n` parallel pieces (a true
-    merge, not a chain). Any pre-existing Link that treated the original
-    Activity as a PREDECESSOR (i.e. something else waited on its finish)
-    is re-pointed onto the new post step instead, since that's what now
-    represents when the work is truly finished; a pre-existing Link
-    where the original was the SUCCESSOR is left alone, since the pre
-    step still starts exactly where the original did. The original
-    Activity's own Resource Assignments are copied onto every new piece
-    (`n` parallel pieces and the post step) as a starting point to edit
-    down - nothing can guess how work actually splits across `n` unknown
-    parallel branches. `wrapInWbs` (default false) optionally creates
-    one new WbsNode, as a CHILD of whatever WbsNode the original
-    Activity already belonged to (one level deeper, not replacing its
-    position), and reparents the pre step plus every new piece under
-    it. Refuses with an error if `n` is outside 2..16, if
-    `startPercent`/`finishPercent` are negative or add up to 100 or
-    more (leaving no room for the parallel pieces' own window), or if
-    the selected Activity doesn't already have a positive Planned
+    and default to spanning that full original duration (same start/
+    finish as each other - the post step's own converging Links, below,
+    already wait for whichever one actually finishes last, so there's no
+    need to pre-guess an uneven split); one more brand-new Activity
+    becomes the post step, with one converging FS Link from EACH of the
+    `n` parallel pieces (a true merge, not a chain). Any pre-existing
+    Link that treated the original Activity as a PREDECESSOR (i.e.
+    something else waited on its finish) is re-pointed onto the new post
+    step instead, since that's what now represents when the work is
+    truly finished; a pre-existing Link where the original was the
+    SUCCESSOR is left alone, since the pre step still starts exactly
+    where the original did. The original Activity's own Resource
+    Assignments are copied onto every new piece (`n` parallel pieces and
+    the post step) as a starting point to edit down - nothing can guess
+    how work actually splits across `n` unknown parallel branches.
+    `wrapInWbs` (default false) optionally creates one new WbsNode, as a
+    CHILD of whatever WbsNode the original Activity already belonged to
+    (one level deeper, not replacing its position), and reparents the
+    pre step plus every new piece under it. Refuses with an error if `n`
+    is outside 2..16, if `startPercent`/`finishPercent` are negative, or
+    if the selected Activity doesn't already have a positive Planned
     Start/Finish range to split
 -   `SplitActivity <n 2..16> <gap> [wrapInWbs true|false]`: one command,
     two different behaviors depending on whether the currently-selected

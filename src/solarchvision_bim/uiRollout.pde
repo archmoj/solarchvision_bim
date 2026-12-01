@@ -5734,9 +5734,12 @@ class UI_rollout {
       this.parallelizeActivityFinishPercent = this.Spinner(X_control, Y_control, 0, 0, 0, "Finish %", this.parallelizeActivityFinishPercent, 0, 99, 1, 1);
       this.parallelizeActivityWrapInWbs = this.Spinner(X_control, Y_control, 0, 0, 0, "Wrap in new WBS node", this.parallelizeActivityWrapInWbs);
 
-      if (this.parallelizeActivityStartPercent + this.parallelizeActivityFinishPercent >= 100) {
-        this.modifySelectedMessage("Start % and Finish % must add up to less than 100 - the rest becomes the " + this.parallelizeActivityN + " parallel pieces' own window.", 20 * this.view_S);
-      } else if (this.drawScheduleTextButton(Y_control, "Parallelize Activity")) {
+      // Start %/Finish % are now ADDED ON TOP of the Activity's own
+      // duration (scheduleParallelizeActivity.pde's own header comment),
+      // not carved out of it - the n parallel pieces always keep the
+      // Activity's full span regardless of these percentages, so there's
+      // no "add up to 100" ceiling to guard here any more.
+      if (this.drawScheduleTextButton(Y_control, "Parallelize Activity")) {
         scheduleParallelizeActivityForkJoin(this.parallelizeActivityN, this.parallelizeActivityStartPercent, this.parallelizeActivityFinishPercent, this.parallelizeActivityWrapInWbs);
         this.parallelizeActivityFormOpenFor = -1;
       }

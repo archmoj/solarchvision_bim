@@ -17,11 +17,27 @@
 //   linkedActivityIndexForTarget() - hoverOnLinkedObjects.pde/
 //   scheduleMenuActions.pde) stays valid with ZERO repointing, since
 //   Pre's own START never moves - only its FINISH shrinks.
+// - Pre/Post overhead is ADDED ON TOP of the original's own duration,
+//   not carved out of it (settled in discussion: "Do we add pre post
+//   fork overheads on top of activity when parallelizing?" -> "It
+//   should be added on top"). Concretely: the n parallel pieces keep
+//   the ORIGINAL Activity's full, un-shrunk duration (origFinish -
+//   origStart) as their own window - Pre's duration is additional time
+//   BEFORE that window starts, and Post's duration is additional time
+//   AFTER it ends. origStart never moves, but the overall finish (Post's
+//   own finish) lands LATER than the original Activity's own origFinish
+//   by exactly preDuration + postDuration. This is the opposite of an
+//   earlier "carve-out" implementation that sized Pre/Post as slices OF
+//   the original's existing span, which left the overall finish
+//   unchanged but shrank the parallel pieces' own window - rejected
+//   because real fork/join overhead (CI setup/teardown, render
+//   pre/post-passes) takes real additional wall-clock, it doesn't eat
+//   into the job's own budget.
 // - n new Activities run in parallel, each FS from Pre (lag 0). Each
-//   defaults to spanning the ENTIRE remaining "middle" window (same
-//   start, same finish) rather than guessing an uneven split - Post's
-//   own converging FS links (below) already wait for whichever one
-//   actually finishes last, so there's no need to pre-divide the
+//   defaults to spanning the ENTIRE original Activity's own duration
+//   (origFinish - origStart) rather than guessing an uneven split -
+//   Post's own converging FS links (below) already wait for whichever
+//   one actually finishes last, so there's no need to pre-divide the
 //   window; the user can freely shrink/lengthen any individual piece
 //   afterward with the ordinary date Spinners (drawScheduleSelectedActivityTab()).
 // - Post = one new Activity, with ONE converging FS predecessor link
@@ -67,8 +83,8 @@ void scheduleParallelizeActivityForkJoin (int n, float prePercent, float postPer
     printError("Parallelize Activity: number of parallel pieces must be between 2 and 16.");
     return;
   }
-  if (prePercent < 0 || postPercent < 0 || prePercent + postPercent >= 100) {
-    printError("Parallelize Activity: Start % and Finish % must each be 0 or more and add up to less than 100 (the rest becomes the parallel pieces' own window).");
+  if (prePercent < 0 || postPercent < 0) {
+    printError("Parallelize Activity: Start % and Finish % must each be 0 or more.");
     return;
   }
 
@@ -85,7 +101,11 @@ void scheduleParallelizeActivityForkJoin (int n, float prePercent, float postPer
 
   float preDuration = totalDuration * prePercent / 100.0;
   float postDuration = totalDuration * postPercent / 100.0;
-  float middleDuration = totalDuration - preDuration - postDuration; // > 0, guaranteed by the prePercent+postPercent<100 check above together with totalDuration>0
+  // Added on top, not carved out: the parallel pieces keep the ORIGINAL
+  // Activity's own full, un-shrunk duration - see this file's header
+  // comment. Always > 0 here, since totalDuration already was (checked
+  // above), independently of prePercent/postPercent.
+  float middleDuration = totalDuration;
   float middleStart = origStart + preDuration;
   float middleFinish = middleStart + middleDuration;
 
@@ -160,7 +180,7 @@ void scheduleParallelizeActivityForkJoin (int n, float prePercent, float postPer
     return;
   }
   allActivities.setScheduleStart(post, middleFinish);
-  allActivities.setScheduleFinish(post, origFinish);
+  allActivities.setScheduleFinish(post, middleFinish + postDuration); // added on top - lands LATER than origFinish by preDuration+postDuration, not pinned to it
   for (int ri = 0; ri < origResourceIndices.size(); ri++) {
     allResourceAssignments.create(post, origResourceIndices.get(ri), origResourceUnits.get(ri));
   }

@@ -3944,16 +3944,31 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
-  void parallelizeActivity_rejectsPreAndPostPercentAddingToAtLeast100 () {
+  void parallelizeActivity_allowsPreAndPostPercentSummingToAtLeast100SinceTheyAreAddedOnTop () {
+    // Pre/Post are ADDED ON TOP of the original's own duration now, not
+    // carved out of it - so there's no "must add up to less than 100"
+    // ceiling any more; the parallel pieces always keep the original's
+    // full span regardless of how large prePercent+postPercent is.
     int a = app.allActivities.create("A", -1);
     app.allActivities.setScheduleStart(a, 0);
     app.allActivities.setScheduleFinish(a, 100);
     app.UI_rollout.currentActivityIndex = a;
 
-    app.scheduleParallelizeActivityForkJoin(4, 60, 40, false); // exactly 100 - no room for the parallel pieces' own window
+    app.scheduleParallelizeActivityForkJoin(4, 60, 40, false); // sums to exactly 100 - fine now
+    assertEquals(1 + 4 + 1, app.allActivities.num);
+  }
+
+  @Test
+  void parallelizeActivity_rejectsNegativePreOrPostPercent () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, 100);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.scheduleParallelizeActivityForkJoin(4, -5, 10, false);
     assertEquals(1, app.allActivities.num);
 
-    app.scheduleParallelizeActivityForkJoin(4, 70, 40, false); // over 100
+    app.scheduleParallelizeActivityForkJoin(4, 5, -10, false);
     assertEquals(1, app.allActivities.num);
   }
 
@@ -3967,31 +3982,31 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
-  void parallelizeActivity_shrinksPreCreatesNParallelPiecesAndOnePostInTheRightDateRanges () {
+  void parallelizeActivity_addsPreAndPostOnTopCreatesNParallelPiecesAndOnePostInTheRightDateRanges () {
     int a = app.allActivities.create("A", -1);
     app.allActivities.setScheduleStart(a, 0);
     app.allActivities.setScheduleFinish(a, 100); // 100-day total duration, round percentages below
     app.UI_rollout.currentActivityIndex = a;
 
-    app.scheduleParallelizeActivityForkJoin(3, 10, 20, false); // pre=10d, post=20d, middle=70d
+    app.scheduleParallelizeActivityForkJoin(3, 10, 20, false); // pre=10d, post=20d, added ON TOP of the full 100d
 
     assertEquals(1 + 3 + 1, app.allActivities.num); // Pre (=a) + 3 parallel + Post
 
-    // Pre - same index/identity, start untouched, finish shrunk.
+    // Pre - same index/identity, start untouched, finish is origStart+preDuration (unchanged formula).
     assertEquals(0, app.allActivities.getScheduleStart(a), 0.0001);
     assertEquals(10, app.allActivities.getScheduleFinish(a), 0.0001);
 
-    // n parallel pieces, each spanning the whole middle window.
+    // n parallel pieces, each spanning the ORIGINAL's full, un-shrunk 100d duration.
     for (int p = 1; p <= 3; p++) {
       assertEquals(10, app.allActivities.getScheduleStart(p), 0.0001);
-      assertEquals(80, app.allActivities.getScheduleFinish(p), 0.0001);
+      assertEquals(110, app.allActivities.getScheduleFinish(p), 0.0001);
     }
 
-    // Post - spans the remaining window, finishing exactly where the
-    // original Activity's own finish was.
+    // Post - added on top too, so it finishes LATER than the original's
+    // own finish (100) by preDuration+postDuration (10+20=30) -> 130.
     int post = 4;
-    assertEquals(80, app.allActivities.getScheduleStart(post), 0.0001);
-    assertEquals(100, app.allActivities.getScheduleFinish(post), 0.0001);
+    assertEquals(110, app.allActivities.getScheduleStart(post), 0.0001);
+    assertEquals(130, app.allActivities.getScheduleFinish(post), 0.0001);
 
     // Links: Pre->each parallel piece (FS, lag 0), each parallel piece->Post (FS, lag 0).
     int preToParallel = 0, parallelToPost = 0;
