@@ -5744,10 +5744,37 @@ class UI_rollout {
   // undo-history's own snapshot (calendars.pde's own header comment),
   // same reasoning the Activities tab's own As-Of Date field already
   // follows.
+  // Every drawScheduleTextButton() call in drawScheduleCalendarsTab()
+  // passes this same forced width (the (y, label, forcedWidth) overload
+  // just above), so the whole tab's buttons - "New Calendar", "Make
+  // Default", "Add Exception Day", the Season list's own "Refine w/
+  // Forecast" buttons, "Add Season"/"Generate Climate Season" and their
+  // own "Create Season", "Comparison: ..." - all line up on one common
+  // left/right edge instead of each auto-sizing (and re-centering) to
+  // its own label the way the shared default (scheduleTextButtonWidth())
+  // does everywhere else in the app. Computed from the widest label any
+  // of those buttons can show (including both toggle states, e.g.
+  // "Refine w/ Forecast (Two-Way)" vs "...(One-Way)"), not just whichever
+  // happens to be on screen right now, so the width never jumps around
+  // as the user toggles between them.
+  float calendarsTabButtonWidth () {
+    String[] labels = {
+      "New Calendar", "Make Default", "Add Exception Day",
+      "Refine w/ Forecast (Two-Way)", "Refine w/ Forecast (One-Way)",
+      "Add Season", "- Add Season", "Create Season",
+      "Generate Climate Season", "- Generate Climate Season",
+      "Comparison: Below Threshold", "Comparison: Above Threshold"
+    };
+    float w = 0;
+    for (String label : labels) w = max(w, this.scheduleTextButtonWidth(label));
+    return w;
+  }
+
   void drawScheduleCalendarsTab () {
     float panelX0 = this.cX + 10 * this.view_S; // left margin for this tab's own full-width rows (buttons, headers, separator lines) - NOT X_control, which is the right edge of a label+Spinner-box's own 300px-wide column (this.Spinner()/this._SpinnerText() calls below keep using X_control directly - see drawScheduleGanttTab()'s own comment on this same X_control vs left-margin distinction).
+    float btnW = this.calendarsTabButtonWidth();
 
-    if (this.drawScheduleTextButton(Y_control, "New Calendar")) {
+    if (this.drawScheduleTextButton(Y_control, "New Calendar", btnW)) {
       scheduleCreateCalendar();
     }
 
@@ -5859,7 +5886,7 @@ class UI_rollout {
       }
 
       if (!isDefault) {
-        if (this.drawScheduleTextButton(Y_control, "Make Default")) {
+        if (this.drawScheduleTextButton(Y_control, "Make Default", btnW)) {
           scheduleSetDefaultCalendar(c);
         }
       }
@@ -5894,7 +5921,7 @@ class UI_rollout {
         }
       }
 
-      if (this.drawScheduleTextButton(Y_control, "Add Exception Day")) {
+      if (this.drawScheduleTextButton(Y_control, "Add Exception Day", btnW)) {
         scheduleAddCalendarExceptionDay(c, stagedDateText);
       }
 
@@ -5967,7 +5994,7 @@ class UI_rollout {
         // printError on that), this just keeps a button that could
         // never succeed off the panel entirely.
         if (!season.isManual) {
-          if (this.drawScheduleTextButton(Y_control, this.calendarSeasonRefineTwoWay ? "Refine w/ Forecast (Two-Way)" : "Refine w/ Forecast (One-Way)")) {
+          if (this.drawScheduleTextButton(Y_control, this.calendarSeasonRefineTwoWay ? "Refine w/ Forecast (Two-Way)" : "Refine w/ Forecast (One-Way)", btnW)) {
             scheduleRefineCalendarSeasonWithEnsembleForecast(c, s, this.calendarSeasonRefineTwoWay);
           }
         }
@@ -5980,7 +6007,7 @@ class UI_rollout {
       // for Calendar c and kind "manual", or close if that's already
       // what's open.
       boolean manualFormOpenHere = this.calendarSeasonFormOpenFor == c && this.calendarSeasonFormKind.equals("manual");
-      if (this.drawScheduleTextButton(Y_control, manualFormOpenHere ? "- Add Season" : "Add Season")) {
+      if (this.drawScheduleTextButton(Y_control, manualFormOpenHere ? "- Add Season" : "Add Season", btnW)) {
         this.calendarSeasonFormOpenFor = manualFormOpenHere ? -1 : c;
         this.calendarSeasonFormKind = manualFormOpenHere ? "" : "manual";
         UI_rollout.revise();
@@ -6000,7 +6027,7 @@ class UI_rollout {
           this.calendarSeasonNameStaging = this.textEditCommittedValue;
         }
 
-        if (this.drawScheduleTextButton(Y_control, "Create Season")) {
+        if (this.drawScheduleTextButton(Y_control, "Create Season", btnW)) {
           scheduleAddCalendarSeason(c, this.calendarSeasonStartMonth, this.calendarSeasonStartDay, this.calendarSeasonEndMonth, this.calendarSeasonEndDay, this.calendarSeasonNameStaging);
           this.calendarSeasonFormOpenFor = -1;
           this.calendarSeasonFormKind = "";
@@ -6013,7 +6040,7 @@ class UI_rollout {
       // open/close toggle shape as "Add Season" just above, kind
       // "climate" instead of "manual".
       boolean climateFormOpenHere = this.calendarSeasonFormOpenFor == c && this.calendarSeasonFormKind.equals("climate");
-      if (this.drawScheduleTextButton(Y_control, climateFormOpenHere ? "- Generate Climate Season" : "Generate Climate Season")) {
+      if (this.drawScheduleTextButton(Y_control, climateFormOpenHere ? "- Generate Climate Season" : "Generate Climate Season", btnW)) {
         this.calendarSeasonFormOpenFor = climateFormOpenHere ? -1 : c;
         this.calendarSeasonFormKind = climateFormOpenHere ? "" : "climate";
         UI_rollout.revise();
@@ -6057,9 +6084,21 @@ class UI_rollout {
           }
         }
 
-        if (this.drawScheduleTextButton(Y_control, this.calendarSeasonComparisonBelow ? "Comparison: Below Threshold" : "Comparison: Above Threshold")) {
+        // Explicit gap above - the Statistic list loop just above ends
+        // flush (drawSceneExplorerRow() leaves no trailing gap below
+        // itself, unlike drawScheduleTextButton()'s own +4*view_S), so
+        // without this the button sat right on top of the last
+        // Statistic row ("Maximum").
+        Y_control += 10 * this.view_S;
+
+        if (this.drawScheduleTextButton(Y_control, this.calendarSeasonComparisonBelow ? "Comparison: Below Threshold" : "Comparison: Above Threshold", btnW)) {
           this.calendarSeasonComparisonBelow = !this.calendarSeasonComparisonBelow;
         }
+
+        // Explicit gap below too, beyond drawScheduleTextButton()'s own
+        // default +4*view_S trailing gap - the Threshold Spinner right
+        // after it otherwise sat almost flush against this button.
+        Y_control += 10 * this.view_S;
 
         this.calendarSeasonThreshold = this.Spinner(X_control, Y_control, 0, 0, 0, "Threshold", this.calendarSeasonThreshold, -1000, 1000, 1, 0.1);
 
@@ -6071,7 +6110,7 @@ class UI_rollout {
 
         if (this.calendarSeasonLayerId < 0 || this.calendarSeasonStatId < 0) {
           this.modifySelectedMessage("Pick a Layer and a Statistic above before creating.", 20 * this.view_S);
-        } else if (this.drawScheduleTextButton(Y_control, "Create Season")) {
+        } else if (this.drawScheduleTextButton(Y_control, "Create Season", btnW)) {
           scheduleGenerateClimateSeason(c, this.calendarSeasonLayerId, this.calendarSeasonStatId, this.calendarSeasonComparisonBelow, this.calendarSeasonThreshold, this.calendarSeasonNameStaging);
           this.calendarSeasonFormOpenFor = -1;
           this.calendarSeasonFormKind = "";
@@ -6507,6 +6546,16 @@ class UI_rollout {
     return this.drawScheduleTextButton(centeredX, y, label);
   }
 
+  // Same centering as the overload just above, but with an explicit
+  // width instead of auto-sizing to the label - drawScheduleCalendarsTab()
+  // (its own calendarsTabButtonWidth() comment) uses this on every button
+  // it draws so that whole tab's buttons share one common width/left-right
+  // edge instead of each one auto-sizing (and re-centering) on its own.
+  boolean drawScheduleTextButton (float y, String label, float forcedWidth) {
+    float centeredX = this.cX + (this.dX - forcedWidth) / 2.0;
+    return this.drawScheduleTextButton(centeredX, y, label, forcedWidth);
+  }
+
   // Small, plain clickable text button, shared by drawScheduleLinkSelectionTab()'s
   // own two actions - this tab has no real "primary action" button
   // elsewhere in uiRollout.pde to reuse (every existing button-like
@@ -6515,8 +6564,15 @@ class UI_rollout {
   // a bordered label, clicked the same isInside()-against-X_clicked/
   // Y_clicked way every other click target in this file already is.
   boolean drawScheduleTextButton (float x, float y, String label) {
+    return this.drawScheduleTextButton(x, y, label, this.scheduleTextButtonWidth(label));
+  }
+
+  // Explicit-width counterpart of the 3-arg overload just above - see
+  // the (y, label, forcedWidth) overload's own comment for why this
+  // exists (drawScheduleCalendarsTab()'s uniform button width).
+  boolean drawScheduleTextButton (float x, float y, String label, float forcedWidth) {
     float h = 20 * this.view_S;
-    float w = this.scheduleTextButtonWidth(label);
+    float w = forcedWidth;
     Y_control += h;
 
     float x0 = x;
