@@ -997,6 +997,10 @@ void build_allActions() {
     scheduleLinkCurrentSelectionToCurrentActivity();
   });
 
+  putAction("Auto Link And Activity From Selected Faces", () -> {
+    scheduleAutoLinkAndActivityFromSelectedFaces();
+  });
+
   putAction("UnlinkObject", (args) -> {
     if (args.length < 3) { printError("UnlinkObject <category> <index>"); return; }
     int idx;

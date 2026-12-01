@@ -513,6 +513,165 @@ int scheduleLinkCurrentSelectionToCurrentActivity () {
   return targets.size();
 }
 
+// =============================================================================
+// "Auto Link And Activity From Selected Faces" - collapses "New Activity" +
+// "Link Current Selection" above into one command, scoped to the 'face'
+// category of the current 3D selection only (Select3D.faceSelection), and
+// groups the selected faces into clusters first rather than producing one
+// flat pile of unrelated Activities:
+//
+//  - Two selected faces are in the same cluster iff they share a vertex -
+//    literally the same allPoints index appearing in both their own
+//    nodes[] arrays (the one notion of "shared vertex" this app's own
+//    geometry already uses everywhere else - see Faces.getRawVertices()'s
+//    own header comment on nodes[] being indices into the shared
+//    allPoints pool, not each face's own private coordinates), never mere
+//    coincident coordinates. Clusters are the connected components of
+//    that adjacency over the CURRENTLY SELECTED faces only - an
+//    unselected face that happens to share a vertex never pulls anything
+//    into a cluster, and never merges two clusters together.
+//  - A cluster of 2+ faces gets ONE new container WBS node (attached
+//    under whichever WBS node is currently selected, same
+//    "wbsForNewActivity" rule scheduleCreateActivityUnderCurrentSelection()
+//    above already uses for "New Activity"), a parent Activity under that
+//    WBS node (purely organizational - never itself linked to any face),
+//    and one child Activity per face in the cluster, each attached to
+//    that same WBS node AND linked to its own face.
+//  - A cluster of exactly 1 face (a face sharing no vertex with any OTHER
+//    selected face) gets no WBS node and no parent - just its own single
+//    Activity, attached under the currently selected WBS node same as any
+//    other "New Activity", linked to that one face.
+//  - Every new Activity's own name is auto-derived from that face's real
+//    geometry: orientation/inclination (the exact Alpha/Beta convention
+//    shadeViewport3D.pde's own per-face SkyMask already uses - Alpha = 90
+//    - acos_ang(normal.z), Beta = atan2_ang(normal.y, normal.x) + 90 -
+//    read through hoverOnStudyPose.pde's own
+//    formatOrientationAndInclination(), so "Roof"/compass-direction/
+//    offset reads exactly the way this app's own hover text already
+//    does), its own area (Modify3D.polygonArea3D(), same m² unit
+//    viewport3D.pde's own Face Area palette legend uses), and its own
+//    center point converted to real-world lon/lat (reusing
+//    exportGeojson.pde's own exportGeojsonPointToLonLatAlt() - the same
+//    conversion every KML/GeoJSON export already applies to face
+//    geometry). activityNameNumberDot() below, not nf() directly, for
+//    every numeric field here since this is a persisted Activity NAME,
+//    not transient UI text: nf()'s own decimal separator follows the
+//    JVM's locale, which would be fatal for a name meant to read the
+//    same on every machine (same reason land3D.pde's own Google Static
+//    Maps link already uses its own nfDot() instead of nf() for lat/lon).
+//
+// A no-op (with a message, not an error) if no face is currently
+// selected. Returns how many NEW ACTIVITIES were created (parent + child
+// + singles - NOT counting the WBS container nodes themselves), same
+// "report back the count" shape every other command in this file already
+// returns.
+
+// land3D.pde's own Terrain.nfDot() does exactly this but is a Terrain
+// instance method with no reachable global instance - this is that same
+// one-line fix (nf()'s own locale-dependent decimal separator forced back
+// to a literal dot), copied rather than reached across classes for it.
+String activityNameNumberDot (float v, int left, int right) {
+  return nf(v, left, right).replace(",", ".");
+}
+
+String autoActivityNameForFace (int faceIndex) {
+  float[][] verts = allFaces.getRawVertices(faceIndex);
+  float[] normal = Modify3D.faceNormalUnit(verts);
+  float area = Modify3D.polygonArea3D(verts, normal);
+
+  float Alpha = 90 - funcs.acos_ang(normal[2]);
+  float Beta = funcs.atan2_ang(normal[1], normal[0]) + 90;
+  Beta = ((Beta % 360) + 360) % 360;
+
+  float[] center = allFaces.getFaceCenter(faceIndex);
+  float[] lonLatAlt = exportGeojsonPointToLonLatAlt(center[0], center[1], center[2]);
+
+  return "Face " + faceIndex + ": " + formatOrientationAndInclination(Beta, Alpha) +
+         ", " + activityNameNumberDot(area, 0, 2) + " m²" +
+         " (" + activityNameNumberDot(lonLatAlt[1], 0, 5) + ", " + activityNameNumberDot(lonLatAlt[0], 0, 5) + ")";
+}
+
+// Connected components of "shares a vertex" over exactly the face
+// indices in selectedFaces (positions into that array, not raw face
+// indices - translated back to real face indices by the caller) - a
+// vertex->faces bucket map plus a plain BFS per unvisited start, same
+// "adjacency by shared index, not coordinate" shape modify3D.pde's own
+// coplanar-cluster BFS already uses, there keyed by shared EDGE rather
+// than shared vertex.
+ArrayList<ArrayList<Integer>> clusterFacesBySharedVertex (int[] selectedFaces) {
+  java.util.HashMap<Integer, ArrayList<Integer>> selPositionsByVertex = new java.util.HashMap<Integer, ArrayList<Integer>>();
+  for (int fi = 0; fi < selectedFaces.length; fi++) {
+    int f = selectedFaces[fi];
+    for (int vNo : allFaces.nodes[f]) {
+      selPositionsByVertex.computeIfAbsent(vNo, k -> new ArrayList<Integer>()).add(fi);
+    }
+  }
+
+  boolean[] visited = new boolean[selectedFaces.length];
+  ArrayList<ArrayList<Integer>> clusters = new ArrayList<ArrayList<Integer>>();
+
+  for (int start = 0; start < selectedFaces.length; start++) {
+    if (visited[start]) continue;
+    ArrayList<Integer> cluster = new ArrayList<Integer>();
+    java.util.ArrayDeque<Integer> queue = new java.util.ArrayDeque<Integer>();
+    queue.add(start);
+    visited[start] = true;
+
+    while (!queue.isEmpty()) {
+      int fi = queue.poll();
+      cluster.add(fi);
+      for (int vNo : allFaces.nodes[selectedFaces[fi]]) {
+        for (int neighborFi : selPositionsByVertex.get(vNo)) {
+          if (visited[neighborFi]) continue;
+          visited[neighborFi] = true;
+          queue.add(neighborFi);
+        }
+      }
+    }
+    clusters.add(cluster);
+  }
+
+  return clusters;
+}
+
+int scheduleAutoLinkAndActivityFromSelectedFaces () {
+  int[] selectedFaces = Select3D.faceSelection;
+  if (selectedFaces == null || selectedFaces.length == 0) {
+    printError("Auto Link And Activity From Selected Faces: select at least one face first.");
+    return 0;
+  }
+
+  boolean hasCurrentWbs = UI_rollout.currentWbsNodeIndex >= 0 && UI_rollout.currentWbsNodeIndex < allWbsNodes.num && UI_rollout.currentScheduleSelectionKind.equals("wbs");
+  int wbsForNewTopLevelNodes = hasCurrentWbs ? UI_rollout.currentWbsNodeIndex : -1;
+
+  ArrayList<ArrayList<Integer>> clusters = clusterFacesBySharedVertex(selectedFaces);
+  int createdCount = 0;
+
+  for (ArrayList<Integer> cluster : clusters) {
+    if (cluster.size() == 1) {
+      int f = selectedFaces[cluster.get(0)];
+      int activity = allActivities.create(autoActivityNameForFace(f), wbsForNewTopLevelNodes);
+      setLinkedActivityForTarget(new ExtraParamsSelectionTarget("face", f), activity);
+      createdCount++;
+      continue;
+    }
+
+    int groupWbsNode = allWbsNodes.create("", "Group of " + cluster.size() + " Faces", wbsForNewTopLevelNodes);
+    allActivities.create("Group of " + cluster.size() + " Faces", groupWbsNode);
+    createdCount++;
+
+    for (int fi : cluster) {
+      int f = selectedFaces[fi];
+      int childActivity = allActivities.create(autoActivityNameForFace(f), groupWbsNode);
+      setLinkedActivityForTarget(new ExtraParamsSelectionTarget("face", f), childActivity);
+      createdCount++;
+    }
+  }
+
+  UI_rollout.revise();
+  return createdCount;
+}
+
 // "Select Immediate Successors"/"Select All Successors" - same
 // single-Activity source (UI_rollout.currentActivityIndex) and the same
 // "select an Activity first" guard scheduleLinkCurrentSelectionToCurrentActivity()

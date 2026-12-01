@@ -2077,6 +2077,39 @@ click can't supply any extra target/text/number of its own:
     list of what's currently linked, each with an inline `x` to unlink,
     is read-only from the menu/command line - unlink a specific one with
     `UnlinkObject` below
+-   `Auto Link And Activity From Selected Faces`: collapses `New
+    Activity` + `Link Current Selection` above into one command, scoped
+    to the 'face' category of the current 3D selection only (not the
+    whole cross-category selection `Link Current Selection` itself
+    acts on). The selected faces are grouped into clusters first,
+    rather than producing one flat pile of unrelated Activities:
+    - two selected faces are in the same cluster iff they share a
+      vertex - literally the same point in the shared vertex pool, not
+      merely coincident coordinates - and clusters are the connected
+      components of that adjacency over the CURRENTLY SELECTED faces
+      only, so an unselected face sharing a vertex never pulls anything
+      in or merges two clusters together
+    - a cluster of 2+ faces gets one new container WBS node (attached
+      under whichever WBS node is currently selected, same rule `New
+      Activity` already uses), a parent Activity under that WBS node
+      (purely organizational - never itself linked to any face), and
+      one child Activity per face in the cluster, each attached to that
+      same WBS node and linked to its own face
+    - a cluster of exactly 1 face (sharing no vertex with any other
+      selected face) gets no WBS node and no parent - just its own
+      single Activity, attached under the currently selected WBS node
+      the same as any other `New Activity`, linked to that one face
+
+    Every new Activity's own name is auto-derived from that face's real
+    geometry: its orientation/inclination (read through the same
+    compass-direction/"Roof" phrasing the viewport's own hover text
+    already uses for a face's tilt), its own area in m², and its own
+    center point converted to real-world longitude/latitude - e.g. `Face
+    12: NW - 5°, Inclination 45°, 23.40 m² (40.71280, -74.00600)`, or
+    just `Face 7: Roof, 10.00 m² (...)` for a flat face. A no-op (with a
+    message, not an error) if no face is currently selected. Returns how
+    many Activities were created (parent + child + singles - the WBS
+    container nodes themselves aren't counted)
 -   `New Calendar`: creates a new Calendar named "Calendar N" with a
     default Monday-Friday working-days pattern and no exception days.
     The very first Calendar created in a project also becomes the

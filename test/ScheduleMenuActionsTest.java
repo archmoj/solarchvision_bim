@@ -1,6 +1,7 @@
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.ArrayList;
 
 // scheduleMenuActions.pde - the shared one-shot Schedule actions used by
 // both the rollout Schedule tab's own buttons (uiRollout.pde) and the
@@ -1203,6 +1204,249 @@ class ScheduleMenuActionsTest {
     assertEquals(2, linked);
     assertEquals(a, app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("face", 0)));
     assertEquals(a, app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("face", 1)));
+  }
+
+  // ================= autoActivityNameForFace / clusterFacesBySharedVertex /
+  // scheduleAutoLinkAndActivityFromSelectedFaces (scheduleMenuActions.pde) ===
+  // "Auto Link And Activity From Selected Faces" - collapses New Activity +
+  // Link Current Selection into one command, grouping the selected faces
+  // into clusters by shared vertex first (see that function's own header
+  // comment for the exact rules).
+
+  // A flat, 1x1 unit square centered at the origin (x=0,y=0), normal
+  // straight up (+Z) - Alpha (Inclination) exactly 90 ("Roof"), Area
+  // exactly 1, and - since only x/y feed convert_XY2lonlat() - lon/lat
+  // exactly (0, 0) too (locationLongitude/locationLatitude both default
+  // to 0.0), so the whole name is deterministic without having to
+  // hand-replicate any of the app's own geodesy/trig math in the test.
+  private int createFlatRoofFace () {
+    int p0 = app.allPoints.create(-0.5f, -0.5f, 0);
+    int p1 = app.allPoints.create(0.5f, -0.5f, 0);
+    int p2 = app.allPoints.create(0.5f, 0.5f, 0);
+    int p3 = app.allPoints.create(-0.5f, 0.5f, 0);
+    return app.allFaces.create(new int[]{ p0, p1, p2, p3 });
+  }
+
+  // A vertical, 1x1 wall in the Y-Z plane at x=0 (y from -0.5 to 0.5, z
+  // from 0 to 1), normal facing +X - Alpha exactly 0 (vertical), Beta
+  // exactly 90 ("E", this app's own Beta convention - 0=South, 90=East,
+  // confirmed in hoverOnStudyPose.pde), Area exactly 1, and (x,y) center
+  // exactly (0, 0) - same "no hand-replicated trig needed" reasoning as
+  // createFlatRoofFace() above.
+  private int createEastWallFace () {
+    int p0 = app.allPoints.create(0, -0.5f, 0);
+    int p1 = app.allPoints.create(0, 0.5f, 0);
+    int p2 = app.allPoints.create(0, 0.5f, 1);
+    int p3 = app.allPoints.create(0, -0.5f, 1);
+    return app.allFaces.create(new int[]{ p0, p1, p2, p3 });
+  }
+
+  @Test
+  void autoActivityNameForFace_flatRoof_readsRoofAreaAndLonLat () {
+    int f = createFlatRoofFace();
+
+    String name = app.autoActivityNameForFace(f);
+
+    assertEquals("Face " + f + ": Roof, 1.00 m² (0.00000, 0.00000)", name);
+  }
+
+  @Test
+  void autoActivityNameForFace_eastWall_readsCompassDirectionNotRoof () {
+    int f = createEastWallFace();
+
+    String name = app.autoActivityNameForFace(f);
+
+    assertEquals("Face " + f + ": E, 1.00 m² (0.00000, 0.00000)", name);
+  }
+
+  @Test
+  void clusterFacesBySharedVertex_twoFacesSharingAVertex_areOneCluster () {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    int p3 = app.allPoints.create(0, 1, 0);
+    int fA = app.allFaces.create(new int[]{ p0, p1, p2 });
+    int fB = app.allFaces.create(new int[]{ p2, p3, p0 }); // shares p2 and p0 with fA
+
+    ArrayList<ArrayList<Integer>> clusters = app.clusterFacesBySharedVertex(new int[]{ fA, fB });
+
+    assertEquals(1, clusters.size());
+    assertEquals(2, clusters.get(0).size());
+  }
+
+  @Test
+  void clusterFacesBySharedVertex_twoFacesWithNoSharedVertex_areTwoSeparateClusters () {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    int fA = app.allFaces.create(new int[]{ p0, p1, p2 });
+    int p3 = app.allPoints.create(5, 5, 5);
+    int p4 = app.allPoints.create(6, 5, 5);
+    int p5 = app.allPoints.create(6, 6, 5);
+    int fB = app.allFaces.create(new int[]{ p3, p4, p5 }); // no vertex shared with fA
+
+    ArrayList<ArrayList<Integer>> clusters = app.clusterFacesBySharedVertex(new int[]{ fA, fB });
+
+    assertEquals(2, clusters.size());
+    assertEquals(1, clusters.get(0).size());
+    assertEquals(1, clusters.get(1).size());
+  }
+
+  @Test
+  void clusterFacesBySharedVertex_chainOfThreeFaces_isOneClusterNotJustAdjacentPairs () {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(2, 0, 0);
+    int p3 = app.allPoints.create(3, 0, 0);
+    int fA = app.allFaces.create(new int[]{ p0, p1 });   // shares p1 with fB only
+    int fB = app.allFaces.create(new int[]{ p1, p2 });   // shares p1 with fA, p2 with fC
+    int fC = app.allFaces.create(new int[]{ p2, p3 });   // shares p2 with fB only - never directly touches fA
+
+    ArrayList<ArrayList<Integer>> clusters = app.clusterFacesBySharedVertex(new int[]{ fA, fB, fC });
+
+    assertEquals(1, clusters.size()); // transitively connected through fB, same as any other connected-component walk
+    assertEquals(3, clusters.get(0).size());
+  }
+
+  @Test
+  void autoLinkAndActivity_noOpWhenNoFaceIsSelected () {
+    app.allFaces.makeEmpty(1);
+    app.Select3D.faceSelection = new int[0];
+    int wbsCountBefore = app.allWbsNodes.num;
+    int activityCountBefore = app.allActivities.num;
+
+    int created = app.scheduleAutoLinkAndActivityFromSelectedFaces();
+
+    assertEquals(0, created);
+    assertEquals(wbsCountBefore, app.allWbsNodes.num);
+    assertEquals(activityCountBefore, app.allActivities.num);
+  }
+
+  @Test
+  void autoLinkAndActivity_oneIsolatedFace_getsItsOwnSingleActivityAndNoWbsNode () {
+    int f = createFlatRoofFace();
+    app.Select3D.faceSelection = new int[]{ f };
+    int wbsCountBefore = app.allWbsNodes.num;
+
+    int created = app.scheduleAutoLinkAndActivityFromSelectedFaces();
+
+    assertEquals(1, created);
+    assertEquals(wbsCountBefore, app.allWbsNodes.num); // no container WBS node for a lone face
+    int activity = app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("face", f));
+    assertTrue(activity >= 0);
+    assertEquals("Face " + f + ": Roof, 1.00 m² (0.00000, 0.00000)", app.allActivities.name[activity]);
+    assertEquals(-1, app.allActivities.wbsNodeIndex[activity]); // no WBS currently selected -> unassigned, same default "New Activity" uses
+  }
+
+  @Test
+  void autoLinkAndActivity_twoFacesSharingAVertex_getOneParentActivityPlusOneChildEach () {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    int p3 = app.allPoints.create(0, 1, 0);
+    int fA = app.allFaces.create(new int[]{ p0, p1, p2 });
+    int fB = app.allFaces.create(new int[]{ p2, p3, p0 }); // shares p0 and p2 with fA
+    app.Select3D.faceSelection = new int[]{ fA, fB };
+    int wbsCountBefore = app.allWbsNodes.num;
+
+    int created = app.scheduleAutoLinkAndActivityFromSelectedFaces();
+
+    assertEquals(3, created); // 1 parent + 2 children
+    assertEquals(wbsCountBefore + 1, app.allWbsNodes.num); // exactly one new container WBS node
+
+    int groupWbs = app.allWbsNodes.num - 1;
+    assertEquals("Group of 2 Faces", app.allWbsNodes.name[groupWbs]);
+
+    int childA = app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("face", fA));
+    int childB = app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("face", fB));
+    assertTrue(childA >= 0);
+    assertTrue(childB >= 0);
+    assertEquals(groupWbs, app.allActivities.wbsNodeIndex[childA]);
+    assertEquals(groupWbs, app.allActivities.wbsNodeIndex[childB]);
+
+    // the parent Activity itself: same WBS node, named the same as the
+    // WBS node, but linked to no face at all - purely organizational
+    boolean foundParent = false;
+    for (int n = 0; n < app.allActivities.num; n++) {
+      if (n == childA || n == childB) continue;
+      if (app.allActivities.wbsNodeIndex[n] == groupWbs && app.allActivities.name[n].equals("Group of 2 Faces")) {
+        foundParent = true;
+      }
+    }
+    assertTrue(foundParent);
+  }
+
+  @Test
+  void autoLinkAndActivity_mixOfAClusterAndAnIsolatedFace_onlyTheClusterGetsAWbsNode () {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    int p3 = app.allPoints.create(0, 1, 0);
+    int fA = app.allFaces.create(new int[]{ p0, p1, p2 });
+    int fB = app.allFaces.create(new int[]{ p2, p3, p0 }); // shares vertices with fA
+
+    int isolated = createEastWallFace(); // shares no vertex with fA/fB
+
+    app.Select3D.faceSelection = new int[]{ fA, fB, isolated };
+    int wbsCountBefore = app.allWbsNodes.num;
+
+    int created = app.scheduleAutoLinkAndActivityFromSelectedFaces();
+
+    assertEquals(4, created); // 1 parent + 2 children for the cluster, 1 single for the isolated face
+    assertEquals(wbsCountBefore + 1, app.allWbsNodes.num); // only the cluster gets a container WBS node
+
+    int isolatedActivity = app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("face", isolated));
+    assertTrue(isolatedActivity >= 0);
+    assertEquals(-1, app.allActivities.wbsNodeIndex[isolatedActivity]);
+  }
+
+  @Test
+  void autoLinkAndActivity_isolatedFaceAttachesUnderTheCurrentlySelectedWbsNode_sameAsNewActivity () {
+    int wbs = app.allWbsNodes.create("", "Parent WBS", -1);
+    app.UI_rollout.currentWbsNodeIndex = wbs;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+
+    int f = createFlatRoofFace();
+    app.Select3D.faceSelection = new int[]{ f };
+
+    app.scheduleAutoLinkAndActivityFromSelectedFaces();
+
+    int activity = app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("face", f));
+    assertEquals(wbs, app.allActivities.wbsNodeIndex[activity]);
+  }
+
+  @Test
+  void autoLinkAndActivity_clusterGroupWbsNodeAttachesUnderTheCurrentlySelectedWbsNode () {
+    int parentWbs = app.allWbsNodes.create("", "Parent WBS", -1);
+    app.UI_rollout.currentWbsNodeIndex = parentWbs;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    int p3 = app.allPoints.create(0, 1, 0);
+    int fA = app.allFaces.create(new int[]{ p0, p1, p2 });
+    int fB = app.allFaces.create(new int[]{ p2, p3, p0 });
+    app.Select3D.faceSelection = new int[]{ fA, fB };
+
+    app.scheduleAutoLinkAndActivityFromSelectedFaces();
+
+    int childA = app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("face", fA));
+    int groupWbs = app.allActivities.wbsNodeIndex[childA];
+    assertEquals(parentWbs, app.allWbsNodes.parentIndex[groupWbs]);
+  }
+
+  @Test
+  void commandLine_autoLinkAndActivityFromSelectedFaces_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int f = createFlatRoofFace();
+    app.Select3D.faceSelection = new int[]{ f };
+
+    app.runScriptLine("Auto Link And Activity From Selected Faces");
+
+    int activity = app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("face", f));
+    assertTrue(activity >= 0);
   }
 
   @Test

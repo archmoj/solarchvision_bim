@@ -891,6 +891,7 @@ class UI_menuBar {
       "Select All Predecessors",
       ___divider___,
       "Link Current Selection",
+      "Auto Link And Activity From Selected Faces",
       ___divider___,
       "Put Activity On Hold",
       "Resume Activity",
