@@ -628,6 +628,66 @@ int scheduleSelectAllOngoingGroups () {
   return selectOngoingEntitiesOfCategory("group", scheduleAsOfDate);
 }
 
+// "Select Completed X" - same shape as the "Select Ongoing X" block
+// just above, one per PHASE_RATIO_CATEGORIES category plus "group"
+// itself, wrapping scheduleSelection.pde's own
+// selectCompletedEntitiesOfCategory() instead: every entity linked
+// (directly, or via a linked Group - see that file's own header
+// comment on the cascade) to an Activity that's already FINISHED as of
+// the project's own current As-Of Date.
+int scheduleSelectAllCompletedFaces () {
+  return selectCompletedEntitiesOfCategory("face", scheduleAsOfDate);
+}
+
+int scheduleSelectAllCompletedPolylines () {
+  return selectCompletedEntitiesOfCategory("polyline", scheduleAsOfDate);
+}
+
+int scheduleSelectAllCompletedSolids () {
+  return selectCompletedEntitiesOfCategory("solid", scheduleAsOfDate);
+}
+
+int scheduleSelectAllCompletedModel1Ds () {
+  return selectCompletedEntitiesOfCategory("model1d", scheduleAsOfDate);
+}
+
+int scheduleSelectAllCompletedModel2Ds () {
+  return selectCompletedEntitiesOfCategory("model2d", scheduleAsOfDate);
+}
+
+int scheduleSelectAllCompletedGroups () {
+  return selectCompletedEntitiesOfCategory("group", scheduleAsOfDate);
+}
+
+// "Select Planned X" - same shape again, wrapping
+// selectPlannedEntitiesOfCategory(): every entity linked to an Activity
+// that has NOT yet started as of the project's own current As-Of Date
+// ("planned" - its own Planned/Actual Start, if either is even set at
+// all, still lies in the future).
+int scheduleSelectAllPlannedFaces () {
+  return selectPlannedEntitiesOfCategory("face", scheduleAsOfDate);
+}
+
+int scheduleSelectAllPlannedPolylines () {
+  return selectPlannedEntitiesOfCategory("polyline", scheduleAsOfDate);
+}
+
+int scheduleSelectAllPlannedSolids () {
+  return selectPlannedEntitiesOfCategory("solid", scheduleAsOfDate);
+}
+
+int scheduleSelectAllPlannedModel1Ds () {
+  return selectPlannedEntitiesOfCategory("model1d", scheduleAsOfDate);
+}
+
+int scheduleSelectAllPlannedModel2Ds () {
+  return selectPlannedEntitiesOfCategory("model2d", scheduleAsOfDate);
+}
+
+int scheduleSelectAllPlannedGroups () {
+  return selectPlannedEntitiesOfCategory("group", scheduleAsOfDate);
+}
+
 void scheduleSetBaseline2 () {
   beginScheduleChange();
   for (int a = 0; a < allActivities.num; a++) {

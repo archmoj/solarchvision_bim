@@ -705,6 +705,54 @@ void build_allActions() {
     scheduleSelectAllOngoingGroups();
   });
 
+  putAction("Select All Completed Faces", () -> {
+    scheduleSelectAllCompletedFaces();
+  });
+
+  putAction("Select All Completed Polylines", () -> {
+    scheduleSelectAllCompletedPolylines();
+  });
+
+  putAction("Select All Completed Solids", () -> {
+    scheduleSelectAllCompletedSolids();
+  });
+
+  putAction("Select All Completed Model1Ds", () -> {
+    scheduleSelectAllCompletedModel1Ds();
+  });
+
+  putAction("Select All Completed Model2Ds", () -> {
+    scheduleSelectAllCompletedModel2Ds();
+  });
+
+  putAction("Select All Completed Groups", () -> {
+    scheduleSelectAllCompletedGroups();
+  });
+
+  putAction("Select All Planned Faces", () -> {
+    scheduleSelectAllPlannedFaces();
+  });
+
+  putAction("Select All Planned Polylines", () -> {
+    scheduleSelectAllPlannedPolylines();
+  });
+
+  putAction("Select All Planned Solids", () -> {
+    scheduleSelectAllPlannedSolids();
+  });
+
+  putAction("Select All Planned Model1Ds", () -> {
+    scheduleSelectAllPlannedModel1Ds();
+  });
+
+  putAction("Select All Planned Model2Ds", () -> {
+    scheduleSelectAllPlannedModel2Ds();
+  });
+
+  putAction("Select All Planned Groups", () -> {
+    scheduleSelectAllPlannedGroups();
+  });
+
   putAction("Set Baseline 1", () -> {
     scheduleSetBaseline1();
   });

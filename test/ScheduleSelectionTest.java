@@ -319,4 +319,320 @@ class ScheduleSelectionTest {
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
   }
+
+  // ================= selectCompletedEntitiesOfCategory ===================
+  // (scheduleSelection.pde) - same engine, generic over
+  // ActivityStatusPredicate; this section exercises the Completed
+  // predicate specifically: direct link, exclusion, and the Group
+  // cascade, mirroring the Ongoing section's own structure above.
+
+  @Test
+  void selectCompleted_selectsOnlyTheDirectlyLinkedFaceWhoseActivityIsFinished () {
+    app.allFaces.makeEmpty(2);
+    int finished = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(finished, 10);
+    app.allActivities.setScheduleFinish(finished, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), finished);
+    // face index 1 left unlinked entirely.
+
+    int count = app.selectCompletedEntitiesOfCategory("face", 25); // at/after scheduleFinish
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectCompleted_excludesADirectlyLinkedFaceWhoseActivityIsNotYetFinished () {
+    app.allFaces.makeEmpty(1);
+    int ongoing = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(ongoing, 10);
+    app.allActivities.setScheduleFinish(ongoing, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), ongoing);
+
+    int count = app.selectCompletedEntitiesOfCategory("face", 15); // still ongoing, not yet finished
+
+    assertEquals(0, count);
+    assertArrayEquals(new int[0], app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectCompleted_linkedGroupCascadesItsOwnCompletedVerdictToEveryMember () {
+    app.allFaces.makeEmpty(3);
+    app.allGroups.makeEmpty(1);
+    app.allGroups.setStart_Face(0, 0);
+    app.allGroups.setStop_Face(0, 2);
+    int finished = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setScheduleStart(finished, 10);
+    app.allActivities.setScheduleFinish(finished, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), finished);
+    // No face carries its own direct link at all.
+
+    int count = app.selectCompletedEntitiesOfCategory("face", 25);
+
+    assertEquals(3, count);
+    assertArrayEquals(new int[]{ 0, 1, 2 }, app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectCompleted_worksForGroupsToo_directLinkOnly_noCascade () {
+    app.allGroups.makeEmpty(1);
+    int finished = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setScheduleStart(finished, 10);
+    app.allActivities.setScheduleFinish(finished, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), finished);
+
+    int count = app.selectCompletedEntitiesOfCategory("group", 25);
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
+  }
+
+  // ================= selectPlannedEntitiesOfCategory ======================
+  // Same shape again, for the Planned (not-yet-started) predicate.
+
+  @Test
+  void selectPlanned_selectsOnlyTheDirectlyLinkedFaceWhoseActivityHasNotStarted () {
+    app.allFaces.makeEmpty(2);
+    int notStarted = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(notStarted, 10);
+    app.allActivities.setScheduleFinish(notStarted, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), notStarted);
+
+    int count = app.selectPlannedEntitiesOfCategory("face", 5); // before scheduleStart
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectPlanned_excludesADirectlyLinkedFaceWhoseActivityHasAlreadyStarted () {
+    app.allFaces.makeEmpty(1);
+    int ongoing = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(ongoing, 10);
+    app.allActivities.setScheduleFinish(ongoing, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), ongoing);
+
+    int count = app.selectPlannedEntitiesOfCategory("face", 15); // already ongoing
+
+    assertEquals(0, count);
+    assertArrayEquals(new int[0], app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectPlanned_linkedGroupCascadesItsOwnPlannedVerdictToEveryMember () {
+    app.allFaces.makeEmpty(3);
+    app.allGroups.makeEmpty(1);
+    app.allGroups.setStart_Face(0, 0);
+    app.allGroups.setStop_Face(0, 2);
+    int notStarted = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setScheduleStart(notStarted, 10);
+    app.allActivities.setScheduleFinish(notStarted, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), notStarted);
+
+    int count = app.selectPlannedEntitiesOfCategory("face", 5);
+
+    assertEquals(3, count);
+    assertArrayEquals(new int[]{ 0, 1, 2 }, app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectPlanned_worksForGroupsToo_directLinkOnly_noCascade () {
+    app.allGroups.makeEmpty(1);
+    int notStarted = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setScheduleStart(notStarted, 10);
+    app.allActivities.setScheduleFinish(notStarted, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), notStarted);
+
+    int count = app.selectPlannedEntitiesOfCategory("group", 5);
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
+  }
+
+  // ================= scheduleSelectAllCompleted<X> and siblings ==========
+  // (scheduleMenuActions.pde) - same "no separate date to pass, uses the
+  // project's own current scheduleAsOfDate" shape as the Ongoing wrapper
+  // tests above, one per category.
+
+  @Test
+  void selectAllCompletedFaces_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allFaces.makeEmpty(1);
+    int finished = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(finished, 10);
+    app.allActivities.setScheduleFinish(finished, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), finished);
+    app.scheduleAsOfDate = 25;
+
+    int count = app.scheduleSelectAllCompletedFaces();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectAllCompletedPolylines_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allPolylines.makeEmpty(1);
+    int finished = app.allActivities.create("Dig Trench", -1);
+    app.allActivities.setScheduleStart(finished, 10);
+    app.allActivities.setScheduleFinish(finished, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", 0), finished);
+    app.scheduleAsOfDate = 25;
+
+    int count = app.scheduleSelectAllCompletedPolylines();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.polylineSelection);
+  }
+
+  @Test
+  void selectAllCompletedSolids_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allSolids.create(0, 0, 0, 4, 1, 1, 1, 1, 1, 0, 0, 0, 0);
+    int finished = app.allActivities.create("Pour Slab", -1);
+    app.allActivities.setScheduleStart(finished, 10);
+    app.allActivities.setScheduleFinish(finished, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("solid", 0), finished);
+    app.scheduleAsOfDate = 25;
+
+    int count = app.scheduleSelectAllCompletedSolids();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.solidSelection);
+  }
+
+  @Test
+  void selectAllCompletedModel1Ds_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allModel1Ds.create(0, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+    int finished = app.allActivities.create("Run Conduit", -1);
+    app.allActivities.setScheduleStart(finished, 10);
+    app.allActivities.setScheduleFinish(finished, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("model1d", 0), finished);
+    app.scheduleAsOfDate = 25;
+
+    int count = app.scheduleSelectAllCompletedModel1Ds();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.model1DSelection);
+  }
+
+  @Test
+  void selectAllCompletedModel2Ds_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allModel2Ds.create("TREES", 2, 0, 0, 0, 1);
+    int finished = app.allActivities.create("Plant Trees", -1);
+    app.allActivities.setScheduleStart(finished, 10);
+    app.allActivities.setScheduleFinish(finished, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("model2d", 0), finished);
+    app.scheduleAsOfDate = 25;
+
+    int count = app.scheduleSelectAllCompletedModel2Ds();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.model2DSelection);
+  }
+
+  @Test
+  void selectAllCompletedGroups_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allGroups.makeEmpty(1);
+    int finished = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setScheduleStart(finished, 10);
+    app.allActivities.setScheduleFinish(finished, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), finished);
+    app.scheduleAsOfDate = 25;
+
+    int count = app.scheduleSelectAllCompletedGroups();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
+  }
+
+  // ================= scheduleSelectAllPlanned<X> and siblings ============
+
+  @Test
+  void selectAllPlannedFaces_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allFaces.makeEmpty(1);
+    int notStarted = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(notStarted, 10);
+    app.allActivities.setScheduleFinish(notStarted, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), notStarted);
+    app.scheduleAsOfDate = 5;
+
+    int count = app.scheduleSelectAllPlannedFaces();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectAllPlannedPolylines_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allPolylines.makeEmpty(1);
+    int notStarted = app.allActivities.create("Dig Trench", -1);
+    app.allActivities.setScheduleStart(notStarted, 10);
+    app.allActivities.setScheduleFinish(notStarted, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", 0), notStarted);
+    app.scheduleAsOfDate = 5;
+
+    int count = app.scheduleSelectAllPlannedPolylines();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.polylineSelection);
+  }
+
+  @Test
+  void selectAllPlannedSolids_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allSolids.create(0, 0, 0, 4, 1, 1, 1, 1, 1, 0, 0, 0, 0);
+    int notStarted = app.allActivities.create("Pour Slab", -1);
+    app.allActivities.setScheduleStart(notStarted, 10);
+    app.allActivities.setScheduleFinish(notStarted, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("solid", 0), notStarted);
+    app.scheduleAsOfDate = 5;
+
+    int count = app.scheduleSelectAllPlannedSolids();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.solidSelection);
+  }
+
+  @Test
+  void selectAllPlannedModel1Ds_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allModel1Ds.create(0, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+    int notStarted = app.allActivities.create("Run Conduit", -1);
+    app.allActivities.setScheduleStart(notStarted, 10);
+    app.allActivities.setScheduleFinish(notStarted, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("model1d", 0), notStarted);
+    app.scheduleAsOfDate = 5;
+
+    int count = app.scheduleSelectAllPlannedModel1Ds();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.model1DSelection);
+  }
+
+  @Test
+  void selectAllPlannedModel2Ds_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allModel2Ds.create("TREES", 2, 0, 0, 0, 1);
+    int notStarted = app.allActivities.create("Plant Trees", -1);
+    app.allActivities.setScheduleStart(notStarted, 10);
+    app.allActivities.setScheduleFinish(notStarted, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("model2d", 0), notStarted);
+    app.scheduleAsOfDate = 5;
+
+    int count = app.scheduleSelectAllPlannedModel2Ds();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.model2DSelection);
+  }
+
+  @Test
+  void selectAllPlannedGroups_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allGroups.makeEmpty(1);
+    int notStarted = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setScheduleStart(notStarted, 10);
+    app.allActivities.setScheduleFinish(notStarted, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), notStarted);
+    app.scheduleAsOfDate = 5;
+
+    int count = app.scheduleSelectAllPlannedGroups();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
+  }
 }

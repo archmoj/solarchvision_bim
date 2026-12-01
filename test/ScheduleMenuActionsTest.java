@@ -1710,6 +1710,40 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
+  void commandLine_selectAllCompletedFaces_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    app.allFaces.makeEmpty(1);
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 10);
+    app.allActivities.setScheduleFinish(a, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a);
+    app.scheduleAsOfDate = 25; // at/after scheduleFinish
+
+    app.runScriptLine("Select All Completed Faces");
+
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+    assertEquals(app.ObjectCategory.FACE, app.currentObjectCategory);
+  }
+
+  @Test
+  void commandLine_selectAllPlannedGroups_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    app.allGroups.makeEmpty(1);
+    int a = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setScheduleStart(a, 10);
+    app.allActivities.setScheduleFinish(a, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), a);
+    app.scheduleAsOfDate = 5; // before scheduleStart
+
+    app.runScriptLine("Select All Planned Groups");
+
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
+    assertEquals(app.ObjectCategory.GROUP, app.currentObjectCategory);
+  }
+
+  @Test
   void commandLine_newCalendar_runsThroughRealDispatch () {
     app.allActions = new java.util.HashMap<>();
     app.build_allActions();

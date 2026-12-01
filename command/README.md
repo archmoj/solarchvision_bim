@@ -1904,6 +1904,37 @@ click can't supply any extra target/text/number of its own:
     is judged only by its own direct link, since (unlike a Face/
     Polyline/Solid/Model1D/Model2D) it's never itself a member of
     another Group
+-   `Select All Completed Faces`, `Select All Completed Polylines`,
+    `Select All Completed Solids`, `Select All Completed Model1Ds`,
+    `Select All Completed Model2Ds`, `Select All Completed Groups`, and
+    `Select All Planned Faces`, `Select All Planned Polylines`,
+    `Select All Planned Solids`, `Select All Planned Model1Ds`,
+    `Select All Planned Model2Ds`, `Select All Planned Groups`: the same
+    replace-the-selection behavior as the `Select All Ongoing...`
+    commands just above, against the other two legs of the same
+    three-way split of the project's own current As-Of Date against
+    each linked Activity's own effective Start/Finish - every `asOfDays`
+    lands in exactly one of Ongoing/Completed/Planned once that
+    Activity's own dates are solid enough to compare against, and in
+    none of the three otherwise (no Actual/Planned Start, or no Planned
+    Finish, set at all):
+    -   `Select All Completed...` selects every entity linked to an
+        Activity that's already finished as of the As-Of Date - its own
+        Actual Finish is set, or its own Planned Finish has already
+        passed (a "milestone" Activity, whose own Planned Finish is at
+        or before its own effective Start, counts as finished once its
+        own effective Start itself has passed)
+    -   `Select All Planned...` selects every entity linked to an
+        Activity that hasn't started yet as of the As-Of Date - its own
+        effective Start (Actual Start if set, else Planned Start)
+        hasn't been reached
+    Same Group-link cascade as `Select All Ongoing...` for the first
+    five of each (a member's own direct link always wins over any
+    linking Group's; the lower-indexed Group wins where two Groups'
+    ranges overlap), and the same cascade skip for
+    `Select All Completed Groups`/`Select All Planned Groups`
+    themselves, for the same reason - a Group is never itself a member
+    of another Group
 -   `Link Current Selection`: links every entity currently selected in
     the 3D scene (the same selection the Extra Params panel's own Bulk
     Edit/Assign Missing tabs act on) to the currently selected Activity,

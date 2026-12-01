@@ -324,6 +324,53 @@ class Activities {
     return (asOfDays > effectiveStart) && (asOfDays < effectiveFinish);
   }
 
+  // "Already finished, as of asOfDays" - isOngoingAsOf()'s own sibling,
+  // same effectiveStart/effectiveFinish/actualFinish precedence and the
+  // same deliberate "nothing solid to compare asOfDays against -> hard
+  // false" stance (see that method's own header comment for why this
+  // never falls back to completionFromAsOfDate()'s own stored-completion
+  // fallback). actualFinish being set wins outright, same as
+  // completionFromAsOfDate() itself. A milestone (effectiveFinish <=
+  // effectiveStart) counts as "completed" the instant asOfDays reaches
+  // effectiveStart, same >= boundary completionFromAsOfDate() uses for
+  // its own milestone step function.
+  //
+  // isOngoingAsOf()/isCompletedAsOf()/isPlannedAsOf() (just below)
+  // partition every asOfDays into exactly one of the three once
+  // effectiveStart/effectiveFinish are both actually set - not started
+  // yet, in progress, or finished, with no gap and no overlap - but all
+  // three return false together whenever dates aren't solid enough to
+  // place asOfDays against at all, rather than three competing guesses.
+  boolean isCompletedAsOf (int n, float asOfDays) {
+    if (this.actualFinish[n] != 0) return true; // already actually finished, whatever the as-of date
+
+    float effectiveStart = (this.actualStart[n] != 0) ? this.actualStart[n] : this.scheduleStart[n];
+    float effectiveFinish = this.scheduleFinish[n];
+
+    if (effectiveStart == 0 || effectiveFinish == 0) return false; // nothing solid to compare asOfDays against
+    if (effectiveFinish <= effectiveStart) return asOfDays >= effectiveStart; // milestone - reached or not
+
+    return asOfDays >= effectiveFinish;
+  }
+
+  // "Not yet started, as of asOfDays" - isOngoingAsOf()'s other sibling.
+  // An Activity that has actually finished (actualFinish set) can never
+  // still read as "not started", whatever asOfDays is - same precedence
+  // as isCompletedAsOf()/completionFromAsOfDate() above. See
+  // isCompletedAsOf()'s own comment just above for the full three-way
+  // partition this, isOngoingAsOf(), and isCompletedAsOf() form together.
+  boolean isPlannedAsOf (int n, float asOfDays) {
+    if (this.actualFinish[n] != 0) return false; // already finished - can't still be "not started"
+
+    float effectiveStart = (this.actualStart[n] != 0) ? this.actualStart[n] : this.scheduleStart[n];
+    float effectiveFinish = this.scheduleFinish[n];
+
+    if (effectiveStart == 0 || effectiveFinish == 0) return false; // nothing solid to compare asOfDays against
+    if (effectiveFinish <= effectiveStart) return asOfDays < effectiveStart; // milestone - not yet reached
+
+    return asOfDays <= effectiveStart;
+  }
+
   // Tombstones, doesn't remove - see this class's own header comment.
   // Safe to call on an already-deleted entry (idempotent).
   void markDeleted (int n) {
