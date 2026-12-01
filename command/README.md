@@ -2139,6 +2139,38 @@ click can't supply any extra target/text/number of its own:
     selected subtree genuinely has no overallocation worth resequencing
     away, or because resequencing it can't actually relieve any -
     neither means the person did anything wrong
+-   `SplitActivity <n 2..16> <startPercent> <finishPercent> [wrapInWbs
+    true|false]`: turns the currently-selected Activity into a fork/join
+    - a pre step, `n` Activities that run in PARALLEL, and a post step
+    that merges them back together. The ORIGINAL Activity becomes the
+    pre step, shrunk in place to `startPercent` of its own current
+    duration (same index/`persistentId` - every existing Link or linked
+    scene object pointing at its own START stays valid, untouched); `n`
+    brand-new Activities each get an FS Link from the pre step (lag 0)
+    and default to spanning the entire remaining "middle" window (same
+    start/finish as each other - the post step's own converging Links,
+    below, already wait for whichever one actually finishes last, so
+    there's no need to pre-guess an uneven split); one more brand-new
+    Activity becomes the post step, sized to `finishPercent`, with one
+    converging FS Link from EACH of the `n` parallel pieces (a true
+    merge, not a chain). Any pre-existing Link that treated the original
+    Activity as a PREDECESSOR (i.e. something else waited on its finish)
+    is re-pointed onto the new post step instead, since that's what now
+    represents when the work is truly finished; a pre-existing Link
+    where the original was the SUCCESSOR is left alone, since the pre
+    step still starts exactly where the original did. The original
+    Activity's own Resource Assignments are copied onto every new piece
+    (`n` parallel pieces and the post step) as a starting point to edit
+    down - nothing can guess how work actually splits across `n` unknown
+    parallel branches. `wrapInWbs` (default false) optionally creates
+    one new WbsNode, as a CHILD of whatever WbsNode the original
+    Activity already belonged to (one level deeper, not replacing its
+    position), and reparents the pre step plus every new piece under
+    it. Refuses with an error if `n` is outside 2..16, if
+    `startPercent`/`finishPercent` are negative or add up to 100 or
+    more (leaving no room for the parallel pieces' own window), or if
+    the selected Activity doesn't already have a positive Planned
+    Start/Finish range to split
 -   `New Calendar`: creates a new Calendar named "Calendar N" with a
     default Monday-Friday working-days pattern and no exception days.
     The very first Calendar created in a project also becomes the
