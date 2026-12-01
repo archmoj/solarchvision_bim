@@ -61,6 +61,25 @@ float scheduleProductionRateMPerDay = 50;
 // single real-world clearance distance that fits every road/track.
 float clashClearanceDefault = 1;
 
+// Whether attemptClashDetection() (attemptClashDetection.pde) tests a
+// CURVE_SPLINE or Arc Polyline (allPolylines.getCurveType()/getIsArc())
+// on its true tessellated curve (Polylines.tessellatedVertices(), with
+// a bulgeWeightOverride of 0 - the plain centerline/true-arc shape,
+// not the separate CURVE_STRAIGHT-with-weight bulge documented on
+// Polylines' own header comment) instead of its raw, straight control
+// polygon (this.nodes directly). Scoped to CURVE_SPLINE/Arc only -
+// deliberately NOT extended to a plain CURVE_STRAIGHT Polyline's own
+// weight-bulge, a separate (if related) mechanism this toggle leaves
+// alone either way (settled in discussion: "just curve spline, arc").
+// Default false - the straight-control-polygon approximation this
+// feature originally shipped with (cheaper, and the known, accepted
+// tradeoff attemptClashDetection.pde's own header comment already
+// documents); turning this on trades that cost for accuracy right
+// near a curved Polyline's own vertices. Project-wide, like
+// clashClearanceDefault just above - persisted
+// (saveProject.pde/parseXmlVariables.pde) the same way.
+boolean clashUseTessellatedCurves = false;
+
 // Whether "Draft Schedule From Selected Faces"/"Draft Schedule From
 // Selected Polylines" schedule their own Activities one after another
 // (true, a single crew working through them in sequence - the default)

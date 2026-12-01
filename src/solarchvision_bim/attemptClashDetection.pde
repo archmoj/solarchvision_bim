@@ -41,15 +41,28 @@
 // actually needs: always-defined minimum distance between two
 // segments, clearance-threshold-based rather than touching-based.
 //
-// STRAIGHT CONTROL POLYGON, NOT THE TESSELLATED CURVE (settled in
-// discussion): a CURVE_SPLINE or isArc Polyline is tested on its raw,
-// authored vertices (this.nodes) as straight segments, exactly the same
-// basis Polylines.draw()'s own OBJ export already treats as a
-// Polyline's "real" geometry for that different purpose. Cheaper, and
-// consistent with that existing precedent - but a known, accepted
-// tradeoff: right near a curved Polyline's own vertex, this can diverge
-// slightly from the true rendered curve, which bulges away from its
-// own straight chords.
+// STRAIGHT CONTROL POLYGON OR TRUE TESSELLATED CURVE, BY CHOICE
+// (originally settled as straight-only, revisited once
+// Polylines.tessellatedVertices() existed to make the curve itself
+// usable here too): clashUseTessellatedCurves (globalVariables.pde,
+// off by default) decides whether a CURVE_SPLINE or isArc Polyline is
+// tested on its raw, authored vertices (this.nodes, straight segments
+// - exactly the same basis Polylines.draw()'s own OBJ export already
+// treats as a Polyline's "real" geometry for that different purpose)
+// or on its true tessellated curve (clashEffectiveVertices() below).
+// Scoped to CURVE_SPLINE/Arc only, even with the toggle on - a plain
+// CURVE_STRAIGHT Polyline's own separate weight-bulge (Polylines' own
+// header comment: "straight segments, optionally bulged by weight")
+// is a related but different mechanism this toggle deliberately
+// leaves alone either way (settled in discussion: "just curve spline,
+// arc"), and clashEffectiveVertices() always passes a
+// bulgeWeightOverride of 0 even when it DOES tessellate a Spline/Arc -
+// this file only ever wants that Polyline's plain centerline/true-arc
+// shape, never a thickness-driven bulge on top of it. With the toggle
+// off (the default), nothing here changes from how this feature
+// originally shipped: cheaper, and a known, accepted tradeoff right
+// near a curved Polyline's own vertex, where the straight control
+// polygon can diverge slightly from the true rendered curve.
 //
 // UNLINKED POLYLINES ARE SKIPPED ENTIRELY: a Polyline with no resolved
 // Activity link has no time window of its own, so it can't be tested
@@ -98,28 +111,53 @@ float effectivePolylineClashClearance (int n) {
   return clashClearanceDefault;
 }
 
-// Number of real, testable straight segments Polyline p actually has -
-// n-1 for an open Polyline (getClose()==0), or n (the closing segment
-// from the last vertex back to the first included) for a closed one,
-// same "close wraps the last segment back to vertex 0" convention
-// Polylines.draw() itself already follows. 0 for a degenerate Polyline
-// with fewer than 2 vertices (shouldn't normally happen, but defensive
-// rather than throwing).
-int clashSegmentCountForPolyline (int p) {
+// Polyline p's own raw, authored vertex positions, as {x,y,z} float
+// arrays, straight from this.nodes/allPoints - the straight-control-
+// polygon basis this file always used before clashUseTessellatedCurves
+// existed, and still the ONLY basis for anything that isn't a
+// CURVE_SPLINE or Arc (clashEffectiveVertices() below is what decides
+// between the two).
+float[][] clashRawVertices (int p) {
   int n = allPolylines.nodes[p].length;
-  if (n < 2) return 0;
-  return (allPolylines.getClose(p) == 1) ? n : (n - 1);
+  float[][] verts = new float[n][];
+  for (int j = 0; j < n; j++) {
+    int vNo = allPolylines.nodes[p][j];
+    verts[j] = new float[] { allPoints.getX(vNo), allPoints.getY(vNo), allPoints.getZ(vNo) };
+  }
+  return verts;
 }
 
-// Segment j's own two endpoints, as {x,y,z} float arrays, for Polyline
-// p - j indexes the SEGMENT, not the vertex directly, so segment j runs
-// from vertex j to vertex (j+1) mod n (the mod is only ever exercised
-// for a closed Polyline's own final, wrap-around segment -
-// clashSegmentCountForPolyline() above never returns a count that
-// would let an open Polyline's own j reach that wrap).
-float[] clashVertexPosition (int p, int j) {
-  int vNo = allPolylines.nodes[p][j];
-  return new float[] { allPoints.getX(vNo), allPoints.getY(vNo), allPoints.getZ(vNo) };
+// Polyline p's own EFFECTIVE vertex chain for clash-testing purposes -
+// either clashRawVertices(p) above, or, when clashUseTessellatedCurves
+// is on AND p is actually CURVE_SPLINE or Arc, its true tessellated
+// curve (Polylines.tessellatedVertices(), with a bulgeWeightOverride
+// of 0 - this file's own header comment on why: the plain centerline/
+// true-arc shape only, never a thickness-driven bulge on top of it,
+// and never engaged at all for a plain CURVE_STRAIGHT Polyline's own
+// separate weight-bulge). Called ONCE per linked Polyline per
+// attemptClashDetection() run (below), not once per PAIR it takes part
+// in - tessellating is real work, unlike a plain array copy.
+float[][] clashEffectiveVertices (int p) {
+  boolean curved = (allPolylines.getCurveType(p) == allPolylines.CURVE_SPLINE) || (allPolylines.getIsArc(p) == 1);
+  if (clashUseTessellatedCurves && curved) {
+    return allPolylines.tessellatedVertices(p, 0);
+  }
+  return clashRawVertices(p);
+}
+
+// Number of real, testable straight segments an effective vertex chain
+// of length n actually has, for a Polyline whose own getClose() is
+// close - n-1 for an open chain, or n (the closing segment from the
+// last vertex back to the first included) for a closed one, same
+// "close wraps the last segment back to vertex 0" convention
+// Polylines.draw() itself already follows (true whether verts came
+// from clashRawVertices() or from a tessellated curve - either way
+// it's still just a chain of vertices to close()'s own wrap rule).
+// 0 for a degenerate chain with fewer than 2 vertices (shouldn't
+// normally happen, but defensive rather than throwing).
+int clashSegmentCount (int n, int close) {
+  if (n < 2) return 0;
+  return (close == 1) ? n : (n - 1);
 }
 
 // One clashing Polyline pair, as reported - everything
@@ -161,7 +199,14 @@ class ClashDetectionResult {
 // computeResourceOverallocation() already take. Fine for the road/
 // track-count scale this app's own Polylines are modeled at; a
 // bounding-box pre-filter per Polyline would be the first optimization
-// if this ever needs one, not attempted here.
+// if this ever needs one, not attempted here. With
+// clashUseTessellatedCurves on, segmentsA/segmentsB can each be much
+// larger than this Polyline's own raw vertex count (tessellation
+// density is 2^(level+2) samples per curved segment) - no cap or
+// bounding-box pre-filter is attempted for that either, same
+// not-a-hot-path stance, just a real cost the toggle's own off-by-
+// default choice (globalVariables.pde's own comment) already accounts
+// for.
 ClashDetectionResult attemptClashDetection () {
   ClashDetectionResult result = new ClashDetectionResult();
 
@@ -171,19 +216,28 @@ ClashDetectionResult attemptClashDetection () {
   // Activity (linkedActivityIndexForTarget() - scheduleLinking.pde -
   // already -1-safe for "unlinked" and for a dangling post-purge link)
   // - an unlinked Polyline has no time window of its own and is left
-  // out entirely (this file's own header comment on why).
+  // out entirely (this file's own header comment on why). Each one's
+  // own EFFECTIVE vertex chain (clashEffectiveVertices() above) is
+  // computed here, ONCE per Polyline - tessellating (when
+  // clashUseTessellatedCurves is on) is real work, so this is never
+  // redone per PAIR a Polyline happens to take part in.
   java.util.ArrayList<Integer> linkedPolylines = new java.util.ArrayList<Integer>();
   int[] linkedActivityOf = new int[numPolylines];
+  java.util.HashMap<Integer, float[][]> effectiveVerticesOf = new java.util.HashMap<Integer, float[][]>();
   for (int p = 0; p < numPolylines; p++) {
     int act = linkedActivityIndexForTarget(new ExtraParamsSelectionTarget("polyline", p));
     linkedActivityOf[p] = act;
-    if (act >= 0) linkedPolylines.add(p);
+    if (act >= 0) {
+      linkedPolylines.add(p);
+      effectiveVerticesOf.put(p, clashEffectiveVertices(p));
+    }
   }
 
   for (int ia = 0; ia < linkedPolylines.size(); ia++) {
     int pa = linkedPolylines.get(ia);
     int actA = linkedActivityOf[pa];
-    int segCountA = clashSegmentCountForPolyline(pa);
+    float[][] vertsA = effectiveVerticesOf.get(pa);
+    int segCountA = clashSegmentCount(vertsA.length, allPolylines.getClose(pa));
     if (segCountA == 0) continue; // degenerate Polyline - nothing to test
 
     for (int ib = ia + 1; ib < linkedPolylines.size(); ib++) {
@@ -196,22 +250,20 @@ ClashDetectionResult attemptClashDetection () {
       float overlapFinish = min(allActivities.getScheduleFinish(actA), allActivities.getScheduleFinish(actB));
       if (overlapStart > overlapFinish) continue; // no temporal overlap at all - a normal sequential handoff, not a clash
 
-      int segCountB = clashSegmentCountForPolyline(pb);
+      float[][] vertsB = effectiveVerticesOf.get(pb);
+      int segCountB = clashSegmentCount(vertsB.length, allPolylines.getClose(pb));
       if (segCountB == 0) continue;
-
-      int nA = allPolylines.nodes[pa].length;
-      int nB = allPolylines.nodes[pb].length;
 
       float best = Float.POSITIVE_INFINITY;
       float[] bestOnA = null;
       float[] bestOnB = null;
 
       for (int sa = 0; sa < segCountA; sa++) {
-        float[] A1 = clashVertexPosition(pa, sa);
-        float[] A2 = clashVertexPosition(pa, (sa + 1) % nA);
+        float[] A1 = vertsA[sa];
+        float[] A2 = vertsA[(sa + 1) % vertsA.length];
         for (int sb = 0; sb < segCountB; sb++) {
-          float[] B1 = clashVertexPosition(pb, sb);
-          float[] B2 = clashVertexPosition(pb, (sb + 1) % nB);
+          float[] B1 = vertsB[sb];
+          float[] B2 = vertsB[(sb + 1) % vertsB.length];
 
           float[] hit = funcs.closestPoints_segmentXsegment(A1, A2, B1, B2);
           if (hit[6] < best) {

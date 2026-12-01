@@ -2290,13 +2290,22 @@ click can't supply any extra target/text/number of its own:
     trades competing for space), and a pair whose Activities don't
     overlap in time is skipped before any geometry math runs regardless
     of how close the paths are. For each remaining pair, every
-    segment-to-segment distance between the two Polylines (their raw
-    authored vertices - a `CURVE_SPLINE`/arc Polyline is tested on its
-    straight control polygon, not a tessellated curve, same basis
-    `Polylines.draw()`'s own OBJ export already treats as "real"
-    geometry) is checked with a closest-point-between-two-segments
-    calculation (correct even for skew segments that never exactly
-    touch, unlike plain segment intersection), and the single smallest
+    segment-to-segment distance between the two Polylines (by default,
+    their raw authored vertices - a `CURVE_SPLINE`/Arc Polyline is
+    tested on its straight control polygon, not its true curve, same
+    basis `Polylines.draw()`'s own OBJ export already treats as "real"
+    geometry; the Clash Detection sub-tab's own "Use Tessellated Curves
+    (Spline/Arc)" toggle switches a `CURVE_SPLINE`/Arc Polyline onto
+    its own true tessellated curve instead -
+    `Polylines.tessellatedVertices()`, with no weight-bulge applied -
+    more accurate right near a curved vertex, at the real extra cost of
+    testing many more, much shorter segments; off by default, and
+    deliberately scoped to `CURVE_SPLINE`/Arc only - a plain
+    `CURVE_STRAIGHT` Polyline's own separate weight-bulge, a related
+    but different mechanism, is left alone either way) is checked with
+    a closest-point-between-two-segments calculation (correct even for
+    skew segments that never exactly touch, unlike plain segment
+    intersection), and the single smallest
     distance found across every segment pair is kept as that pair's
     overall gap - so multiple segment-pairs tying at a shared/near-
     shared vertex still produce one report row, not several. Required

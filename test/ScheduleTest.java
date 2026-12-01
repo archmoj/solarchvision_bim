@@ -2754,4 +2754,166 @@ class ScheduleTest {
     assertEquals(polyTrack1, result.hits.get(0).polylineB);
     assertEquals(polyTrack2, result.hits.get(1).polylineB);
   }
+
+  // ----- clashUseTessellatedCurves (globalVariables.pde) --------------
+  //
+  // Off by default - these pin down the actual behavior difference the
+  // toggle makes, not just that it's wired up. Each uses exact,
+  // hand-derived geometry (see the comments inline) rather than a loose
+  // "some number changed" assertion, so a probe Polyline is placed
+  // somewhere the straight control polygon and the true curve
+  // genuinely disagree about the distance, with a clearance set
+  // strictly between the two - toggled off, that gap is a safe miss;
+  // toggled on, it's a real clash.
+
+  @Test
+  void attemptClashDetection_tessellatedCurvesOff_curveSplineUsesItsStraightControlPolygon () {
+    clashUseTessellatedCurvesTestSetup();
+    app.clashUseTessellatedCurves = false;
+
+    solarchvision_bim.ClashDetectionResult result = app.attemptClashDetection();
+
+    assertEquals(0, result.hits.size(), "the straight chord's own closest point is 0.625m away - outside the 0.3m clearance set up");
+  }
+
+  @Test
+  void attemptClashDetection_tessellatedCurvesOn_curveSplineUsesItsTrueCurveInstead () {
+    clashUseTessellatedCurvesTestSetup();
+    app.clashUseTessellatedCurves = true;
+
+    solarchvision_bim.ClashDetectionResult result = app.attemptClashDetection();
+
+    assertEquals(1, result.hits.size(), "the true Catmull-Rom curve's own q=2 sample sits almost exactly on the probe Polyline - well inside the 0.3m clearance");
+  }
+
+  // Shared setup for the two tests just above: a CURVE_SPLINE Polyline
+  // bent 90deg at its own middle vertex (0,0,0)->(10,0,0)->(10,10,0) -
+  // by hand (the standard Catmull-Rom Hermite basis, Polylines.pde's
+  // own tessellatedVertices() comment has the formula), segment 0's own
+  // q=2 sample (t=0.5, tessellation=4 since Spline gets +2 on top of
+  // this item's own default tessellation level 0) lands at EXACTLY
+  // (5.625, -0.625, 0) - P0=(-10,0,0) (open-end reflection), P3=(10,10,0)
+  // (the real neighbor), weight=0 so tensionScale=1, m1=(10,0,0),
+  // m2=(5,5,0), h00(0.5)=0.5/h10(0.5)=0.125/h01(0.5)=0.5/h11(0.5)=-0.125.
+  // The straight chord from (0,0,0) to (10,0,0) instead has its own
+  // closest point to that same spot at (5.625,0,0) (clamped y=0),
+  // distance 0.625 - a clearance of 0.3 sits strictly between 0 (the
+  // tessellated distance, since the probe sits almost exactly on that
+  // sample point) and 0.625 (the straight-chord distance).
+  void clashUseTessellatedCurvesTestSetup () {
+    int actA = app.allActivities.create("Road", -1);
+    app.allActivities.setScheduleStart(actA, 0);
+    app.allActivities.setScheduleFinish(actA, 10);
+    int actB = app.allActivities.create("Probe", -1);
+    app.allActivities.setScheduleStart(actB, 0);
+    app.allActivities.setScheduleFinish(actB, 10);
+
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, 0, 0}, {10, 0, 0}, {10, 10, 0}});
+    int polyRoad = app.allPolylines.nodes.length - 1;
+    app.allPolylines.setCurveType(polyRoad, app.allPolylines.CURVE_SPLINE);
+
+    // A near-degenerate "point-like" probe Polyline, almost exactly on
+    // the true curve's own q=2 sample - closestPoints_segmentXsegment()
+    // (FunctionsTest.java's own coverage) handles a near-zero-length
+    // segment correctly, falling back to a plain point distance.
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{5.625f, -0.625f, 0}, {5.6251f, -0.625f, 0}});
+    int polyProbe = app.allPolylines.nodes.length - 1;
+
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyRoad), actA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyProbe), actB);
+
+    app.clashClearanceDefault = 0.15f; // combined with the probe's own default 0.15 -> 0.3m total, strictly between 0 and 0.625
+  }
+
+  @Test
+  void attemptClashDetection_tessellatedCurvesOff_arcUsesItsBakedPolygonChords () {
+    clashUseTessellatedCurvesArcTestSetup();
+    app.clashUseTessellatedCurves = false;
+
+    solarchvision_bim.ClashDetectionResult result = app.attemptClashDetection();
+
+    assertEquals(0, result.hits.size(), "the baked chord's own closest point is ~0.495m away - outside the 0.3m clearance set up");
+  }
+
+  @Test
+  void attemptClashDetection_tessellatedCurvesOn_arcResamplesTheTrueCircleInstead () {
+    clashUseTessellatedCurvesArcTestSetup();
+    app.clashUseTessellatedCurves = true;
+
+    solarchvision_bim.ClashDetectionResult result = app.attemptClashDetection();
+
+    assertEquals(1, result.hits.size(), "the true circle's own q=2 sample (angle 45deg) sits much closer to the probe Polyline - well inside the 0.3m clearance");
+  }
+
+  // Shared setup for the two tests just above: the same quarter-circle
+  // this file's own addArc tests use elsewhere (radius 1 around the
+  // origin, baked at only 2 segments: vertex 0 at angle 0 {1,0,0},
+  // vertex 1 at angle 90 {0,1,0}, vertex 2 at angle 180 {-1,0,0}).
+  // Segment 0's own baked chord (vertex 0 -> vertex 1) has its closest
+  // point to the probe below at (0.5,0.5,0) - the chord's own flat
+  // midpoint, distance from the probe {0.85,0.85,0} = 0.35*sqrt(2) =
+  // ~0.495. The TRUE circle's own q=2 resample at that same segment's
+  // own t=0.5 (tessellation=4: Arc gets +2 on top of this item's
+  // default tessellation level 0) instead lands at angle 45deg,
+  // EXACTLY (cos45,sin45,0) = (0.7071,0.7071,0) - on the circle, not
+  // the undershooting chord - distance from the same probe =
+  // 0.1429*sqrt(2) = ~0.202. A clearance of 0.3 sits strictly between
+  // the two.
+  void clashUseTessellatedCurvesArcTestSetup () {
+    int actA = app.allActivities.create("Road", -1);
+    app.allActivities.setScheduleStart(actA, 0);
+    app.allActivities.setScheduleFinish(actA, 10);
+    int actB = app.allActivities.create("Probe", -1);
+    app.allActivities.setScheduleStart(actB, 0);
+    app.allActivities.setScheduleFinish(actB, 10);
+
+    app.allPolylines.add_Arc(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 2, 0, 180); // a half-circle, 2 segments
+    int polyRoad = app.allPolylines.nodes.length - 1;
+
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0.85f, 0.85f, 0}, {0.8501f, 0.85f, 0}});
+    int polyProbe = app.allPolylines.nodes.length - 1;
+
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyRoad), actA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyProbe), actB);
+
+    app.clashClearanceDefault = 0.15f; // combined with the probe's own default 0.15 -> 0.3m total, strictly between ~0.202 and ~0.495
+  }
+
+  @Test
+  void attemptClashDetection_tessellatedCurvesOn_leavesAPlainCurveStraightPolylineAlone () {
+    // Scope check (settled in discussion: "just curve spline, arc") -
+    // a CURVE_STRAIGHT Polyline with a nonzero weight has its OWN,
+    // separate weight-bulge mechanism (Polylines' own header comment),
+    // but clashEffectiveVertices() never tessellates it either way -
+    // the toggle must produce the EXACT SAME result for one, not just
+    // "probably similar".
+    int actA = app.allActivities.create("Road", -1);
+    app.allActivities.setScheduleStart(actA, 0);
+    app.allActivities.setScheduleFinish(actA, 10);
+    int actB = app.allActivities.create("Probe", -1);
+    app.allActivities.setScheduleStart(actB, 0);
+    app.allActivities.setScheduleFinish(actB, 10);
+
+    // Same bend as the Spline setup above, but CURVE_STRAIGHT (the
+    // default) with a nonzero weight - bulged on screen, if drawn, but
+    // never tessellated for clash purposes regardless of this toggle.
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 5, 0, new float[][]{{0, 0, 0}, {10, 0, 0}, {10, 10, 0}});
+    int polyRoad = app.allPolylines.nodes.length - 1;
+
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{5, -0.1f, 0}, {5.0001f, -0.1f, 0}});
+    int polyProbe = app.allPolylines.nodes.length - 1;
+
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyRoad), actA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyProbe), actB);
+
+    app.clashUseTessellatedCurves = false;
+    solarchvision_bim.ClashDetectionResult off = app.attemptClashDetection();
+
+    app.clashUseTessellatedCurves = true;
+    solarchvision_bim.ClashDetectionResult on = app.attemptClashDetection();
+
+    assertEquals(off.hits.size(), on.hits.size());
+    assertEquals(1, on.hits.size());
+    assertEquals(off.hits.get(0).distance, on.hits.get(0).distance, 0.0001f);
+  }
 }

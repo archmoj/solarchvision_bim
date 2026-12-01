@@ -6381,6 +6381,19 @@ class UI_rollout {
       30 * this.view_S
     );
 
+    boolean newClashUseTessellatedCurves = this.Spinner(X_control, Y_control, 0, 0, 0, "Use Tessellated Curves (Spline/Arc)", clashUseTessellatedCurves);
+    if (newClashUseTessellatedCurves != clashUseTessellatedCurves) {
+      clashUseTessellatedCurves = newClashUseTessellatedCurves;
+      UI_rollout.revise();
+    }
+
+    this.modifySelectedMessage(
+      "Off (default): a CURVE_SPLINE or Arc Polyline is tested on its straight control polygon, same as this feature originally shipped with - cheaper, " +
+      "but can diverge slightly from the true curve right near a vertex. On: tests that Polyline's own true tessellated curve instead - more accurate, " +
+      "but real extra work for a curvy scene. Leaves a plain straight Polyline's own separate weight-bulge alone either way.",
+      40 * this.view_S
+    );
+
     if (this.drawScheduleTextButton(Y_control, "Select Likely Spatio-Temporal Clashes")) {
       scheduleSelectLikelySpatioTemporalClashes();
     }
