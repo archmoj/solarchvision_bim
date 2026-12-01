@@ -1001,8 +1001,8 @@ void build_allActions() {
     scheduleAutoLinkAndActivityFromSelectedFaces();
   });
 
-  putAction("Auto Schedule From Selected Faces", () -> {
-    scheduleAutoScheduleFromSelectedFaces();
+  putAction("Draft Schedule From Selected Faces", () -> {
+    scheduleDraftScheduleFromSelectedFaces();
   });
 
   putAction("SetProductionRate", (args) -> {
@@ -1013,9 +1013,9 @@ void build_allActions() {
     scheduleSetProductionRate(rate);
   });
 
-  putAction("SetAutoScheduleSequential", (args) -> {
-    if (args.length < 2) { printError("SetAutoScheduleSequential <true|false>"); return; }
-    scheduleSetAutoScheduleSequential(Boolean.parseBoolean(args[1]));
+  putAction("SetDraftScheduleSequential", (args) -> {
+    if (args.length < 2) { printError("SetDraftScheduleSequential <true|false>"); return; }
+    scheduleSetDraftScheduleSequential(Boolean.parseBoolean(args[1]));
   });
 
   putAction("UnlinkObject", (args) -> {

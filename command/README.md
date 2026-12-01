@@ -2110,7 +2110,7 @@ click can't supply any extra target/text/number of its own:
     message, not an error) if no face is currently selected. Returns how
     many Activities were created (parent + child + singles - the WBS
     container nodes themselves aren't counted)
--   `Auto Schedule From Selected Faces`: the scheduling counterpart to
+-   `Draft Schedule From Selected Faces`: the scheduling counterpart to
     `Auto Link And Activity From Selected Faces` just above - same face
     selection, same shared-vertex clustering - but instead of creating
     anything, it (re)schedules whichever Activity each selected face is
@@ -2119,7 +2119,7 @@ click can't supply any extra target/text/number of its own:
     Production Rate)`, where Production Rate (m²/day) is the Activities
     tab's own project-wide Spinner/global (`SetProductionRate` below).
     `Sequential Scheduling` (also a project-wide Spinner/global,
-    `SetAutoScheduleSequential` below, on by default) picks between two
+    `SetDraftScheduleSequential` below, on by default) picks between two
     modes: ON models one crew working through every schedulable Activity
     in selection order, back-to-back (each one's own start is the
     previous one's own finish); OFF gives every schedulable Activity its
@@ -2136,11 +2136,11 @@ click can't supply any extra target/text/number of its own:
     were actually (re)scheduled (children/singles only - a parent
     rollup, if any, isn't counted)
 -   `SetProductionRate <m2PerDay>`: sets the Activities tab's own
-    Production Rate Spinner/global (`Auto Schedule From Selected Faces`
+    Production Rate Spinner/global (`Draft Schedule From Selected Faces`
     above's own m²/day work-rate constant) from the command line. Must
     be greater than 0
--   `SetAutoScheduleSequential <true|false>`: sets the Activities tab's
-    own Sequential Scheduling Spinner/global (`Auto Schedule From
+-   `SetDraftScheduleSequential <true|false>`: sets the Activities tab's
+    own Sequential Scheduling Spinner/global (`Draft Schedule From
     Selected Faces` above's own scheduling-mode toggle) from the command
     line
 -   `New Calendar`: creates a new Calendar named "Calendar N" with a

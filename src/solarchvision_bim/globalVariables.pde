@@ -20,7 +20,7 @@ String HoldStamp = "";
 // nothing.
 float scheduleAsOfDate = 0;
 
-// "Auto Schedule From Selected Faces" (scheduleMenuActions.pde) own
+// "Draft Schedule From Selected Faces" (scheduleMenuActions.pde) own
 // work-rate constant - how many m² of face area a single crew can
 // complete in one day. Project-wide, like scheduleAsOfDate just above,
 // not a per-Activity field - every Activity that command schedules uses
@@ -30,13 +30,13 @@ float scheduleAsOfDate = 0;
 // command could derive it from.
 float scheduleProductionRateM2PerDay = 10;
 
-// Whether "Auto Schedule From Selected Faces" schedules its own
+// Whether "Draft Schedule From Selected Faces" schedules its own
 // Activities one after another (true, a single crew working through
 // them in sequence - the default) or all starting on the same day,
 // scheduled independently (false, as if every face had its own crew).
 // See that function's own header comment for exactly what each mode
 // does.
-boolean scheduleAutoScheduleSequential = true;
+boolean scheduleDraftScheduleSequential = true;
 
 String Subfolder_exportMaps = "maps/";
 

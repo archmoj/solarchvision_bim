@@ -4964,7 +4964,7 @@ class UI_rollout {
       }
     }
 
-    // Production Rate / Sequential Scheduling - "Auto Schedule From
+    // Production Rate / Sequential Scheduling - "Draft Schedule From
     // Selected Faces"'s (scheduleMenuActions.pde) own work-rate constant
     // and scheduling-mode toggle, both project-wide globals
     // (globalVariables.pde), same "plain global, not an Activities
@@ -4977,9 +4977,9 @@ class UI_rollout {
         UI_rollout.revise();
       }
 
-      boolean newSequential = this.Spinner(X_control, Y_control, 0, 0, 0, "Sequential Scheduling", scheduleAutoScheduleSequential);
-      if (newSequential != scheduleAutoScheduleSequential) {
-        scheduleAutoScheduleSequential = newSequential;
+      boolean newSequential = this.Spinner(X_control, Y_control, 0, 0, 0, "Sequential Scheduling", scheduleDraftScheduleSequential);
+      if (newSequential != scheduleDraftScheduleSequential) {
+        scheduleDraftScheduleSequential = newSequential;
         UI_rollout.revise();
       }
     }

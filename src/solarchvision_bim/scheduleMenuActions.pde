@@ -674,7 +674,7 @@ int scheduleAutoLinkAndActivityFromSelectedFaces () {
 
 // Sets (or rejects) the project-wide Production Rate
 // (globalVariables.pde's own scheduleProductionRateM2PerDay) -
-// "Auto Schedule From Selected Faces" below's own m²/day work-rate
+// "Draft Schedule From Selected Faces" below's own m²/day work-rate
 // constant - the same field the Activities tab's own Spinner edits,
 // just reachable from the command line/a script too, same reason
 // scheduleSetAsOfDate() above has a command-line sibling for its own
@@ -689,16 +689,16 @@ void scheduleSetProductionRate (float m2PerDay) {
 }
 
 // Sets the project-wide Sequential Scheduling toggle
-// (globalVariables.pde's own scheduleAutoScheduleSequential) - same
+// (globalVariables.pde's own scheduleDraftScheduleSequential) - same
 // command-line-sibling reasoning as scheduleSetProductionRate() just
 // above.
-void scheduleSetAutoScheduleSequential (boolean sequential) {
-  scheduleAutoScheduleSequential = sequential;
+void scheduleSetDraftScheduleSequential (boolean sequential) {
+  scheduleDraftScheduleSequential = sequential;
   UI_rollout.revise();
 }
 
 // =============================================================================
-// "Auto Schedule From Selected Faces" - the scheduling counterpart to
+// "Draft Schedule From Selected Faces" - the scheduling counterpart to
 // "Auto Link And Activity From Selected Faces" above: given the SAME
 // face selection and the SAME shared-vertex clustering
 // (clusterFacesBySharedVertex() above), (re)schedules whichever
@@ -710,7 +710,7 @@ void scheduleSetAutoScheduleSequential (boolean sequential) {
 // each Activity's own linked face's area into a duration in days:
 // durationDays = ceil(area / rate).
 //
-// scheduleAutoScheduleSequential (globalVariables.pde - see its own
+// scheduleDraftScheduleSequential (globalVariables.pde - see its own
 // declaration comment) picks between two modes:
 //  - true (the default): a single crew working through every
 //    schedulable Activity IN SELECTION ORDER, back-to-back - each one's
@@ -742,14 +742,14 @@ void scheduleSetAutoScheduleSequential (boolean sequential) {
 // Activities only - a cluster's own parent rollup, if any, isn't
 // counted, same "don't count the organizational wrapper" convention the
 // command above already uses for its own WBS container nodes).
-int scheduleAutoScheduleFromSelectedFaces () {
+int scheduleDraftScheduleFromSelectedFaces () {
   int[] selectedFaces = Select3D.faceSelection;
   if (selectedFaces == null || selectedFaces.length == 0) {
-    printError("Auto Schedule From Selected Faces: select at least one face first.");
+    printError("Draft Schedule From Selected Faces: select at least one face first.");
     return 0;
   }
   if (scheduleProductionRateM2PerDay <= 0) {
-    printError("Auto Schedule From Selected Faces: Production Rate must be greater than 0.");
+    printError("Draft Schedule From Selected Faces: Production Rate must be greater than 0.");
     return 0;
   }
 
@@ -773,13 +773,13 @@ int scheduleAutoScheduleFromSelectedFaces () {
       float area = Modify3D.polygonArea3D(verts, Modify3D.faceNormalUnit(verts));
       int durationDays = ceil(area / scheduleProductionRateM2PerDay);
 
-      float start = scheduleAutoScheduleSequential ? cursor : anchorDay;
+      float start = scheduleDraftScheduleSequential ? cursor : anchorDay;
       float finish = start + durationDays;
 
       allActivities.setScheduleStart(activity, start);
       allActivities.setScheduleFinish(activity, finish);
 
-      if (scheduleAutoScheduleSequential) cursor = finish;
+      if (scheduleDraftScheduleSequential) cursor = finish;
 
       clusterActivities.add(activity);
       scheduledCount++;

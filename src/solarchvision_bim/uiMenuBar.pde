@@ -892,7 +892,7 @@ class UI_menuBar {
       ___divider___,
       "Link Current Selection",
       "Auto Link And Activity From Selected Faces",
-      "Auto Schedule From Selected Faces",
+      "Draft Schedule From Selected Faces",
       ___divider___,
       "Put Activity On Hold",
       "Resume Activity",

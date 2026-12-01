@@ -1449,9 +1449,9 @@ class ScheduleMenuActionsTest {
     assertTrue(activity >= 0);
   }
 
-  // ================= scheduleAutoScheduleFromSelectedFaces /
+  // ================= scheduleDraftScheduleFromSelectedFaces /
   // findGroupParentActivityNotAmong (scheduleMenuActions.pde) ===============
-  // "Auto Schedule From Selected Faces" - the scheduling counterpart to
+  // "Draft Schedule From Selected Faces" - the scheduling counterpart to
   // "Auto Link And Activity From Selected Faces" above.
 
   private int createFlatRectFace (float w, float h) {
@@ -1463,42 +1463,42 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
-  void autoSchedule_noOpWhenNoFaceIsSelected () {
+  void draftSchedule_noOpWhenNoFaceIsSelected () {
     app.allFaces.makeEmpty(1);
     app.Select3D.faceSelection = new int[0];
 
-    int scheduled = app.scheduleAutoScheduleFromSelectedFaces();
+    int scheduled = app.scheduleDraftScheduleFromSelectedFaces();
 
     assertEquals(0, scheduled);
   }
 
   @Test
-  void autoSchedule_noOpWhenProductionRateIsNotPositive () {
+  void draftSchedule_noOpWhenProductionRateIsNotPositive () {
     int f = createFlatRectFace(1, 1);
     int a = app.allActivities.create("Roof", -1);
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", f), a);
     app.Select3D.faceSelection = new int[]{ f };
     app.scheduleProductionRateM2PerDay = 0;
 
-    int scheduled = app.scheduleAutoScheduleFromSelectedFaces();
+    int scheduled = app.scheduleDraftScheduleFromSelectedFaces();
 
     assertEquals(0, scheduled);
     assertEquals(0, app.allActivities.scheduleStart[a], 0.0001); // untouched
   }
 
   @Test
-  void autoSchedule_skipsASelectedFaceWithNoLinkedActivity () {
+  void draftSchedule_skipsASelectedFaceWithNoLinkedActivity () {
     int f = createFlatRectFace(1, 1); // never linked to anything
     app.Select3D.faceSelection = new int[]{ f };
     app.scheduleProductionRateM2PerDay = 1;
 
-    int scheduled = app.scheduleAutoScheduleFromSelectedFaces();
+    int scheduled = app.scheduleDraftScheduleFromSelectedFaces();
 
     assertEquals(0, scheduled);
   }
 
   @Test
-  void autoSchedule_singleActivity_durationIsAreaOverRateRoundedUp () {
+  void draftSchedule_singleActivity_durationIsAreaOverRateRoundedUp () {
     int f = createFlatRectFace(2, 1.5f); // area 3
     int a = app.allActivities.create("Roof", -1);
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", f), a);
@@ -1506,7 +1506,7 @@ class ScheduleMenuActionsTest {
     app.scheduleProductionRateM2PerDay = 2; // 3 / 2 = 1.5 -> ceil = 2 days
     app.scheduleAsOfDate = app.allActivities.daysFromYMD(2026, 1, 1);
 
-    int scheduled = app.scheduleAutoScheduleFromSelectedFaces();
+    int scheduled = app.scheduleDraftScheduleFromSelectedFaces();
 
     assertEquals(1, scheduled);
     assertEquals(app.scheduleAsOfDate, app.allActivities.scheduleStart[a], 0.0001);
@@ -1514,7 +1514,7 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
-  void autoSchedule_sequentialMode_secondActivityStartsWhenTheFirstFinishes () {
+  void draftSchedule_sequentialMode_secondActivityStartsWhenTheFirstFinishes () {
     int fA = createFlatRectFace(1, 1); // area 1
     int fB = createEastWallFace();     // area 1, shares no vertex with fA
     int aA = app.allActivities.create("A", -1);
@@ -1524,9 +1524,9 @@ class ScheduleMenuActionsTest {
     app.Select3D.faceSelection = new int[]{ fA, fB };
     app.scheduleProductionRateM2PerDay = 1; // 1 day each
     app.scheduleAsOfDate = app.allActivities.daysFromYMD(2026, 1, 1);
-    app.scheduleAutoScheduleSequential = true;
+    app.scheduleDraftScheduleSequential = true;
 
-    int scheduled = app.scheduleAutoScheduleFromSelectedFaces();
+    int scheduled = app.scheduleDraftScheduleFromSelectedFaces();
 
     assertEquals(2, scheduled);
     assertEquals(app.scheduleAsOfDate, app.allActivities.scheduleStart[aA], 0.0001);
@@ -1536,7 +1536,7 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
-  void autoSchedule_parallelMode_bothActivitiesStartOnTheAnchorDate () {
+  void draftSchedule_parallelMode_bothActivitiesStartOnTheAnchorDate () {
     int fA = createFlatRectFace(1, 1);
     int fB = createEastWallFace();
     int aA = app.allActivities.create("A", -1);
@@ -1546,9 +1546,9 @@ class ScheduleMenuActionsTest {
     app.Select3D.faceSelection = new int[]{ fA, fB };
     app.scheduleProductionRateM2PerDay = 1;
     app.scheduleAsOfDate = app.allActivities.daysFromYMD(2026, 1, 1);
-    app.scheduleAutoScheduleSequential = false;
+    app.scheduleDraftScheduleSequential = false;
 
-    app.scheduleAutoScheduleFromSelectedFaces();
+    app.scheduleDraftScheduleFromSelectedFaces();
 
     assertEquals(app.scheduleAsOfDate, app.allActivities.scheduleStart[aA], 0.0001);
     assertEquals(app.scheduleAsOfDate, app.allActivities.scheduleStart[aB], 0.0001); // same start, not back-to-back
@@ -1557,7 +1557,7 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
-  void autoSchedule_noAsOfDateSet_fallsBackToTodaysDate () {
+  void draftSchedule_noAsOfDateSet_fallsBackToTodaysDate () {
     int f = createFlatRectFace(1, 1);
     int a = app.allActivities.create("Roof", -1);
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", f), a);
@@ -1565,14 +1565,14 @@ class ScheduleMenuActionsTest {
     app.scheduleProductionRateM2PerDay = 1;
     app.scheduleAsOfDate = 0; // not set
 
-    app.scheduleAutoScheduleFromSelectedFaces();
+    app.scheduleDraftScheduleFromSelectedFaces();
 
     float expectedToday = app.allActivities.daysFromYMD(app.year(), app.month(), app.day());
     assertEquals(expectedToday, app.allActivities.scheduleStart[a], 0.0001);
   }
 
   @Test
-  void autoSchedule_clusterFromAutoLink_parentRollsUpMinStartAndMaxFinish () {
+  void draftSchedule_clusterFromAutoLink_parentRollsUpMinStartAndMaxFinish () {
     int p0 = app.allPoints.create(0, 0, 0);
     int p1 = app.allPoints.create(1, 0, 0);
     int p2 = app.allPoints.create(1, 1, 0);
@@ -1585,9 +1585,9 @@ class ScheduleMenuActionsTest {
 
     app.scheduleProductionRateM2PerDay = 1; // 0.5 / 1 = 0.5 -> ceil = 1 day each
     app.scheduleAsOfDate = app.allActivities.daysFromYMD(2026, 1, 1);
-    app.scheduleAutoScheduleSequential = true;
+    app.scheduleDraftScheduleSequential = true;
 
-    int scheduled = app.scheduleAutoScheduleFromSelectedFaces();
+    int scheduled = app.scheduleDraftScheduleFromSelectedFaces();
 
     assertEquals(2, scheduled); // only the 2 children - the parent rollup isn't counted
 
@@ -1663,7 +1663,7 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
-  void commandLine_autoScheduleFromSelectedFaces_runsThroughRealDispatch () {
+  void commandLine_draftScheduleFromSelectedFaces_runsThroughRealDispatch () {
     app.allActions = new java.util.HashMap<>();
     app.build_allActions();
     int f = createFlatRectFace(1, 1);
@@ -1673,7 +1673,7 @@ class ScheduleMenuActionsTest {
     app.scheduleProductionRateM2PerDay = 1;
     app.scheduleAsOfDate = app.allActivities.daysFromYMD(2026, 1, 1);
 
-    app.runScriptLine("Auto Schedule From Selected Faces");
+    app.runScriptLine("Draft Schedule From Selected Faces");
 
     assertEquals(app.scheduleAsOfDate, app.allActivities.scheduleStart[a], 0.0001);
   }
@@ -2800,7 +2800,7 @@ class ScheduleMenuActionsTest {
     assertEquals(app.allActivities.daysFromYMD(2026, 6, 1), app.scheduleAsOfDate, 0.001);
   }
 
-  // ================= scheduleSetProductionRate / scheduleSetAutoScheduleSequential
+  // ================= scheduleSetProductionRate / scheduleSetDraftScheduleSequential
   // (scheduleMenuActions.pde) ================================================
   // Command-line counterparts to the Activities tab's own Production
   // Rate / Sequential Scheduling Spinners (uiRollout.pde), same
@@ -2823,10 +2823,10 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
-  void setAutoScheduleSequential_setsTheFlag () {
-    app.scheduleAutoScheduleSequential = true;
-    app.scheduleSetAutoScheduleSequential(false);
-    assertFalse(app.scheduleAutoScheduleSequential);
+  void setDraftScheduleSequential_setsTheFlag () {
+    app.scheduleDraftScheduleSequential = true;
+    app.scheduleSetDraftScheduleSequential(false);
+    assertFalse(app.scheduleDraftScheduleSequential);
   }
 
   @Test
@@ -2840,13 +2840,13 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
-  void commandLine_setAutoScheduleSequential_runsThroughRealDispatch () {
+  void commandLine_setDraftScheduleSequential_runsThroughRealDispatch () {
     app.allActions = new java.util.HashMap<>();
     app.build_allActions();
 
-    app.runScriptLine("SetAutoScheduleSequential false");
+    app.runScriptLine("SetDraftScheduleSequential false");
 
-    assertFalse(app.scheduleAutoScheduleSequential);
+    assertFalse(app.scheduleDraftScheduleSequential);
   }
 
   // ================= scheduleShowTab =========================================
