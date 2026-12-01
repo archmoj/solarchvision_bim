@@ -311,6 +311,41 @@ class ResourceOverallocationResult {
 // (this file's own header comment), so there's no loop-the-whole-thing-
 // repeatedly cost to worry about here, only ever a single pass.
 ResourceOverallocationResult computeResourceOverallocation () {
+  return computeResourceOverallocationWithDateOverrides(null);
+}
+
+// Reads Activity a's own [scheduleStart, scheduleFinish] as a 2-float
+// array - overrideDatesByActivity's own entry for a when one exists,
+// its own live stored dates otherwise. Broken out purely so
+// computeResourceOverallocationWithDateOverrides() below doesn't repeat
+// this same null-check/containsKey dance at both of its own call sites
+// (the date-range pass and the day-by-day demand pass).
+float[] effectiveDatesForOverallocation (int a, java.util.Map<Integer, float[]> overrideDatesByActivity) {
+  if (overrideDatesByActivity != null && overrideDatesByActivity.containsKey(a)) return overrideDatesByActivity.get(a);
+  return new float[]{ allActivities.getScheduleStart(a), allActivities.getScheduleFinish(a) };
+}
+
+// Same algorithm as computeResourceOverallocation() above (that method's
+// own header comment covers the occupancy-range/complexity reasoning in
+// full - nothing below changes either), except every date read is routed
+// through effectiveDatesForOverallocation() just above: when
+// overrideDatesByActivity is non-null and has an entry for a given
+// Activity, THAT candidate [start, finish] is used in place of its own
+// live stored dates; every Activity with no entry in the map (every
+// Activity at all, when overrideDatesByActivity is null) is read exactly
+// as before. overrideDatesByActivity == null is byte-for-byte the
+// original algorithm - computeResourceOverallocation() above is just
+// that call, kept as its own zero-arg entry point so every existing
+// caller is untouched.
+//
+// This is scheduleReduceOverallocation.pde's own hook: it scores "what
+// would project-wide overallocation look like if these specific
+// (in-subtree) Activities moved to these candidate dates, with every
+// Activity OUTSIDE the subtree left exactly where it already lives" -
+// reusing this exact sweep rather than a second, parallel one, so the
+// two features can never silently drift onto two different definitions
+// of "overallocated".
+ResourceOverallocationResult computeResourceOverallocationWithDateOverrides (java.util.Map<Integer, float[]> overrideDatesByActivity) {
 
   ResourceOverallocationResult result = new ResourceOverallocationResult();
   int numResources = allResources.num;
@@ -335,8 +370,9 @@ ResourceOverallocationResult computeResourceOverallocation () {
       if (allResourceAssignments.getResourceIndex(asg) != r) continue;
       int a = allResourceAssignments.getActivityIndex(asg);
       if (a < 0 || a >= allActivities.num || allActivities.isDeleted(a)) continue;
-      int ss = (int) allActivities.getScheduleStart(a);
-      int sf = (int) allActivities.getScheduleFinish(a);
+      float[] effectiveDates = effectiveDatesForOverallocation(a, overrideDatesByActivity);
+      int ss = (int) effectiveDates[0];
+      int sf = (int) effectiveDates[1];
       if (ss == 0 && sf == 0) continue;
 
       if (!any || ss < minDay) minDay = ss;
@@ -354,8 +390,9 @@ ResourceOverallocationResult computeResourceOverallocation () {
         if (allResourceAssignments.getResourceIndex(asg) != r) continue;
         int a = allResourceAssignments.getActivityIndex(asg);
         if (a < 0 || a >= allActivities.num || allActivities.isDeleted(a)) continue;
-        int ss = (int) allActivities.getScheduleStart(a);
-        int sf = (int) allActivities.getScheduleFinish(a);
+        float[] effectiveDates = effectiveDatesForOverallocation(a, overrideDatesByActivity);
+        int ss = (int) effectiveDates[0];
+        int sf = (int) effectiveDates[1];
         if (ss == 0 && sf == 0) continue;
         if (day < ss || day > sf) continue; // outside this Activity's own occupancy range (this method's own header comment)
 

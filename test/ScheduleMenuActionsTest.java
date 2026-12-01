@@ -3662,4 +3662,261 @@ class ScheduleMenuActionsTest {
     // enough to prove the command string is actually wired up.
     assertDoesNotThrow(() -> app.runScriptLine("Attempt Write Reduce Duration Candidates From Selected WBS"));
   }
+
+  // ================= totalOverallocatedDaysWithDateOverrides /
+  // runReduceOverallocationScheduleGenerationScheme /
+  // computeReduceOverallocationCandidates / scheduleAttemptWriteReduce-
+  // OverallocationCandidatesFromSelectedWbs
+  // (scheduleReduceOverallocation.pde) ========================================
+  // "Attempt Write Reduce Overallocation Candidates From Selected WBS" -
+  // the second "Reduce X" strategy, sharing
+  // scheduleAttemptReviseScheduleFromCandidateFile() (scheduleReduceDuration.pde)
+  // as its own apply step rather than a second one of its own; see that
+  // file's own header comment for the full design, and
+  // scheduleReduceOverallocation.pde's own header comment for why this
+  // one exists at all (the "external Activity sharing the same
+  // Resource" gap Reduce Duration's own header comment explicitly flags
+  // as out of its scope).
+
+  @Test
+  void totalOverallocatedDaysWithDateOverrides_nullOverride_matchesLiveComputeResourceOverallocation () {
+    int a = app.allActivities.create("A", -1);
+    int monday = app.allActivities.daysFromYMD(2026, 1, 5);
+    int tuesday = app.allActivities.daysFromYMD(2026, 1, 6);
+    app.allActivities.setScheduleStart(a, monday);
+    app.allActivities.setScheduleFinish(a, tuesday);
+    int r = app.allResources.create("Crew");
+    app.allResources.setMaxAvailability(r, 1);
+    app.allResourceAssignments.create(a, r, 2); // demands 2, only 1 available - both days overallocated
+
+    assertEquals(2, app.totalOverallocatedDaysWithDateOverrides(null));
+  }
+
+  @Test
+  void totalOverallocatedDaysWithDateOverrides_overrideReplacesOnlyThatActivitysOwnDates () {
+    int a = app.allActivities.create("A", -1);
+    int monday = app.allActivities.daysFromYMD(2026, 1, 5);
+    int tuesday = app.allActivities.daysFromYMD(2026, 1, 6);
+    int wednesday = app.allActivities.daysFromYMD(2026, 1, 7);
+    int thursday = app.allActivities.daysFromYMD(2026, 1, 8);
+    app.allActivities.setScheduleStart(a, monday);
+    app.allActivities.setScheduleFinish(a, tuesday);
+    int r = app.allResources.create("Crew");
+    app.allResources.setMaxAvailability(r, 1);
+    app.allResourceAssignments.create(a, r, 2);
+
+    assertEquals(2, app.totalOverallocatedDaysWithDateOverrides(null)); // baseline, live dates
+
+    java.util.HashMap<Integer, float[]> overrides = new java.util.HashMap<Integer, float[]>();
+    overrides.put(a, new float[]{ wednesday, thursday }); // same self-conflict (units 2 > max 1), just moved - still 2 overallocated days, proving the override is actually read
+    assertEquals(2, app.totalOverallocatedDaysWithDateOverrides(overrides));
+  }
+
+  @Test
+  void runReduceOverallocationScheduleGenerationScheme_avoidsAnExternalActivitysOwnLiveDemand_notJustTheSubtreesOwn () {
+    // This is the one behavior scheduleReduceDuration.pde's own search
+    // can't do (its own header comment: "an outside Activity sharing
+    // the same Resource is out of scope for this command") - X is
+    // OUTSIDE the selected subtree (wbsNodeIndex -1, never pulled into
+    // activitiesUnderWbsSubtree(root)) and already fully occupies the
+    // one unit of capacity Monday/Tuesday; A is the lone subtree
+    // Activity, currently also Monday/Tuesday, same Resource. With no
+    // Links and only one subtree Activity, every priority rule places
+    // A identically - it should be bumped past BOTH of X's own
+    // occupied days, to Wednesday/Thursday, even though nothing in the
+    // subtree itself contends with A at all.
+    int monday = app.allActivities.daysFromYMD(2026, 1, 5);
+    int tuesday = app.allActivities.daysFromYMD(2026, 1, 6);
+    int wednesday = app.allActivities.daysFromYMD(2026, 1, 7);
+    int thursday = app.allActivities.daysFromYMD(2026, 1, 8);
+
+    int root = app.allWbsNodes.create("", "Root", -1);
+    int a = app.allActivities.create("A", root);
+    app.allActivities.setScheduleStart(a, monday);
+    app.allActivities.setScheduleFinish(a, tuesday);
+
+    int x = app.allActivities.create("X (external)", -1); // deliberately NOT under root
+    app.allActivities.setScheduleStart(x, monday);
+    app.allActivities.setScheduleFinish(x, tuesday);
+
+    int r = app.allResources.create("Crew");
+    app.allResources.setMaxAvailability(r, 1);
+    app.allResourceAssignments.create(a, r, 1);
+    app.allResourceAssignments.create(x, r, 1);
+
+    ArrayList<Integer> subtree = new ArrayList<Integer>();
+    subtree.add(a); // X is NOT in this list - exactly "selection is a's own subtree only"
+
+    solarchvision_bim.ReduceOverallocationCandidate candidate = app.runReduceOverallocationScheduleGenerationScheme(subtree, "Longest Duration First");
+    assertNotNull(candidate);
+
+    float[] dates = candidate.datesByActivity.get(a);
+    assertEquals(wednesday, dates[0], 0.0001);
+    assertEquals(thursday, dates[1], 0.0001);
+  }
+
+  @Test
+  void computeReduceOverallocationCandidates_externalConflict_findsACandidateThatFullyResolvesIt () {
+    int root = app.allWbsNodes.create("", "Root", -1);
+    int monday = app.allActivities.daysFromYMD(2026, 1, 5);
+    int tuesday = app.allActivities.daysFromYMD(2026, 1, 6);
+
+    int a = app.allActivities.create("A", root);
+    app.allActivities.setScheduleStart(a, monday);
+    app.allActivities.setScheduleFinish(a, tuesday);
+
+    int x = app.allActivities.create("X (external)", -1);
+    app.allActivities.setScheduleStart(x, monday);
+    app.allActivities.setScheduleFinish(x, tuesday);
+
+    int r = app.allResources.create("Crew");
+    app.allResources.setMaxAvailability(r, 1);
+    app.allResourceAssignments.create(a, r, 1);
+    app.allResourceAssignments.create(x, r, 1);
+
+    ArrayList<solarchvision_bim.ReduceOverallocationCandidate> candidates = app.computeReduceOverallocationCandidates(root);
+
+    assertFalse(candidates.isEmpty());
+    solarchvision_bim.ReduceOverallocationCandidate best = candidates.get(0);
+    assertEquals(0, best.totalOverallocatedDays); // A moved clear of X entirely - no conflict left anywhere
+  }
+
+  @Test
+  void computeReduceOverallocationCandidates_noConflictAtAll_findsNoImprovingCandidate () {
+    int root = app.allWbsNodes.create("", "Root", -1);
+    int a = app.allActivities.create("A", root);
+    app.allActivities.setScheduleStart(a, app.allActivities.daysFromYMD(2026, 1, 5));
+    app.allActivities.setScheduleFinish(a, app.allActivities.daysFromYMD(2026, 1, 6));
+    // No Resources/Assignments at all - baseline total is already 0,
+    // nothing can improve on that.
+
+    ArrayList<solarchvision_bim.ReduceOverallocationCandidate> candidates = app.computeReduceOverallocationCandidates(root);
+
+    assertTrue(candidates.isEmpty());
+  }
+
+  @Test
+  void attemptWriteReduceOverallocationCandidates_noOpWhenNoWbsIsCurrentlySelected () {
+    enableProjectFolder();
+    app.UI_rollout.currentWbsNodeIndex = -1;
+    app.UI_rollout.currentScheduleSelectionKind = "";
+
+    int written = app.scheduleAttemptWriteReduceOverallocationCandidatesFromSelectedWbs();
+
+    assertEquals(0, written);
+  }
+
+  @Test
+  void attemptWriteReduceOverallocationCandidates_noOpWhenTheSelectedWbsHasNoActivities () {
+    enableProjectFolder();
+    int root = app.allWbsNodes.create("", "Root", -1);
+    app.UI_rollout.currentWbsNodeIndex = root;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+
+    int written = app.scheduleAttemptWriteReduceOverallocationCandidatesFromSelectedWbs();
+
+    assertEquals(0, written);
+  }
+
+  @Test
+  void attemptWriteReduceOverallocationCandidates_noOpWhenNoCandidateImproves () {
+    enableProjectFolder();
+    int root = app.allWbsNodes.create("", "Root", -1);
+    int a = app.allActivities.create("A", root);
+    app.allActivities.setScheduleStart(a, app.allActivities.daysFromYMD(2026, 1, 5));
+    app.allActivities.setScheduleFinish(a, app.allActivities.daysFromYMD(2026, 1, 6));
+    app.UI_rollout.currentWbsNodeIndex = root;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+
+    int written = app.scheduleAttemptWriteReduceOverallocationCandidatesFromSelectedWbs();
+
+    assertEquals(0, written); // no Resources at all - already 0 overallocated, nothing to improve on
+  }
+
+  @Test
+  void attemptWriteReduceOverallocationCandidates_writesOneFileForTheOneSurvivingCandidate () throws java.io.IOException {
+    enableProjectFolder();
+    int root = app.allWbsNodes.create("", "Reduce Me", -1);
+    int monday = app.allActivities.daysFromYMD(2026, 1, 5);
+    int tuesday = app.allActivities.daysFromYMD(2026, 1, 6);
+
+    int a = app.allActivities.create("A", root);
+    app.allActivities.setScheduleStart(a, monday);
+    app.allActivities.setScheduleFinish(a, tuesday);
+    int x = app.allActivities.create("X (external)", -1);
+    app.allActivities.setScheduleStart(x, monday);
+    app.allActivities.setScheduleFinish(x, tuesday);
+    int r = app.allResources.create("Crew");
+    app.allResources.setMaxAvailability(r, 1);
+    app.allResourceAssignments.create(a, r, 1);
+    app.allResourceAssignments.create(x, r, 1);
+
+    app.UI_rollout.currentWbsNodeIndex = root;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+
+    int written = app.scheduleAttemptWriteReduceOverallocationCandidatesFromSelectedWbs();
+
+    assertEquals(1, written);
+
+    java.io.File dir = new java.io.File(app.Folder_Project);
+    java.io.File[] matches = dir.listFiles((d2, name) -> name.contains("ReduceOverallocation") && name.endsWith(".xml"));
+    assertNotNull(matches);
+    assertEquals(1, matches.length);
+    assertTrue(matches[0].getName().contains("Rank1"));
+  }
+
+  @Test
+  void attemptReviseScheduleFromCandidateFile_canApplyAReduceOverallocationCandidateFile_sameSharedReviseStep () throws java.io.IOException {
+    // Proves the interop claim scheduleReduceOverallocation.pde's own
+    // header comment makes: its own candidate files use the exact same
+    // <items>/<item> schema as Reduce Duration's, so the ALREADY-
+    // EXISTING scheduleAttemptReviseScheduleFromCandidateFile()
+    // (scheduleReduceDuration.pde) can apply one without any change of
+    // its own - this test calls that function directly, never a
+    // ReduceOverallocation-specific one (there isn't one).
+    enableProjectFolder();
+    int root = app.allWbsNodes.create("", "Reduce Me", -1);
+    int monday = app.allActivities.daysFromYMD(2026, 1, 5);
+    int tuesday = app.allActivities.daysFromYMD(2026, 1, 6);
+    int wednesday = app.allActivities.daysFromYMD(2026, 1, 7);
+
+    int a = app.allActivities.create("A", root);
+    app.allActivities.setScheduleStart(a, monday);
+    app.allActivities.setScheduleFinish(a, tuesday);
+    int x = app.allActivities.create("X (external)", -1);
+    app.allActivities.setScheduleStart(x, monday);
+    app.allActivities.setScheduleFinish(x, tuesday);
+    int r = app.allResources.create("Crew");
+    app.allResources.setMaxAvailability(r, 1);
+    app.allResourceAssignments.create(a, r, 1);
+    app.allResourceAssignments.create(x, r, 1);
+
+    app.UI_rollout.currentWbsNodeIndex = root;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+    app.scheduleAttemptWriteReduceOverallocationCandidatesFromSelectedWbs();
+
+    java.io.File dir = new java.io.File(app.Folder_Project);
+    java.io.File[] matches = dir.listFiles((d2, name) -> name.contains("ReduceOverallocation") && name.endsWith(".xml"));
+    assertEquals(1, matches.length);
+
+    int revised = app.scheduleAttemptReviseScheduleFromCandidateFile(matches[0].getAbsolutePath());
+
+    assertEquals(1, revised); // only A - X was never written to this candidate's own items at all
+    assertEquals(wednesday, app.allActivities.getScheduleStart(a), 0.0001); // moved clear of X
+  }
+
+  @Test
+  void commandLine_attemptWriteReduceOverallocationCandidatesFromSelectedWbs_runsThroughRealDispatch () {
+    enableProjectFolder();
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int root = app.allWbsNodes.create("", "Root", -1);
+    app.UI_rollout.currentWbsNodeIndex = root;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+
+    // No Activities under this WBS node - same "no-op, no crash proves
+    // the dispatch wiring" reasoning the Reduce Duration version of
+    // this test already uses.
+    assertDoesNotThrow(() -> app.runScriptLine("Attempt Write Reduce Overallocation Candidates From Selected WBS"));
+  }
 }

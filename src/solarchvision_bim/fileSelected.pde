@@ -31,11 +31,14 @@ void selectFile_SaveAs () {
 // "Attempt Revise Schedule From Candidate" (scheduleReduceDuration.pde) -
 // an open-style dialog, same as selectFile_Open() above, since it's
 // always picking one of the XML files "Attempt Write Reduce Duration
-// Candidates From Selected WBS" already wrote into Folder_Project, never
-// naming a new one.
+// Candidates From Selected WBS" or "Attempt Write Reduce Overallocation
+// Candidates From Selected WBS" (scheduleReduceOverallocation.pde)
+// already wrote into Folder_Project, never naming a new one - the
+// dialog's own prompt names both now that there are two candidate
+// families sharing this one Revise step.
 void selectFile_AttemptReviseScheduleFromCandidate () {
   isFileOperationInProgress = true;
-  selectInput("Select a Reduce Duration candidate file:", "_fileSelected_AttemptReviseScheduleFromCandidate", new File(Folder_Project + "/_.xml"));
+  selectInput("Select a Reduce Duration/Overallocation candidate file:", "_fileSelected_AttemptReviseScheduleFromCandidate", new File(Folder_Project + "/_.xml"));
 }
 
 void selectFile_ImportObj () {

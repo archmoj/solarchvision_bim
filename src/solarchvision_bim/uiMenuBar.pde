@@ -865,6 +865,7 @@ class UI_menuBar {
       "Draft Schedule From Selected Polylines",
       ___divider___,
       "Attempt Write Reduce Duration Candidates From Selected WBS",
+      "Attempt Write Reduce Overallocation Candidates From Selected WBS",
       "Attempt Revise Schedule From Candidate",
       ___divider___,
       "Put Activity On Hold",

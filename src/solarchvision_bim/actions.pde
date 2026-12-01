@@ -1038,6 +1038,10 @@ void build_allActions() {
     scheduleAttemptWriteReduceDurationCandidatesFromSelectedWbs();
   });
 
+  putAction("Attempt Write Reduce Overallocation Candidates From Selected WBS", () -> {
+    scheduleAttemptWriteReduceOverallocationCandidatesFromSelectedWbs();
+  });
+
   putAction("Attempt Revise Schedule From Candidate", () -> {
     selectFile_AttemptReviseScheduleFromCandidate();
   });

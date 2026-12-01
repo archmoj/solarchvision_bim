@@ -2094,6 +2094,51 @@ click can't supply any extra target/text/number of its own:
     an error on its own - only reported if nothing in the file could be
     applied at all. One undo step for the whole file, same granularity
     `Draft Schedule From Selected Faces`'s own apply step already uses
+-   `Attempt Write Reduce Overallocation Candidates From Selected WBS`:
+    the second "Reduce X" strategy, sharing the exact same
+    `Attempt Revise Schedule From Candidate` apply step above rather
+    than a second one of its own - its own candidate files use the
+    identical XML schema, just a different root tag and score field, so
+    that one Revise step reads either kind without caring which wrote
+    it.
+
+    This exists to close a gap `Attempt Write Reduce Duration
+    Candidates...` deliberately leaves open: that command's own search
+    only ever levels Resource demand AMONG the selected WBS subtree's
+    own Activities - an outside Activity sharing the same Resource is
+    entirely out of its scope, so one of its candidates can still leave
+    (or even worsen) a real conflict `Check Resource Overallocation`
+    would flag. This command runs the same search (the same 4 priority
+    rules, the same fixed Links/durations, the same WBS-subtree
+    selection), except:
+
+      - its own placement step treats every Resource-sharing Activity
+        OUTSIDE the selected subtree as fixed, already-consumed
+        capacity (read from its own live dates, never moved), so the
+        search actively steers subtree Activities clear of outside work
+        wherever precedence still allows it to;
+      - and a candidate is scored by total project-wide overallocated
+        Resource-days (the same count `Check Resource Overallocation`
+        itself would report, with the subtree's own Activities swapped
+        to that candidate's dates and everything else left exactly
+        where it lives) - never by how early the subtree finishes. Only
+        a candidate that leaves STRICTLY FEWER overallocated
+        Resource-days than the subtree's own current schedule is kept;
+        a candidate that finishes earlier but resolves nothing is
+        exactly as useless here as a non-improving candidate is to
+        Reduce Duration.
+
+    Files are named
+    `<ProjectName>_ReduceOverallocation_<WbsNodeName>_Rank<N>.xml` (Rank
+    1 = fewest overallocated Resource-days left) into the project's own
+    folder - never into the project file itself, and never touching the
+    live schedule until `Attempt Revise Schedule From Candidate` above
+    is explicitly run on one of them. Same "Attempt" reasoning as Reduce
+    Duration above: a correctly-invoked `Attempt Write...` can still
+    come back with nothing (a message, not an error) because the
+    selected subtree genuinely has no overallocation worth resequencing
+    away, or because resequencing it can't actually relieve any -
+    neither means the person did anything wrong
 -   `New Calendar`: creates a new Calendar named "Calendar N" with a
     default Monday-Friday working-days pattern and no exception days.
     The very first Calendar created in a project also becomes the
