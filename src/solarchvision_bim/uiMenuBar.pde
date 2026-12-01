@@ -1400,15 +1400,19 @@ class UI_menuBar {
       (UI_Y_moved == this.keyboardNavigated_Y_moved);
   }
 
-  // Returns the next selectable child of parent p starting from `from`
-  // and moving in direction `dir` (+1 / -1). Dividers are skipped. Index 0
-  // (the parent tab itself, i.e. "no child") is always a valid stop.
-  // Returns `from` if there is nowhere to go.
-  int stepChild (int p, int from, int dir) {
-    for (int j = from + dir; (j >= 0) && (j < this.Items[p].length); j += dir) {
+  // Returns the next selectable child of parent p starting from
+  // `startAt` and moving in direction `dir` (+1 / -1). Dividers are
+  // skipped. Index 0 (the parent tab itself, i.e. "no child") is always
+  // a valid stop. Returns `startAt` if there is nowhere to go. Not
+  // named `from` - a newer Processing preprocessor's grammar treats a
+  // bare `from` (and `to`) as a reserved token outside a plain
+  // identifier position; see scheduleLinking.pde's own header note on
+  // the same fix applied there.
+  int stepChild (int p, int startAt, int dir) {
+    for (int j = startAt + dir; (j >= 0) && (j < this.Items[p].length); j += dir) {
       if ((j == 0) || !isDivider(this.Items[p][j])) return j;
     }
-    return from;
+    return startAt;
   }
 
   // Clamp child j into parent p's range and make sure it is not a divider.

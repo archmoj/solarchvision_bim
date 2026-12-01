@@ -683,9 +683,13 @@ float[] hoverQuadrantPosition (float xMouse, float yMouse, float destX, float de
 // Moves one axis at a time rather than diagonally, so each candidate
 // still reads as a box directly above/below or directly left/right of
 // its quadrant's own anchor corner, not an arbitrary point in space.
-float[] hoverAxisShiftPosition (float[] from, float destX, float destY, float destW, float destH, float boxW, float boxH, float stepSize, boolean alongX, int direction, int steps) {
-  float boxX = from[0];
-  float boxY = from[1];
+// Not named `from` - a newer Processing preprocessor's grammar treats
+// a bare `from` (and `to`) as a reserved token outside a plain
+// identifier position; see scheduleLinking.pde's own header note on
+// the same fix applied there.
+float[] hoverAxisShiftPosition (float[] startPos, float destX, float destY, float destW, float destH, float boxW, float boxH, float stepSize, boolean alongX, int direction, int steps) {
+  float boxX = startPos[0];
+  float boxY = startPos[1];
 
   if (alongX) {
     boxX = hoverClampAxis(boxX + direction * steps * stepSize, destX, destW, boxW, hoverStrokeInset);

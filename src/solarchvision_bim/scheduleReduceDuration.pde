@@ -172,9 +172,13 @@ ReduceDurationCandidate runReduceDurationScheduleGenerationScheme (ArrayList<Int
     internalPredsOf.put(a, new java.util.ArrayList<Integer>());
   }
   for (int l = 0; l < allLinks.num; l++) {
-    int from = allLinks.getFromActivity(l);
-    int to = allLinks.getToActivity(l);
-    if (subtreeSet.contains(from) && subtreeSet.contains(to)) internalPredsOf.get(to).add(from);
+    // Not named `from`/`to` - a newer Processing preprocessor's
+    // grammar treats those bare words as reserved tokens outside a
+    // plain identifier position; see scheduleLinking.pde's own header
+    // note on the same fix applied there.
+    int fromAct = allLinks.getFromActivity(l);
+    int toAct = allLinks.getToActivity(l);
+    if (subtreeSet.contains(fromAct) && subtreeSet.contains(toAct)) internalPredsOf.get(toAct).add(fromAct);
   }
 
   ReduceDurationCandidate result = new ReduceDurationCandidate();

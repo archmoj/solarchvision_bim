@@ -6231,16 +6231,22 @@ class UI_rollout {
     // scope scheduleLinking.pde's own header comment already settled on
     // for this feature area.
     for (int l = 0; l < allLinks.num; l++) {
-      int from = allLinks.getFromActivity(l);
+      // Not named `from` - a newer Processing preprocessor's grammar
+      // treats a bare `from` (and `to`) as a reserved token outside a
+      // plain identifier position; see scheduleLinking.pde's own
+      // header note on the same fix applied there. The compound names
+      // below (fromSs, fromX, fromY, ...) are unaffected - only the
+      // bare word itself is reserved.
+      int fromAct = allLinks.getFromActivity(l);
       int dest = allLinks.getToActivity(l);
-      if (from < 0 || from >= allActivities.num || dest < 0 || dest >= allActivities.num) continue;
-      if (!rowHasBar[from] || !rowHasBar[dest]) continue;
+      if (fromAct < 0 || fromAct >= allActivities.num || dest < 0 || dest >= allActivities.num) continue;
+      if (!rowHasBar[fromAct] || !rowHasBar[dest]) continue;
 
-      float fromSs = allActivities.getScheduleStart(from), fromSf = allActivities.getScheduleFinish(from);
+      float fromSs = allActivities.getScheduleStart(fromAct), fromSf = allActivities.getScheduleFinish(fromAct);
       float toSs = allActivities.getScheduleStart(dest), toSf = allActivities.getScheduleFinish(dest);
       float fromX = axisX0 + ganttXFraction(max(fromSs, fromSf), range) * axisW;
       float toX = axisX0 + ganttXFraction(min(toSs, toSf), range) * axisW;
-      float fromY = rowCenterY[from];
+      float fromY = rowCenterY[fromAct];
       float toY = rowCenterY[dest];
 
       strokeWeight(1);

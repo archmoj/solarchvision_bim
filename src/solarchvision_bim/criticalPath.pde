@@ -137,17 +137,21 @@ CriticalPathResult computeCriticalPath () {
 
   int[] indegree = new int[num];
   for (int l = 0; l < allLinks.num; l++) {
-    int from = allLinks.getFromActivity(l);
+    // Not named `from` - a newer Processing preprocessor's grammar
+    // treats a bare `from` (and `to`) as a reserved token outside a
+    // plain identifier position; see scheduleLinking.pde's own header
+    // note on the same fix applied there.
+    int fromAct = allLinks.getFromActivity(l);
     int dest = allLinks.getToActivity(l);
     // Defensive only - Links.removeLinksTouchingActivity() (links.pde)
     // already keeps every live Link's endpoints pointing at non-deleted,
     // in-range Activities, same reasoning every other defensive
     // range/deleted check in this codebase already gives for a Links
     // entry it reads.
-    if (from < 0 || from >= num || dest < 0 || dest >= num) continue;
-    if (!active[from] || !active[dest]) continue;
+    if (fromAct < 0 || fromAct >= num || dest < 0 || dest >= num) continue;
+    if (!active[fromAct] || !active[dest]) continue;
 
-    outgoingLinks.get(from).add(l);
+    outgoingLinks.get(fromAct).add(l);
     incomingLinks.get(dest).add(l);
     indegree[dest]++;
   }

@@ -108,10 +108,19 @@ java.util.LinkedHashSet<Integer> immediateSuccessorActivities (int activityIndex
 
   for (int l = 0; l < allLinks.num; l++) {
     if (allLinks.getFromActivity(l) != activityIndex) continue;
-    int to = allLinks.getToActivity(l);
-    if (to < 0 || to >= allActivities.num) continue;
-    if (allActivities.isDeleted(to)) continue;
-    found.add(to);
+    // Not named `to` - a newer Processing preprocessor's grammar
+    // treats a bare `to` (and `from`) as a reserved token outside a
+    // plain identifier position, failing the whole sketch's build with
+    // a syntax error at the first such declaration it reaches ("Error
+    // on variable assignment near int to =") - this is purely a
+    // Processing-version compatibility fix, `to`/`from` read fine as
+    // identifiers to a reader and always did; every other local
+    // variable actually named `to` or `from` in this codebase got the
+    // same treatment, for the same reason.
+    int succ = allLinks.getToActivity(l);
+    if (succ < 0 || succ >= allActivities.num) continue;
+    if (allActivities.isDeleted(succ)) continue;
+    found.add(succ);
   }
   return found;
 }
@@ -159,10 +168,10 @@ java.util.LinkedHashSet<Integer> immediatePredecessorActivities (int activityInd
 
   for (int l = 0; l < allLinks.num; l++) {
     if (allLinks.getToActivity(l) != activityIndex) continue;
-    int from = allLinks.getFromActivity(l);
-    if (from < 0 || from >= allActivities.num) continue;
-    if (allActivities.isDeleted(from)) continue;
-    found.add(from);
+    int pred = allLinks.getFromActivity(l); // not named `from` - see immediateSuccessorActivities()'s own comment above on why
+    if (pred < 0 || pred >= allActivities.num) continue;
+    if (allActivities.isDeleted(pred)) continue;
+    found.add(pred);
   }
   return found;
 }
