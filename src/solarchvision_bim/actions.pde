@@ -825,8 +825,8 @@ void build_allActions() {
     scheduleSelectAllCriticalGroups();
   });
 
-  putAction("Filter Critical", () -> {
-    scheduleFilterCritical();
+  putAction("Filter Non-Critical From Selection", () -> {
+    scheduleFilterNonCriticalFromSelection();
   });
 
   putAction("Select Immediate Successors", () -> {

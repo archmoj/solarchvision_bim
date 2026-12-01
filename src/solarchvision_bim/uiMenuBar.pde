@@ -836,7 +836,6 @@ class UI_menuBar {
       "New Calendar",
       ___divider___,
       "Compute Critical Path",
-      "Filter Critical", // the "Select All ..." family (incl. the rest of the Critical block) moved to PARENT_SELECT_ALL ("%") - this one stays, it filters the view rather than selecting entities
       ___divider___,
       "New Resource",
       "Check Resource Overallocation",
@@ -864,8 +863,12 @@ class UI_menuBar {
       // Split out of PARENT_SCHEDULE - every literal "Select All ..."
       // item that was there, plus the Immediate/All Successor/Predecessor
       // quad (kept together as one family even though two of the four
-      // aren't literally "Select All ..."). "Filter Critical" stayed
-      // behind in Schedule (see its own comment there).
+      // aren't literally "Select All ...") and "Filter Non-Critical From
+      // Selection" (was "Filter Critical" in Schedule - renamed for
+      // clarity: "filter X from Y" conventionally means removing X, and
+      // this command keeps the critical entities while removing
+      // everything else, so naming what's actually removed avoids
+      // reading backwards).
       //
       // Order, chosen deliberately rather than just carried over from
       // Schedule:
@@ -875,61 +878,72 @@ class UI_menuBar {
       //   pair) rather than by direction, since "one hop" vs. "the whole
       //   up/downstream set" is the more useful split to reach for than
       //   "successors" vs. "predecessors"
-      // - the six status blocks run Critical, Delayed, In Progress, Planned,
-      //   Completed, On Hold - most-needs-attention first, most-settled
-      //   last - EXCEPT In Progress/Planned/Completed are kept adjacent as a
-      //   trio despite that ordering, since they're one three-way split
+      // - "Filter Non-Critical From Selection" comes next, in its own
+      //   divider-bounded row, since it's a selection-narrowing action
+      //   that reads naturally right before the Critical block below it
+      // - within each of the six status blocks, entity types run Groups,
+      //   Faces, Polylines, Model1Ds, Model2Ds, Solids
+      // - the six status blocks run Critical, Delayed, Completed, Planned,
+      //   In Progress, On Hold - deliberately not strict most-urgent-first:
+      //   "Critical, Delayed" already carries the urgency, so the rest
+      //   isn't stacked to feel more alarming than it needs to. Completed
+      //   comes early to give the finished work room to be seen rather
+      //   than burying it last. Completed/Planned/In Progress stay
+      //   adjacent as a trio regardless, since they're one three-way split
       //   of the same As-Of-Date comparison (see this family's own
-      //   README.md documentation), not three independent statuses -
-      //   scattering them apart would read as inconsistent with how the
-      //   feature is actually computed and explained
+      //   README.md documentation), not three independent statuses - and
+      //   placing In Progress last in that trio means it also lands right
+      //   next to On Hold, so glancing at in-progress work doesn't let an
+      //   on-hold item slip from view
       PARENT_SELECT_ALL,
       "Select Immediate Successors",
       "Select Immediate Predecessors",
       "Select All Successors",
       "Select All Predecessors",
       ___divider___,
+      "Filter Non-Critical From Selection",
+      ___divider___,
+      "Select All Critical Groups",
       "Select All Critical Faces",
       "Select All Critical Polylines",
-      "Select All Critical Solids",
       "Select All Critical Model1Ds",
       "Select All Critical Model2Ds",
-      "Select All Critical Groups",
+      "Select All Critical Solids",
       ___divider___,
+      "Select All Delayed Groups",
       "Select All Delayed Faces",
       "Select All Delayed Polylines",
-      "Select All Delayed Solids",
       "Select All Delayed Model1Ds",
       "Select All Delayed Model2Ds",
-      "Select All Delayed Groups",
+      "Select All Delayed Solids",
       ___divider___,
-      "Select All In Progress Faces",
-      "Select All In Progress Polylines",
-      "Select All In Progress Solids",
-      "Select All In Progress Model1Ds",
-      "Select All In Progress Model2Ds",
-      "Select All In Progress Groups",
-      ___divider___,
-      "Select All Planned Faces",
-      "Select All Planned Polylines",
-      "Select All Planned Solids",
-      "Select All Planned Model1Ds",
-      "Select All Planned Model2Ds",
-      "Select All Planned Groups",
-      ___divider___,
+      "Select All Completed Groups",
       "Select All Completed Faces",
       "Select All Completed Polylines",
-      "Select All Completed Solids",
       "Select All Completed Model1Ds",
       "Select All Completed Model2Ds",
-      "Select All Completed Groups",
+      "Select All Completed Solids",
       ___divider___,
+      "Select All Planned Groups",
+      "Select All Planned Faces",
+      "Select All Planned Polylines",
+      "Select All Planned Model1Ds",
+      "Select All Planned Model2Ds",
+      "Select All Planned Solids",
+      ___divider___,
+      "Select All In Progress Groups",
+      "Select All In Progress Faces",
+      "Select All In Progress Polylines",
+      "Select All In Progress Model1Ds",
+      "Select All In Progress Model2Ds",
+      "Select All In Progress Solids",
+      ___divider___,
+      "Select All On Hold Groups",
       "Select All On Hold Faces",
       "Select All On Hold Polylines",
-      "Select All On Hold Solids",
       "Select All On Hold Model1Ds",
       "Select All On Hold Model2Ds",
-      "Select All On Hold Groups"
+      "Select All On Hold Solids"
     },
     {
       PARENT_GUIDE,

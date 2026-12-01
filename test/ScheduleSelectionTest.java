@@ -1317,13 +1317,13 @@ class ScheduleSelectionTest {
     assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
   }
 
-  // ================= filterCriticalFromCurrentSelection ===================
+  // ================= filterNonCriticalFromCurrentSelection ===================
   // (scheduleSelection.pde) - narrows whatever is ALREADY selected, across
   // however many categories at once, rather than replacing one category's
   // whole selection the way every selectXEntitiesOfCategory() above does.
 
   @Test
-  void filterCritical_narrowsAMixedSelectionAcrossCategoriesToOnlyTheCriticalLinkedEntities () {
+  void filterNonCriticalFromSelection_narrowsAMixedSelectionAcrossCategoriesToOnlyTheCriticalLinkedEntities () {
     app.allFaces.makeEmpty(2);
     app.allSolids.create(0, 0, 0, 4, 1, 1, 1, 1, 1, 0, 0, 0, 0);
     int cal = app.scheduleCreateCalendar();
@@ -1346,7 +1346,7 @@ class ScheduleSelectionTest {
     app.Select3D.faceSelection = new int[]{ 0, 1 };
     app.Select3D.solidSelection = new int[]{ 0 };
 
-    int remaining = app.filterCriticalFromCurrentSelection();
+    int remaining = app.filterNonCriticalFromCurrentSelection();
 
     assertEquals(2, remaining);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection); // face 1 dropped - not critical
@@ -1354,19 +1354,19 @@ class ScheduleSelectionTest {
   }
 
   @Test
-  void filterCritical_dropsASelectedFaceWithNoActivityLinkAtAll () {
+  void filterNonCriticalFromSelection_dropsASelectedFaceWithNoActivityLinkAtAll () {
     app.allFaces.makeEmpty(1);
     // face 0 never linked to any Activity at all.
     app.Select3D.faceSelection = new int[]{ 0 };
 
-    int remaining = app.filterCriticalFromCurrentSelection();
+    int remaining = app.filterNonCriticalFromCurrentSelection();
 
     assertEquals(0, remaining);
     assertArrayEquals(new int[0], app.Select3D.faceSelection);
   }
 
   @Test
-  void filterCritical_keepsAFaceWithNoDirectLinkThatInheritsCriticalFromItsLinkedGroup () {
+  void filterNonCriticalFromSelection_keepsAFaceWithNoDirectLinkThatInheritsCriticalFromItsLinkedGroup () {
     app.allFaces.makeEmpty(3);
     app.allGroups.makeEmpty(1);
     app.allGroups.setStart_Face(0, 0);
@@ -1380,14 +1380,14 @@ class ScheduleSelectionTest {
 
     app.Select3D.faceSelection = new int[]{ 1 }; // no direct link of its own - only reachable via the Group
 
-    int remaining = app.filterCriticalFromCurrentSelection();
+    int remaining = app.filterNonCriticalFromCurrentSelection();
 
     assertEquals(1, remaining);
     assertArrayEquals(new int[]{ 1 }, app.Select3D.faceSelection);
   }
 
   @Test
-  void filterCritical_neverAddsAnEntityThatWasNotAlreadySelected () {
+  void filterNonCriticalFromSelection_neverAddsAnEntityThatWasNotAlreadySelected () {
     app.allFaces.makeEmpty(2);
     int cal = app.scheduleCreateCalendar();
     int criticalActivity = app.allActivities.create("Critical", -1);
@@ -1399,14 +1399,14 @@ class ScheduleSelectionTest {
 
     app.Select3D.faceSelection = new int[]{ 0 }; // only face 0 is selected to begin with
 
-    int remaining = app.filterCriticalFromCurrentSelection();
+    int remaining = app.filterNonCriticalFromCurrentSelection();
 
     assertEquals(1, remaining);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection); // face 1 never pulled in, however critical
   }
 
   @Test
-  void filterCritical_dropsEverythingWhenCriticalPathHasNeverBeenComputed () {
+  void filterNonCriticalFromSelection_dropsEverythingWhenCriticalPathHasNeverBeenComputed () {
     app.allFaces.makeEmpty(1);
     int a = app.allActivities.create("Solo", -1);
     app.allActivities.setScheduleStart(a, 0);
@@ -1415,14 +1415,14 @@ class ScheduleSelectionTest {
     app.Select3D.faceSelection = new int[]{ 0 };
     // scheduleComputeCriticalPath() deliberately never called.
 
-    int remaining = app.filterCriticalFromCurrentSelection();
+    int remaining = app.filterNonCriticalFromCurrentSelection();
 
     assertEquals(0, remaining);
     assertArrayEquals(new int[0], app.Select3D.faceSelection);
   }
 
   @Test
-  void filterCritical_dropsEverythingWhenTheCachedResultHasACycle () {
+  void filterNonCriticalFromSelection_dropsEverythingWhenTheCachedResultHasACycle () {
     app.allFaces.makeEmpty(1);
     int a1 = app.allActivities.create("A1", -1);
     int a2 = app.allActivities.create("A2", -1);
@@ -1432,23 +1432,23 @@ class ScheduleSelectionTest {
     app.scheduleComputeCriticalPath();
     app.Select3D.faceSelection = new int[]{ 0 };
 
-    int remaining = app.filterCriticalFromCurrentSelection();
+    int remaining = app.filterNonCriticalFromCurrentSelection();
 
     assertEquals(0, remaining);
     assertArrayEquals(new int[0], app.Select3D.faceSelection);
   }
 
   @Test
-  void filterCritical_onAnAlreadyEmptySelection_isANoOpThatReturnsZero () {
-    int remaining = app.filterCriticalFromCurrentSelection();
+  void filterNonCriticalFromSelection_onAnAlreadyEmptySelection_isANoOpThatReturnsZero () {
+    int remaining = app.filterNonCriticalFromCurrentSelection();
 
     assertEquals(0, remaining);
   }
 
-  // ================= scheduleFilterCritical (scheduleMenuActions.pde) =====
+  // ================= scheduleFilterNonCriticalFromSelection (scheduleMenuActions.pde) =====
 
   @Test
-  void scheduleFilterCritical_delegatesToFilterCriticalFromCurrentSelection () {
+  void scheduleFilterNonCriticalFromSelection_delegatesToFilterNonCriticalFromCurrentSelection () {
     app.allFaces.makeEmpty(2);
     int cal = app.scheduleCreateCalendar();
     int criticalActivity = app.allActivities.create("Critical", -1);
@@ -1459,17 +1459,18 @@ class ScheduleSelectionTest {
     app.scheduleComputeCriticalPath();
     app.Select3D.faceSelection = new int[]{ 0, 1 };
 
-    int remaining = app.scheduleFilterCritical();
+    int remaining = app.scheduleFilterNonCriticalFromSelection();
 
     assertEquals(1, remaining);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
   }
 
-  // ================= Select All Critical / Filter Critical - a complex
-  // network ================================================================
-  // Every selectCritical_*/filterCritical_* test above links a face/
-  // solid/group directly to a plain 2- or 3-Activity fixture. This
-  // exercises both commands against the SAME diverge-then-reconverge
+  // ================= Select All Critical / Filter Non-Critical From
+  // Selection - a complex network =========================================
+  // Every selectCritical_*/filterNonCriticalFromSelection_* test above
+  // links a face/solid/group directly to a plain 2- or 3-Activity
+  // fixture. This exercises both commands against the SAME
+  // diverge-then-reconverge
   // diamond ScheduleTest.java's own
   // computeCriticalPath_diamondNetwork_divergeThenReconverge... test
   // covers at the algorithm level - checking the selection commands
@@ -1477,7 +1478,7 @@ class ScheduleSelectionTest {
   // multi-branch result correctly, not just a trivial one-join network.
 
   @Test
-  void selectAllCriticalFaces_andFilterCritical_agreeWithEachOtherOnADiamondNetwork () {
+  void selectAllCriticalFaces_andFilterNonCriticalFromSelection_agreeWithEachOtherOnADiamondNetwork () {
     app.allFaces.makeEmpty(5);
     int c = app.scheduleCreateCalendar();
 
@@ -1517,12 +1518,12 @@ class ScheduleSelectionTest {
     assertEquals(3, selectAllCount);
     assertArrayEquals(new int[]{ 0, 1, 3 }, app.Select3D.faceSelection); // shortBranch (2) and the unlinked face (4) excluded
 
-    // Filter Critical, starting from a selection that includes EVERY
+    // Filter Non-Critical From Selection, starting from a selection that includes EVERY
     // face (critical or not, linked or not), must land on the exact
     // same set Select All Critical just replaced it with.
     app.Select3D.faceSelection = new int[]{ 0, 1, 2, 3, 4 };
 
-    int filterCount = app.filterCriticalFromCurrentSelection();
+    int filterCount = app.filterNonCriticalFromCurrentSelection();
 
     assertEquals(3, filterCount);
     assertArrayEquals(new int[]{ 0, 1, 3 }, app.Select3D.faceSelection);

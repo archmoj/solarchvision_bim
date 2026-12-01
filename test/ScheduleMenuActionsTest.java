@@ -2734,7 +2734,7 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
-  void commandLine_filterCritical_runsThroughRealDispatch () {
+  void commandLine_filterNonCriticalFromSelection_runsThroughRealDispatch () {
     app.allActions = new java.util.HashMap<>();
     app.build_allActions();
     app.allFaces.makeEmpty(2);
@@ -2747,7 +2747,7 @@ class ScheduleMenuActionsTest {
     app.scheduleComputeCriticalPath();
     app.Select3D.faceSelection = new int[]{ 0, 1 };
 
-    app.runScriptLine("Filter Critical");
+    app.runScriptLine("Filter Non-Critical From Selection");
 
     assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
   }

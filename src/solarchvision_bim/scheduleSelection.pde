@@ -90,7 +90,7 @@ void activityStatusGroupCascadeForCategory (String category, boolean[] touched, 
 // either), so it's reused here rather than duplicating that same
 // 5-category check.
 // The per-entity verdict itself, factored out of
-// selectEntitiesOfCategoryByActivityStatus() below so filterCriticalFromCurrentSelection()
+// selectEntitiesOfCategoryByActivityStatus() below so filterNonCriticalFromCurrentSelection()
 // (further down) can reuse the exact same direct-link/Group-cascade
 // precedence against an EXISTING selection, rather than against "every
 // entity category has" the way a "Select All X" command's own full
@@ -208,7 +208,7 @@ int selectDelayedEntitiesOfCategory (String category, float asOfDays) {
 // one predicate has no use for it).
 //
 // isActivityCriticalInCachedResult() just below is the actual verdict,
-// factored out so filterCriticalFromCurrentSelection() (further down)
+// factored out so filterNonCriticalFromCurrentSelection() (further down)
 // can share it exactly rather than re-deriving "critical, per the
 // cached result" a second time.
 boolean isActivityCriticalInCachedResult (int activityIndex) {
@@ -220,15 +220,20 @@ int selectCriticalEntitiesOfCategory (String category) {
   return selectEntitiesOfCategoryByActivityStatus(category, 0, (activityIndex, days) -> isActivityCriticalInCachedResult(activityIndex));
 }
 
-// "Filter Critical" - narrows WHATEVER is currently selected (any mix
-// of categories/entities at once - currentExtraParamsSelectionList(),
-// extraParamsSelection.pde, the exact same cross-category selection
-// "Link Current Selection" (scheduleMenuActions.pde) already acts on)
-// down to just the entities isActivityCriticalInCachedResult() above
-// calls critical, DROPPING everything else from the selection outright
-// - including anything with no Activity link at all (that reads false
-// too, same as every "Select All Critical X" command already treats an
-// unlinked entity).
+// "Filter Non-Critical From Selection" (menu name - the function itself
+// keeps the "Critical" framing below, since that's what it computes
+// against; the menu name instead names what the command actually
+// REMOVES, since "filter X from Y" reads in English as removing X -
+// here it's non-critical entities that get removed, critical ones that
+// stay, so naming it that way avoids reading backwards) - narrows
+// WHATEVER is currently selected (any mix of categories/entities at
+// once - currentExtraParamsSelectionList(), extraParamsSelection.pde,
+// the exact same cross-category selection "Link Current Selection"
+// (scheduleMenuActions.pde) already acts on) down to just the entities
+// isActivityCriticalInCachedResult() above calls critical, DROPPING
+// everything else from the selection outright - including anything
+// with no Activity link at all (that reads false too, same as every
+// "Select All Critical X" command already treats an unlinked entity).
 //
 // Deliberately different shape from every "Select All X"/"Select All
 // Critical X" command above: this NARROWS an existing selection rather
@@ -251,7 +256,7 @@ int selectCriticalEntitiesOfCategory (String category) {
 // Returns how many entities remain selected afterward, across every
 // category combined - same "report the count" shape every scheduleXxx()
 // sweep in this file already returns.
-int filterCriticalFromCurrentSelection () {
+int filterNonCriticalFromCurrentSelection () {
   java.util.HashMap<String, boolean[]> verdictByCategory = new java.util.HashMap<String, boolean[]>();
   java.util.HashMap<String, IntList> keptIdsByCategory = new java.util.HashMap<String, IntList>();
 
@@ -289,7 +294,7 @@ int filterCriticalFromCurrentSelection () {
 // currently selected Activity, not any one object category - there is
 // no one category to replace, so every category gets its own full
 // replace in the same pass instead, same "touch every category the
-// selection could span" shape filterCriticalFromCurrentSelection()
+// selection could span" shape filterNonCriticalFromCurrentSelection()
 // above already has, just REPLACING each category's own selection
 // outright (this is a "Select", not a "Filter") rather than narrowing
 // whatever happened to already be selected. Never calls

@@ -1426,16 +1426,16 @@ int scheduleSelectAllCriticalGroups () {
   return selectCriticalEntitiesOfCategory("group");
 }
 
-// "Filter Critical" - the thin action wrapper around
-// filterCriticalFromCurrentSelection() (scheduleSelection.pde), same
+// "Filter Non-Critical From Selection" - the thin action wrapper around
+// filterNonCriticalFromCurrentSelection() (scheduleSelection.pde), same
 // shape as scheduleLinkCurrentSelectionToCurrentActivity() just above:
 // a plain, no-argument, no-asOfDays menu item that acts on whatever is
 // currently selected rather than one named category. Narrows that
 // selection down to just the entities critical per the last Compute
 // Critical Path run, dropping everything else - returns how many
 // remain selected afterward.
-int scheduleFilterCritical () {
-  return filterCriticalFromCurrentSelection();
+int scheduleFilterNonCriticalFromSelection () {
+  return filterNonCriticalFromCurrentSelection();
 }
 
 void scheduleSetBaseline2 () {
