@@ -2006,6 +2006,23 @@ click can't supply any extra target/text/number of its own:
     by any of the other four at once. Same Group-link cascade (first
     five) and the same cascade skip for `Select All Critical Groups`
     itself as every other `Select All...` command above
+-   `Filter Critical`: narrows whatever is currently selected in the 3D
+    scene - any mix of categories/entities at once, the same
+    cross-category selection `Link Current Selection` just below acts
+    on - down to just the entities the most recent `Compute Critical
+    Path` run found critical, dropping everything else from the
+    selection outright, including anything with no Activity link at
+    all. Same direct-link-wins/Group-cascade precedence and the same
+    cached-result-only reading as `Select All Critical...` above - it
+    selects nothing extra, it only ever removes entities that were
+    already selected. Unlike every `Select All...` command, this
+    touches every category the current selection actually spans at
+    once (not one named category), never adds anything that wasn't
+    already selected, and never changes which category's tab the
+    Extra Params panel shows - collapsing a selection spanning several
+    categories down to one would defeat the point of narrowing it.
+    A no-op, selecting nothing extra and dropping nothing either, on a
+    selection that's already empty
 -   `Put Activity On Hold`: puts the currently selected Activity on
     hold as of the project's own current As-Of Date. A no-op (with a
     message, not an error) if no Activity is selected, the Activity is

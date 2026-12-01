@@ -825,6 +825,10 @@ void build_allActions() {
     scheduleSelectAllCriticalGroups();
   });
 
+  putAction("Filter Critical", () -> {
+    scheduleFilterCritical();
+  });
+
   putAction("Put Activity On Hold", () -> {
     schedulePutActivityOnHold();
   });

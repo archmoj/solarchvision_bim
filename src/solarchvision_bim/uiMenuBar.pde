@@ -883,6 +883,7 @@ class UI_menuBar {
       "Select All Critical Model1Ds",
       "Select All Critical Model2Ds",
       "Select All Critical Groups",
+      "Filter Critical",
       ___divider___,
       "Link Current Selection",
       ___divider___,

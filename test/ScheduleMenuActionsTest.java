@@ -1892,6 +1892,25 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
+  void commandLine_filterCritical_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    app.allFaces.makeEmpty(2);
+    int c = app.scheduleCreateCalendar();
+    int a = app.allActivities.create("Solo", -1);
+    app.allActivities.setScheduleStart(a, 0);
+    app.allActivities.setScheduleFinish(a, app.allCalendars.addWorkingDays(c, 0, 3));
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a);
+    // face 1 left unlinked - not critical.
+    app.scheduleComputeCriticalPath();
+    app.Select3D.faceSelection = new int[]{ 0, 1 };
+
+    app.runScriptLine("Filter Critical");
+
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+  }
+
+  @Test
   void commandLine_putActivityOnHold_runsThroughRealDispatch () {
     app.allActions = new java.util.HashMap<>();
     app.build_allActions();

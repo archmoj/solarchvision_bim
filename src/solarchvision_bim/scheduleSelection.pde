@@ -89,7 +89,16 @@ void activityStatusGroupCascadeForCategory (String category, boolean[] touched, 
 // reason (a Group has no phaseRatio of its own to drive directly
 // either), so it's reused here rather than duplicating that same
 // 5-category check.
-int selectEntitiesOfCategoryByActivityStatus (String category, float asOfDays, ActivityStatusPredicate predicate) {
+// The per-entity verdict itself, factored out of
+// selectEntitiesOfCategoryByActivityStatus() below so filterCriticalFromCurrentSelection()
+// (further down) can reuse the exact same direct-link/Group-cascade
+// precedence against an EXISTING selection, rather than against "every
+// entity category has" the way a "Select All X" command's own full
+// replace needs. Index i of the returned array is exactly
+// extraParamsEntityCountForCategory(category)-sized, true where that
+// entity (by direct link, or by Group cascade for one of
+// PHASE_RATIO_CATEGORIES' own 5 categories) satisfies predicate.
+boolean[] activityStatusShouldSelectArrayForCategory (String category, float asOfDays, ActivityStatusPredicate predicate) {
   int count = extraParamsEntityCountForCategory(category);
   boolean[] touched = new boolean[count];
   boolean[] shouldSelect = new boolean[count];
@@ -105,8 +114,14 @@ int selectEntitiesOfCategoryByActivityStatus (String category, float asOfDays, A
     activityStatusGroupCascadeForCategory(category, touched, shouldSelect, asOfDays, predicate);
   }
 
+  return shouldSelect;
+}
+
+int selectEntitiesOfCategoryByActivityStatus (String category, float asOfDays, ActivityStatusPredicate predicate) {
+  boolean[] shouldSelect = activityStatusShouldSelectArrayForCategory(category, asOfDays, predicate);
+
   IntList ids = new IntList();
-  for (int i = 0; i < count; i++) if (shouldSelect[i]) ids.append(i);
+  for (int i = 0; i < shouldSelect.length; i++) if (shouldSelect[i]) ids.append(i);
 
   setExtraParamsSelectionArrayFor(category, ids.array());
   switch_category(extraParamsObjectTypeForCategory(category));
@@ -191,7 +206,75 @@ int selectDelayedEntitiesOfCategory (String category, float asOfDays) {
 // parameter this shares with the others left genuinely unused here
 // (ActivityStatusPredicate's own shape still takes it, even though this
 // one predicate has no use for it).
-int selectCriticalEntitiesOfCategory (String category) {
+//
+// isActivityCriticalInCachedResult() just below is the actual verdict,
+// factored out so filterCriticalFromCurrentSelection() (further down)
+// can share it exactly rather than re-deriving "critical, per the
+// cached result" a second time.
+boolean isActivityCriticalInCachedResult (int activityIndex) {
   CriticalPathResult result = UI_rollout.criticalPathResult;
-  return selectEntitiesOfCategoryByActivityStatus(category, 0, (activityIndex, days) -> result != null && !result.hasCycle && activityIndex >= 0 && activityIndex < result.num && result.critical[activityIndex]);
+  return result != null && !result.hasCycle && activityIndex >= 0 && activityIndex < result.num && result.critical[activityIndex];
+}
+
+int selectCriticalEntitiesOfCategory (String category) {
+  return selectEntitiesOfCategoryByActivityStatus(category, 0, (activityIndex, days) -> isActivityCriticalInCachedResult(activityIndex));
+}
+
+// "Filter Critical" - narrows WHATEVER is currently selected (any mix
+// of categories/entities at once - currentExtraParamsSelectionList(),
+// extraParamsSelection.pde, the exact same cross-category selection
+// "Link Current Selection" (scheduleMenuActions.pde) already acts on)
+// down to just the entities isActivityCriticalInCachedResult() above
+// calls critical, DROPPING everything else from the selection outright
+// - including anything with no Activity link at all (that reads false
+// too, same as every "Select All Critical X" command already treats an
+// unlinked entity).
+//
+// Deliberately different shape from every "Select All X"/"Select All
+// Critical X" command above: this NARROWS an existing selection rather
+// than REPLACING one category's whole selection, so it touches every
+// category the current selection actually spans (not just one), it
+// never adds anything that wasn't already selected, and it never calls
+// switch_category() - collapsing a selection that already spans several
+// categories down to whichever one happened to be checked last would
+// defeat the entire point of "narrow what I've got", the same reasoning
+// "Link Current Selection" itself never calls switch_category() either.
+//
+// activityStatusShouldSelectArrayForCategory() above (shared with
+// selectEntitiesOfCategoryByActivityStatus()) supplies the exact same
+// direct-link-wins/Group-cascade precedence this file's "Select All X"
+// commands already use - computed once per category actually present
+// in the current selection (cached in verdictByCategory below), not
+// once per selected entity, since every entity in the same category
+// shares the same full verdict array.
+//
+// Returns how many entities remain selected afterward, across every
+// category combined - same "report the count" shape every scheduleXxx()
+// sweep in this file already returns.
+int filterCriticalFromCurrentSelection () {
+  java.util.HashMap<String, boolean[]> verdictByCategory = new java.util.HashMap<String, boolean[]>();
+  java.util.HashMap<String, IntList> keptIdsByCategory = new java.util.HashMap<String, IntList>();
+
+  for (ExtraParamsSelectionTarget t : currentExtraParamsSelectionList()) {
+    boolean[] shouldSelect = verdictByCategory.get(t.category);
+    if (shouldSelect == null) {
+      shouldSelect = activityStatusShouldSelectArrayForCategory(t.category, 0, (activityIndex, days) -> isActivityCriticalInCachedResult(activityIndex));
+      verdictByCategory.put(t.category, shouldSelect);
+    }
+    if (t.index < 0 || t.index >= shouldSelect.length || !shouldSelect[t.index]) continue; // not critical - dropped
+
+    IntList kept = keptIdsByCategory.get(t.category);
+    if (kept == null) { kept = new IntList(); keptIdsByCategory.put(t.category, kept); }
+    kept.append(t.index);
+  }
+
+  int totalKept = 0;
+  for (String category : EXTRAPARAMS_CATEGORIES) {
+    IntList kept = keptIdsByCategory.get(category);
+    int[] ids = (kept == null) ? new int[0] : kept.array();
+    setExtraParamsSelectionArrayFor(category, ids);
+    totalKept += ids.length;
+  }
+
+  return totalKept;
 }
