@@ -30,11 +30,30 @@ float scheduleAsOfDate = 0;
 // command could derive it from.
 float scheduleProductionRateM2PerDay = 10;
 
-// Whether "Draft Schedule From Selected Faces" schedules its own
-// Activities one after another (true, a single crew working through
-// them in sequence - the default) or all starting on the same day,
-// scheduled independently (false, as if every face had its own crew).
-// See that function's own header comment for exactly what each mode
+// "Draft Schedule From Selected Polylines" (scheduleMenuActions.pde) own
+// work-rate constant - how many meters of polyline length a single crew
+// can complete in one day. Kept as a SEPARATE constant from
+// scheduleProductionRateM2PerDay just above rather than reused - an
+// area-rate (m²/day) and a length-rate (m/day) are different units
+// entirely, so sharing one number between a roof and a road network
+// would silently produce nonsense durations whichever one the user
+// forgot to change for the task at hand. Stays in plain meters -
+// this app has no km/m (or other) unit-toggle system anywhere (every
+// importer normalizes to meters at import time); the Spinner for this
+// field (uiRollout.pde) instead uses a wider range than the m²/day one,
+// since roads/tracks can run to tens of kilometers. 50 is likewise an
+// arbitrary, easily-overridden starting point, not a derived default.
+float scheduleProductionRateMPerDay = 50;
+
+// Whether "Draft Schedule From Selected Faces"/"Draft Schedule From
+// Selected Polylines" schedule their own Activities one after another
+// (true, a single crew working through them in sequence - the default)
+// or all starting on the same day, scheduled independently (false, as
+// if every face/polyline had its own crew). Deliberately SHARED between
+// both commands rather than split in two - "one crew back-to-back, or
+// everything starting together" is a scheduling-mode preference that
+// applies the same way regardless of what geometry is being scheduled.
+// See either function's own header comment for exactly what each mode
 // does.
 boolean scheduleDraftScheduleSequential = true;
 

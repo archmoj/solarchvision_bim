@@ -591,26 +591,34 @@ String autoActivityNameForFace (int faceIndex) {
          " (" + activityNameNumberDot(lonLatAlt[1], 0, 5) + ", " + activityNameNumberDot(lonLatAlt[0], 0, 5) + ")";
 }
 
-// Connected components of "shares a vertex" over exactly the face
-// indices in selectedFaces (positions into that array, not raw face
-// indices - translated back to real face indices by the caller) - a
-// vertex->faces bucket map plus a plain BFS per unvisited start, same
-// "adjacency by shared index, not coordinate" shape modify3D.pde's own
-// coplanar-cluster BFS already uses, there keyed by shared EDGE rather
-// than shared vertex.
-ArrayList<ArrayList<Integer>> clusterFacesBySharedVertex (int[] selectedFaces) {
+// Connected components of "shares a vertex" (literally the same
+// allPoints index, never mere coincident coordinates) over a set of
+// selected entities, given ONLY their own nodes[] vertex-index arrays -
+// a vertex->entities bucket map plus a plain BFS per unvisited start,
+// same "adjacency by shared index, not coordinate" shape modify3D.pde's
+// own coplanar-cluster BFS already uses, there keyed by shared EDGE
+// rather than shared vertex. The shared core both
+// clusterFacesBySharedVertex() (Faces) and
+// clusterPolylinesBySharedVertex() (Polylines) build on below - both
+// classes' own nodes[] fields have the exact same shape and the
+// adjacency rule is identical either way, only WHERE each entity's own
+// node list comes from differs. selectedEntityNodes[i] is the i'th
+// selected entity's own nodes[] array; the returned clusters hold
+// POSITIONS into selectedEntityNodes (0..length-1), not raw face/
+// polyline indices - each wrapper below translates those back to real
+// indices using its own selection array.
+ArrayList<ArrayList<Integer>> clusterEntitiesBySharedVertex (int[][] selectedEntityNodes) {
   java.util.HashMap<Integer, ArrayList<Integer>> selPositionsByVertex = new java.util.HashMap<Integer, ArrayList<Integer>>();
-  for (int fi = 0; fi < selectedFaces.length; fi++) {
-    int f = selectedFaces[fi];
-    for (int vNo : allFaces.nodes[f]) {
-      selPositionsByVertex.computeIfAbsent(vNo, k -> new ArrayList<Integer>()).add(fi);
+  for (int i = 0; i < selectedEntityNodes.length; i++) {
+    for (int vNo : selectedEntityNodes[i]) {
+      selPositionsByVertex.computeIfAbsent(vNo, k -> new ArrayList<Integer>()).add(i);
     }
   }
 
-  boolean[] visited = new boolean[selectedFaces.length];
+  boolean[] visited = new boolean[selectedEntityNodes.length];
   ArrayList<ArrayList<Integer>> clusters = new ArrayList<ArrayList<Integer>>();
 
-  for (int start = 0; start < selectedFaces.length; start++) {
+  for (int start = 0; start < selectedEntityNodes.length; start++) {
     if (visited[start]) continue;
     ArrayList<Integer> cluster = new ArrayList<Integer>();
     java.util.ArrayDeque<Integer> queue = new java.util.ArrayDeque<Integer>();
@@ -618,13 +626,13 @@ ArrayList<ArrayList<Integer>> clusterFacesBySharedVertex (int[] selectedFaces) {
     visited[start] = true;
 
     while (!queue.isEmpty()) {
-      int fi = queue.poll();
-      cluster.add(fi);
-      for (int vNo : allFaces.nodes[selectedFaces[fi]]) {
-        for (int neighborFi : selPositionsByVertex.get(vNo)) {
-          if (visited[neighborFi]) continue;
-          visited[neighborFi] = true;
-          queue.add(neighborFi);
+      int i = queue.poll();
+      cluster.add(i);
+      for (int vNo : selectedEntityNodes[i]) {
+        for (int neighborI : selPositionsByVertex.get(vNo)) {
+          if (visited[neighborI]) continue;
+          visited[neighborI] = true;
+          queue.add(neighborI);
         }
       }
     }
@@ -632,6 +640,18 @@ ArrayList<ArrayList<Integer>> clusterFacesBySharedVertex (int[] selectedFaces) {
   }
 
   return clusters;
+}
+
+ArrayList<ArrayList<Integer>> clusterFacesBySharedVertex (int[] selectedFaces) {
+  int[][] nodesPerFace = new int[selectedFaces.length][];
+  for (int i = 0; i < selectedFaces.length; i++) nodesPerFace[i] = allFaces.nodes[selectedFaces[i]];
+  return clusterEntitiesBySharedVertex(nodesPerFace);
+}
+
+ArrayList<ArrayList<Integer>> clusterPolylinesBySharedVertex (int[] selectedPolylines) {
+  int[][] nodesPerPolyline = new int[selectedPolylines.length][];
+  for (int i = 0; i < selectedPolylines.length; i++) nodesPerPolyline[i] = allPolylines.nodes[selectedPolylines[i]];
+  return clusterEntitiesBySharedVertex(nodesPerPolyline);
 }
 
 int scheduleAutoLinkAndActivityFromSelectedFaces () {
@@ -829,6 +849,187 @@ int findGroupParentActivityNotAmong (ArrayList<Integer> clusterActivities) {
     found = n;
   }
   return found;
+}
+
+// =============================================================================
+// "Auto Link And Activity From Selected Polylines" / "Draft Schedule From
+// Selected Polylines" - the exact structural mirror of the two Faces
+// commands above (and findGroupParentActivityNotAmong(), reused as-is -
+// it only ever looks at Activities/WBS nodes, never at which category
+// created them), for road/track networks and similar linear runs
+// (electrical wiring, pipe runs, ...) instead of flat surfaces:
+//
+//  - Clustering is clusterPolylinesBySharedVertex() above - the same
+//    shared-vertex connected-components rule clusterFacesBySharedVertex()
+//    uses, just over Polylines' own nodes[] instead of Faces'.
+//  - A polyline's own "area" stand-in is its length (polylineLength()
+//    below, plain sum of consecutive segment distances along its own
+//    nodes[]), and its auto-derived Activity name reads length plus its
+//    start/end points converted to real-world lon/lat (rather than a
+//    face's single center point, since a line - unlike a flat
+//    patch - has two ends worth distinguishing) - e.g. `Polyline 4:
+//    182.30 m (40.71280, -74.00600) → (40.71500, -74.00800)`.
+//  - Scheduling uses its OWN separate work-rate constant
+//    (scheduleProductionRateMPerDay, m/day, globalVariables.pde) rather
+//    than Faces' own m²/day one - an area-rate and a length-rate are
+//    different units entirely, so sharing one number between a road
+//    network and a roof would silently produce nonsense durations
+//    whichever one you forgot to change. It DOES share
+//    scheduleDraftScheduleSequential (the Sequential Scheduling toggle)
+//    with the Faces command - "one crew, back-to-back, or everything
+//    starting together" is a scheduling-mode preference that applies
+//    the same way regardless of what geometry is being scheduled, so
+//    there's no equivalent reason to split that one in two.
+//
+// This app has no km/m (or other) unit toggle anywhere - every importer
+// (GBXML/IFC) normalizes feet/inches/mm to meters at import time, and
+// everything measured elsewhere (Face Area, Camera Clip Near, ...) is
+// always in one fixed unit with no runtime switch. scheduleProductionRateMPerDay
+// stays in plain meters for the same reason, with a wider Spinner range
+// than Faces' own rate (roads/tracks can run to tens of kilometers) -
+// typing "2000" for a fast road crew is no harder than "2" would be for
+// a hypothetical km/day field, so the big range does the same job a
+// unit toggle would without introducing a new concept.
+
+float polylineLength (int polylineIndex) {
+  int[] nodes = allPolylines.nodes[polylineIndex];
+  float total = 0;
+  for (int j = 0; j + 1 < nodes.length; j++) {
+    int vA = nodes[j];
+    int vB = nodes[j + 1];
+    total += dist(
+      allPoints.getX(vA), allPoints.getY(vA), allPoints.getZ(vA),
+      allPoints.getX(vB), allPoints.getY(vB), allPoints.getZ(vB)
+    );
+  }
+  return total;
+}
+
+String autoActivityNameForPolyline (int polylineIndex) {
+  int[] nodes = allPolylines.nodes[polylineIndex];
+  float length = polylineLength(polylineIndex);
+
+  int firstV = nodes[0];
+  int lastV = nodes[nodes.length - 1];
+  float[] startLonLatAlt = exportGeojsonPointToLonLatAlt(allPoints.getX(firstV), allPoints.getY(firstV), allPoints.getZ(firstV));
+  float[] endLonLatAlt = exportGeojsonPointToLonLatAlt(allPoints.getX(lastV), allPoints.getY(lastV), allPoints.getZ(lastV));
+
+  return "Polyline " + polylineIndex + ": " + activityNameNumberDot(length, 0, 2) + " m" +
+         " (" + activityNameNumberDot(startLonLatAlt[1], 0, 5) + ", " + activityNameNumberDot(startLonLatAlt[0], 0, 5) + ")" +
+         " → (" + activityNameNumberDot(endLonLatAlt[1], 0, 5) + ", " + activityNameNumberDot(endLonLatAlt[0], 0, 5) + ")";
+}
+
+int scheduleAutoLinkAndActivityFromSelectedPolylines () {
+  int[] selectedPolylines = Select3D.polylineSelection;
+  if (selectedPolylines == null || selectedPolylines.length == 0) {
+    printError("Auto Link And Activity From Selected Polylines: select at least one polyline first.");
+    return 0;
+  }
+
+  boolean hasCurrentWbs = UI_rollout.currentWbsNodeIndex >= 0 && UI_rollout.currentWbsNodeIndex < allWbsNodes.num && UI_rollout.currentScheduleSelectionKind.equals("wbs");
+  int wbsForNewTopLevelNodes = hasCurrentWbs ? UI_rollout.currentWbsNodeIndex : -1;
+
+  ArrayList<ArrayList<Integer>> clusters = clusterPolylinesBySharedVertex(selectedPolylines);
+  int createdCount = 0;
+
+  for (ArrayList<Integer> cluster : clusters) {
+    if (cluster.size() == 1) {
+      int p = selectedPolylines[cluster.get(0)];
+      int activity = allActivities.create(autoActivityNameForPolyline(p), wbsForNewTopLevelNodes);
+      setLinkedActivityForTarget(new ExtraParamsSelectionTarget("polyline", p), activity);
+      createdCount++;
+      continue;
+    }
+
+    int groupWbsNode = allWbsNodes.create("", "Group of " + cluster.size() + " Polylines", wbsForNewTopLevelNodes);
+    allActivities.create("Group of " + cluster.size() + " Polylines", groupWbsNode);
+    createdCount++;
+
+    for (int pi : cluster) {
+      int p = selectedPolylines[pi];
+      int childActivity = allActivities.create(autoActivityNameForPolyline(p), groupWbsNode);
+      setLinkedActivityForTarget(new ExtraParamsSelectionTarget("polyline", p), childActivity);
+      createdCount++;
+    }
+  }
+
+  UI_rollout.revise();
+  return createdCount;
+}
+
+// Sets (or rejects) the project-wide Production Rate for polylines
+// (globalVariables.pde's own scheduleProductionRateMPerDay) - same
+// command-line-sibling reasoning as scheduleSetProductionRate() above,
+// just the m/day field instead of the m²/day one.
+void scheduleSetProductionRateForPolylines (float mPerDay) {
+  if (mPerDay <= 0) {
+    printError("SetPolylineProductionRate: rate must be greater than 0.");
+    return;
+  }
+  scheduleProductionRateMPerDay = mPerDay;
+  UI_rollout.revise();
+}
+
+int scheduleDraftScheduleFromSelectedPolylines () {
+  int[] selectedPolylines = Select3D.polylineSelection;
+  if (selectedPolylines == null || selectedPolylines.length == 0) {
+    printError("Draft Schedule From Selected Polylines: select at least one polyline first.");
+    return 0;
+  }
+  if (scheduleProductionRateMPerDay <= 0) {
+    printError("Draft Schedule From Selected Polylines: Production Rate must be greater than 0.");
+    return 0;
+  }
+
+  float anchorDay = (scheduleAsOfDate != 0) ? scheduleAsOfDate : allActivities.daysFromYMD(year(), month(), day());
+  float cursor = anchorDay;
+  int scheduledCount = 0;
+
+  ArrayList<ArrayList<Integer>> clusters = clusterPolylinesBySharedVertex(selectedPolylines);
+
+  beginScheduleChange();
+
+  for (ArrayList<Integer> cluster : clusters) {
+    ArrayList<Integer> clusterActivities = new ArrayList<Integer>();
+
+    for (int pi : cluster) {
+      int p = selectedPolylines[pi];
+      int activity = linkedActivityIndexForTarget(new ExtraParamsSelectionTarget("polyline", p));
+      if (activity < 0 || activity >= allActivities.num || allActivities.isDeleted(activity)) continue; // not linked (or stale) - nothing to schedule
+
+      float length = polylineLength(p);
+      int durationDays = ceil(length / scheduleProductionRateMPerDay);
+
+      float start = scheduleDraftScheduleSequential ? cursor : anchorDay;
+      float finish = start + durationDays;
+
+      allActivities.setScheduleStart(activity, start);
+      allActivities.setScheduleFinish(activity, finish);
+
+      if (scheduleDraftScheduleSequential) cursor = finish;
+
+      clusterActivities.add(activity);
+      scheduledCount++;
+    }
+
+    if (clusterActivities.size() >= 2) {
+      int parent = findGroupParentActivityNotAmong(clusterActivities);
+      if (parent >= 0) {
+        float minStart = allActivities.scheduleStart[clusterActivities.get(0)];
+        float maxFinish = allActivities.scheduleFinish[clusterActivities.get(0)];
+        for (int a : clusterActivities) {
+          minStart = min(minStart, allActivities.scheduleStart[a]);
+          maxFinish = max(maxFinish, allActivities.scheduleFinish[a]);
+        }
+        allActivities.setScheduleStart(parent, minStart);
+        allActivities.setScheduleFinish(parent, maxFinish);
+      }
+    }
+  }
+
+  endScheduleChange();
+  UI_rollout.revise();
+  return scheduledCount;
 }
 
 // "Select Immediate Successors"/"Select All Successors" - same

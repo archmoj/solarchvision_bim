@@ -893,6 +893,8 @@ class UI_menuBar {
       "Link Current Selection",
       "Auto Link And Activity From Selected Faces",
       "Draft Schedule From Selected Faces",
+      "Auto Link And Activity From Selected Polylines",
+      "Draft Schedule From Selected Polylines",
       ___divider___,
       "Put Activity On Hold",
       "Resume Activity",

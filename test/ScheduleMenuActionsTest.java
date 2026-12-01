@@ -1678,6 +1678,375 @@ class ScheduleMenuActionsTest {
     assertEquals(app.scheduleAsOfDate, app.allActivities.scheduleStart[a], 0.0001);
   }
 
+  // ================= polylineLength / autoActivityNameForPolyline /
+  // clusterPolylinesBySharedVertex / scheduleAutoLinkAndActivityFromSelectedPolylines /
+  // scheduleDraftScheduleFromSelectedPolylines (scheduleMenuActions.pde) =====
+  // The polyline counterparts to the Face-based commands just above -
+  // same shared-vertex clustering (now routed through the generic
+  // clusterEntitiesBySharedVertex() core both share), same WBS-node/
+  // parent/child structure, but length instead of area, and a separate
+  // meters-based Production Rate (scheduleProductionRateMPerDay).
+  // findGroupParentActivityNotAmong() itself is reused as-is (already
+  // covered above) - it never looks at which category created an
+  // Activity.
+
+  // A single 2-point polyline along the Z axis (straight up), length
+  // exactly `length`, start (0,0,0) and end (0,0,length) - only x/y feed
+  // convert_XY2lonlat(), so moving along Z alone keeps both ends' own
+  // (x,y) at (0,0), which converts to lon/lat exactly (0, 0) too
+  // (locationLongitude/locationLatitude both default to 0.0) - same
+  // "no hand-replicated geodesy/trig needed" reasoning
+  // createFlatRoofFace() uses for Faces, just along Z instead of X/Y
+  // since THIS geometry's own two ends (not just its center) both need
+  // to land on a deterministic lon/lat.
+  private int createStraightPolyline (float length) {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(0, 0, length);
+    return app.allPolylines.create(new int[]{ p0, p1 });
+  }
+
+  @Test
+  void polylineLength_twoPointPolyline_isTheDistanceBetweenThem () {
+    int p = createStraightPolyline(3);
+
+    assertEquals(3, app.polylineLength(p), 0.0001);
+  }
+
+  @Test
+  void polylineLength_multiSegmentPolyline_sumsEverySegment () {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(3, 0, 0);
+    int p2 = app.allPoints.create(3, 4, 0);
+    int p = app.allPolylines.create(new int[]{ p0, p1, p2 }); // 3 + 4 = 7
+
+    assertEquals(7, app.polylineLength(p), 0.0001);
+  }
+
+  @Test
+  void autoActivityNameForPolyline_readsLengthAndStartEndLonLat () {
+    int p = createStraightPolyline(3);
+
+    String name = app.autoActivityNameForPolyline(p);
+
+    assertEquals("Polyline " + p + ": 3.00 m (0.00000, 0.00000) → (0.00000, 0.00000)", name);
+  }
+
+  @Test
+  void clusterPolylinesBySharedVertex_twoPolylinesSharingAVertex_areOneCluster () {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(2, 0, 0);
+    int plA = app.allPolylines.create(new int[]{ p0, p1 });
+    int plB = app.allPolylines.create(new int[]{ p1, p2 }); // shares p1 with plA
+
+    ArrayList<ArrayList<Integer>> clusters = app.clusterPolylinesBySharedVertex(new int[]{ plA, plB });
+
+    assertEquals(1, clusters.size());
+    assertEquals(2, clusters.get(0).size());
+  }
+
+  @Test
+  void clusterPolylinesBySharedVertex_twoPolylinesWithNoSharedVertex_areTwoSeparateClusters () {
+    int plA = createStraightPolyline(1);
+    int p2 = app.allPoints.create(5, 5, 5);
+    int p3 = app.allPoints.create(6, 5, 5);
+    int plB = app.allPolylines.create(new int[]{ p2, p3 }); // no vertex shared with plA
+
+    ArrayList<ArrayList<Integer>> clusters = app.clusterPolylinesBySharedVertex(new int[]{ plA, plB });
+
+    assertEquals(2, clusters.size());
+    assertEquals(1, clusters.get(0).size());
+    assertEquals(1, clusters.get(1).size());
+  }
+
+  @Test
+  void autoLinkAndActivityPolylines_noOpWhenNoPolylineIsSelected () {
+    app.allPolylines.makeEmpty(1);
+    app.Select3D.polylineSelection = new int[0];
+    int wbsCountBefore = app.allWbsNodes.num;
+    int activityCountBefore = app.allActivities.num;
+
+    int created = app.scheduleAutoLinkAndActivityFromSelectedPolylines();
+
+    assertEquals(0, created);
+    assertEquals(wbsCountBefore, app.allWbsNodes.num);
+    assertEquals(activityCountBefore, app.allActivities.num);
+  }
+
+  @Test
+  void autoLinkAndActivityPolylines_oneIsolatedPolyline_getsItsOwnSingleActivityAndNoWbsNode () {
+    int p = createStraightPolyline(3);
+    app.Select3D.polylineSelection = new int[]{ p };
+    int wbsCountBefore = app.allWbsNodes.num;
+
+    int created = app.scheduleAutoLinkAndActivityFromSelectedPolylines();
+
+    assertEquals(1, created);
+    assertEquals(wbsCountBefore, app.allWbsNodes.num); // no container WBS node for a lone polyline
+    int activity = app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("polyline", p));
+    assertTrue(activity >= 0);
+    assertEquals("Polyline " + p + ": 3.00 m (0.00000, 0.00000) → (0.00000, 0.00000)", app.allActivities.name[activity]);
+    assertEquals(-1, app.allActivities.wbsNodeIndex[activity]); // no WBS currently selected -> unassigned, same default "New Activity" uses
+  }
+
+  @Test
+  void autoLinkAndActivityPolylines_twoPolylinesSharingAVertex_getOneParentActivityPlusOneChildEach () {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(2, 0, 0);
+    int plA = app.allPolylines.create(new int[]{ p0, p1 });
+    int plB = app.allPolylines.create(new int[]{ p1, p2 }); // shares p1 with plA
+    app.Select3D.polylineSelection = new int[]{ plA, plB };
+    int wbsCountBefore = app.allWbsNodes.num;
+
+    int created = app.scheduleAutoLinkAndActivityFromSelectedPolylines();
+
+    assertEquals(3, created); // 1 parent + 2 children
+    assertEquals(wbsCountBefore + 1, app.allWbsNodes.num); // exactly one new container WBS node
+
+    int groupWbs = app.allWbsNodes.num - 1;
+    assertEquals("Group of 2 Polylines", app.allWbsNodes.name[groupWbs]);
+
+    int childA = app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("polyline", plA));
+    int childB = app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("polyline", plB));
+    assertTrue(childA >= 0);
+    assertTrue(childB >= 0);
+    assertEquals(groupWbs, app.allActivities.wbsNodeIndex[childA]);
+    assertEquals(groupWbs, app.allActivities.wbsNodeIndex[childB]);
+
+    boolean foundParent = false;
+    for (int n = 0; n < app.allActivities.num; n++) {
+      if (n == childA || n == childB) continue;
+      if (app.allActivities.wbsNodeIndex[n] == groupWbs && app.allActivities.name[n].equals("Group of 2 Polylines")) {
+        foundParent = true;
+      }
+    }
+    assertTrue(foundParent);
+  }
+
+  @Test
+  void autoLinkAndActivityPolylines_isolatedPolylineAttachesUnderTheCurrentlySelectedWbsNode_sameAsNewActivity () {
+    int wbs = app.allWbsNodes.create("", "Parent WBS", -1);
+    app.UI_rollout.currentWbsNodeIndex = wbs;
+    app.UI_rollout.currentScheduleSelectionKind = "wbs";
+
+    int p = createStraightPolyline(3);
+    app.Select3D.polylineSelection = new int[]{ p };
+
+    app.scheduleAutoLinkAndActivityFromSelectedPolylines();
+
+    int activity = app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("polyline", p));
+    assertEquals(wbs, app.allActivities.wbsNodeIndex[activity]);
+  }
+
+  @Test
+  void commandLine_autoLinkAndActivityFromSelectedPolylines_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int p = createStraightPolyline(3);
+    app.Select3D.polylineSelection = new int[]{ p };
+
+    app.runScriptLine("Auto Link And Activity From Selected Polylines");
+
+    int activity = app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("polyline", p));
+    assertTrue(activity >= 0);
+  }
+
+  @Test
+  void draftSchedulePolylines_noOpWhenNoPolylineIsSelected () {
+    app.allPolylines.makeEmpty(1);
+    app.Select3D.polylineSelection = new int[0];
+
+    int scheduled = app.scheduleDraftScheduleFromSelectedPolylines();
+
+    assertEquals(0, scheduled);
+  }
+
+  @Test
+  void draftSchedulePolylines_noOpWhenProductionRateIsNotPositive () {
+    int p = createStraightPolyline(3);
+    int a = app.allActivities.create("Road", -1);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", p), a);
+    app.Select3D.polylineSelection = new int[]{ p };
+    app.scheduleProductionRateMPerDay = 0;
+
+    int scheduled = app.scheduleDraftScheduleFromSelectedPolylines();
+
+    assertEquals(0, scheduled);
+    assertEquals(0, app.allActivities.scheduleStart[a], 0.0001); // untouched
+  }
+
+  @Test
+  void draftSchedulePolylines_skipsASelectedPolylineWithNoLinkedActivity () {
+    int p = createStraightPolyline(3); // never linked to anything
+    app.Select3D.polylineSelection = new int[]{ p };
+    app.scheduleProductionRateMPerDay = 1;
+
+    int scheduled = app.scheduleDraftScheduleFromSelectedPolylines();
+
+    assertEquals(0, scheduled);
+  }
+
+  @Test
+  void draftSchedulePolylines_singleActivity_durationIsLengthOverRateRoundedUp () {
+    int p = createStraightPolyline(3); // length 3
+    int a = app.allActivities.create("Road", -1);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", p), a);
+    app.Select3D.polylineSelection = new int[]{ p };
+    app.scheduleProductionRateMPerDay = 2; // 3 / 2 = 1.5 -> ceil = 2 days
+    app.scheduleAsOfDate = app.allActivities.daysFromYMD(2026, 1, 1);
+
+    int scheduled = app.scheduleDraftScheduleFromSelectedPolylines();
+
+    assertEquals(1, scheduled);
+    assertEquals(app.scheduleAsOfDate, app.allActivities.scheduleStart[a], 0.0001);
+    assertEquals(app.scheduleAsOfDate + 2, app.allActivities.scheduleFinish[a], 0.0001);
+  }
+
+  @Test
+  void draftSchedulePolylines_sequentialMode_secondActivityStartsWhenTheFirstFinishes () {
+    int plA = createStraightPolyline(1); // length 1
+    int p2 = app.allPoints.create(5, 5, 5);
+    int p3 = app.allPoints.create(6, 5, 5);
+    int plB = app.allPolylines.create(new int[]{ p2, p3 }); // length 1, shares no vertex with plA
+    int aA = app.allActivities.create("A", -1);
+    int aB = app.allActivities.create("B", -1);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", plA), aA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", plB), aB);
+    app.Select3D.polylineSelection = new int[]{ plA, plB };
+    app.scheduleProductionRateMPerDay = 1; // 1 day each
+    app.scheduleAsOfDate = app.allActivities.daysFromYMD(2026, 1, 1);
+    app.scheduleDraftScheduleSequential = true;
+
+    int scheduled = app.scheduleDraftScheduleFromSelectedPolylines();
+
+    assertEquals(2, scheduled);
+    assertEquals(app.scheduleAsOfDate, app.allActivities.scheduleStart[aA], 0.0001);
+    assertEquals(app.scheduleAsOfDate + 1, app.allActivities.scheduleFinish[aA], 0.0001);
+    assertEquals(app.scheduleAsOfDate + 1, app.allActivities.scheduleStart[aB], 0.0001); // starts exactly when aA finishes
+    assertEquals(app.scheduleAsOfDate + 2, app.allActivities.scheduleFinish[aB], 0.0001);
+  }
+
+  @Test
+  void draftSchedulePolylines_parallelMode_bothActivitiesStartOnTheAnchorDate () {
+    int plA = createStraightPolyline(1);
+    int p2 = app.allPoints.create(5, 5, 5);
+    int p3 = app.allPoints.create(6, 5, 5);
+    int plB = app.allPolylines.create(new int[]{ p2, p3 });
+    int aA = app.allActivities.create("A", -1);
+    int aB = app.allActivities.create("B", -1);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", plA), aA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", plB), aB);
+    app.Select3D.polylineSelection = new int[]{ plA, plB };
+    app.scheduleProductionRateMPerDay = 1;
+    app.scheduleAsOfDate = app.allActivities.daysFromYMD(2026, 1, 1);
+    app.scheduleDraftScheduleSequential = false;
+
+    app.scheduleDraftScheduleFromSelectedPolylines();
+
+    assertEquals(app.scheduleAsOfDate, app.allActivities.scheduleStart[aA], 0.0001);
+    assertEquals(app.scheduleAsOfDate, app.allActivities.scheduleStart[aB], 0.0001); // same start, not back-to-back
+    assertEquals(app.scheduleAsOfDate + 1, app.allActivities.scheduleFinish[aA], 0.0001);
+    assertEquals(app.scheduleAsOfDate + 1, app.allActivities.scheduleFinish[aB], 0.0001);
+  }
+
+  @Test
+  void draftSchedulePolylines_noAsOfDateSet_fallsBackToTodaysDate () {
+    int p = createStraightPolyline(1);
+    int a = app.allActivities.create("Road", -1);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", p), a);
+    app.Select3D.polylineSelection = new int[]{ p };
+    app.scheduleProductionRateMPerDay = 1;
+    app.scheduleAsOfDate = 0; // not set
+
+    app.scheduleDraftScheduleFromSelectedPolylines();
+
+    float expectedToday = app.allActivities.daysFromYMD(app.year(), app.month(), app.day());
+    assertEquals(expectedToday, app.allActivities.scheduleStart[a], 0.0001);
+  }
+
+  @Test
+  void draftSchedulePolylines_clusterFromAutoLink_parentRollsUpMinStartAndMaxFinish () {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(2, 0, 0);
+    int plA = app.allPolylines.create(new int[]{ p0, p1 }); // length 1
+    int plB = app.allPolylines.create(new int[]{ p1, p2 }); // length 1, shares p1 with plA
+    app.Select3D.polylineSelection = new int[]{ plA, plB };
+
+    app.scheduleAutoLinkAndActivityFromSelectedPolylines(); // creates the WBS node + parent + 2 children; leaves the selection itself untouched
+
+    app.scheduleProductionRateMPerDay = 1; // 1 / 1 = 1 day each
+    app.scheduleAsOfDate = app.allActivities.daysFromYMD(2026, 1, 1);
+    app.scheduleDraftScheduleSequential = true;
+
+    int scheduled = app.scheduleDraftScheduleFromSelectedPolylines();
+
+    assertEquals(2, scheduled); // only the 2 children - the parent rollup isn't counted
+
+    int childA = app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("polyline", plA));
+    int childB = app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("polyline", plB));
+    int groupWbs = app.allActivities.wbsNodeIndex[childA];
+
+    int parent = -1;
+    for (int n = 0; n < app.allActivities.num; n++) {
+      if (n == childA || n == childB) continue;
+      if (app.allActivities.wbsNodeIndex[n] == groupWbs) parent = n;
+    }
+    assertTrue(parent >= 0);
+
+    assertEquals(app.allActivities.scheduleStart[childA], app.allActivities.scheduleStart[parent], 0.0001); // min start = the earliest child's own start
+    assertEquals(app.allActivities.scheduleFinish[childB], app.allActivities.scheduleFinish[parent], 0.0001); // max finish = the latest child's own finish
+  }
+
+  @Test
+  void commandLine_draftScheduleFromSelectedPolylines_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int p = createStraightPolyline(1);
+    int a = app.allActivities.create("Road", -1);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", p), a);
+    app.Select3D.polylineSelection = new int[]{ p };
+    app.scheduleProductionRateMPerDay = 1;
+    app.scheduleAsOfDate = app.allActivities.daysFromYMD(2026, 1, 1);
+
+    app.runScriptLine("Draft Schedule From Selected Polylines");
+
+    assertEquals(app.scheduleAsOfDate, app.allActivities.scheduleStart[a], 0.0001);
+  }
+
+  // ================= scheduleSetProductionRateForPolylines
+  // (scheduleMenuActions.pde) ================================================
+  // Command-line counterpart to the Activities tab's own Production Rate
+  // (m/day) Spinner (uiRollout.pde) - same "project-wide global" shape
+  // scheduleSetProductionRate() above already has, just the separate
+  // meters-based field.
+
+  @Test
+  void setProductionRateForPolylines_setsTheRate () {
+    app.scheduleSetProductionRateForPolylines(75);
+    assertEquals(75, app.scheduleProductionRateMPerDay, 0.0001);
+  }
+
+  @Test
+  void setProductionRateForPolylines_nonPositiveIsANoOp () {
+    app.scheduleProductionRateMPerDay = 50;
+    app.scheduleSetProductionRateForPolylines(0);
+    assertEquals(50, app.scheduleProductionRateMPerDay, 0.0001);
+    app.scheduleSetProductionRateForPolylines(-5);
+    assertEquals(50, app.scheduleProductionRateMPerDay, 0.0001);
+  }
+
+  @Test
+  void commandLine_setProductionRateForPolylines_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+
+    app.runScriptLine("SetPolylineProductionRate 80");
+
+    assertEquals(80, app.scheduleProductionRateMPerDay, 0.0001);
+  }
+
   @Test
   void unlinkObject_removesAnExistingLink () {
     app.allFaces.makeEmpty(1);

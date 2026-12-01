@@ -2142,7 +2142,59 @@ click can't supply any extra target/text/number of its own:
 -   `SetDraftScheduleSequential <true|false>`: sets the Activities tab's
     own Sequential Scheduling Spinner/global (`Draft Schedule From
     Selected Faces` above's own scheduling-mode toggle) from the command
-    line
+    line. Shared with `Draft Schedule From Selected Polylines` below -
+    there's one Sequential Scheduling toggle for both, not one per
+    category
+-   `Auto Link And Activity From Selected Polylines`: the polyline
+    counterpart to `Auto Link And Activity From Selected Faces` above -
+    same shared-vertex clustering (two selected polylines are in the
+    same cluster iff they share a vertex), same WBS-node/parent/child
+    structure for a cluster of 2+ polylines vs. a single Activity for an
+    isolated one. Useful for road and track networks, pipe runs,
+    electrical wiring, and other linear layouts where `...From Selected
+    Faces` doesn't apply.
+
+    Every new Activity's own name is auto-derived from that polyline's
+    real geometry instead: its own length in meters, and its start and
+    end points each converted to real-world longitude/latitude (a line,
+    unlike a flat face, has two ends worth naming separately) - e.g.
+    `Polyline 4: 182.30 m (40.71280, -74.00600) → (40.71500,
+    -74.00800)`. A no-op (with a message, not an error) if no polyline
+    is currently selected. Returns how many Activities were created
+    (parent + child + singles - the WBS container nodes themselves
+    aren't counted)
+-   `Draft Schedule From Selected Polylines`: the scheduling counterpart
+    to `Auto Link And Activity From Selected Polylines` just above - same
+    polyline selection, same shared-vertex clustering - but instead of
+    creating anything, it (re)schedules whichever Activity each selected
+    polyline is ALREADY linked to, turning that polyline's own length
+    into a duration in days: `durationDays = ceil(length / Production
+    Rate)`, where Production Rate (m/day) is the Activities tab's own
+    project-wide Spinner/global (`SetPolylineProductionRate` below) -
+    kept separate from the m²/day Production Rate `Draft Schedule From
+    Selected Faces` uses, since an area-rate and a length-rate are
+    different units. `Sequential Scheduling` (shared with `Draft
+    Schedule From Selected Faces` above, on by default) picks between
+    the same two modes: ON models one crew working through every
+    schedulable Activity in selection order, back-to-back; OFF gives
+    every schedulable Activity the same shared start date, as if every
+    polyline had its own crew. Either way, the very first (or, OFF,
+    every) Activity starts from the Schedule tab's own As-Of Date when
+    it's set, or today's date otherwise. A cluster of 2+ polylines also
+    gets its own parent Activity rolled up the same way `Draft Schedule
+    From Selected Faces` does. A selected polyline with no linked
+    Activity is silently skipped. A no-op (with a message, not an error)
+    if no polyline is currently selected, or if Production Rate (m/day)
+    isn't a positive number. Returns how many Activities were actually
+    (re)scheduled (children/singles only - a parent rollup, if any,
+    isn't counted)
+-   `SetPolylineProductionRate <mPerDay>`: sets the Activities tab's own
+    Production Rate (m/day) Spinner/global (`Draft Schedule From
+    Selected Polylines` above's own length-rate work-rate constant) from
+    the command line. Must be greater than 0. This app has no km/m
+    unit-toggle system anywhere, so this stays in meters - the field's
+    own Spinner just uses a wider range than the m²/day one, since
+    roads/tracks can run to tens of kilometers
 -   `New Calendar`: creates a new Calendar named "Calendar N" with a
     default Monday-Friday working-days pattern and no exception days.
     The very first Calendar created in a project also becomes the

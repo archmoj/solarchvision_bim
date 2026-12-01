@@ -4965,15 +4965,26 @@ class UI_rollout {
     }
 
     // Production Rate / Sequential Scheduling - "Draft Schedule From
-    // Selected Faces"'s (scheduleMenuActions.pde) own work-rate constant
-    // and scheduling-mode toggle, both project-wide globals
+    // Selected Faces"/"Draft Schedule From Selected Polylines"'s
+    // (scheduleMenuActions.pde) own work-rate constants and shared
+    // scheduling-mode toggle, all project-wide globals
     // (globalVariables.pde), same "plain global, not an Activities
     // field" reasoning the As-Of Date block just above already uses.
+    // The two Production Rate fields are kept separate (m²/day for
+    // Faces, m/day for Polylines) since area-rate and length-rate are
+    // different units entirely; the Polyline one gets a wider range -
+    // roads/tracks can run to tens of kilometers.
     {
       Y_control += 16 * this.view_S;
       float newRate = this.Spinner(X_control, Y_control, 0, 0, 0, "Production Rate (m²/day)", scheduleProductionRateM2PerDay, 0.1, 10000, 1, 0.1);
       if (newRate != scheduleProductionRateM2PerDay) {
         scheduleProductionRateM2PerDay = newRate;
+        UI_rollout.revise();
+      }
+
+      float newRateForPolylines = this.Spinner(X_control, Y_control, 0, 0, 0, "Production Rate (m/day)", scheduleProductionRateMPerDay, 0.1, 100000, 1, 0.1);
+      if (newRateForPolylines != scheduleProductionRateMPerDay) {
+        scheduleProductionRateMPerDay = newRateForPolylines;
         UI_rollout.revise();
       }
 

@@ -1018,6 +1018,22 @@ void build_allActions() {
     scheduleSetDraftScheduleSequential(Boolean.parseBoolean(args[1]));
   });
 
+  putAction("Auto Link And Activity From Selected Polylines", () -> {
+    scheduleAutoLinkAndActivityFromSelectedPolylines();
+  });
+
+  putAction("Draft Schedule From Selected Polylines", () -> {
+    scheduleDraftScheduleFromSelectedPolylines();
+  });
+
+  putAction("SetPolylineProductionRate", (args) -> {
+    if (args.length < 2) { printError("SetPolylineProductionRate <mPerDay>"); return; }
+    float rate;
+    try { rate = Float.parseFloat(args[1]); }
+    catch (Exception ex) { printError("Invalid rate for SetPolylineProductionRate: " + args[1]); return; }
+    scheduleSetProductionRateForPolylines(rate);
+  });
+
   putAction("UnlinkObject", (args) -> {
     if (args.length < 3) { printError("UnlinkObject <category> <index>"); return; }
     int idx;
