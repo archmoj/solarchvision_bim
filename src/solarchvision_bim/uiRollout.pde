@@ -4553,6 +4553,37 @@ class UI_rollout {
   // rather than once per Calendar row.
   float calendarExceptionDayStaging = 0;
 
+  // drawScheduleCalendarsTab()'s own Season-adding panel state - which
+  // Calendar's own "Add Season"/"Generate Climate Season" form (if
+  // either is open at all) is currently expanded, and which of the two
+  // it is - same "only one in-progress thing at a time, shared rather
+  // than per-Calendar" shape calendarExceptionDayStaging just above
+  // already uses. AddCalendarSeason's own manual month/day range and
+  // GenerateClimateSeason's own layer/stat/threshold rule
+  // (scheduleMenuActions.pde; calendars.pde's own CalendarSeason header
+  // comment has the full design) share nothing but the trailing name
+  // field, so each gets its own staging fields below rather than one
+  // shared set with unused members depending on which form is open.
+  int calendarSeasonFormOpenFor = -1;
+  String calendarSeasonFormKind = ""; // "manual" or "climate" - meaningless while calendarSeasonFormOpenFor is -1
+  int calendarSeasonStartMonth = 1;
+  int calendarSeasonStartDay = 1;
+  int calendarSeasonEndMonth = 1;
+  int calendarSeasonEndDay = 1;
+  String calendarSeasonNameStaging = "";
+  int calendarSeasonLayerId = -1; // -1 = not yet picked - LAYER's own id field (layers.pde), not an index into allLayers
+  int calendarSeasonStatId = -1; // -1 = not yet picked - an index into STAT_N_Title (globalVariables.pde)
+  boolean calendarSeasonComparisonBelow = true;
+  float calendarSeasonThreshold = 0;
+
+  // "Refine with Ensemble Forecast"'s own TwoWay/OneWay mode toggle
+  // (RefineCalendarSeasonWithEnsembleForecast's own 3rd argument;
+  // CalendarSeason's own header comment, calendars.pde, on what each
+  // mode means) - shared across every Calendar/season row rather than
+  // per-season, same reasoning as the staging fields just above: at
+  // most one meaningful in-progress choice exists at a time.
+  boolean calendarSeasonRefineTwoWay = true;
+
   // drawScheduleCriticalPathTab()'s own cached result - null until
   // scheduleComputeCriticalPath() (scheduleMenuActions.pde) has run at
   // least once, then held transiently (never saved to the project file)
@@ -5865,6 +5896,189 @@ class UI_rollout {
 
       if (this.drawScheduleTextButton(Y_control, "Add Exception Day")) {
         scheduleAddCalendarExceptionDay(c, stagedDateText);
+      }
+
+      // Seasons - this tab's first UI surface for CalendarSeason
+      // (calendars.pde's own header comment has the full design);
+      // AddCalendarSeason/GenerateClimateSeason/
+      // RefineCalendarSeasonWithEnsembleForecast/RemoveCalendarSeason
+      // (scheduleMenuActions.pde) were command-line-only until now.
+      int seasonCount = allCalendars.getSeasonCount(c);
+      Y_control += 16 * this.view_S;
+      fill(0);
+      textAlign(LEFT, CENTER);
+      textSize(11 * this.view_S);
+      text("Seasons (" + seasonCount + "):", panelX0, Y_control - 8 * this.view_S);
+
+      for (int s = 0; s < seasonCount; s++) {
+        CalendarSeason season = allCalendars.getSeason(c, s);
+
+        int maskDays = 0;
+        for (boolean onDay : season.mask) if (onDay) maskDays++;
+
+        // A manual season (AddCalendarSeason) has no layer/stat/
+        // threshold rule to describe (CalendarSeason's own header
+        // comment on why layerId stays -1 there) - a climate-generated
+        // one (GenerateClimateSeason) reconstructs its own rule
+        // straight back from layerId/statId/comparisonBelow/threshold,
+        // the same fields RefineCalendarSeasonWithEnsembleForecast
+        // later re-evaluates against live forecast data, rather than
+        // re-deriving a month/day range from the mask (which a
+        // climate-thresholded mask generally has no clean one of -
+        // this same file's own header comment).
+        String kindLabel;
+        if (season.isManual) {
+          kindLabel = "manual";
+        } else {
+          String layerName = "?";
+          for (LAYER layer : allLayers) {
+            if (layer.id == season.layerId) { layerName = layer.descriptions[Language_EN]; break; }
+          }
+          String statName = (season.statId >= 0 && season.statId < STAT_N_Title.length) ? STAT_N_Title[season.statId] : "?";
+          kindLabel = layerName + " " + statName + " " + (season.comparisonBelow ? "below " : "above ") +
+            activityNameNumberDot(season.threshold, 0, 2) +
+            (season.forecastOverride.isEmpty() ? "" : ", forecast-refined");
+        }
+        String seasonName = season.name.length() > 0 ? season.name : "(unnamed)";
+
+        Y_control += 16 * this.view_S;
+        fill(0);
+        textAlign(LEFT, CENTER);
+        textSize(11 * this.view_S);
+        text(seasonName + " - " + kindLabel + " (" + maskDays + " day(s)/yr)", panelX0, Y_control - 8 * this.view_S);
+
+        // Same inline "[Remove]" click-target shape the Exception Days
+        // list just above already uses, just further right to leave
+        // room for a season's own (generally longer) label.
+        float removeX0 = panelX0 + 320 * this.view_S;
+        float removeY0 = Y_control - 16 * this.view_S;
+        float removeW = 60 * this.view_S;
+        float removeH = 16 * this.view_S;
+        text("[Remove]", removeX0, Y_control - 8 * this.view_S);
+        if (isInside(X_clicked, Y_clicked, removeX0, removeY0, removeX0 + removeW, removeY0 + removeH)) {
+          X_clicked = -1;
+          Y_clicked = -1;
+          scheduleRemoveCalendarSeason(c, s);
+        }
+
+        // Only a climate-generated season has a layer/stat rule to
+        // re-evaluate - RefineCalendarSeasonWithEnsembleForecast itself
+        // already refuses a manual one (scheduleMenuActions.pde's own
+        // printError on that), this just keeps a button that could
+        // never succeed off the panel entirely.
+        if (!season.isManual) {
+          if (this.drawScheduleTextButton(Y_control, this.calendarSeasonRefineTwoWay ? "Refine w/ Forecast (Two-Way)" : "Refine w/ Forecast (One-Way)")) {
+            scheduleRefineCalendarSeasonWithEnsembleForecast(c, s, this.calendarSeasonRefineTwoWay);
+          }
+        }
+      }
+
+      // "Add Season" (AddCalendarSeason) - a hand-typed recurring
+      // month/day range. Toggles calendarSeasonFormOpenFor/Kind the
+      // same way drawScheduleActivitiesTab()'s own "Reparent" toggle
+      // does (this file's own scheduleReparentingWbs comment) - open
+      // for Calendar c and kind "manual", or close if that's already
+      // what's open.
+      boolean manualFormOpenHere = this.calendarSeasonFormOpenFor == c && this.calendarSeasonFormKind.equals("manual");
+      if (this.drawScheduleTextButton(Y_control, manualFormOpenHere ? "- Add Season" : "Add Season")) {
+        this.calendarSeasonFormOpenFor = manualFormOpenHere ? -1 : c;
+        this.calendarSeasonFormKind = manualFormOpenHere ? "" : "manual";
+        UI_rollout.revise();
+      }
+
+      if (manualFormOpenHere) {
+        Y_control += 10 * this.view_S; // see drawScheduleActivitiesTab()'s own "As-Of Date" comment on this same gap
+
+        this.calendarSeasonStartMonth = this.Spinner(X_control, Y_control, 0, 0, 0, "Season Start Month", this.calendarSeasonStartMonth, 1, 12, 1);
+        this.calendarSeasonStartDay = this.Spinner(X_control, Y_control, 0, 0, 0, "Season Start Day", this.calendarSeasonStartDay, 1, 31, 1);
+        this.calendarSeasonEndMonth = this.Spinner(X_control, Y_control, 0, 0, 0, "Season End Month", this.calendarSeasonEndMonth, 1, 12, 1);
+        this.calendarSeasonEndDay = this.Spinner(X_control, Y_control, 0, 0, 0, "Season End Day", this.calendarSeasonEndDay, 1, 31, 1);
+
+        this._SpinnerText(X_control, Y_control, "Season Name", this.calendarSeasonNameStaging);
+        if (this.textEditJustCommitted) {
+          this.textEditJustCommitted = false; // consumed - see drawScheduleSelectedActivityTab()'s own header comment on why every _SpinnerText() call site must reset this
+          this.calendarSeasonNameStaging = this.textEditCommittedValue;
+        }
+
+        if (this.drawScheduleTextButton(Y_control, "Create Season")) {
+          scheduleAddCalendarSeason(c, this.calendarSeasonStartMonth, this.calendarSeasonStartDay, this.calendarSeasonEndMonth, this.calendarSeasonEndDay, this.calendarSeasonNameStaging);
+          this.calendarSeasonFormOpenFor = -1;
+          this.calendarSeasonFormKind = "";
+          this.calendarSeasonNameStaging = "";
+        }
+      }
+
+      // "Generate Climate Season" (GenerateClimateSeason) - a
+      // layer/stat threshold rule instead of a hand-typed range. Same
+      // open/close toggle shape as "Add Season" just above, kind
+      // "climate" instead of "manual".
+      boolean climateFormOpenHere = this.calendarSeasonFormOpenFor == c && this.calendarSeasonFormKind.equals("climate");
+      if (this.drawScheduleTextButton(Y_control, climateFormOpenHere ? "- Generate Climate Season" : "Generate Climate Season")) {
+        this.calendarSeasonFormOpenFor = climateFormOpenHere ? -1 : c;
+        this.calendarSeasonFormKind = climateFormOpenHere ? "" : "climate";
+        UI_rollout.revise();
+      }
+
+      if (climateFormOpenHere) {
+        Y_control += 16 * this.view_S;
+        fill(0);
+        textAlign(LEFT, CENTER);
+        textSize(11 * this.view_S);
+        text("Layer:", panelX0, Y_control - 8 * this.view_S);
+
+        // Flat clickable list, same drawSceneExplorerRow() widget/
+        // ExtraParamsSelectionState.ALL-vs-NONE highlighting
+        // drawScheduleActivitiesTab()'s own WBS "Reparent" picker
+        // already uses for "pick exactly one of these" - a Layer or a
+        // Stat is never hierarchical, so depth is always 0 and no
+        // expand toggle is needed (hasToggle false, expandedKeys/
+        // expandKey null).
+        for (LAYER layer : allLayers) {
+          Y_control += 16 * this.view_S;
+          int selectionState = (this.calendarSeasonLayerId == layer.id) ? ExtraParamsSelectionState.ALL : ExtraParamsSelectionState.NONE;
+          if (this.drawSceneExplorerRow(this.cX + 10 * this.view_S, Y_control, layer.descriptions[Language_EN], 0, selectionState, false, false, null, null)) {
+            this.calendarSeasonLayerId = layer.id;
+            UI_rollout.revise();
+          }
+        }
+
+        Y_control += 16 * this.view_S;
+        fill(0);
+        textAlign(LEFT, CENTER);
+        textSize(11 * this.view_S);
+        text("Statistic:", panelX0, Y_control - 8 * this.view_S);
+
+        for (int si = 0; si < STAT_N_Title.length; si++) {
+          Y_control += 16 * this.view_S;
+          int selectionState = (this.calendarSeasonStatId == si) ? ExtraParamsSelectionState.ALL : ExtraParamsSelectionState.NONE;
+          if (this.drawSceneExplorerRow(this.cX + 10 * this.view_S, Y_control, STAT_N_Title[si], 0, selectionState, false, false, null, null)) {
+            this.calendarSeasonStatId = si;
+            UI_rollout.revise();
+          }
+        }
+
+        if (this.drawScheduleTextButton(Y_control, this.calendarSeasonComparisonBelow ? "Comparison: Below Threshold" : "Comparison: Above Threshold")) {
+          this.calendarSeasonComparisonBelow = !this.calendarSeasonComparisonBelow;
+        }
+
+        this.calendarSeasonThreshold = this.Spinner(X_control, Y_control, 0, 0, 0, "Threshold", this.calendarSeasonThreshold, -1000, 1000, 1, 0.1);
+
+        this._SpinnerText(X_control, Y_control, "Climate Season Name", this.calendarSeasonNameStaging);
+        if (this.textEditJustCommitted) {
+          this.textEditJustCommitted = false; // consumed - see drawScheduleSelectedActivityTab()'s own header comment on why every _SpinnerText() call site must reset this
+          this.calendarSeasonNameStaging = this.textEditCommittedValue;
+        }
+
+        if (this.calendarSeasonLayerId < 0 || this.calendarSeasonStatId < 0) {
+          this.modifySelectedMessage("Pick a Layer and a Statistic above before creating.", 20 * this.view_S);
+        } else if (this.drawScheduleTextButton(Y_control, "Create Season")) {
+          scheduleGenerateClimateSeason(c, this.calendarSeasonLayerId, this.calendarSeasonStatId, this.calendarSeasonComparisonBelow, this.calendarSeasonThreshold, this.calendarSeasonNameStaging);
+          this.calendarSeasonFormOpenFor = -1;
+          this.calendarSeasonFormKind = "";
+          this.calendarSeasonNameStaging = "";
+          this.calendarSeasonLayerId = -1;
+          this.calendarSeasonStatId = -1;
+        }
       }
     }
   }
