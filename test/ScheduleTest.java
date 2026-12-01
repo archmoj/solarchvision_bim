@@ -2553,7 +2553,7 @@ class ScheduleTest {
 
   // ================= attemptClashDetection (attemptClashDetection.pde) =======
   //
-  // scheduleAttemptClashDetection() itself (the thin UI_rollout-storing
+  // scheduleSelectLikelySpatioTemporalClashes() itself (the thin UI_rollout-storing
   // wrapper) is covered in ScheduleMenuActionsTest.java - these tests
   // are scoped to this file's own responsibility, the pure algorithm.
 

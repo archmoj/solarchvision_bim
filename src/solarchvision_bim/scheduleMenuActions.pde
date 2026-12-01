@@ -1775,18 +1775,45 @@ int scheduleComputeCriticalPath () {
   return criticalCount;
 }
 
-// "Attempt Clash Detection" (attemptClashDetection.pde) - the thin
-// action wrapper around attemptClashDetection(), same split
+// "Select Likely Spatio-Temporal Clashes" (attemptClashDetection.pde) -
+// the thin action wrapper around attemptClashDetection(), same split
 // scheduleComputeCriticalPath() just above already establishes between
 // the pure computation and this file's own UI_rollout-storing trigger.
 // Never wrapped in beginScheduleChange()/beginScene3DChange() - it
 // writes to neither history (attemptClashDetection()'s own header
 // comment: non-mutating by design).
 //
+// Unlike Critical Path/Resource Overallocation, this one also makes
+// its own name literally true: it replaces the current 3D selection
+// with every Polyline that took part in ANY hit (deduplicated - a
+// Polyline clashing with three different others still gets selected
+// once), via UI_rollout.selectSceneExplorerTargets() - the exact same
+// "replace the whole current selection with this entity set" helper a
+// Scene Explorer row click already uses (uiRollout.pde's own comment
+// on that method explains the v1-scoped "replace, no Shift/Ctrl-to-add"
+// choice, which applies here too). A zero-hit run still replaces the
+// selection - with nothing - the same way clicking an empty Scene
+// Explorer row filter would, rather than leaving a stale prior
+// selection on screen looking like it's still the answer. Selecting
+// the ACTIVITIES each clashing Polyline is linked to is not possible
+// the same way - "activity" is not one of EXTRAPARAMS_CATEGORIES (that
+// array is scene geometry only), since Activities live in the Schedule
+// tab's own WBS tree, a separate selection model entirely.
+//
 // Returns the number of clashes found.
-int scheduleAttemptClashDetection () {
+int scheduleSelectLikelySpatioTemporalClashes () {
   ClashDetectionResult result = attemptClashDetection();
   UI_rollout.clashDetectionResult = result;
+
+  java.util.LinkedHashSet<Integer> clashingPolylines = new java.util.LinkedHashSet<Integer>();
+  for (ClashDetectionHit h : result.hits) {
+    clashingPolylines.add(h.polylineA);
+    clashingPolylines.add(h.polylineB);
+  }
+  ArrayList<ExtraParamsSelectionTarget> targets = new ArrayList<ExtraParamsSelectionTarget>();
+  for (int p : clashingPolylines) targets.add(new ExtraParamsSelectionTarget("polyline", p));
+  UI_rollout.selectSceneExplorerTargets(targets);
+
   UI_rollout.revise();
   return result.hits.size();
 }

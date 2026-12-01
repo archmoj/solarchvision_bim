@@ -212,7 +212,8 @@ class UI_rollout {
     // detail one.
     CHILD_SCHEDULE_CRITICAL_PATH = pushChild("Critical Path");
     // Alongside Critical Path just above, same project-wide-tab
-    // reasoning: one explicit "Attempt Clash Detection" trigger and,
+    // reasoning: one explicit "Select Likely Spatio-Temporal Clashes"
+    // trigger and,
     // once run, its own read-only results list - the third of the
     // "split activity / parallelize activity / clash detection"
     // follow-up ideas from the original design discussion, scoped to
@@ -6346,8 +6347,9 @@ class UI_rollout {
     }
   }
 
-  // Alongside Critical Path just above - one "Attempt Clash Detection"
-  // trigger (scheduleAttemptClashDetection(), scheduleMenuActions.pde),
+  // Alongside Critical Path just above - one "Select Likely
+  // Spatio-Temporal Clashes" trigger
+  // (scheduleSelectLikelySpatioTemporalClashes(), scheduleMenuActions.pde),
   // the project-wide default clearance Spinner, plus, once
   // this.clashDetectionResult is non-null, a read-only results list -
   // attemptClashDetection.pde's own header comment has the full design.
@@ -6358,6 +6360,11 @@ class UI_rollout {
   // treatment drawScheduleActivitiesTab()'s own As-Of Date field
   // already gives scheduleAsOfDate, for the same reason: neither is a
   // WbsNodes/Activities/Links field, nor a Scene3D one, of its own).
+  // The trigger button's own name is literally true - running it
+  // replaces the current 3D selection with every clashing Polyline
+  // found (scheduleSelectLikelySpatioTemporalClashes()'s own comment)
+  // - so a zero-hit run visibly clears whatever was selected before,
+  // rather than leaving a stale selection on screen.
   void drawScheduleClashDetectionTab () {
     float panelX0 = this.cX + 10 * this.view_S; // left margin for this tab's own full-width rows - see drawScheduleCriticalPathTab()'s own identical comment on this same panelX0 vs X_control distinction
 
@@ -6374,14 +6381,14 @@ class UI_rollout {
       30 * this.view_S
     );
 
-    if (this.drawScheduleTextButton(Y_control, "Attempt Clash Detection")) {
-      scheduleAttemptClashDetection();
+    if (this.drawScheduleTextButton(Y_control, "Select Likely Spatio-Temporal Clashes")) {
+      scheduleSelectLikelySpatioTemporalClashes();
     }
 
     ClashDetectionResult result = this.clashDetectionResult;
     if (result == null) {
       this.modifySelectedMessage(
-        "Not yet run this session - click Attempt Clash Detection above. " +
+        "Not yet run this session - click Select Likely Spatio-Temporal Clashes above. " +
         "Results are never saved and are cleared by the next Schedule or Scene edit.",
         30 * this.view_S
       );

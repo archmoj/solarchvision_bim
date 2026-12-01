@@ -881,8 +881,8 @@ void build_allActions() {
     scheduleComputeCriticalPath();
   });
 
-  putAction("Attempt Clash Detection", () -> {
-    scheduleAttemptClashDetection();
+  putAction("Select Likely Spatio-Temporal Clashes", () -> {
+    scheduleSelectLikelySpatioTemporalClashes();
   });
 
   putAction("New Resource", () -> {

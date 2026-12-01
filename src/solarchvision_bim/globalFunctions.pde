@@ -296,7 +296,7 @@ void endScene3DChange () {
   // Terrain.update_mesh()'s own full-reload bump).
   invalidateWin3DRetainedCaches();
 
-  // Invalidates any cached Attempt Clash Detection result
+  // Invalidates any cached Select Likely Spatio-Temporal Clashes result
   // (attemptClashDetection.pde) - that result depends on Polyline
   // geometry, each one's own Activity link, and each one's own
   // clashClearance extraParams override just as much as it depends on
@@ -380,7 +380,7 @@ void endScheduleChange () {
     // change Critical Path's own numbers.
     UI_rollout.invalidateResourceOverallocationResult();
 
-    // Same reasoning, for Attempt Clash Detection (attemptClashDetection.pde) -
+    // Same reasoning, for Select Likely Spatio-Temporal Clashes (attemptClashDetection.pde) -
     // its result depends on Activity dates too, via each linked
     // Polyline's own temporal-overlap test, so any Activity edit can
     // open or close a clash just as much as it can change Critical

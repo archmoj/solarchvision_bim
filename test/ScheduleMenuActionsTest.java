@@ -2151,16 +2151,18 @@ class ScheduleMenuActionsTest {
     assertTrue(app.UI_rollout.criticalPathResult.hasCycle);
   }
 
-  // ================= scheduleAttemptClashDetection (attemptClashDetection.pde) ====
+  // ================= scheduleSelectLikelySpatioTemporalClashes (attemptClashDetection.pde) ====
   //
   // attemptClashDetection() itself (the pure algorithm) is covered in
   // ScheduleTest.java - these tests are scoped to this file's own
   // responsibility, the thin wrapper: storing the result on
-  // UI_rollout.clashDetectionResult, UI_rollout.revise(), and the
-  // clash-count return value.
+  // UI_rollout.clashDetectionResult, UI_rollout.revise(), the
+  // clash-count return value, and - unlike every other one-shot
+  // report wrapper in this file - replacing the current 3D selection
+  // with every clashing Polyline found (its own name's "Select" half).
 
   @Test
-  void attemptClashDetection_storesResultOnUiRollout () {
+  void selectLikelySpatioTemporalClashes_storesResultOnUiRollout () {
     int actA = app.allActivities.create("Road", -1);
     app.allActivities.setScheduleStart(actA, 0);
     app.allActivities.setScheduleFinish(actA, 10);
@@ -2177,14 +2179,14 @@ class ScheduleMenuActionsTest {
 
     assertNull(app.UI_rollout.clashDetectionResult);
 
-    app.scheduleAttemptClashDetection();
+    app.scheduleSelectLikelySpatioTemporalClashes();
 
     assertNotNull(app.UI_rollout.clashDetectionResult);
     assertEquals(1, app.UI_rollout.clashDetectionResult.hits.size());
   }
 
   @Test
-  void attemptClashDetection_returnsTheClashCount () {
+  void selectLikelySpatioTemporalClashes_returnsTheClashCount () {
     int actA = app.allActivities.create("Road", -1);
     app.allActivities.setScheduleStart(actA, 0);
     app.allActivities.setScheduleFinish(actA, 10);
@@ -2199,13 +2201,13 @@ class ScheduleMenuActionsTest {
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyA), actA);
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyB), actB);
 
-    int returned = app.scheduleAttemptClashDetection();
+    int returned = app.scheduleSelectLikelySpatioTemporalClashes();
 
     assertEquals(0, returned);
   }
 
   @Test
-  void attemptClashDetection_invalidatedByAScheduleEdit () {
+  void selectLikelySpatioTemporalClashes_invalidatedByAScheduleEdit () {
     int actA = app.allActivities.create("Road", -1);
     app.allActivities.setScheduleStart(actA, 0);
     app.allActivities.setScheduleFinish(actA, 10);
@@ -2219,7 +2221,7 @@ class ScheduleMenuActionsTest {
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyA), actA);
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyB), actB);
 
-    app.scheduleAttemptClashDetection();
+    app.scheduleSelectLikelySpatioTemporalClashes();
     assertNotNull(app.UI_rollout.clashDetectionResult);
 
     app.beginScheduleChange();
@@ -2230,7 +2232,7 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
-  void attemptClashDetection_invalidatedByAScene3DEdit () {
+  void selectLikelySpatioTemporalClashes_invalidatedByAScene3DEdit () {
     int actA = app.allActivities.create("Road", -1);
     app.allActivities.setScheduleStart(actA, 0);
     app.allActivities.setScheduleFinish(actA, 10);
@@ -2244,7 +2246,7 @@ class ScheduleMenuActionsTest {
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyA), actA);
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyB), actB);
 
-    app.scheduleAttemptClashDetection();
+    app.scheduleSelectLikelySpatioTemporalClashes();
     assertNotNull(app.UI_rollout.clashDetectionResult);
 
     app.beginScene3DChange();
@@ -2254,7 +2256,7 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
-  void commandLine_attemptClashDetection_runsThroughRealDispatch () {
+  void commandLine_selectLikelySpatioTemporalClashes_runsThroughRealDispatch () {
     app.allActions = new java.util.HashMap<>();
     app.build_allActions();
 
@@ -2271,10 +2273,64 @@ class ScheduleMenuActionsTest {
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyA), actA);
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyB), actB);
 
-    assertDoesNotThrow(() -> app.runScriptLine("Attempt Clash Detection"));
+    assertDoesNotThrow(() -> app.runScriptLine("Select Likely Spatio-Temporal Clashes"));
 
     assertNotNull(app.UI_rollout.clashDetectionResult);
     assertEquals(1, app.UI_rollout.clashDetectionResult.hits.size());
+  }
+
+  @Test
+  void selectLikelySpatioTemporalClashes_selectsEveryClashingPolylineDeduplicated () {
+    int actA = app.allActivities.create("Road", -1);
+    app.allActivities.setScheduleStart(actA, 0);
+    app.allActivities.setScheduleFinish(actA, 10);
+    int actB = app.allActivities.create("Track1", -1);
+    app.allActivities.setScheduleStart(actB, 0);
+    app.allActivities.setScheduleFinish(actB, 10);
+    int actC = app.allActivities.create("Track2", -1);
+    app.allActivities.setScheduleStart(actC, 0);
+    app.allActivities.setScheduleFinish(actC, 10);
+
+    // polyA clashes with BOTH polyB and polyC - polyA must still only
+    // appear once in the resulting selection (java.util.LinkedHashSet
+    // dedup in scheduleSelectLikelySpatioTemporalClashes() itself).
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{-10, 0, 0}, {10, 0, 0}});
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, -1, 0}, {0, 1, 0}});
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{5, -1, 0}, {5, 1, 0}});
+    int polyA = app.allPolylines.nodes.length - 3;
+    int polyB = app.allPolylines.nodes.length - 2;
+    int polyC = app.allPolylines.nodes.length - 1;
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyA), actA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyB), actB);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyC), actC);
+
+    // Something else selected beforehand - must be fully replaced, not
+    // added to (selectSceneExplorerTargets()'s own "replace" rule).
+    app.Select3D.faceSelection = new int[]{0};
+
+    app.scheduleSelectLikelySpatioTemporalClashes();
+
+    assertEquals(2, app.UI_rollout.clashDetectionResult.hits.size());
+    int[] selected = app.Select3D.polylineSelection.clone();
+    java.util.Arrays.sort(selected);
+    assertArrayEquals(new int[]{polyA, polyB, polyC}, selected);
+    assertEquals(0, app.Select3D.faceSelection.length, "prior unrelated selection must be replaced, not merged with");
+  }
+
+  @Test
+  void selectLikelySpatioTemporalClashes_zeroHitsClearsThePriorSelection () {
+    // No Activities/Polylines at all - guaranteed zero hits. A stale
+    // selection from before this run must still be cleared, exactly
+    // like clicking an empty Scene Explorer row would, rather than
+    // leaving a prior selection on screen looking like it's the answer.
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{-1, 0, 0}, {1, 0, 0}});
+    int poly = app.allPolylines.nodes.length - 1;
+    app.Select3D.polylineSelection = new int[]{poly};
+
+    int returned = app.scheduleSelectLikelySpatioTemporalClashes();
+
+    assertEquals(0, returned);
+    assertEquals(0, app.Select3D.polylineSelection.length);
   }
 
   @Test

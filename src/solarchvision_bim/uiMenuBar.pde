@@ -867,7 +867,7 @@ class UI_menuBar {
       "Attempt Write Reduce Duration Candidates From Selected WBS",
       "Attempt Write Reduce Overallocation Candidates From Selected WBS",
       "Attempt Revise Schedule From Candidate",
-      "Attempt Clash Detection",
+      "Select Likely Spatio-Temporal Clashes",
       ___divider___,
       "Put Activity On Hold",
       "Resume Activity",

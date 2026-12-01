@@ -1,4 +1,4 @@
-// "Attempt Clash Detection" - the third of the three follow-up ideas
+// "Select Likely Spatio-Temporal Clashes" - the third of the three follow-up ideas
 // from the original "split activity / parallelize activity / clash
 // detection" discussion, scoped (per discussion before this was built)
 // to Polylines only, primarily for roads and tracks: a one-shot,
@@ -13,10 +13,14 @@
 // computeCriticalPath() (criticalPath.pde) already makes, for the same
 // reasons (that file's own header comment): attemptClashDetection()
 // below never writes to allPolylines/allActivities/allLinks, nothing
-// calls it automatically, and scheduleAttemptClashDetection()
+// calls it automatically, and scheduleSelectLikelySpatioTemporalClashes()
 // (scheduleMenuActions.pde) is the one explicit trigger - the
-// rollout's own "Attempt Clash Detection" button (uiRollout.pde) and
-// the matching menu/console action (uiMenuBar.pde/actions.pde). The
+// rollout's own "Select Likely Spatio-Temporal Clashes" button
+// (uiRollout.pde) and the matching menu/console action
+// (uiMenuBar.pde/actions.pde). That wrapper also replaces the current
+// 3D selection with every clashing Polyline found - this file itself
+// stays non-mutating; the selection side-effect lives entirely in the
+// wrapper, same split as everything else here. The
 // result is held transiently on UI_rollout.clashDetectionResult,
 // cleared (not recomputed) by any later Schedule edit
 // (endScheduleChange(), globalFunctions.pde - an Activity's own dates
@@ -134,7 +138,8 @@ class ClashDetectionHit {
   float requiredClearance; // effectivePolylineClashClearance(A) + effectivePolylineClashClearance(B)
 }
 
-// One completed (or attempted) Attempt Clash Detection sweep - plain
+// One completed (or attempted) Select Likely Spatio-Temporal Clashes
+// sweep - plain
 // wrapper around the hit list so a null UI_rollout.clashDetectionResult
 // can mean "never run this session" (drawScheduleClashDetectionTab()'s
 // own distinction, same as UI_rollout.criticalPathResult's).
@@ -147,7 +152,7 @@ class ClashDetectionResult {
 // and the clearance globals above (no side effects, no UI_rollout
 // write), same split computeCriticalPath() (criticalPath.pde) already
 // establishes between the pure computation and its own thin
-// scheduleAttemptClashDetection() action wrapper (scheduleMenuActions.pde).
+// scheduleSelectLikelySpatioTemporalClashes() action wrapper (scheduleMenuActions.pde).
 //
 // COMPLEXITY: O(linkedPolylines^2) pairs, each at worst
 // O(segmentsA x segmentsB) - a plain nested sweep, not a bounding-box-

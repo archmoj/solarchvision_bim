@@ -2278,7 +2278,7 @@ click can't supply any extra target/text/number of its own:
     overallocated days. The result is cleared by the next Schedule,
     Calendar, or Resource edit of any kind - run this again any time to
     see current numbers
--   `Attempt Clash Detection`: a one-shot, non-mutating 4D spatio-temporal
+-   `Select Likely Spatio-Temporal Clashes`: a one-shot, non-mutating
     sweep over every pair of Polylines (roads/tracks, not faces or
     other geometry) that are each linked to an Activity (the same
     Extra Params `activityId` link described under `Sync Shading to
@@ -2310,9 +2310,25 @@ click can't supply any extra target/text/number of its own:
     when its gap is *less than* its required clearance; the report,
     from that same sub-tab, lists every clashing pair's Polylines,
     linked Activities, the overlapping date window, and the gap versus
-    the required clearance, worst (most negative) gap first. Never
-    saved to the project file and never changes any Polyline or
-    Activity - it only computes and displays. The result is cleared by
+    the required clearance, worst (most negative) gap first. "Likely"
+    in the name is deliberate, not just evocative - the straight-
+    control-polygon approximation near a curved Polyline's own
+    vertices, and a pure closest-segment-distance clearance check in
+    general, is a heuristic proxy for real-world conflict, not a
+    certified clash check. Despite the name, this command DOES act on
+    the scene - unlike every other one-shot report in this section, it
+    replaces the current 3D selection with every Polyline that took
+    part in any hit found (deduplicated, so a Polyline clashing with
+    several others is only selected once), the exact same "replace the
+    whole selection" rule a Scene Explorer row click already follows;
+    a zero-hit run still replaces the selection, with nothing, rather
+    than leaving a stale prior selection on screen. It does not and
+    cannot select the linked Activities themselves the same way -
+    Activities aren't scene geometry, so they have no entry in the
+    Extra Params panel's own selectable categories and live in the
+    Schedule tab's own WBS tree instead. Otherwise never saved to the
+    project file and never changes any Polyline or Activity - it only
+    computes, selects, and displays. The result is cleared by
     the next Schedule edit of any kind (Activity dates drive the time
     window) or Scene3D edit of any kind (Polyline geometry, links, and
     clearance overrides all live there) - run this again any time to
