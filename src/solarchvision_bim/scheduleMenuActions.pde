@@ -173,6 +173,71 @@ void schedulePurgeDeletedActivities () {
   UI_rollout.revise();
 }
 
+// Puts the currently-selected Activity on hold as of the project's own
+// current scheduleAsOfDate - same "no separate date to pass" shape
+// scheduleSyncShadingToAsOfDate()/the Select All Ongoing/Completed/
+// Planned commands already use. Starts a FRESH hold interval
+// (Activities.setSuspendDate()/setResumeDate(), activities.pde's own
+// header comment on suspendDate/resumeDate for why only the most
+// recent interval survives): refuses outright if this Activity is
+// already on hold, or already actually finished (actualFinish set) -
+// an already-finished Activity has nothing left to pause.
+void schedulePutActivityOnHold () {
+  int n = UI_rollout.currentActivityIndex;
+  if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+    displayDirective("Put Activity On Hold: select an Activity first.");
+    return;
+  }
+  if (allActivities.getActualFinish(n) != 0) {
+    displayDirective("Put Activity On Hold: this Activity is already finished.");
+    return;
+  }
+  if (allActivities.isCurrentlyOnHold(n)) {
+    displayDirective("Put Activity On Hold: this Activity is already on hold.");
+    return;
+  }
+
+  beginScheduleChange();
+  allActivities.setSuspendDate(n, scheduleAsOfDate);
+  allActivities.setResumeDate(n, 0); // fresh interval, open-ended until Resume closes it off
+  endScheduleChange();
+  UI_rollout.revise();
+}
+
+// Resumes the currently-selected Activity as of the project's own
+// current scheduleAsOfDate, closing off the hold interval
+// schedulePutActivityOnHold() above started, and pushes this
+// Activity's own Planned Finish out by however long it sat held
+// (design decision: a hold shifts the remaining work out rather than
+// leaving Finish where it was, same "the paused time has to go
+// somewhere" reasoning P6's own Suspend/Resume Date pair uses) -
+// Planned Start, Actual Start/Finish and the two Baselines are left
+// untouched; only Finish moves. Refuses outright if this Activity
+// isn't currently on hold at all. heldDays is clamped at 0 rather than
+// going negative in the (should-never-happen-in-the-UI, but reachable
+// from a script) case where the As-Of Date was wound backward in
+// between Hold and Resume - resuming before the hold even started
+// can't shrink the schedule.
+void scheduleResumeActivity () {
+  int n = UI_rollout.currentActivityIndex;
+  if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
+    displayDirective("Resume Activity: select an Activity first.");
+    return;
+  }
+  if (!allActivities.isCurrentlyOnHold(n)) {
+    displayDirective("Resume Activity: this Activity is not currently on hold.");
+    return;
+  }
+
+  float heldDays = max(0, scheduleAsOfDate - allActivities.getSuspendDate(n));
+
+  beginScheduleChange();
+  allActivities.setResumeDate(n, scheduleAsOfDate);
+  allActivities.setScheduleFinish(n, allActivities.getScheduleFinish(n) + heldDays);
+  endScheduleChange();
+  UI_rollout.revise();
+}
+
 // =============================================================================
 // Field-setting / Reparent / Link actions - this file's own header
 // comment, "SECOND SECTION". Shared by uiRollout.pde's own text/Spinner
@@ -686,6 +751,38 @@ int scheduleSelectAllPlannedModel2Ds () {
 
 int scheduleSelectAllPlannedGroups () {
   return selectPlannedEntitiesOfCategory("group", scheduleAsOfDate);
+}
+
+// "Select On Hold X" - same shape again, wrapping
+// selectOnHoldEntitiesOfCategory(): every entity linked (directly, or
+// via a linked Group) to an Activity currently on hold, or that was on
+// hold as of the project's own current As-Of Date (isOnHoldAsOf()'s own
+// header comment, activities.pde, on the closed-vs-open-ended
+// distinction). Selects nothing on a project where nothing has ever
+// been put on hold - isOnHoldAsOf() reads false for every Activity
+// whose own suspendDate is still 0.
+int scheduleSelectAllOnHoldFaces () {
+  return selectOnHoldEntitiesOfCategory("face", scheduleAsOfDate);
+}
+
+int scheduleSelectAllOnHoldPolylines () {
+  return selectOnHoldEntitiesOfCategory("polyline", scheduleAsOfDate);
+}
+
+int scheduleSelectAllOnHoldSolids () {
+  return selectOnHoldEntitiesOfCategory("solid", scheduleAsOfDate);
+}
+
+int scheduleSelectAllOnHoldModel1Ds () {
+  return selectOnHoldEntitiesOfCategory("model1d", scheduleAsOfDate);
+}
+
+int scheduleSelectAllOnHoldModel2Ds () {
+  return selectOnHoldEntitiesOfCategory("model2d", scheduleAsOfDate);
+}
+
+int scheduleSelectAllOnHoldGroups () {
+  return selectOnHoldEntitiesOfCategory("group", scheduleAsOfDate);
 }
 
 void scheduleSetBaseline2 () {

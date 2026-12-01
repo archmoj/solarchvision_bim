@@ -153,6 +153,8 @@ class ScheduleTest {
     app.allActivities.setBaseline1Finish(a, 108);
     app.allActivities.setBaseline2Start(a, 98);
     app.allActivities.setBaseline2Finish(a, 112);
+    app.allActivities.setSuspendDate(a, 103);
+    app.allActivities.setResumeDate(a, 106);
     app.allActivities.setCompletion(a, 0.75f);
     app.allActivities.setPreviousCompletion(a, 0.5f);
     app.allActivities.setCalendarIndex(a, 2);
@@ -174,6 +176,8 @@ class ScheduleTest {
     assertEquals(108f, app.allActivities.getBaseline1Finish(0), 0.0001f);
     assertEquals(98f, app.allActivities.getBaseline2Start(0), 0.0001f);
     assertEquals(112f, app.allActivities.getBaseline2Finish(0), 0.0001f);
+    assertEquals(103f, app.allActivities.getSuspendDate(0), 0.0001f);
+    assertEquals(106f, app.allActivities.getResumeDate(0), 0.0001f);
     assertEquals(0.75f, app.allActivities.getCompletion(0), 0.0001f);
     assertEquals(0.5f, app.allActivities.getPreviousCompletion(0), 0.0001f);
     assertEquals(2, app.allActivities.getCalendarIndex(0));
@@ -191,6 +195,9 @@ class ScheduleTest {
     assertEquals(0f, app.allActivities.getBaseline1Finish(a), 0.0001f);
     assertEquals(0f, app.allActivities.getBaseline2Start(a), 0.0001f);
     assertEquals(0f, app.allActivities.getBaseline2Finish(a), 0.0001f);
+    assertEquals(0f, app.allActivities.getSuspendDate(a), 0.0001f);
+    assertEquals(0f, app.allActivities.getResumeDate(a), 0.0001f);
+    assertFalse(app.allActivities.isCurrentlyOnHold(a));
   }
 
   @Test
@@ -529,6 +536,21 @@ class ScheduleTest {
 
     assertEquals(1, app.allActivities.num);
     assertEquals(2, app.allActivities.getCalendarIndex(0));
+  }
+
+  @Test
+  void purgeDeleted_preservesSuspendAndResumeDatesAttachedToTheCorrectActivity () {
+    int a = app.allActivities.create("Pour Footings", -1); // will be deleted
+    int b = app.allActivities.create("Frame Walls", -1);
+
+    app.allActivities.setSuspendDate(b, 50);
+    app.allActivities.setResumeDate(b, 60);
+    app.allActivities.markDeleted(a);
+    app.allActivities.purgeDeleted();
+
+    assertEquals(1, app.allActivities.num);
+    assertEquals(50f, app.allActivities.getSuspendDate(0), 0.0001f);
+    assertEquals(60f, app.allActivities.getResumeDate(0), 0.0001f);
   }
 
   // ================= previousCompletion (activities.pde's own          =
@@ -900,6 +922,51 @@ class ScheduleTest {
       int trueCount = (ongoing ? 1 : 0) + (completed ? 1 : 0) + (planned ? 1 : 0);
       assertEquals(1, trueCount, "asOfDays=" + asOfDays + " should match exactly one of ongoing/completed/planned");
     }
+  }
+
+  // ================= isOnHoldAsOf / isCurrentlyOnHold (activities.pde) ===
+
+  @Test
+  void isOnHoldAsOf_neverSuspended_isAlwaysFalse () {
+    int a = app.allActivities.create("Pour Footings", -1);
+
+    assertFalse(app.allActivities.isOnHoldAsOf(a, 50));
+    assertFalse(app.allActivities.isOnHoldAsOf(a, 500));
+  }
+
+  @Test
+  void isOnHoldAsOf_suspendedWithNoResumeYet_isOpenEndedTrueFromSuspendDateOnward () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setSuspendDate(a, 100);
+
+    assertFalse(app.allActivities.isOnHoldAsOf(a, 99)); // before the hold even started
+    assertTrue(app.allActivities.isOnHoldAsOf(a, 100));
+    assertTrue(app.allActivities.isOnHoldAsOf(a, 500)); // still open-ended, far into the future
+  }
+
+  @Test
+  void isOnHoldAsOf_resumed_isTrueOnlyInsideTheClosedHistoricalWindow () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setSuspendDate(a, 100);
+    app.allActivities.setResumeDate(a, 110);
+
+    assertFalse(app.allActivities.isOnHoldAsOf(a, 99));
+    assertTrue(app.allActivities.isOnHoldAsOf(a, 100));
+    assertTrue(app.allActivities.isOnHoldAsOf(a, 105));
+    assertFalse(app.allActivities.isOnHoldAsOf(a, 110)); // resumeDate itself - no longer held
+    assertFalse(app.allActivities.isOnHoldAsOf(a, 200));
+  }
+
+  @Test
+  void isCurrentlyOnHold_trueOnlyWhileSuspendedAndNotYetResumed () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    assertFalse(app.allActivities.isCurrentlyOnHold(a));
+
+    app.allActivities.setSuspendDate(a, 100);
+    assertTrue(app.allActivities.isCurrentlyOnHold(a));
+
+    app.allActivities.setResumeDate(a, 110);
+    assertFalse(app.allActivities.isCurrentlyOnHold(a));
   }
 
   // ================= Links / purgeDeleted ================================

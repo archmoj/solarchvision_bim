@@ -1934,7 +1934,39 @@ click can't supply any extra target/text/number of its own:
     ranges overlap), and the same cascade skip for
     `Select All Completed Groups`/`Select All Planned Groups`
     themselves, for the same reason - a Group is never itself a member
-    of another Group
+    of another Group. All three of `Select All Ongoing...`/
+    `Select All Completed...`/`Select All Planned...` additionally
+    exclude anything whose linked Activity is On Hold as of the As-Of
+    Date (see `Select All On Hold...`/`Put Activity On Hold` just
+    below) - a paused Activity never counts as ongoing, completed, or
+    planned for these three, whatever its own Start/Finish dates alone
+    would otherwise say
+-   `Select All On Hold Faces`, `Select All On Hold Polylines`,
+    `Select All On Hold Solids`, `Select All On Hold Model1Ds`,
+    `Select All On Hold Model2Ds`, `Select All On Hold Groups`: selects
+    every entity linked to an Activity that's on hold as of the As-Of
+    Date - either actively on hold right now (`Put Activity On Hold`
+    below, with no `Resume Activity` since), or that was on hold at
+    some earlier As-Of Date scrubbed back to (the closed interval
+    between that hold and its own Resume). Selects nothing on a project
+    where nothing has ever been put on hold. Same Group-link cascade
+    (first five) and the same cascade skip for
+    `Select All On Hold Groups` itself as every other
+    `Select All...` command above
+-   `Put Activity On Hold`: puts the currently selected Activity on
+    hold as of the project's own current As-Of Date. A no-op (with a
+    message, not an error) if no Activity is selected, the Activity is
+    already on hold, or it's already finished (Actual Finish set) -
+    there's nothing left to pause. Only the most recent hold/Resume
+    cycle is ever remembered; putting an already-resumed Activity back
+    on hold a second time overwrites the record of the first cycle
+-   `Resume Activity`: takes the currently selected Activity off hold
+    as of the project's own current As-Of Date, and pushes its own
+    Planned Finish out by however long it sat on hold (the remaining
+    work shifts out rather than Finish staying where it was) - Planned
+    Start, both Actual dates, and both Baselines are left untouched.
+    A no-op (with a message) if the selected Activity isn't currently
+    on hold
 -   `Link Current Selection`: links every entity currently selected in
     the 3D scene (the same selection the Extra Params panel's own Bulk
     Edit/Assign Missing tabs act on) to the currently selected Activity,

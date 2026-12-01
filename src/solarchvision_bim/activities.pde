@@ -95,6 +95,22 @@ class Activities {
   float[] baseline2Start;
   float[] baseline2Finish;
 
+  // On Hold / Resume - a single most-recent hold interval, same
+  // "deliberate snapshot, not an unbounded history" spirit as the two
+  // Baseline slots above (not a full suspend/resume log): suspendDate
+  // is the day this Activity was most recently put on hold (0 = never
+  // put on hold at all); resumeDate is the day it was most recently
+  // taken off hold again (0 = still on hold right now, if suspendDate
+  // itself is set, or simply never held). Starting a NEW hold
+  // (scheduleMenuActions.pde's own schedulePutActivityOnHold()) resets
+  // resumeDate back to 0 and overwrites suspendDate with the new date -
+  // same one-slot-gets-overwritten convention previousCompletion above
+  // already uses, so an EARLIER hold/resume cycle's own dates don't
+  // survive a second cycle. isOnHoldAsOf() (below) is what actually
+  // reads these two back as a yes/no verdict for a given as-of date.
+  float[] suspendDate;
+  float[] resumeDate;
+
   float[] completion; // IfcTaskTime.Completion - 0..1, clamp-on-write (setCompletion() below)
 
   // "One step back" - automatically overwritten by scheduleReschedule()
@@ -144,6 +160,8 @@ class Activities {
     this.baseline1Finish = new float[n];
     this.baseline2Start = new float[n];
     this.baseline2Finish = new float[n];
+    this.suspendDate = new float[n];
+    this.resumeDate = new float[n];
     this.previousCompletion = new float[n];
     this.completion = new float[n];
     this.calendarIndex = new int[n];
@@ -181,6 +199,8 @@ class Activities {
     this.baseline1Finish = append(this.baseline1Finish, 0);
     this.baseline2Start = append(this.baseline2Start, 0);
     this.baseline2Finish = append(this.baseline2Finish, 0);
+    this.suspendDate = append(this.suspendDate, 0);
+    this.resumeDate = append(this.resumeDate, 0);
     this.previousCompletion = append(this.previousCompletion, 0);
     this.completion = append(this.completion, 0);
     this.calendarIndex = append(this.calendarIndex, -1);
@@ -212,6 +232,8 @@ class Activities {
   float getBaseline1Finish (int n) { return this.baseline1Finish[n]; }
   float getBaseline2Start (int n) { return this.baseline2Start[n]; }
   float getBaseline2Finish (int n) { return this.baseline2Finish[n]; }
+  float getSuspendDate (int n) { return this.suspendDate[n]; }
+  float getResumeDate (int n) { return this.resumeDate[n]; }
   float getPreviousCompletion (int n) { return this.previousCompletion[n]; }
   float getCompletion (int n) { return this.completion[n]; }
   int getCalendarIndex (int n) { return this.calendarIndex[n]; }
@@ -228,6 +250,19 @@ class Activities {
   void setBaseline1Finish (int n, float v) { this.baseline1Finish[n] = v; }
   void setBaseline2Start (int n, float v) { this.baseline2Start[n] = v; }
   void setBaseline2Finish (int n, float v) { this.baseline2Finish[n] = v; }
+  void setSuspendDate (int n, float v) { this.suspendDate[n] = v; }
+  void setResumeDate (int n, float v) { this.resumeDate[n] = v; }
+
+  // "Actively on hold right now" - the live flag
+  // schedulePutActivityOnHold()/scheduleResumeActivity()
+  // (scheduleMenuActions.pde) guard against double-holding/double-
+  // resuming with: a hold has been started (suspendDate set) and never
+  // yet closed off (resumeDate still 0). Deliberately NOT asOfDays-
+  // aware, unlike isOnHoldAsOf() below - this answers "is it on hold
+  // this instant", the same live-state question isDeleted() answers
+  // for deletion, not "was it on hold as of some date on the schedule
+  // timeline".
+  boolean isCurrentlyOnHold (int n) { return this.suspendDate[n] != 0 && this.resumeDate[n] == 0; }
 
   // Same clamp-on-write policy as setCompletion() just below - always
   // written from an already-clamped completion value in practice
@@ -371,6 +406,38 @@ class Activities {
     return asOfDays <= effectiveStart;
   }
 
+  // "On hold, as of asOfDays" - unlike isOngoingAsOf()/isCompletedAsOf()/
+  // isPlannedAsOf() just above (which derive their verdict purely from
+  // Schedule/Actual Start/Finish), this reads the suspendDate/resumeDate
+  // pair instead: a hold is an explicit, recorded interval, not
+  // something derivable from the other dates alone.
+  //  - suspendDate == 0: never put on hold at all - always false.
+  //  - resumeDate == 0 (still on hold, not yet resumed): true for any
+  //    asOfDays at or after suspendDate - open-ended into the future
+  //    until schedulePutActivityOnHold()/scheduleResumeActivity()
+  //    (scheduleMenuActions.pde) record a resumeDate.
+  //  - Otherwise: a closed historical window, true only for
+  //    suspendDate <= asOfDays < resumeDate - scrubbing the as-of date
+  //    to a moment during that past hold still reads as "on hold" at
+  //    that moment, same as every other *AsOf() method here treating
+  //    asOfDays as a point on the schedule timeline rather than "now".
+  //    Only the MOST RECENT hold/resume cycle is ever available this
+  //    way (this class's own header comment on suspendDate/resumeDate,
+  //    just above their declaration, on why).
+  //
+  // Callers that want the existing Ongoing/Completed/Planned selection
+  // commands to exclude an on-hold Activity (scheduleSelection.pde's
+  // own selectOngoingEntitiesOfCategory() and siblings) combine this
+  // with isOngoingAsOf()/isCompletedAsOf()/isPlannedAsOf() themselves
+  // rather than this method reaching into them, or them into this one -
+  // keeps each predicate independently testable, same as the three
+  // already were before this one existed.
+  boolean isOnHoldAsOf (int n, float asOfDays) {
+    if (this.suspendDate[n] == 0) return false;
+    if (this.resumeDate[n] == 0) return asOfDays >= this.suspendDate[n];
+    return asOfDays >= this.suspendDate[n] && asOfDays < this.resumeDate[n];
+  }
+
   // Tombstones, doesn't remove - see this class's own header comment.
   // Safe to call on an already-deleted entry (idempotent).
   void markDeleted (int n) {
@@ -444,6 +511,8 @@ class Activities {
       float[] newBaseline1Finish = new float[survivingCount];
       float[] newBaseline2Start = new float[survivingCount];
       float[] newBaseline2Finish = new float[survivingCount];
+      float[] newSuspendDate = new float[survivingCount];
+      float[] newResumeDate = new float[survivingCount];
       float[] newPreviousCompletion = new float[survivingCount];
       float[] newCompletion = new float[survivingCount];
       int[] newCalendarIndex = new int[survivingCount];
@@ -469,6 +538,8 @@ class Activities {
         newBaseline1Finish[w] = this.baseline1Finish[i];
         newBaseline2Start[w] = this.baseline2Start[i];
         newBaseline2Finish[w] = this.baseline2Finish[i];
+        newSuspendDate[w] = this.suspendDate[i];
+        newResumeDate[w] = this.resumeDate[i];
         newPreviousCompletion[w] = this.previousCompletion[i];
         newCompletion[w] = this.completion[i];
         newCalendarIndex[w] = this.calendarIndex[i];
@@ -490,6 +561,8 @@ class Activities {
       this.baseline1Finish = newBaseline1Finish;
       this.baseline2Start = newBaseline2Start;
       this.baseline2Finish = newBaseline2Finish;
+      this.suspendDate = newSuspendDate;
+      this.resumeDate = newResumeDate;
       this.previousCompletion = newPreviousCompletion;
       this.completion = newCompletion;
       this.calendarIndex = newCalendarIndex;
@@ -577,6 +650,8 @@ class Activities {
       XML_setFloat(child, "baseline1Finish", this.baseline1Finish[i]);
       XML_setFloat(child, "baseline2Start", this.baseline2Start[i]);
       XML_setFloat(child, "baseline2Finish", this.baseline2Finish[i]);
+      XML_setFloat(child, "suspendDate", this.suspendDate[i]);
+      XML_setFloat(child, "resumeDate", this.resumeDate[i]);
       XML_setFloat(child, "previousCompletion", this.previousCompletion[i]);
       XML_setFloat(child, "completion", this.completion[i]);
       XML_setInt(child, "calendarIndex", this.calendarIndex[i]);
@@ -617,6 +692,11 @@ class Activities {
       this.baseline1Finish[i] = XML_getFloat(children[i], "baseline1Finish", 0);
       this.baseline2Start[i] = XML_getFloat(children[i], "baseline2Start", 0);
       this.baseline2Finish[i] = XML_getFloat(children[i], "baseline2Finish", 0);
+      // Absent (a file saved before On Hold/Resume existed) reads back
+      // as 0/0 - never put on hold, same "not set" default a brand-new
+      // Activity's own suspendDate/resumeDate already have.
+      this.suspendDate[i] = XML_getFloat(children[i], "suspendDate", 0);
+      this.resumeDate[i] = XML_getFloat(children[i], "resumeDate", 0);
       this.previousCompletion[i] = constrain(XML_getFloat(children[i], "previousCompletion", 0), 0, 1);
       this.completion[i] = constrain(XML_getFloat(children[i], "completion", 0), 0, 1);
       // Absent (a file saved before Calendars existed) reads back as

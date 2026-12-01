@@ -753,6 +753,38 @@ void build_allActions() {
     scheduleSelectAllPlannedGroups();
   });
 
+  putAction("Select All On Hold Faces", () -> {
+    scheduleSelectAllOnHoldFaces();
+  });
+
+  putAction("Select All On Hold Polylines", () -> {
+    scheduleSelectAllOnHoldPolylines();
+  });
+
+  putAction("Select All On Hold Solids", () -> {
+    scheduleSelectAllOnHoldSolids();
+  });
+
+  putAction("Select All On Hold Model1Ds", () -> {
+    scheduleSelectAllOnHoldModel1Ds();
+  });
+
+  putAction("Select All On Hold Model2Ds", () -> {
+    scheduleSelectAllOnHoldModel2Ds();
+  });
+
+  putAction("Select All On Hold Groups", () -> {
+    scheduleSelectAllOnHoldGroups();
+  });
+
+  putAction("Put Activity On Hold", () -> {
+    schedulePutActivityOnHold();
+  });
+
+  putAction("Resume Activity", () -> {
+    scheduleResumeActivity();
+  });
+
   putAction("Set Baseline 1", () -> {
     scheduleSetBaseline1();
   });

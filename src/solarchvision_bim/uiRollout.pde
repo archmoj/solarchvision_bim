@@ -5540,6 +5540,42 @@ class UI_rollout {
       scheduleLinkCurrentSelectionToCurrentActivity(); // scheduleMenuActions.pde - same function "Link Current Selection"'s own menu/command dispatch calls
     }
 
+    // On Hold / Resume (activities.pde's own suspendDate/resumeDate,
+    // schedulePutActivityOnHold()/scheduleResumeActivity(),
+    // scheduleMenuActions.pde) - one button whose own label and action
+    // swap depending on isCurrentlyOnHold(n), rather than drawing two
+    // separate buttons and relying on each one's own guard to hide
+    // itself (this method's own header comment on the "a rollout button
+    // simply doesn't draw itself when its own guard fails" convention -
+    // the same idea, just picking between two valid actions instead of
+    // one action and a no-op). A short status line underneath echoes
+    // back exactly what Resume Activity is about to do, before it does
+    // it - same "show the person the number before they commit to it"
+    // spirit as the Links list just above showing what's linked before
+    // Remove is clicked.
+    Y_control += 20 * this.view_S;
+    if (allActivities.isCurrentlyOnHold(n)) {
+      if (this.drawScheduleTextButton(Y_control, "Resume Activity")) {
+        scheduleResumeActivity();
+      }
+      float heldDays = max(0, scheduleAsOfDate - allActivities.getSuspendDate(n));
+      Y_control += 16 * this.view_S;
+      fill(0);
+      textAlign(LEFT, CENTER);
+      textSize(12 * this.view_S);
+      text("On hold since day " + nf(allActivities.getSuspendDate(n), 0, 0) + " (" + nf(heldDays, 0, 0) + " days so far - Resume pushes Planned Finish out by that much)", panelX0, Y_control - 8 * this.view_S);
+    } else if (allActivities.getActualFinish(n) == 0) {
+      // No button at all once actualFinish is set - same "nothing left
+      // to pause" guard schedulePutActivityOnHold() itself enforces,
+      // just expressed here as "don't draw it" instead of a
+      // displayDirective() refusal, matching Delete Activity's own
+      // always-drawn-but-Delete-WBS-shaped precedent below for the
+      // cases where a button genuinely never applies.
+      if (this.drawScheduleTextButton(Y_control, "Put Activity On Hold")) {
+        schedulePutActivityOnHold();
+      }
+    }
+
     // Tombstone-delete (Activities.markDeleted(), activities.pde) - NOT
     // Purge: this only hides n from the Activities tab's own tree
     // (scheduleExplorer.pde's own "deleted Activity is left out of the

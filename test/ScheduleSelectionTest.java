@@ -635,4 +635,216 @@ class ScheduleSelectionTest {
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
   }
+
+  // ================= selectOnHoldEntitiesOfCategory =======================
+  // (scheduleSelection.pde) - the Activities.isOnHoldAsOf()-driven
+  // predicate, plus the exclusion it imposes on the three predicates
+  // above (Ongoing/Completed/Planned each AND their own isXAsOf() with
+  // !isOnHoldAsOf() - the design decision this feature was built
+  // around).
+
+  @Test
+  void selectOnHold_selectsOnlyTheDirectlyLinkedFaceWhoseActivityIsOnHold () {
+    app.allFaces.makeEmpty(2);
+    int onHold = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setSuspendDate(onHold, 10);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), onHold);
+    // face index 1 left unlinked entirely.
+
+    int count = app.selectOnHoldEntitiesOfCategory("face", 15); // after suspendDate, no resume recorded
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectOnHold_excludesADirectlyLinkedFaceThatHasNeverBeenPutOnHold () {
+    app.allFaces.makeEmpty(1);
+    int neverHeld = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(neverHeld, 10);
+    app.allActivities.setScheduleFinish(neverHeld, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), neverHeld);
+
+    int count = app.selectOnHoldEntitiesOfCategory("face", 15);
+
+    assertEquals(0, count);
+    assertArrayEquals(new int[0], app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectOnHold_linkedGroupCascadesItsOwnOnHoldVerdictToEveryMember () {
+    app.allFaces.makeEmpty(3);
+    app.allGroups.makeEmpty(1);
+    app.allGroups.setStart_Face(0, 0);
+    app.allGroups.setStop_Face(0, 2);
+    int onHold = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setSuspendDate(onHold, 10);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), onHold);
+
+    int count = app.selectOnHoldEntitiesOfCategory("face", 15);
+
+    assertEquals(3, count);
+    assertArrayEquals(new int[]{ 0, 1, 2 }, app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectOnHold_worksForGroupsToo_directLinkOnly_noCascade () {
+    app.allGroups.makeEmpty(1);
+    int onHold = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setSuspendDate(onHold, 10);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), onHold);
+
+    int count = app.selectOnHoldEntitiesOfCategory("group", 15);
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
+  }
+
+  @Test
+  void selectOngoing_excludesAFaceWhoseActivityIsOnHold_evenThoughItsDatesWouldOtherwiseReadOngoing () {
+    app.allFaces.makeEmpty(1);
+    int onHold = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(onHold, 10);
+    app.allActivities.setScheduleFinish(onHold, 20); // dates alone say "ongoing" at asOfDays=15
+    app.allActivities.setSuspendDate(onHold, 12); // but it's been put on hold since day 12
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), onHold);
+
+    assertTrue(app.allActivities.isOngoingAsOf(onHold, 15)); // the raw date-only predicate still says true...
+
+    int count = app.selectOngoingEntitiesOfCategory("face", 15); // ...but the selection command excludes it anyway
+
+    assertEquals(0, count);
+    assertArrayEquals(new int[0], app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectCompleted_excludesAFaceWhoseActivityIsOnHold_evenPastItsOwnFinishDate () {
+    app.allFaces.makeEmpty(1);
+    int onHold = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(onHold, 10);
+    app.allActivities.setScheduleFinish(onHold, 20);
+    app.allActivities.setSuspendDate(onHold, 12); // still on hold, open-ended
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), onHold);
+
+    int count = app.selectCompletedEntitiesOfCategory("face", 25); // well past scheduleFinish
+
+    assertEquals(0, count); // on-hold wins over "the Finish date has passed"
+  }
+
+  @Test
+  void selectPlanned_excludesAFaceWhoseActivityIsOnHold_evenBeforeItsOwnStartDate () {
+    app.allFaces.makeEmpty(1);
+    int onHold = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(onHold, 10);
+    app.allActivities.setScheduleFinish(onHold, 20);
+    app.allActivities.setSuspendDate(onHold, 5); // put on hold before it ever started
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), onHold);
+
+    int count = app.selectPlannedEntitiesOfCategory("face", 7); // before scheduleStart
+
+    assertEquals(0, count); // on-hold wins over "not started yet"
+  }
+
+  @Test
+  void selectOngoing_onceResumed_noLongerExcludesAtTheResumedAsOfDate () {
+    app.allFaces.makeEmpty(1);
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 10);
+    app.allActivities.setScheduleFinish(a, 30); // pushed out by Resume in a real workflow, kept simple here
+    app.allActivities.setSuspendDate(a, 12);
+    app.allActivities.setResumeDate(a, 18); // closed historical window [12, 18)
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a);
+
+    int count = app.selectOngoingEntitiesOfCategory("face", 20); // after resumeDate - no longer on hold
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+  }
+
+  // ================= scheduleSelectAllOnHold<X> and siblings =============
+  // (scheduleMenuActions.pde)
+
+  @Test
+  void selectAllOnHoldFaces_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allFaces.makeEmpty(1);
+    int onHold = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setSuspendDate(onHold, 10);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), onHold);
+    app.scheduleAsOfDate = 15;
+
+    int count = app.scheduleSelectAllOnHoldFaces();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectAllOnHoldPolylines_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allPolylines.makeEmpty(1);
+    int onHold = app.allActivities.create("Dig Trench", -1);
+    app.allActivities.setSuspendDate(onHold, 10);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", 0), onHold);
+    app.scheduleAsOfDate = 15;
+
+    int count = app.scheduleSelectAllOnHoldPolylines();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.polylineSelection);
+  }
+
+  @Test
+  void selectAllOnHoldSolids_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allSolids.create(0, 0, 0, 4, 1, 1, 1, 1, 1, 0, 0, 0, 0);
+    int onHold = app.allActivities.create("Pour Slab", -1);
+    app.allActivities.setSuspendDate(onHold, 10);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("solid", 0), onHold);
+    app.scheduleAsOfDate = 15;
+
+    int count = app.scheduleSelectAllOnHoldSolids();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.solidSelection);
+  }
+
+  @Test
+  void selectAllOnHoldModel1Ds_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allModel1Ds.create(0, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+    int onHold = app.allActivities.create("Run Conduit", -1);
+    app.allActivities.setSuspendDate(onHold, 10);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("model1d", 0), onHold);
+    app.scheduleAsOfDate = 15;
+
+    int count = app.scheduleSelectAllOnHoldModel1Ds();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.model1DSelection);
+  }
+
+  @Test
+  void selectAllOnHoldModel2Ds_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allModel2Ds.create("TREES", 2, 0, 0, 0, 1);
+    int onHold = app.allActivities.create("Plant Trees", -1);
+    app.allActivities.setSuspendDate(onHold, 10);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("model2d", 0), onHold);
+    app.scheduleAsOfDate = 15;
+
+    int count = app.scheduleSelectAllOnHoldModel2Ds();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.model2DSelection);
+  }
+
+  @Test
+  void selectAllOnHoldGroups_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allGroups.makeEmpty(1);
+    int onHold = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setSuspendDate(onHold, 10);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), onHold);
+    app.scheduleAsOfDate = 15;
+
+    int count = app.scheduleSelectAllOnHoldGroups();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
+  }
 }

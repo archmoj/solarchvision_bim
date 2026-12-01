@@ -119,6 +119,100 @@ class ScheduleMenuActionsTest {
     assertDoesNotThrow(() -> app.scheduleDeleteCurrentActivity());
   }
 
+  // ================= schedulePutActivityOnHold / scheduleResumeActivity =====
+
+  @Test
+  void putActivityOnHold_withNoneSelected_isANoOp () {
+    int a = app.allActivities.create("A", -1);
+
+    app.schedulePutActivityOnHold();
+
+    assertFalse(app.allActivities.isCurrentlyOnHold(a));
+  }
+
+  @Test
+  void putActivityOnHold_recordsSuspendDateAsOfTheProjectsOwnCurrentAsOfDate () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleAsOfDate = 50;
+
+    app.schedulePutActivityOnHold();
+
+    assertTrue(app.allActivities.isCurrentlyOnHold(a));
+    assertEquals(50, app.allActivities.getSuspendDate(a), 0.0001f);
+    assertEquals(0, app.allActivities.getResumeDate(a), 0.0001f);
+  }
+
+  @Test
+  void putActivityOnHold_alreadyOnHold_isANoOp () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleAsOfDate = 50;
+    app.schedulePutActivityOnHold();
+
+    app.scheduleAsOfDate = 80; // later - would overwrite suspendDate if not guarded
+    app.schedulePutActivityOnHold();
+
+    assertEquals(50, app.allActivities.getSuspendDate(a), 0.0001f); // unchanged - second call refused
+  }
+
+  @Test
+  void putActivityOnHold_alreadyFinished_isANoOp () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setActualFinish(a, 10);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.schedulePutActivityOnHold();
+
+    assertFalse(app.allActivities.isCurrentlyOnHold(a));
+  }
+
+  @Test
+  void resumeActivity_notCurrentlyOnHold_isANoOp () {
+    int a = app.allActivities.create("A", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.allActivities.setScheduleFinish(a, 110);
+
+    app.scheduleResumeActivity();
+
+    assertEquals(110, app.allActivities.getScheduleFinish(a), 0.0001f); // untouched
+    assertEquals(0, app.allActivities.getResumeDate(a), 0.0001f);
+  }
+
+  @Test
+  void resumeActivity_recordsResumeDateAndPushesPlannedFinishOutByTheHeldDuration () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.scheduleAsOfDate = 50; // put on hold well before the Activity's own dates even start
+    app.schedulePutActivityOnHold();
+
+    app.scheduleAsOfDate = 65; // resumed 15 days later
+    app.scheduleResumeActivity();
+
+    assertFalse(app.allActivities.isCurrentlyOnHold(a));
+    assertEquals(65, app.allActivities.getResumeDate(a), 0.0001f);
+    assertEquals(125, app.allActivities.getScheduleFinish(a), 0.0001f); // 110 + 15 held days
+    assertEquals(100, app.allActivities.getScheduleStart(a), 0.0001f); // Start left untouched
+  }
+
+  @Test
+  void resumeActivity_asOfDateWoundBackBeforeSuspend_clampsHeldDaysToZero () {
+    int a = app.allActivities.create("A", -1);
+    app.allActivities.setScheduleFinish(a, 110);
+    app.UI_rollout.currentActivityIndex = a;
+
+    app.scheduleAsOfDate = 50;
+    app.schedulePutActivityOnHold();
+
+    app.scheduleAsOfDate = 40; // backward - reachable from a script, never from the rollout UI
+    app.scheduleResumeActivity();
+
+    assertEquals(110, app.allActivities.getScheduleFinish(a), 0.0001f); // no negative shift
+  }
+
   // ================= scheduleDeleteCurrentWbs =================================
 
   @Test
@@ -1741,6 +1835,55 @@ class ScheduleMenuActionsTest {
 
     assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
     assertEquals(app.ObjectCategory.GROUP, app.currentObjectCategory);
+  }
+
+  @Test
+  void commandLine_selectAllOnHoldFaces_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    app.allFaces.makeEmpty(1);
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 10);
+    app.allActivities.setScheduleFinish(a, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a);
+    app.allActivities.setSuspendDate(a, 12); // on hold, still open-ended (no resume recorded)
+    app.scheduleAsOfDate = 15;
+
+    app.runScriptLine("Select All On Hold Faces");
+
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+    assertEquals(app.ObjectCategory.FACE, app.currentObjectCategory);
+  }
+
+  @Test
+  void commandLine_putActivityOnHold_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleAsOfDate = 15;
+
+    app.runScriptLine("Put Activity On Hold");
+
+    assertTrue(app.allActivities.isCurrentlyOnHold(a));
+    assertEquals(15, app.allActivities.getSuspendDate(a), 0.0001f);
+  }
+
+  @Test
+  void commandLine_resumeActivity_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleFinish(a, 110);
+    app.UI_rollout.currentActivityIndex = a;
+    app.scheduleAsOfDate = 50;
+    app.schedulePutActivityOnHold();
+    app.scheduleAsOfDate = 60;
+
+    app.runScriptLine("Resume Activity");
+
+    assertFalse(app.allActivities.isCurrentlyOnHold(a));
+    assertEquals(120, app.allActivities.getScheduleFinish(a), 0.0001f); // 110 + 10 held days
   }
 
   @Test
