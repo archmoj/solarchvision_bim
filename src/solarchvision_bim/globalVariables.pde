@@ -20,6 +20,24 @@ String HoldStamp = "";
 // nothing.
 float scheduleAsOfDate = 0;
 
+// "Auto Schedule From Selected Faces" (scheduleMenuActions.pde) own
+// work-rate constant - how many m² of face area a single crew can
+// complete in one day. Project-wide, like scheduleAsOfDate just above,
+// not a per-Activity field - every Activity that command schedules uses
+// this same rate. Persisted (saveProject.pde/parseXmlVariables.pde) the
+// same way. 10 is an arbitrary, easily-overridden starting point, not a
+// derived or "correct" default - there's no real-world constant this
+// command could derive it from.
+float scheduleProductionRateM2PerDay = 10;
+
+// Whether "Auto Schedule From Selected Faces" schedules its own
+// Activities one after another (true, a single crew working through
+// them in sequence - the default) or all starting on the same day,
+// scheduled independently (false, as if every face had its own crew).
+// See that function's own header comment for exactly what each mode
+// does.
+boolean scheduleAutoScheduleSequential = true;
+
 String Subfolder_exportMaps = "maps/";
 
 STATION STATION = new STATION(

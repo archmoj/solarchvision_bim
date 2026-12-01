@@ -1449,6 +1449,235 @@ class ScheduleMenuActionsTest {
     assertTrue(activity >= 0);
   }
 
+  // ================= scheduleAutoScheduleFromSelectedFaces /
+  // findGroupParentActivityNotAmong (scheduleMenuActions.pde) ===============
+  // "Auto Schedule From Selected Faces" - the scheduling counterpart to
+  // "Auto Link And Activity From Selected Faces" above.
+
+  private int createFlatRectFace (float w, float h) {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(w, 0, 0);
+    int p2 = app.allPoints.create(w, h, 0);
+    int p3 = app.allPoints.create(0, h, 0);
+    return app.allFaces.create(new int[]{ p0, p1, p2, p3 });
+  }
+
+  @Test
+  void autoSchedule_noOpWhenNoFaceIsSelected () {
+    app.allFaces.makeEmpty(1);
+    app.Select3D.faceSelection = new int[0];
+
+    int scheduled = app.scheduleAutoScheduleFromSelectedFaces();
+
+    assertEquals(0, scheduled);
+  }
+
+  @Test
+  void autoSchedule_noOpWhenProductionRateIsNotPositive () {
+    int f = createFlatRectFace(1, 1);
+    int a = app.allActivities.create("Roof", -1);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", f), a);
+    app.Select3D.faceSelection = new int[]{ f };
+    app.scheduleProductionRateM2PerDay = 0;
+
+    int scheduled = app.scheduleAutoScheduleFromSelectedFaces();
+
+    assertEquals(0, scheduled);
+    assertEquals(0, app.allActivities.scheduleStart[a], 0.0001); // untouched
+  }
+
+  @Test
+  void autoSchedule_skipsASelectedFaceWithNoLinkedActivity () {
+    int f = createFlatRectFace(1, 1); // never linked to anything
+    app.Select3D.faceSelection = new int[]{ f };
+    app.scheduleProductionRateM2PerDay = 1;
+
+    int scheduled = app.scheduleAutoScheduleFromSelectedFaces();
+
+    assertEquals(0, scheduled);
+  }
+
+  @Test
+  void autoSchedule_singleActivity_durationIsAreaOverRateRoundedUp () {
+    int f = createFlatRectFace(2, 1.5f); // area 3
+    int a = app.allActivities.create("Roof", -1);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", f), a);
+    app.Select3D.faceSelection = new int[]{ f };
+    app.scheduleProductionRateM2PerDay = 2; // 3 / 2 = 1.5 -> ceil = 2 days
+    app.scheduleAsOfDate = app.allActivities.daysFromYMD(2026, 1, 1);
+
+    int scheduled = app.scheduleAutoScheduleFromSelectedFaces();
+
+    assertEquals(1, scheduled);
+    assertEquals(app.scheduleAsOfDate, app.allActivities.scheduleStart[a], 0.0001);
+    assertEquals(app.scheduleAsOfDate + 2, app.allActivities.scheduleFinish[a], 0.0001);
+  }
+
+  @Test
+  void autoSchedule_sequentialMode_secondActivityStartsWhenTheFirstFinishes () {
+    int fA = createFlatRectFace(1, 1); // area 1
+    int fB = createEastWallFace();     // area 1, shares no vertex with fA
+    int aA = app.allActivities.create("A", -1);
+    int aB = app.allActivities.create("B", -1);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", fA), aA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", fB), aB);
+    app.Select3D.faceSelection = new int[]{ fA, fB };
+    app.scheduleProductionRateM2PerDay = 1; // 1 day each
+    app.scheduleAsOfDate = app.allActivities.daysFromYMD(2026, 1, 1);
+    app.scheduleAutoScheduleSequential = true;
+
+    int scheduled = app.scheduleAutoScheduleFromSelectedFaces();
+
+    assertEquals(2, scheduled);
+    assertEquals(app.scheduleAsOfDate, app.allActivities.scheduleStart[aA], 0.0001);
+    assertEquals(app.scheduleAsOfDate + 1, app.allActivities.scheduleFinish[aA], 0.0001);
+    assertEquals(app.scheduleAsOfDate + 1, app.allActivities.scheduleStart[aB], 0.0001); // starts exactly when aA finishes
+    assertEquals(app.scheduleAsOfDate + 2, app.allActivities.scheduleFinish[aB], 0.0001);
+  }
+
+  @Test
+  void autoSchedule_parallelMode_bothActivitiesStartOnTheAnchorDate () {
+    int fA = createFlatRectFace(1, 1);
+    int fB = createEastWallFace();
+    int aA = app.allActivities.create("A", -1);
+    int aB = app.allActivities.create("B", -1);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", fA), aA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", fB), aB);
+    app.Select3D.faceSelection = new int[]{ fA, fB };
+    app.scheduleProductionRateM2PerDay = 1;
+    app.scheduleAsOfDate = app.allActivities.daysFromYMD(2026, 1, 1);
+    app.scheduleAutoScheduleSequential = false;
+
+    app.scheduleAutoScheduleFromSelectedFaces();
+
+    assertEquals(app.scheduleAsOfDate, app.allActivities.scheduleStart[aA], 0.0001);
+    assertEquals(app.scheduleAsOfDate, app.allActivities.scheduleStart[aB], 0.0001); // same start, not back-to-back
+    assertEquals(app.scheduleAsOfDate + 1, app.allActivities.scheduleFinish[aA], 0.0001);
+    assertEquals(app.scheduleAsOfDate + 1, app.allActivities.scheduleFinish[aB], 0.0001);
+  }
+
+  @Test
+  void autoSchedule_noAsOfDateSet_fallsBackToTodaysDate () {
+    int f = createFlatRectFace(1, 1);
+    int a = app.allActivities.create("Roof", -1);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", f), a);
+    app.Select3D.faceSelection = new int[]{ f };
+    app.scheduleProductionRateM2PerDay = 1;
+    app.scheduleAsOfDate = 0; // not set
+
+    app.scheduleAutoScheduleFromSelectedFaces();
+
+    float expectedToday = app.allActivities.daysFromYMD(app.year(), app.month(), app.day());
+    assertEquals(expectedToday, app.allActivities.scheduleStart[a], 0.0001);
+  }
+
+  @Test
+  void autoSchedule_clusterFromAutoLink_parentRollsUpMinStartAndMaxFinish () {
+    int p0 = app.allPoints.create(0, 0, 0);
+    int p1 = app.allPoints.create(1, 0, 0);
+    int p2 = app.allPoints.create(1, 1, 0);
+    int p3 = app.allPoints.create(0, 1, 0);
+    int fA = app.allFaces.create(new int[]{ p0, p1, p2 }); // area 0.5
+    int fB = app.allFaces.create(new int[]{ p2, p3, p0 }); // area 0.5, shares p0/p2 with fA
+    app.Select3D.faceSelection = new int[]{ fA, fB };
+
+    app.scheduleAutoLinkAndActivityFromSelectedFaces(); // creates the WBS node + parent + 2 children; leaves the selection itself untouched
+
+    app.scheduleProductionRateM2PerDay = 1; // 0.5 / 1 = 0.5 -> ceil = 1 day each
+    app.scheduleAsOfDate = app.allActivities.daysFromYMD(2026, 1, 1);
+    app.scheduleAutoScheduleSequential = true;
+
+    int scheduled = app.scheduleAutoScheduleFromSelectedFaces();
+
+    assertEquals(2, scheduled); // only the 2 children - the parent rollup isn't counted
+
+    int childA = app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("face", fA));
+    int childB = app.linkedActivityIndexForTarget(app.new ExtraParamsSelectionTarget("face", fB));
+    int groupWbs = app.allActivities.wbsNodeIndex[childA];
+
+    int parent = -1;
+    for (int n = 0; n < app.allActivities.num; n++) {
+      if (n == childA || n == childB) continue;
+      if (app.allActivities.wbsNodeIndex[n] == groupWbs) parent = n;
+    }
+    assertTrue(parent >= 0);
+
+    assertEquals(app.allActivities.scheduleStart[childA], app.allActivities.scheduleStart[parent], 0.0001); // min start = the earliest child's own start
+    assertEquals(app.allActivities.scheduleFinish[childB], app.allActivities.scheduleFinish[parent], 0.0001); // max finish = the latest child's own finish
+  }
+
+  @Test
+  void findGroupParentActivityNotAmong_childrenNotSharingOneWbsNode_returnsMinusOne () {
+    int wbsA = app.allWbsNodes.create("", "A", -1);
+    int wbsB = app.allWbsNodes.create("", "B", -1);
+    int childA = app.allActivities.create("ChildA", wbsA);
+    int childB = app.allActivities.create("ChildB", wbsB);
+
+    ArrayList<Integer> children = new ArrayList<Integer>();
+    children.add(childA);
+    children.add(childB);
+
+    assertEquals(-1, app.findGroupParentActivityNotAmong(children));
+  }
+
+  @Test
+  void findGroupParentActivityNotAmong_noOtherActivityUnderTheSharedWbsNode_returnsMinusOne () {
+    int wbs = app.allWbsNodes.create("", "Group", -1);
+    int childA = app.allActivities.create("ChildA", wbs);
+    int childB = app.allActivities.create("ChildB", wbs);
+
+    ArrayList<Integer> children = new ArrayList<Integer>();
+    children.add(childA);
+    children.add(childB);
+
+    assertEquals(-1, app.findGroupParentActivityNotAmong(children)); // no parent exists at all
+  }
+
+  @Test
+  void findGroupParentActivityNotAmong_twoAmbiguousOtherCandidates_returnsMinusOne () {
+    int wbs = app.allWbsNodes.create("", "Group", -1);
+    int childA = app.allActivities.create("ChildA", wbs);
+    int childB = app.allActivities.create("ChildB", wbs);
+    app.allActivities.create("OtherOne", wbs);
+    app.allActivities.create("OtherTwo", wbs);
+
+    ArrayList<Integer> children = new ArrayList<Integer>();
+    children.add(childA);
+    children.add(childB);
+
+    assertEquals(-1, app.findGroupParentActivityNotAmong(children)); // ambiguous - 2 candidates, not 1
+  }
+
+  @Test
+  void findGroupParentActivityNotAmong_exactlyOneOtherCandidate_isFoundCorrectly () {
+    int wbs = app.allWbsNodes.create("", "Group", -1);
+    int parent = app.allActivities.create("Parent", wbs);
+    int childA = app.allActivities.create("ChildA", wbs);
+    int childB = app.allActivities.create("ChildB", wbs);
+
+    ArrayList<Integer> children = new ArrayList<Integer>();
+    children.add(childA);
+    children.add(childB);
+
+    assertEquals(parent, app.findGroupParentActivityNotAmong(children));
+  }
+
+  @Test
+  void commandLine_autoScheduleFromSelectedFaces_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    int f = createFlatRectFace(1, 1);
+    int a = app.allActivities.create("Roof", -1);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", f), a);
+    app.Select3D.faceSelection = new int[]{ f };
+    app.scheduleProductionRateM2PerDay = 1;
+    app.scheduleAsOfDate = app.allActivities.daysFromYMD(2026, 1, 1);
+
+    app.runScriptLine("Auto Schedule From Selected Faces");
+
+    assertEquals(app.scheduleAsOfDate, app.allActivities.scheduleStart[a], 0.0001);
+  }
+
   @Test
   void unlinkObject_removesAnExistingLink () {
     app.allFaces.makeEmpty(1);
@@ -2569,6 +2798,55 @@ class ScheduleMenuActionsTest {
     app.runScriptLine("SetAsOfDate 2026-06-01");
 
     assertEquals(app.allActivities.daysFromYMD(2026, 6, 1), app.scheduleAsOfDate, 0.001);
+  }
+
+  // ================= scheduleSetProductionRate / scheduleSetAutoScheduleSequential
+  // (scheduleMenuActions.pde) ================================================
+  // Command-line counterparts to the Activities tab's own Production
+  // Rate / Sequential Scheduling Spinners (uiRollout.pde), same
+  // "project-wide global, not tied to currentActivityIndex" shape
+  // scheduleSetAsOfDate() above already has.
+
+  @Test
+  void setProductionRate_setsTheRate () {
+    app.scheduleSetProductionRate(25);
+    assertEquals(25, app.scheduleProductionRateM2PerDay, 0.0001);
+  }
+
+  @Test
+  void setProductionRate_nonPositiveIsANoOp () {
+    app.scheduleProductionRateM2PerDay = 10;
+    app.scheduleSetProductionRate(0);
+    assertEquals(10, app.scheduleProductionRateM2PerDay, 0.0001);
+    app.scheduleSetProductionRate(-5);
+    assertEquals(10, app.scheduleProductionRateM2PerDay, 0.0001);
+  }
+
+  @Test
+  void setAutoScheduleSequential_setsTheFlag () {
+    app.scheduleAutoScheduleSequential = true;
+    app.scheduleSetAutoScheduleSequential(false);
+    assertFalse(app.scheduleAutoScheduleSequential);
+  }
+
+  @Test
+  void commandLine_setProductionRate_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+
+    app.runScriptLine("SetProductionRate 15");
+
+    assertEquals(15, app.scheduleProductionRateM2PerDay, 0.0001);
+  }
+
+  @Test
+  void commandLine_setAutoScheduleSequential_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+
+    app.runScriptLine("SetAutoScheduleSequential false");
+
+    assertFalse(app.scheduleAutoScheduleSequential);
   }
 
   // ================= scheduleShowTab =========================================

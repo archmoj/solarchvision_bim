@@ -2110,6 +2110,39 @@ click can't supply any extra target/text/number of its own:
     message, not an error) if no face is currently selected. Returns how
     many Activities were created (parent + child + singles - the WBS
     container nodes themselves aren't counted)
+-   `Auto Schedule From Selected Faces`: the scheduling counterpart to
+    `Auto Link And Activity From Selected Faces` just above - same face
+    selection, same shared-vertex clustering - but instead of creating
+    anything, it (re)schedules whichever Activity each selected face is
+    ALREADY linked to (however that link was made), turning that face's
+    own area into a duration in days: `durationDays = ceil(area /
+    Production Rate)`, where Production Rate (m²/day) is the Activities
+    tab's own project-wide Spinner/global (`SetProductionRate` below).
+    `Sequential Scheduling` (also a project-wide Spinner/global,
+    `SetAutoScheduleSequential` below, on by default) picks between two
+    modes: ON models one crew working through every schedulable Activity
+    in selection order, back-to-back (each one's own start is the
+    previous one's own finish); OFF gives every schedulable Activity its
+    own duration but the same shared start date, as if every face had
+    its own crew. Either way, the very first (or, OFF, every) Activity
+    starts from the Schedule tab's own As-Of Date when it's set, or
+    today's date otherwise. A cluster of 2+ faces also gets its own
+    parent Activity rolled up (start/finish set to the min start/max
+    finish across that cluster's own children just scheduled) - skipped,
+    not an error, if no such parent can be identified. A selected face
+    with no linked Activity is silently skipped. A no-op (with a
+    message, not an error) if no face is currently selected, or if
+    Production Rate isn't a positive number. Returns how many Activities
+    were actually (re)scheduled (children/singles only - a parent
+    rollup, if any, isn't counted)
+-   `SetProductionRate <m2PerDay>`: sets the Activities tab's own
+    Production Rate Spinner/global (`Auto Schedule From Selected Faces`
+    above's own m²/day work-rate constant) from the command line. Must
+    be greater than 0
+-   `SetAutoScheduleSequential <true|false>`: sets the Activities tab's
+    own Sequential Scheduling Spinner/global (`Auto Schedule From
+    Selected Faces` above's own scheduling-mode toggle) from the command
+    line
 -   `New Calendar`: creates a new Calendar named "Calendar N" with a
     default Monday-Friday working-days pattern and no exception days.
     The very first Calendar created in a project also becomes the

@@ -672,6 +672,165 @@ int scheduleAutoLinkAndActivityFromSelectedFaces () {
   return createdCount;
 }
 
+// Sets (or rejects) the project-wide Production Rate
+// (globalVariables.pde's own scheduleProductionRateM2PerDay) -
+// "Auto Schedule From Selected Faces" below's own m²/day work-rate
+// constant - the same field the Activities tab's own Spinner edits,
+// just reachable from the command line/a script too, same reason
+// scheduleSetAsOfDate() above has a command-line sibling for its own
+// field.
+void scheduleSetProductionRate (float m2PerDay) {
+  if (m2PerDay <= 0) {
+    printError("SetProductionRate: rate must be greater than 0.");
+    return;
+  }
+  scheduleProductionRateM2PerDay = m2PerDay;
+  UI_rollout.revise();
+}
+
+// Sets the project-wide Sequential Scheduling toggle
+// (globalVariables.pde's own scheduleAutoScheduleSequential) - same
+// command-line-sibling reasoning as scheduleSetProductionRate() just
+// above.
+void scheduleSetAutoScheduleSequential (boolean sequential) {
+  scheduleAutoScheduleSequential = sequential;
+  UI_rollout.revise();
+}
+
+// =============================================================================
+// "Auto Schedule From Selected Faces" - the scheduling counterpart to
+// "Auto Link And Activity From Selected Faces" above: given the SAME
+// face selection and the SAME shared-vertex clustering
+// (clusterFacesBySharedVertex() above), (re)schedules whichever
+// Activity each selected face is ALREADY linked to (via
+// setLinkedActivityForTarget()/linkedActivityIndexForTarget(), however
+// that link was made - normally the command above, but not required to
+// be), using the project-wide work-rate constant
+// (scheduleProductionRateM2PerDay, m²/day, globalVariables.pde) to turn
+// each Activity's own linked face's area into a duration in days:
+// durationDays = ceil(area / rate).
+//
+// scheduleAutoScheduleSequential (globalVariables.pde - see its own
+// declaration comment) picks between two modes:
+//  - true (the default): a single crew working through every
+//    schedulable Activity IN SELECTION ORDER, back-to-back - each one's
+//    own scheduleStart is the previous one's own scheduleFinish (the
+//    very first one starts at the anchor date below), so total project
+//    time grows with total selected area, the same way one real crew's
+//    calendar would.
+//  - false: every schedulable Activity gets its own duration the same
+//    way, but they all share the SAME scheduleStart (the anchor date)
+//    and finish independently - as if every face had its own crew.
+//
+// The anchor date for the very first (or, in parallel mode, every)
+// Activity is the Schedule tab's own As-Of Date (scheduleAsOfDate) when
+// it's set, falling back to today's real-world date when it's 0 ("not
+// set", same convention every other date field here uses).
+//
+// A cluster of 2+ faces also gets its own PARENT Activity rolled up
+// (its own scheduleStart/scheduleFinish set to the min start / max
+// finish across that cluster's own child Activities just scheduled) -
+// found by findGroupParentActivityNotAmong() below, so a parent created
+// any other way (or none at all) is simply skipped, not an error.
+//
+// A face that's selected but not currently linked to any Activity is
+// silently skipped (nothing to schedule) - this command schedules
+// existing links, it never creates one (that's the command above's own
+// job). A no-op (with a message, not an error) if no face is currently
+// selected, or if the Production Rate isn't a positive number. Returns
+// how many Activities were actually (re)scheduled (child/single
+// Activities only - a cluster's own parent rollup, if any, isn't
+// counted, same "don't count the organizational wrapper" convention the
+// command above already uses for its own WBS container nodes).
+int scheduleAutoScheduleFromSelectedFaces () {
+  int[] selectedFaces = Select3D.faceSelection;
+  if (selectedFaces == null || selectedFaces.length == 0) {
+    printError("Auto Schedule From Selected Faces: select at least one face first.");
+    return 0;
+  }
+  if (scheduleProductionRateM2PerDay <= 0) {
+    printError("Auto Schedule From Selected Faces: Production Rate must be greater than 0.");
+    return 0;
+  }
+
+  float anchorDay = (scheduleAsOfDate != 0) ? scheduleAsOfDate : allActivities.daysFromYMD(year(), month(), day());
+  float cursor = anchorDay;
+  int scheduledCount = 0;
+
+  ArrayList<ArrayList<Integer>> clusters = clusterFacesBySharedVertex(selectedFaces);
+
+  beginScheduleChange();
+
+  for (ArrayList<Integer> cluster : clusters) {
+    ArrayList<Integer> clusterActivities = new ArrayList<Integer>(); // this cluster's own child/single Activities, in order, for the parent rollup below
+
+    for (int fi : cluster) {
+      int f = selectedFaces[fi];
+      int activity = linkedActivityIndexForTarget(new ExtraParamsSelectionTarget("face", f));
+      if (activity < 0 || activity >= allActivities.num || allActivities.isDeleted(activity)) continue; // not linked (or stale) - nothing to schedule
+
+      float[][] verts = allFaces.getRawVertices(f);
+      float area = Modify3D.polygonArea3D(verts, Modify3D.faceNormalUnit(verts));
+      int durationDays = ceil(area / scheduleProductionRateM2PerDay);
+
+      float start = scheduleAutoScheduleSequential ? cursor : anchorDay;
+      float finish = start + durationDays;
+
+      allActivities.setScheduleStart(activity, start);
+      allActivities.setScheduleFinish(activity, finish);
+
+      if (scheduleAutoScheduleSequential) cursor = finish;
+
+      clusterActivities.add(activity);
+      scheduledCount++;
+    }
+
+    if (clusterActivities.size() >= 2) {
+      int parent = findGroupParentActivityNotAmong(clusterActivities);
+      if (parent >= 0) {
+        float minStart = allActivities.scheduleStart[clusterActivities.get(0)];
+        float maxFinish = allActivities.scheduleFinish[clusterActivities.get(0)];
+        for (int a : clusterActivities) {
+          minStart = min(minStart, allActivities.scheduleStart[a]);
+          maxFinish = max(maxFinish, allActivities.scheduleFinish[a]);
+        }
+        allActivities.setScheduleStart(parent, minStart);
+        allActivities.setScheduleFinish(parent, maxFinish);
+      }
+    }
+  }
+
+  endScheduleChange();
+  UI_rollout.revise();
+  return scheduledCount;
+}
+
+// The parent Activity for a cluster of 2+ child Activities created by
+// "Auto Link And Activity From Selected Faces" above: the one OTHER
+// Activity sharing the same WBS node as every Activity in
+// clusterActivities, that isn't itself one of them. Returns -1 if the
+// children don't actually share a single common WBS node, or if there's
+// no such "other" Activity (0, or 2+ ambiguous candidates) - a parent
+// created any other way, or none at all, is simply not rolled up, not
+// an error.
+int findGroupParentActivityNotAmong (ArrayList<Integer> clusterActivities) {
+  int wbsNode = allActivities.wbsNodeIndex[clusterActivities.get(0)];
+  if (wbsNode < 0) return -1;
+  for (int a : clusterActivities) {
+    if (allActivities.wbsNodeIndex[a] != wbsNode) return -1; // not all sharing one WBS node - can't identify a single parent this way
+  }
+
+  int found = -1;
+  for (int n = 0; n < allActivities.num; n++) {
+    if (allActivities.isDeleted(n)) continue;
+    if (allActivities.wbsNodeIndex[n] != wbsNode) continue;
+    if (clusterActivities.contains(n)) continue;
+    if (found >= 0) return -1; // more than one candidate - ambiguous, skip rather than guess
+    found = n;
+  }
+  return found;
+}
+
 // "Select Immediate Successors"/"Select All Successors" - same
 // single-Activity source (UI_rollout.currentActivityIndex) and the same
 // "select an Activity first" guard scheduleLinkCurrentSelectionToCurrentActivity()

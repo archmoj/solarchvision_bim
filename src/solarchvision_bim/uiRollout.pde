@@ -4964,6 +4964,26 @@ class UI_rollout {
       }
     }
 
+    // Production Rate / Sequential Scheduling - "Auto Schedule From
+    // Selected Faces"'s (scheduleMenuActions.pde) own work-rate constant
+    // and scheduling-mode toggle, both project-wide globals
+    // (globalVariables.pde), same "plain global, not an Activities
+    // field" reasoning the As-Of Date block just above already uses.
+    {
+      Y_control += 16 * this.view_S;
+      float newRate = this.Spinner(X_control, Y_control, 0, 0, 0, "Production Rate (m²/day)", scheduleProductionRateM2PerDay, 0.1, 10000, 1, 0.1);
+      if (newRate != scheduleProductionRateM2PerDay) {
+        scheduleProductionRateM2PerDay = newRate;
+        UI_rollout.revise();
+      }
+
+      boolean newSequential = this.Spinner(X_control, Y_control, 0, 0, 0, "Sequential Scheduling", scheduleAutoScheduleSequential);
+      if (newSequential != scheduleAutoScheduleSequential) {
+        scheduleAutoScheduleSequential = newSequential;
+        UI_rollout.revise();
+      }
+    }
+
     // Reschedule - scheduleMenuActions.pde's own scheduleReschedule(),
     // shared with the top menu bar's own Schedule tab. Re-derives every
     // non-deleted Activity's own completion from the As-Of Date just

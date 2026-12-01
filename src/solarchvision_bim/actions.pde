@@ -1001,6 +1001,23 @@ void build_allActions() {
     scheduleAutoLinkAndActivityFromSelectedFaces();
   });
 
+  putAction("Auto Schedule From Selected Faces", () -> {
+    scheduleAutoScheduleFromSelectedFaces();
+  });
+
+  putAction("SetProductionRate", (args) -> {
+    if (args.length < 2) { printError("SetProductionRate <m2PerDay>"); return; }
+    float rate;
+    try { rate = Float.parseFloat(args[1]); }
+    catch (Exception ex) { printError("Invalid rate for SetProductionRate: " + args[1]); return; }
+    scheduleSetProductionRate(rate);
+  });
+
+  putAction("SetAutoScheduleSequential", (args) -> {
+    if (args.length < 2) { printError("SetAutoScheduleSequential <true|false>"); return; }
+    scheduleSetAutoScheduleSequential(Boolean.parseBoolean(args[1]));
+  });
+
   putAction("UnlinkObject", (args) -> {
     if (args.length < 3) { printError("UnlinkObject <category> <index>"); return; }
     int idx;

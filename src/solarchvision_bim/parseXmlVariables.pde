@@ -221,6 +221,9 @@ void parse_XML_variables (XML xml, boolean desired_diag, boolean restoreViewport
 
     scheduleAsOfDate = XML_getFloat(scheduleGroup, "asOfDate", 0); // absent (a file saved before this existed) reads back as 0, same "not set" default a brand new project already starts from
     allDefaultCalendarIndex = XML_getInt(scheduleGroup, "defaultCalendarIndex", -1); // absent reads back as -1, same "none chosen yet" default a brand new project already starts from
+
+    scheduleProductionRateM2PerDay = XML_getFloat(scheduleGroup, "productionRateM2PerDay", 10); // absent (a file saved before this existed) reads back as this same default a brand new project already starts from
+    scheduleAutoScheduleSequential = XML_getInt(scheduleGroup, "autoScheduleSequential", 1) != 0; // absent reads back as sequential (1), same default a brand new project already starts from
   } else {
     allCalendars.makeEmpty(0);
     allWbsNodes.makeEmpty(0);
@@ -230,6 +233,8 @@ void parse_XML_variables (XML xml, boolean desired_diag, boolean restoreViewport
     allResourceAssignments.makeEmpty(0);
     scheduleAsOfDate = 0;
     allDefaultCalendarIndex = -1;
+    scheduleProductionRateM2PerDay = 10;
+    scheduleAutoScheduleSequential = true;
   }
 
   Terrain.from_XML(environmentGroup);

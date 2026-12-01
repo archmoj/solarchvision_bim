@@ -196,6 +196,10 @@ XML buildProjectSnapshot (boolean copyTexturesAlongside) {
 
   XML_setInt(scheduleGroup, "defaultCalendarIndex", allDefaultCalendarIndex); // globalVariables.pde's own scalar, same reasoning as asOfDate just above
 
+  XML_setFloat(scheduleGroup, "productionRateM2PerDay", scheduleProductionRateM2PerDay); // globalVariables.pde's own scalar, same reasoning as asOfDate just above
+
+  XML_setInt(scheduleGroup, "autoScheduleSequential", scheduleAutoScheduleSequential ? 1 : 0); // stored as 0/1, not XML_setBoolean - XML_getBoolean below has no "absent" default of its own to fall back on, unlike XML_getInt
+
   Terrain.to_XML(environmentGroup, copyTexturesAlongside);
 
   Earth3D.to_XML(environmentGroup);
