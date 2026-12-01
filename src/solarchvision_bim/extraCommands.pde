@@ -17,6 +17,31 @@ int getI(HashMap<String,String> p, String key, int def) {
   return p.containsKey(key) ? int(p.get(key)) : def;
 }
 
+String getS(HashMap<String,String> p, String key, String def) {
+  return p.containsKey(key) ? p.get(key) : def;
+}
+
+// Shared by __RECTSELECT__/__BOXSELECT__ below: resolves an optional
+// "mode" param ("window"/"crossing", case-insensitive) to the
+// mouseButton value rectTest_vertex()/boxTest_vertex() (select3D.pde)
+// already key their own window/crossing branch off of (LEFT=window,
+// RIGHT=crossing - selectRect()'s own established convention, carried
+// over unchanged rather than invented fresh for this). null means
+// "mode wasn't given" - callers keep whatever mouseButton already is
+// in that case (RectSelect's own real mouse-drag call path, which
+// never passes mode:, needs that real button untouched - see
+// __RECTSELECT__'s own header comment on why). Unrecognized text for
+// mode falls back to the current mouseButton too, same as not
+// providing it at all, rather than silently guessing which of the two
+// was meant.
+Integer modeToMouseButton (HashMap<String,String> p) {
+  if (!p.containsKey("mode")) return null;
+  String mode = p.get("mode").toLowerCase();
+  if (mode.equals("window")) return LEFT;
+  if (mode.equals("crossing")) return RIGHT;
+  return null;
+}
+
 String __CLS__ (String[] parts) {
     String hint = "";
     UI_consoleBar.emptyCommands();
@@ -1385,6 +1410,23 @@ String __GETLENGTH__ (String[] parts) {
 // rendering side effect, not a selection-data change, the same
 // distinction RecordFrame() calls elsewhere in this codebase are
 // left direct for.
+//
+// Window vs crossing (selectRect()'s own rectTest_vertex()-driven
+// convention) comes from whatever mouseButton already is at the
+// moment this runs - correct for performRectSelect()'s own call,
+// which fires from inside mouseReleased() while the real button is
+// still set exactly as the drag itself left it, but genuinely
+// undefined for this command typed or scripted on its own: there's
+// no real click behind it, so mouseButton is just whatever the last
+// unrelated mouse event happened to leave it as. The optional "mode"
+// param (window/crossing - modeToMouseButton() just above) fixes
+// that for a typed/scripted call: when given, it temporarily
+// overrides mouseButton for the duration of this call and restores it
+// after (same established trick __LEFTCLICK__'s own header comment
+// documents), so a script can state its own intended mode explicitly
+// rather than inheriting accidental global state. Left out entirely
+// (as performRectSelect()'s own call always does), behavior is
+// unchanged from before this param existed.
 String __RECTSELECT__ (String[] parts) {
     String hint = "";
     if (parts.length > 3) {
@@ -1393,11 +1435,50 @@ String __RECTSELECT__ (String[] parts) {
     float y1 = getF(p, "y1", 0);
     float x2 = getF(p, "x2", 0);
     float y2 = getF(p, "y2", 0);
+    Integer modeButton = modeToMouseButton(p);
+    int savedButton = mouseButton;
+    if (modeButton != null) mouseButton = modeButton;
     Select3D.selectRect(x1, y1, x2, y2);
+    mouseButton = savedButton;
     view_changed();
     }
     else {
-    hint = "RectSelect x1=? y1=? x2=? y2=?";
+    hint = "RectSelect x1=? y1=? x2=? y2=? [mode=window|crossing]";
+    }
+    return hint;
+}
+
+// The world-space AABB counterpart to __RECTSELECT__ just above -
+// Select3D.selectBox() (select3D.pde's own header comment on how it
+// mirrors selectRect() itself, category by category, minus Group).
+// Unlike RectSelect, there's no live mouse-drag call path feeding
+// this one a real mouseButton to fall back on - BoxSelect only ever
+// runs typed or scripted - so "mode" defaults to "window" rather than
+// silently inheriting whatever mouseButton last happened to be left
+// as (the same gap __RECTSELECT__'s own header comment just above
+// flags for an unscripted RectSelect call). mouseButton is
+// temporarily overridden for the duration of the call and restored
+// after either way, same trick as __LEFTCLICK__/__RECTSELECT__'s own
+// mode handling.
+String __BOXSELECT__ (String[] parts) {
+    String hint = "";
+    if (parts.length > 5) {
+    HashMap<String,String> p = parseParams(parts);
+    float x1 = getF(p, "x1", 0);
+    float y1 = getF(p, "y1", 0);
+    float z1 = getF(p, "z1", 0);
+    float x2 = getF(p, "x2", 0);
+    float y2 = getF(p, "y2", 0);
+    float z2 = getF(p, "z2", 0);
+    Integer modeButton = modeToMouseButton(p);
+    int savedButton = mouseButton;
+    mouseButton = (modeButton != null) ? modeButton : LEFT; // "window" is the default mode when none is given
+    Select3D.selectBox(x1, y1, z1, x2, y2, z2);
+    mouseButton = savedButton;
+    view_changed();
+    }
+    else {
+    hint = "BoxSelect x1=? y1=? z1=? x2=? y2=? z2=? [mode=window|crossing]";
     }
     return hint;
 }

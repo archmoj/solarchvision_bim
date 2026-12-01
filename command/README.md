@@ -656,10 +656,40 @@ MapRightClick x=? y=?
 
 -   `RECTSELECT`: Selects everything inside a screen-space rectangle
     (`x1`/`y1`/`x2`/`y2` are viewport-local coordinates, relative to the
-    active 3D viewport's own center)
+    active 3D viewport's own center), against whichever category is
+    currently active (Select Faces/Polylines/Solids/etc. - the same
+    category any other selection tool currently acts on). An object
+    qualifies in one of two modes: `window` (every one of its own
+    vertices must project inside the rectangle, or it's excluded) or
+    `crossing` (any single vertex projecting inside is enough to
+    include it) - optionally stated explicitly via `mode`. Left out,
+    this falls back to whatever the real mouse button was at the
+    moment of the drag that triggered it (`window` for a left-button
+    drag, `crossing` for a right-button one) - the only way to choose
+    a mode when typing or scripting this command directly, since
+    there's no real drag behind it then. Combines with whatever's
+    already selected the normal way (Shift held down while
+    drag-selecting = add, Ctrl = subtract, neither = replace)
 
 ```
-RectSelect x1=? y1=? x2=? y2=?
+RectSelect x1=? y1=? x2=? y2=? [mode=window|crossing]
+```
+
+-   `BOXSELECT`: The world-space counterpart to `RECTSELECT` just
+    above - selects everything inside a 3D axis-aligned box (`x1`/`y1`/
+    `z1`/`x2`/`y2`/`z2`, any two opposite corners in model
+    coordinates - order doesn't matter on any axis), against whichever
+    category is currently active, the exact same `window`/`crossing`
+    containment choice and add/subtract/replace combining `RECTSELECT`
+    itself already offers. Since there's no mouse drag behind this
+    command at all, `mode` defaults to `window` when left out, rather
+    than falling back to an arbitrary leftover mouse button the way
+    `RECTSELECT` does. Does not select Groups directly (a Group has no
+    geometry of its own to test - its own member faces/polylines are
+    still selected individually when the box reaches them)
+
+```
+BoxSelect x1=? y1=? z1=? x2=? y2=? z2=? [mode=window|crossing]
 ```
 
 -   `GETLENGTH`: Measures the distance between two world points and

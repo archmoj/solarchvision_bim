@@ -417,6 +417,28 @@ class Select3D {
     return -1;
   }
 
+  // BoxSelect's own counterpart to rectTest_vertex() just above - same
+  // -1 (undecided, keep checking this object's next vertex)/0 (window
+  // mode: this vertex alone rules the WHOLE object out)/1 (crossing
+  // mode: this vertex alone is enough to rule the whole object in)
+  // three-way result, same mouseButton-keyed LEFT=window/RIGHT=crossing
+  // convention selectBox()'s own per-category loops already inherit
+  // unchanged from selectRect() - but against a plain world-space AABB
+  // (isInsideBox(), globalFunctions.pde) instead of a screen-projected
+  // rect, so there's no WIN3D.calculate_Perspective_Internally() call
+  // and no analogous "behind the camera"/undefined-Z branch to carry
+  // over - every point in the scene has a perfectly good x/y/z whether
+  // or not it's currently in view, so there's nothing else to gate on
+  // the way rectTest_vertex()'s own Image_XYZ[2] > 0 check has to.
+  int boxTest_vertex (float x, float y, float z, float corner1x, float corner1y, float corner1z, float corner2x, float corner2y, float corner2z) {
+    if (isInsideBox(x, y, z, corner1x, corner1y, corner1z, corner2x, corner2y, corner2z)) {
+      if (mouseButton == RIGHT) return 1;
+    } else {
+      if (mouseButton == LEFT) return 0;
+    }
+    return -1;
+  }
+
   float[] intersect (float[] ray_pnt, float[] ray_dir) {
 
     float[] ray_normal = funcs.vec3_unit(ray_dir);
@@ -1707,6 +1729,365 @@ class Select3D {
           if (break_loops == 1) break;
         }
 
+
+        if (include_OBJ_in_newSelection == 1) {
+
+          this.cameraSelection = toggleSelection(this.cameraSelection, OBJ_ID);
+        }
+      }
+    }
+
+    selection_changed();
+  }
+
+  // BoxSelect (extraCommands.pde's own __BOXSELECT__) - the world-space
+  // AABB counterpart to selectRect() just above: same per-
+  // currentObjectCategory dispatch, same per-category vertex sources,
+  // same toggleSelection()/addNewSelectionToPreviousSelection() add(1)/
+  // subtract(-1)/replace(0) semantics, same mouseButton-keyed LEFT=
+  // window ("every vertex must land inside, or the whole object is
+  // out")/RIGHT=crossing ("any one vertex landing inside is enough")
+  // convention - only boxTest_vertex() (just above) in place of
+  // rectTest_vertex() differs, so a typed 3D box picks out objects the
+  // exact same way a screen-space drag rectangle already does, just
+  // against world coordinates instead of a projection.
+  //
+  // DELIBERATELY NO GROUP branch, unlike selectRect() - a Group has no
+  // geometry of its own, only member ranges in up to 5 other categories
+  // (groups.pde's own Start_Face/Start_Polyline/... pairs), and
+  // BoxSelect's own FACE/POLYLINE/MODEL1D/MODEL2D/SOLID branches below
+  // already pick up every one of those members directly when the box
+  // actually reaches them - a Group's own entry would just be a second,
+  // redundant way to select the same underlying objects. (selectRect()
+  // keeps its own Group branch for a different reason entirely: a
+  // Group is the one category whose own members span several of the
+  // OTHER loops' arrays, which is exactly why it needs its own special-
+  // cased walk there - not a precedent this skips lightly, just a
+  // narrower v1 scope BoxSelect didn't need to match.)
+  void selectBox (float corner1x, float corner1y, float corner1z, float corner2x, float corner2y, float corner2z) {
+
+    if (addNewSelectionToPreviousSelection == 0) this.deselectAll();
+
+
+    if (currentObjectCategory == ObjectCategory.TERRAIN) {
+
+      for (int OBJ_ID = 0; OBJ_ID < Terrain.rowCount * Terrain.columnCount; OBJ_ID++) {
+
+        int i = OBJ_ID / Terrain.columnCount;
+        int j = OBJ_ID % Terrain.columnCount;
+
+        int include_OBJ_in_newSelection = -1;
+
+        if (mouseButton == RIGHT) include_OBJ_in_newSelection = 0;
+        if (mouseButton == LEFT) include_OBJ_in_newSelection = 1;
+
+        float x = Terrain.Mesh[i][j][0] * overallScale;
+        float y = Terrain.Mesh[i][j][1] * overallScale;
+        float z = Terrain.Mesh[i][j][2] * overallScale;
+
+        int decision = boxTest_vertex(x, y, z, corner1x, corner1y, corner1z, corner2x, corner2y, corner2z);
+        if (decision != -1) {
+          include_OBJ_in_newSelection = decision;
+        }
+
+        if (include_OBJ_in_newSelection == 1) {
+
+          this.terrainVertexSelection = toggleSelection(this.terrainVertexSelection, OBJ_ID);
+        }
+      }
+    }
+
+
+    if (currentObjectCategory == ObjectCategory.MODEL1D) {
+
+      for (int OBJ_ID = 0; OBJ_ID < allModel1Ds.Faces.length; OBJ_ID++) {
+
+        int break_loops = 0;
+
+        int include_OBJ_in_newSelection = -1;
+
+        if (mouseButton == RIGHT) include_OBJ_in_newSelection = 0;
+        if (mouseButton == LEFT) include_OBJ_in_newSelection = 1;
+
+        int f = OBJ_ID;
+
+        for (int j = 0; j < allModel1Ds.Faces[f].length; j++) {
+
+          int vNo = allModel1Ds.Faces[f][j];
+
+          float x = allModel1Ds.Vertices[vNo][0] * overallScale;
+          float y = allModel1Ds.Vertices[vNo][1] * overallScale;
+          float z = allModel1Ds.Vertices[vNo][2] * overallScale;
+
+          int decision = boxTest_vertex(x, y, z, corner1x, corner1y, corner1z, corner2x, corner2y, corner2z);
+          if (decision != -1) {
+            include_OBJ_in_newSelection = decision;
+            break_loops = 1;
+            break;
+          }
+
+          if (break_loops == 1) break;
+        }
+
+        if (include_OBJ_in_newSelection == 1) {
+
+          this.model1DSelection = toggleSelection(this.model1DSelection, OBJ_ID);
+        }
+      }
+    }
+
+
+    if (currentObjectCategory == ObjectCategory.FACE) {
+
+      for (int OBJ_ID = 0; OBJ_ID < allFaces.nodes.length; OBJ_ID++) {
+
+        int break_loops = 0;
+
+        int include_OBJ_in_newSelection = -1;
+
+        if (mouseButton == RIGHT) include_OBJ_in_newSelection = 0;
+        if (mouseButton == LEFT) include_OBJ_in_newSelection = 1;
+
+        for (int j = 0; j < allFaces.nodes[OBJ_ID].length; j++) {
+          int vNo = allFaces.nodes[OBJ_ID][j];
+
+          float x = allPoints.getX(vNo) * overallScale;
+          float y = allPoints.getY(vNo) * overallScale;
+          float z = allPoints.getZ(vNo) * overallScale;
+
+          int decision = boxTest_vertex(x, y, z, corner1x, corner1y, corner1z, corner2x, corner2y, corner2z);
+          if (decision != -1) {
+            include_OBJ_in_newSelection = decision;
+            break_loops = 1;
+          }
+
+          if (break_loops == 1) break;
+        }
+
+        if (include_OBJ_in_newSelection == 1) {
+
+          this.faceSelection = toggleSelection(this.faceSelection, OBJ_ID);
+        }
+      }
+    }
+
+    if (currentObjectCategory == ObjectCategory.POLYLINE) {
+
+      for (int OBJ_ID = 0; OBJ_ID < allPolylines.nodes.length; OBJ_ID++) {
+
+        int break_loops = 0;
+
+        int include_OBJ_in_newSelection = -1;
+
+        if (mouseButton == RIGHT) include_OBJ_in_newSelection = 0;
+        if (mouseButton == LEFT) include_OBJ_in_newSelection = 1;
+
+        for (int j = 0; j < allPolylines.nodes[OBJ_ID].length; j++) {
+          int vNo = allPolylines.nodes[OBJ_ID][j];
+
+          float x = allPoints.getX(vNo) * overallScale;
+          float y = allPoints.getY(vNo) * overallScale;
+          float z = allPoints.getZ(vNo) * overallScale;
+
+          int decision = boxTest_vertex(x, y, z, corner1x, corner1y, corner1z, corner2x, corner2y, corner2z);
+          if (decision != -1) {
+            include_OBJ_in_newSelection = decision;
+            break_loops = 1;
+          }
+
+          if (break_loops == 1) break;
+        }
+
+        if (include_OBJ_in_newSelection == 1) {
+
+          this.polylineSelection = toggleSelection(this.polylineSelection, OBJ_ID);
+        }
+      }
+    }
+
+
+    if (currentObjectCategory == ObjectCategory.VERTEX) {
+
+      for (int OBJ_ID = 0; OBJ_ID < allPoints.getLength(); OBJ_ID++) {
+
+        int include_OBJ_in_newSelection = -1;
+
+        if (mouseButton == RIGHT) include_OBJ_in_newSelection = 0;
+        if (mouseButton == LEFT) include_OBJ_in_newSelection = 1;
+
+        float x = allPoints.getX(OBJ_ID) * overallScale;
+        float y = allPoints.getY(OBJ_ID) * overallScale;
+        float z = allPoints.getZ(OBJ_ID) * overallScale;
+
+        int decision = boxTest_vertex(x, y, z, corner1x, corner1y, corner1z, corner2x, corner2y, corner2z);
+        if (decision != -1) {
+          include_OBJ_in_newSelection = decision;
+        }
+
+        if (include_OBJ_in_newSelection == 1) {
+
+          this.vertexSelection = toggleSelection(this.vertexSelection, OBJ_ID);
+        }
+      }
+    }
+
+    if (currentObjectCategory == ObjectCategory.MODEL2D) {
+
+      for (int f = 0; f < allModel2Ds.Faces.length; f++) {
+
+        int break_loops = 0;
+
+        int include_OBJ_in_newSelection = -1;
+
+        if (mouseButton == RIGHT) include_OBJ_in_newSelection = 0;
+        if (mouseButton == LEFT) include_OBJ_in_newSelection = 1;
+
+        int OBJ_ID = f / allModel2Ds.num_visualFaces;
+
+        for (int j = 0; j < allModel2Ds.Faces[f].length; j++) {
+
+          int vNo = allModel2Ds.Faces[f][j];
+
+          float x = allModel2Ds.Vertices[vNo][0] * overallScale;
+          float y = allModel2Ds.Vertices[vNo][1] * overallScale;
+          float z = allModel2Ds.Vertices[vNo][2] * overallScale;
+
+          int decision = boxTest_vertex(x, y, z, corner1x, corner1y, corner1z, corner2x, corner2y, corner2z);
+          if (decision != -1) {
+            include_OBJ_in_newSelection = decision;
+            break_loops = 1;
+            break;
+          }
+
+          if (break_loops == 1) break;
+        }
+
+        if (include_OBJ_in_newSelection == 1) {
+
+          int previousCount = this.model2DSelection.length;
+          this.model2DSelection = toggleSelection(this.model2DSelection, OBJ_ID);
+
+          if (this.model2DSelection.length > previousCount) {
+            // skip the same object's drawn faces
+            f += allModel2Ds.num_visualFaces - (f % allModel2Ds.num_visualFaces) - 1;
+          }
+        }
+      }
+    }
+
+    if (currentObjectCategory == ObjectCategory.SOLID) {
+
+      for (int f = 0; f < allSolids.Faces.length; f++) {
+
+        int break_loops = 0;
+
+        int include_OBJ_in_newSelection = -1;
+
+        if (mouseButton == RIGHT) include_OBJ_in_newSelection = 0;
+        if (mouseButton == LEFT) include_OBJ_in_newSelection = 1;
+
+        int OBJ_ID = f / allSolids.num_visualFaces;
+
+        for (int j = 0; j < allSolids.Faces[f].length; j++) {
+
+          int vNo = allSolids.Faces[f][j];
+
+          float x = allSolids.Vertices[vNo][0] * overallScale;
+          float y = allSolids.Vertices[vNo][1] * overallScale;
+          float z = allSolids.Vertices[vNo][2] * overallScale;
+
+          int decision = boxTest_vertex(x, y, z, corner1x, corner1y, corner1z, corner2x, corner2y, corner2z);
+          if (decision != -1) {
+            include_OBJ_in_newSelection = decision;
+            break_loops = 1;
+            break;
+          }
+
+          if (break_loops == 1) break;
+        }
+
+        if (include_OBJ_in_newSelection == 1) {
+
+          int previousCount = this.solidSelection.length;
+          this.solidSelection = toggleSelection(this.solidSelection, OBJ_ID);
+
+          if (this.solidSelection.length > previousCount) {
+            // skip the same object's drawn faces
+            f += allSolids.num_visualFaces - (f % allSolids.num_visualFaces) - 1;
+          }
+        }
+      }
+    }
+
+    if (currentObjectCategory == ObjectCategory.SECTION) {
+
+      for (int OBJ_ID = 0; OBJ_ID < allSections.Faces.length; OBJ_ID++) {
+
+        int break_loops = 0;
+
+        int include_OBJ_in_newSelection = -1;
+
+        if (mouseButton == RIGHT) include_OBJ_in_newSelection = 0;
+        if (mouseButton == LEFT) include_OBJ_in_newSelection = 1;
+
+        int f = OBJ_ID;
+
+        for (int j = 0; j < allSections.Faces[f].length; j++) {
+
+          int vNo = allSections.Faces[f][j];
+
+          float x = allSections.Vertices[vNo][0] * overallScale;
+          float y = allSections.Vertices[vNo][1] * overallScale;
+          float z = allSections.Vertices[vNo][2] * overallScale;
+
+          int decision = boxTest_vertex(x, y, z, corner1x, corner1y, corner1z, corner2x, corner2y, corner2z);
+          if (decision != -1) {
+            include_OBJ_in_newSelection = decision;
+            break_loops = 1;
+            break;
+          }
+
+          if (break_loops == 1) break;
+        }
+
+        if (include_OBJ_in_newSelection == 1) {
+
+          this.sectionSelection = toggleSelection(this.sectionSelection, OBJ_ID);
+        }
+      }
+    }
+
+
+    if (currentObjectCategory == ObjectCategory.CAMERA) {
+
+      for (int OBJ_ID = 0; OBJ_ID < allCameras.Faces.length; OBJ_ID++) {
+
+        int break_loops = 0;
+
+        int include_OBJ_in_newSelection = -1;
+
+        if (mouseButton == RIGHT) include_OBJ_in_newSelection = 0;
+        if (mouseButton == LEFT) include_OBJ_in_newSelection = 1;
+
+        int f = OBJ_ID;
+
+        for (int j = 0; j < allCameras.Faces[f].length; j++) {
+
+          int vNo = allCameras.Faces[f][j];
+
+          float x = allCameras.Vertices[vNo][0] * overallScale;
+          float y = allCameras.Vertices[vNo][1] * overallScale;
+          float z = allCameras.Vertices[vNo][2] * overallScale;
+
+          int decision = boxTest_vertex(x, y, z, corner1x, corner1y, corner1z, corner2x, corner2y, corner2z);
+          if (decision != -1) {
+            include_OBJ_in_newSelection = decision;
+            break_loops = 1;
+            break;
+          }
+
+          if (break_loops == 1) break;
+        }
 
         if (include_OBJ_in_newSelection == 1) {
 

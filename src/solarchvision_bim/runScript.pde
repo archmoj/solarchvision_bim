@@ -137,6 +137,7 @@ String ___executeScriptLine___ (String lineSTR) {
 
   // list the ones that we want to check faster here:
     case "RECTSELECT": return  __RECTSELECT__(parts);
+    case "BOXSELECT": return  __BOXSELECT__(parts);
     case "LEFTCLICK": return  __LEFTCLICK__(parts);
     case "RIGHTCLICK": return  __RIGHTCLICK__(parts);
     case "MAPRIGHTCLICK": return  __MAPRIGHTCLICK__(parts);

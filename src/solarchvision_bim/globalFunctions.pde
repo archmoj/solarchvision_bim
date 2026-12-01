@@ -23,6 +23,30 @@ boolean isInside (float x, float y, float x1, float y1, float x2, float y2) {
   return false;
 }
 
+// The 3D (world-space AABB) counterpart to isInside() just above - for
+// BoxSelect (select3D.pde's own boxTest_vertex()/selectBox()), not a
+// screen-space marquee like RectSelect's own isInside() call. Same
+// strict-inequality "on the boundary doesn't count" convention, but
+// DELIBERATELY NOT the same "caller must already have corner1 < corner2"
+// assumption isInside() leans on (RectSelect's own screen corners always
+// arrive pre-sorted - mouseReleased.pde's own normalizeClickRegion()
+// swaps them before ever building the command string). BoxSelect's own
+// two corners are typed by hand into a command/script, with no
+// equivalent normalizing step upstream, so getting the order "wrong" is
+// the easy, expected case, not a rare one - sorting each axis
+// independently right here, rather than requiring min-then-max input,
+// is what makes "BoxSelect x1:10 x2:0 ..." behave identically to
+// "BoxSelect x1:0 x2:10 ...".
+boolean isInsideBox (float x, float y, float z, float x1, float y1, float z1, float x2, float y2, float z2) {
+  float minX = min(x1, x2);
+  float maxX = max(x1, x2);
+  float minY = min(y1, y2);
+  float maxY = max(y1, y2);
+  float minZ = min(z1, z2);
+  float maxZ = max(z1, z2);
+  return (minX < x) && (x < maxX) && (minY < y) && (y < maxY) && (minZ < z) && (z < maxZ);
+}
+
 
 // Called from "New" (actions.pde), after holdProject() but before the
 // person has even picked the new project's name/location (selectFile_New()
