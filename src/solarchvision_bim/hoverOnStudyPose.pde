@@ -107,10 +107,22 @@ float snapInclination (float Alpha) {
 // alone (inclination dropped as implied/redundant) once it's snapped to
 // 0, since reading a vertical surface's own compass direction is the
 // common case worth keeping simple.
+//
+// Rounds Alpha to the nearest whole degree BEFORE the 0/90 threshold
+// checks (rather than only for display, further down), so a wall/other
+// vertical face whose computed Alpha lands a hair off exact 0 - normal
+// floating-point noise from Modify3D.faceNormalUnit()/acos_ang(), not a
+// real tilt - reads as a clean "S" rather than the redundant-looking "S,
+// Inclination 0\u00B0" (and symmetrically near 90, "Roof" rather than
+// "S, Inclination 90\u00B0"). autoActivityNameForFace() (scheduleMenuActions.pde)
+// is the caller this matters most for, since its Alpha is never pre-
+// snapped the way Pose Potential's own hover path snaps hit.displayAlpha
+// before reaching here.
 String formatOrientationAndInclination (float Beta, float Alpha) {
-  if (Alpha >= 90) return "Roof";
-  if (Alpha <= 0) return formatOrientation(Beta);
-  return formatOrientation(Beta) + ", Inclination " + nf(round(Alpha), 1, 0) + "\u00B0";
+  int roundedAlpha = round(Alpha);
+  if (roundedAlpha >= 90) return "Roof";
+  if (roundedAlpha <= 0) return formatOrientation(Beta);
+  return formatOrientation(Beta) + ", Inclination " + roundedAlpha + "\u00B0";
 }
 
 // Returns the hover hit under the mouse, or null if it isn't over any of

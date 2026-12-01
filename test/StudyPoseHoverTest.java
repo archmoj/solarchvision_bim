@@ -174,6 +174,26 @@ class StudyPoseHoverTest {
     assertEquals("S, Inclination 34\u00B0", app.formatOrientationAndInclination(0f, 33.7f));
   }
 
+  @Test
+  void combinedLabel_dropsInclinationForFloatingPointNoiseNearZero () {
+    // autoActivityNameForFace() (scheduleMenuActions.pde) feeds this an
+    // Alpha derived from a face normal's raw z-component through
+    // acos_ang() - for a truly vertical wall that's mathematically 0, but
+    // normalization/acos floating-point noise can land it a hair on
+    // either side (e.g. 0.0004 here). Before thresholding on the ROUNDED
+    // value, a tiny positive Alpha like this fell into the general
+    // branch and printed the redundant-looking "S, Inclination 0\u00B0"
+    // instead of being read as vertical.
+    assertEquals("S", app.formatOrientationAndInclination(0f, 0.0004f));
+  }
+
+  @Test
+  void combinedLabel_showsRoofForFloatingPointNoiseNearNinety () {
+    // Same floating-point-noise reasoning as the near-zero case just
+    // above, symmetrically near the Roof boundary.
+    assertEquals("Roof", app.formatOrientationAndInclination(0f, 89.9997f));
+  }
+
   // ================= studyGlobalPoseHover_hitTest ============================
 
   @Test
