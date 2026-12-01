@@ -449,4 +449,139 @@ class PolylinesTest {
     assertEquals(1, fresh.getVisibility(0));
   }
 
+  // ================= tessellatedVertices ==============================
+  //
+  // Extracted from draw()'s own former inline copy of this exact math
+  // (polylines.pde's own comment on tessellatedVertices() explains the
+  // refactor) so it's independently testable here instead of only ever
+  // being exercisable through a full render. draw() itself is covered
+  // separately (no pixel-level test exists or is added here - these
+  // tests go after the returned POINTS, the same data draw() now feeds
+  // to WIN3D.graphics.vertex() after its own screen-space scale/Y-flip,
+  // which these tests deliberately do NOT apply, since this function's
+  // own contract is plain model-space).
+
+  @Test
+  void tessellatedVertices_openStraightTwoPointPolyline_returnsEndpointsAndMidpoint () {
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, 0, 0}, {10, 0, 0}});
+
+    // n==2 forces tessellation=2 (the "so that single line to appear!"
+    // special-case) even at the item's own default tessellation level
+    // 0 - one segment, 3 samples (q=0,1,2).
+    float[][] pts = app.allPolylines.tessellatedVertices(0, 0);
+
+    assertEquals(3, pts.length);
+    assertArrayEquals(new float[]{0, 0, 0}, pts[0], 0.0001f);
+    assertArrayEquals(new float[]{5, 0, 0}, pts[1], 0.0001f);
+    assertArrayEquals(new float[]{10, 0, 0}, pts[2], 0.0001f);
+  }
+
+  @Test
+  void tessellatedVertices_closedPolyline_includesTheWrapAroundSegment () {
+    // A straight-sided "triangle", closed - 3 segments (including the
+    // wrap from vertex 2 back to vertex 0), not 2.
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 1, new float[][]{{0, 0, 0}, {10, 0, 0}, {0, 10, 0}});
+    app.allPolylines.setTessellation(0, 1); // tessellation = 2^1 = 2 (no +2 - not a Spline/Arc)
+
+    float[][] pts = app.allPolylines.tessellatedVertices(0, 0);
+
+    // 3 segments x 3 samples each (q=0..2) = 9, including a duplicate
+    // point at every shared vertex (tessellatedVertices()'s own header
+    // comment on why that's fine for a segment-distance sweep) - this
+    // is itself part of the contract this test is pinning down.
+    assertEquals(9, pts.length);
+    assertArrayEquals(new float[]{0, 0, 0}, pts[0], 0.0001f); // segment 0 starts at vertex 0
+    assertArrayEquals(new float[]{10, 0, 0}, pts[2], 0.0001f); // ...ends at vertex 1
+    assertArrayEquals(new float[]{10, 0, 0}, pts[3], 0.0001f); // segment 1 starts at the SAME point (duplicate)
+    assertArrayEquals(new float[]{0, 10, 0}, pts[5], 0.0001f); // ...ends at vertex 2
+    assertArrayEquals(new float[]{0, 10, 0}, pts[6], 0.0001f); // segment 2 (the wrap) starts at vertex 2
+    assertArrayEquals(new float[]{0, 0, 0}, pts[8], 0.0001f); // ...and wraps back to vertex 0 - only a CLOSED Polyline reaches this segment at all
+  }
+
+  @Test
+  void tessellatedVertices_curveSpline_passesExactlyThroughEverySegmentsOwnTwoVertices () {
+    // A bend, not a straight run - the Catmull-Rom curve's own tangents
+    // (nonzero here) are irrelevant to this test; this test only pins
+    // down the Hermite basis's own h00(0)=1/h01(1)=1 property (every
+    // other basis term is 0 at t=0 and t=1), i.e. the curve always
+    // passes exactly through its own two control vertices at each
+    // segment's own start/end, whatever the tangents do in between.
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, 0, 0}, {10, 0, 0}, {10, 10, 0}});
+    app.allPolylines.setCurveType(0, app.allPolylines.CURVE_SPLINE);
+    app.allPolylines.setTessellation(0, 0); // +2 for Spline -> tessellation = 2^2 = 4
+
+    float[][] pts = app.allPolylines.tessellatedVertices(0, 0);
+
+    assertEquals(10, pts.length); // 2 segments x 5 samples each (q=0..4)
+    assertArrayEquals(new float[]{0, 0, 0}, pts[0], 0.0001f); // segment 0, q=0 (t=0) - exactly vertex 0
+    assertArrayEquals(new float[]{10, 0, 0}, pts[4], 0.0001f); // segment 0, q=4 (t=1) - exactly vertex 1
+    assertArrayEquals(new float[]{10, 0, 0}, pts[5], 0.0001f); // segment 1, q=0 (t=0) - exactly vertex 1 again
+    assertArrayEquals(new float[]{10, 10, 0}, pts[9], 0.0001f); // segment 1, q=4 (t=1) - exactly vertex 2
+  }
+
+  @Test
+  void tessellatedVertices_curveSpline_bendsAwayFromTheStraightChordBetweenItsOwnTwoVertices () {
+    // Same bend as just above, but this time checking the MIDPOINT (not
+    // just the two exactly-matched endpoints) - a real interpolating
+    // curve should NOT sit on the plain straight-line midpoint once its
+    // own neighbor vertices give it a nonzero tangent.
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, 0, 0}, {10, 0, 0}, {10, 10, 0}});
+    app.allPolylines.setCurveType(0, app.allPolylines.CURVE_SPLINE);
+    app.allPolylines.setTessellation(0, 0); // tessellation = 4, so q=2 is the exact segment midpoint (t=0.5)
+
+    float[][] pts = app.allPolylines.tessellatedVertices(0, 0);
+
+    float[] straightMidpoint = {5, 0, 0}; // plain lerp midpoint of segment 0 (vertex 0 -> vertex 1)
+    assertTrue(
+      app.funcs.vec3_dist(pts[2], straightMidpoint) > 0.5f,
+      "a real Catmull-Rom curve should bend measurably away from the straight chord midpoint once it has a nonzero tangent"
+    );
+  }
+
+  @Test
+  void tessellatedVertices_arc_resamplesTheTrueCircleNotJustTheBakedChords () {
+    // Same quarter-circle setup as addArc_doesNotAutoCloseAPartialArc()
+    // above, but checking the actual curve this time: a true circle of
+    // radius 1 around the origin, baked at only 2 segments (so its own
+    // polygon chord from vertex 0 {1,0,0} to vertex 1 {0,1,0} badly
+    // undershoots the circle at its own midpoint) - re-tessellating at
+    // a higher level must recover points genuinely ON the circle
+    // (distance 1 from center), not just subdividing that undershooting
+    // chord (which would stay at distance ~0.707, same as the chord's
+    // own flat midpoint).
+    app.allPolylines.add_Arc(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 2, 0, 180); // a half-circle, 2 segments
+    app.allPolylines.setTessellation(0, 0); // +2 for Arc -> tessellation = 4 samples per segment
+
+    float[][] pts = app.allPolylines.tessellatedVertices(0, 0);
+
+    // Segment 0 runs from angle 0 to angle 90 (vertex 0 -> vertex 1) -
+    // q=2 (t=0.5) should land at angle 45, i.e. (cos45, sin45, 0),
+    // DISTANCE EXACTLY 1 FROM THE ORIGIN - the chord's own flat midpoint
+    // would instead be (0.5, 0.5, 0), distance ~0.707.
+    float dFromCenter = app.funcs.vec3_dist(pts[2], new float[]{0, 0, 0});
+    assertEquals(1f, dFromCenter, 0.001f, "a true-circle resample must stay exactly on the circle, not on the originally-baked chord");
+    assertArrayEquals(new float[]{app.funcs.cos_ang(45), app.funcs.sin_ang(45), 0}, pts[2], 0.001f);
+  }
+
+  @Test
+  void tessellatedVertices_straightPolylineWithBulgeOverride_offsetsAwayFromTheStraightChord () {
+    // A bend (not a straight run) with CURVE_STRAIGHT (the default) and
+    // isArc==0 - this exercises the OTHER documented use of the same
+    // "weight" mechanism this class's own header comment names:
+    // "straight segments, optionally bulged by weight". With
+    // bulgeWeightOverride==0, segment 0's own midpoint must sit exactly
+    // on the straight chord; with a nonzero override, it must not.
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, 0, 0}, {10, 0, 0}, {10, 10, 0}});
+    app.allPolylines.setTessellation(0, 1); // tessellation = 2 (no +2 - CURVE_STRAIGHT, not Arc)
+
+    float[][] noBulge = app.allPolylines.tessellatedVertices(0, 0);
+    assertArrayEquals(new float[]{5, 0, 0}, noBulge[1], 0.0001f); // segment 0's own midpoint (q=1 of 2), plain lerp
+
+    float[][] bulged = app.allPolylines.tessellatedVertices(0, 5);
+    assertFalse(
+      app.funcs.vec3_dist(bulged[1], new float[]{5, 0, 0}) < 0.0001f,
+      "a nonzero bulgeWeightOverride must move this sample off the plain straight-line midpoint"
+    );
+  }
+
 }

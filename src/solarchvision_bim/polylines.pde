@@ -363,6 +363,206 @@ class Polylines {
 
 
 
+  // Tessellated curve points for Polyline f, as plain model-space
+  // {x,y,z} positions (NOT the screen-space, scaled-and-Y-flipped
+  // values draw() below hands to WIN3D.graphics.vertex() - that
+  // transform is applied by each caller separately, same split as
+  // base_Vertices always had). Single source of truth: draw() below
+  // calls this instead of its own former inline copy of this same
+  // math, and anything else that needs this Polyline's actual curved/
+  // bulged shape - instead of its raw authored vertices
+  // (allPolylines.nodes[f] directly) - can call it too (e.g.
+  // attemptClashDetection.pde's own "tessellated curve" clash-accuracy
+  // option).
+  //
+  // Reproduces exactly what this Polyline renders as: a Catmull-Rom/
+  // cardinal spline through every vertex for CURVE_SPLINE (see that
+  // branch below for the Hermite formula and open/closed-end tangent
+  // handling), the item's own TRUE circle re-sampled fresh at this
+  // tessellation level for an Arc (not just subdividing whatever
+  // straight chords add_Arc() originally baked in), or a
+  // bulgeWeightOverride-offset straight lerp otherwise.
+  //
+  // bulgeWeightOverride: the magnitude of the perpendicular bulge
+  // offset used in the non-spline (straight/Arc) branch. This class's
+  // own header comment on CURVE_STRAIGHT documents that bulge as a
+  // real, intentional shape - "straight segments, optionally bulged by
+  // weight" - not a rendering nicety, so a caller that wants this
+  // Polyline's true current shape should reproduce draw()'s own
+  // 0.25*getWeight(f) scale (as draw() itself now does, below,
+  // unchanged from before this function existed); a caller that wants
+  // this Polyline's plain centerline/true-arc geometry with no bulge
+  // at all can pass 0 instead.
+  //
+  // NOTE for a caller consuming this as a vertex CHAIN (not just a
+  // picture to draw): per-segment samples run q=0..tessellation
+  // INCLUSIVE, so consecutive segments share a duplicate point at
+  // every original vertex boundary (q=tessellation of segment j equals
+  // q=0 of segment j+1) - harmless for drawing (a repeated vertex
+  // draws on top of itself) and harmless for a segment-distance sweep
+  // (the resulting zero-length segment there just repeats an already-
+  // real sample point - closestPoints_segmentXsegment()'s own
+  // degenerate-segment handling, functions.pde, covers it correctly)
+  // but not deduplicated here either way.
+  float[][] tessellatedVertices (int f, float bulgeWeightOverride) {
+
+    int tessellationLevel = this.getTessellation(f);
+    if ((this.getCurveType(f) == CURVE_SPLINE) || (this.getIsArc(f) == 1)) {
+      tessellationLevel += 2;
+    }
+    int tessellation = int(pow(2, tessellationLevel));
+
+    float[][] base_Vertices = new float [this.nodes[f].length][3];
+    for (int j = 0; j < this.nodes[f].length; j++) {
+      int vNo = this.nodes[f][j];
+      base_Vertices[j][0] = allPoints.getX(vNo);
+      base_Vertices[j][1] = allPoints.getY(vNo);
+      base_Vertices[j][2] = allPoints.getZ(vNo);
+    }
+
+    if ((tessellation == 1) && (base_Vertices.length == 2)) tessellation = 2;
+
+    java.util.ArrayList<float[]> pts = new java.util.ArrayList<float[]>();
+
+    int div = base_Vertices.length;
+
+    boolean isArc = (this.getIsArc(f) == 1);
+    float[] arcP = null;
+    int arcNumSegments = 0;
+    if (isArc) {
+      arcP = this.getArcParams(f);
+      arcNumSegments = int(arcP[6]);
+      if (arcNumSegments == 0) isArc = false; // degenerate (shouldn't happen) - fall back to the straight lerp below
+    }
+
+    for (int j = 0; j < base_Vertices.length; j++) {
+
+      int drawSegment = 1;
+
+      int nA = j % div;
+      int nB = (j + 1) % div;
+      int nB_after = (j + 2) % div;
+      int nA_before = (j - 1 + div) % div;
+
+      if (this.getClose(f) == 0) { // if not closed
+        if (nB_after < nB) nB_after = nB;
+        if (nA_before > nA) nA_before = nA;
+        if (j == base_Vertices.length - 1) drawSegment = 0;
+      }
+
+      if (drawSegment == 0) continue;
+
+      if (this.getCurveType(f) == CURVE_SPLINE) {
+
+        float[] P0 = {0, 0, 0};
+        float[] P3 = {0, 0, 0};
+
+        if (this.getClose(f) == 1) {
+          for (int i = 0; i < 3; i++) {
+            P0[i] = base_Vertices[nA_before][i];
+            P3[i] = base_Vertices[nB_after][i];
+          }
+        } else {
+          if (nA == 0) {
+            for (int i = 0; i < 3; i++) P0[i] = 2 * base_Vertices[nA][i] - base_Vertices[nB][i];
+          } else {
+            for (int i = 0; i < 3; i++) P0[i] = base_Vertices[nA - 1][i];
+          }
+          if (nB == div - 1) {
+            for (int i = 0; i < 3; i++) P3[i] = 2 * base_Vertices[nB][i] - base_Vertices[nA][i];
+          } else {
+            for (int i = 0; i < 3; i++) P3[i] = base_Vertices[nB + 1][i];
+          }
+        }
+
+        float tensionScale = 1.0 - (this.getWeight(f) / 20.0);
+
+        float[] m1 = {0, 0, 0};
+        float[] m2 = {0, 0, 0};
+        for (int i = 0; i < 3; i++) {
+          m1[i] = tensionScale * (base_Vertices[nB][i] - P0[i]) / 2.0;
+          m2[i] = tensionScale * (P3[i] - base_Vertices[nA][i]) / 2.0;
+        }
+
+        for (int q = 0; q <= tessellation; q++) {
+
+          float t = q / float(tessellation);
+          float t2 = t * t;
+          float t3 = t2 * t;
+
+          float h00 = 2 * t3 - 3 * t2 + 1;
+          float h10 = t3 - 2 * t2 + t;
+          float h01 = -2 * t3 + 3 * t2;
+          float h11 = t3 - t2;
+
+          float[] P = {0, 0, 0};
+          for (int i = 0; i < 3; i++) {
+            P[i] = h00 * base_Vertices[nA][i] + h10 * m1[i] + h01 * base_Vertices[nB][i] + h11 * m2[i];
+          }
+
+          pts.add(P);
+        }
+
+      } else {
+
+        float arcAngleStep = 0;
+        float arcAngleA = 0;
+        if (isArc) {
+          arcAngleStep = arcP[5] / float(arcNumSegments);
+          arcAngleA = arcP[4] + nA * arcAngleStep;
+        }
+
+        for (int q = 0; q <= tessellation; q++) {
+
+          float[] P = {0, 0, 0};
+
+          if (isArc) {
+            float t = q / float(tessellation);
+            float ang = arcAngleA + t * arcAngleStep;
+            P[0] = arcP[0] + arcP[3] * funcs.cos_ang(ang);
+            P[1] = arcP[1] + arcP[3] * funcs.sin_ang(ang);
+            P[2] = arcP[2];
+          } else {
+            for (int i = 0; i < 3; i++) {
+              P[i] = ((tessellation - q) * base_Vertices[nA][i] + q * base_Vertices[nB][i]) / float(tessellation);
+            }
+          }
+
+          float[] ANG_start = {0, 0, 0};
+          float[] ANG_end = {0, 0, 0};
+
+          for (int i = 0; i < 3; i++) {
+            ANG_start[i] = base_Vertices[nA][i] - base_Vertices[nA_before][i];
+            ANG_end[i] = base_Vertices[nB][i] - base_Vertices[nB_after][i];
+          }
+
+          if ((ANG_start[0] != 0) || (ANG_start[1] != 0) || (ANG_start[2] != 0)) {
+            ANG_start = funcs.vec3_unit(ANG_start);
+          }
+          if ((ANG_end[0] != 0) || (ANG_end[1] != 0) || (ANG_end[2] != 0)) {
+            ANG_end = funcs.vec3_unit(ANG_end);
+          }
+
+          float dist_start = dist(P[0], P[1], P[2], base_Vertices[nA][0], base_Vertices[nA][1], base_Vertices[nA][2]);
+          float dist_end = dist(P[0], P[1], P[2], base_Vertices[nB][0], base_Vertices[nB][1], base_Vertices[nB][2]);
+
+          for (int i = 0; i < 3; i++) {
+            ANG_start[i] *= dist_start;
+            ANG_end[i] *= dist_end;
+          }
+
+          for (int i = 0; i < 3; i++) {
+            P[i] += bulgeWeightOverride * ((tessellation - q) * ANG_start[i] + q * ANG_end[i]) / float(tessellation);
+          }
+
+          pts.add(P);
+        }
+      }
+    }
+
+    return pts.toArray(new float[0][]);
+  }
+
   void draw (int target_window) {
 
 
@@ -390,233 +590,23 @@ class Polylines {
 
             WIN3D.graphics.stroke(COL[1], COL[2], COL[3], COL[0]);
 
-            // +2 here (not stored in the item's own tessellation column)
-            // for a Spline or an Arc specifically: at the item's own,
-            // unmodified tessellation level, tes=0 (1 subdivision per
-            // segment) renders no curve at all regardless of curve type
-            // - only each pair of points' own exact positions get
-            // plotted, hiding a spline's bulge and an arc's true-circle
-            // roundness alike (see this file's own CURVE_SPLINE/isArc
-            // comments). This keeps getTessellation()/the Tessellation
-            // tool/the saved XML value exactly what was set, boosting
-            // only what actually gets drawn - a plain (non-arc) straight
-            // Polyline is untouched, since more subdivisions alone would
-            // never show anything on it anyway (see draw()'s own CURVE_STRAIGHT
-            // branch comment).
-            int tessellationLevel = this.getTessellation(f);
-            if ((this.getCurveType(f) == CURVE_SPLINE) || (this.getIsArc(f) == 1)) {
-              tessellationLevel += 2;
-            }
-            int tessellation = int(pow(2, tessellationLevel));
-
-            // so that single line to appear!
-            if((tessellation == 1) && (this.nodes[f].length == 2)) tessellation = 2;
-
-            float[][] base_Vertices = new float [this.nodes[f].length][3];
-            for (int j = 0; j < this.nodes[f].length; j++) {
-              int vNo = this.nodes[f][j];
-              base_Vertices[j][0] = allPoints.getX(vNo);
-              base_Vertices[j][1] = allPoints.getY(vNo);
-              base_Vertices[j][2] = allPoints.getZ(vNo);
-            }
-
+            // tessellatedVertices() (this file, just above draw()) is
+            // this same math, extracted into a single reusable,
+            // independently testable function - the comments that used
+            // to sit inline right here (why +2 for a Spline/Arc, the
+            // Catmull-Rom Hermite formula and open/closed tangent
+            // handling, the true-circle Arc re-sampling, the
+            // CURVE_STRAIGHT bulge) now live on that function instead.
+            // weight (0.25*getWeight(f), just above) is passed through
+            // unchanged as its own bulgeWeightOverride - this is
+            // exactly what rendered before this refactor, just no
+            // longer duplicated inline.
+            float[][] pts = this.tessellatedVertices(f, weight);
 
             WIN3D.graphics.beginShape();
 
-            int div = base_Vertices.length;
-
-            for (int j = 0; j < base_Vertices.length; j++) {
-
-              int drawSegment = 1;
-
-              int nA = j % div;
-              int nB = (j + 1)  % div;
-              int nB_after = (j + 2) % div;
-              int nA_before = (j - 1 + div) % div;
-
-              if (this.getClose(f) == 0) { // if not closed
-
-                if (nB_after < nB) nB_after = nB;
-                if (nA_before > nA) nA_before = nA;
-
-                if (j == base_Vertices.length - 1) drawSegment = 0;
-              }
-
-              if (drawSegment == 1) {
-
-                if (this.getCurveType(f) == CURVE_SPLINE) {
-
-                  // Catmull-Rom/cardinal spline through every vertex -
-                  // unlike the CURVE_STRAIGHT branch below, this is a
-                  // real interpolating curve (passes exactly through
-                  // nA and nB, not just displaced near them), built
-                  // from the standard cubic Hermite basis:
-                  //   H(t) = h00(t)*P1 + h10(t)*m1 + h01(t)*P2 + h11(t)*m2
-                  // with P1/P2 the segment's own two vertices and
-                  // m1/m2 their Catmull-Rom tangents, each half the
-                  // chord to the *next* neighbor on that side (P0 for
-                  // the start, P3 for the end). For a closed polyline,
-                  // P0/P3 simply wrap around (nA_before/nB_after
-                  // above already do this); for an open one, there is
-                  // no neighbor past the first/last vertex, so P0/P3
-                  // are instead reflected across that end vertex
-                  // (2*end - neighbor) rather than reusing
-                  // nA_before/nB_after, which the CURVE_STRAIGHT
-                  // branch above deliberately clamps to a zero tangent
-                  // at open ends - reflection instead keeps the curve
-                  // shaped all the way to its two endpoints.
-                  //
-                  // getWeight(f) is repurposed here as a tension
-                  // control rather than a bulge: tensionScale is 1 at
-                  // weight 0 (the plain Catmull-Rom curve), shrinks
-                  // toward 0 as weight rises toward +20 (flattening
-                  // the curve toward the straight polyline - at
-                  // weight 20 the tangents vanish and each segment
-                  // becomes a plain ease-in/ease-out blend between its
-                  // two vertices), and grows past 1 as weight falls
-                  // toward -20 (exaggerating the curve's overshoot
-                  // beyond its vertices).
-
-                  float[] P0 = {0, 0, 0};
-                  float[] P3 = {0, 0, 0};
-
-                  if (this.getClose(f) == 1) {
-                    for (int i = 0; i < 3; i++) {
-                      P0[i] = base_Vertices[nA_before][i];
-                      P3[i] = base_Vertices[nB_after][i];
-                    }
-                  } else {
-                    if (nA == 0) {
-                      for (int i = 0; i < 3; i++) {
-                        P0[i] = 2 * base_Vertices[nA][i] - base_Vertices[nB][i];
-                      }
-                    } else {
-                      for (int i = 0; i < 3; i++) {
-                        P0[i] = base_Vertices[nA - 1][i];
-                      }
-                    }
-                    if (nB == div - 1) {
-                      for (int i = 0; i < 3; i++) {
-                        P3[i] = 2 * base_Vertices[nB][i] - base_Vertices[nA][i];
-                      }
-                    } else {
-                      for (int i = 0; i < 3; i++) {
-                        P3[i] = base_Vertices[nB + 1][i];
-                      }
-                    }
-                  }
-
-                  float tensionScale = 1.0 - (this.getWeight(f) / 20.0);
-
-                  float[] m1 = {0, 0, 0};
-                  float[] m2 = {0, 0, 0};
-                  for (int i = 0; i < 3; i++) {
-                    m1[i] = tensionScale * (base_Vertices[nB][i] - P0[i]) / 2.0;
-                    m2[i] = tensionScale * (P3[i] - base_Vertices[nA][i]) / 2.0;
-                  }
-
-                  for (int q = 0; q <= tessellation; q++) {
-
-                    float t = q / float(tessellation);
-                    float t2 = t * t;
-                    float t3 = t2 * t;
-
-                    float h00 = 2 * t3 - 3 * t2 + 1;
-                    float h10 = t3 - 2 * t2 + t;
-                    float h01 = -2 * t3 + 3 * t2;
-                    float h11 = t3 - t2;
-
-                    float[] P = {0, 0, 0};
-                    for (int i = 0; i < 3; i++) {
-                      P[i] = h00 * base_Vertices[nA][i] + h10 * m1[i] + h01 * base_Vertices[nB][i] + h11 * m2[i];
-                    }
-
-                    WIN3D.graphics.vertex(P[0] * overallScale * WIN3D.scale, -(P[1] * overallScale * WIN3D.scale), P[2] * overallScale * WIN3D.scale);
-
-                  }
-                } else {
-
-                  // Arc-specific setup (see getIsArc()'s own comment): the
-                  // angle, around the stored circle, of vertex index nA -
-                  // every tessellation sample along this segment is just
-                  // that angle plus a fraction of one vertex-to-vertex
-                  // angle step, so this re-derives the TRUE circle at
-                  // whatever tessellation density is currently set,
-                  // instead of only ever subdividing the straight chord
-                  // between two already-baked polygon corners. arcP[6] is
-                  // the exact segment count add_Arc() originally divided
-                  // TotalAngle by - not re-derived from vertex count/
-                  // getClose() (see getArcParams()'s own comment on why
-                  // that's not safe in general).
-                  boolean isArc = (this.getIsArc(f) == 1);
-                  float arcAngleStep = 0;
-                  float arcAngleA = 0;
-                  float[] arcP = null;
-                  if (isArc) {
-                    arcP = this.getArcParams(f);
-                    int numSegments = int(arcP[6]);
-                    if (numSegments == 0) {
-                      isArc = false; // degenerate (shouldn't happen) - fall back to the straight lerp below
-                    } else {
-                      arcAngleStep = arcP[5] / float(numSegments);
-                      arcAngleA = arcP[4] + nA * arcAngleStep;
-                    }
-                  }
-
-                  for (int q = 0; q <= tessellation; q++) {
-
-                    float[] P = {0, 0, 0};
-
-                    if (isArc) {
-                      float t = q / float(tessellation);
-                      float ang = arcAngleA + t * arcAngleStep;
-                      P[0] = arcP[0] + arcP[3] * funcs.cos_ang(ang);
-                      P[1] = arcP[1] + arcP[3] * funcs.sin_ang(ang);
-                      P[2] = arcP[2];
-                    } else {
-                      for (int i = 0; i < 3; i++) {
-                        P[i] = ((tessellation - q) * base_Vertices[nA][i] + q * base_Vertices[nB][i]) / float(tessellation);
-                      }
-                    }
-
-
-                    float[] ANG_start = {0, 0, 0};
-                    float[] ANG_end = {0, 0, 0};
-
-                    for (int i = 0; i < 3; i++) {
-                      ANG_start[i] = base_Vertices[nA][i] - base_Vertices[nA_before][i];
-
-                      ANG_end[i] = base_Vertices[nB][i] - base_Vertices[nB_after][i];
-                    }
-
-                    if ((ANG_start[0] != 0) || (ANG_start[1] != 0) || (ANG_start[2] != 0)) {
-                      ANG_start = funcs.vec3_unit(ANG_start);
-                    }
-                    if ((ANG_end[0] != 0) || (ANG_end[1] != 0) || (ANG_end[2] != 0)) {
-                      ANG_end = funcs.vec3_unit(ANG_end);
-                    }
-
-
-                    float dist_start = dist(P[0], P[1], P[2], base_Vertices[nA][0], base_Vertices[nA][1], base_Vertices[nA][2]);
-                    float dist_end = dist(P[0], P[1], P[2], base_Vertices[nB][0], base_Vertices[nB][1], base_Vertices[nB][2]);
-
-                    for (int i = 0; i < 3; i++) {
-                      ANG_start[i] *= dist_start;
-                      ANG_end[i] *= dist_end;
-                    }
-
-                    for (int i = 0; i < 3; i++) {
-                      P[i] += weight * ((tessellation - q) * ANG_start[i] + q * ANG_end[i]) / float(tessellation);
-                    }
-
-
-
-                    WIN3D.graphics.vertex(P[0] * overallScale * WIN3D.scale, -(P[1] * overallScale * WIN3D.scale), P[2] * overallScale * WIN3D.scale);
-
-                  }
-                }
-              }
-
+            for (float[] P : pts) {
+              WIN3D.graphics.vertex(P[0] * overallScale * WIN3D.scale, -(P[1] * overallScale * WIN3D.scale), P[2] * overallScale * WIN3D.scale);
             }
 
             if (this.getClose(f) == 0) { // if not closed
