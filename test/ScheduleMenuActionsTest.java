@@ -3920,60 +3920,60 @@ class ScheduleMenuActionsTest {
     assertDoesNotThrow(() -> app.runScriptLine("Attempt Write Reduce Overallocation Candidates From Selected WBS"));
   }
 
-  // ================= scheduleSplitActivityForkJoin (Split Activity) =========
+  // ================= scheduleParallelizeActivityForkJoin (Parallelize Activity) =========
 
   @Test
-  void splitActivity_withNoActivitySelected_isANoOp () {
+  void parallelizeActivity_withNoActivitySelected_isANoOp () {
     app.UI_rollout.currentActivityIndex = -1;
-    app.scheduleSplitActivityForkJoin(4, 5, 10, false);
+    app.scheduleParallelizeActivityForkJoin(4, 5, 10, false);
     assertEquals(0, app.allActivities.num);
   }
 
   @Test
-  void splitActivity_rejectsNOutsideOfRange () {
+  void parallelizeActivity_rejectsNOutsideOfRange () {
     int a = app.allActivities.create("A", -1);
     app.allActivities.setScheduleStart(a, 0);
     app.allActivities.setScheduleFinish(a, 100);
     app.UI_rollout.currentActivityIndex = a;
 
-    app.scheduleSplitActivityForkJoin(1, 5, 10, false); // below 2
+    app.scheduleParallelizeActivityForkJoin(1, 5, 10, false); // below 2
     assertEquals(1, app.allActivities.num); // nothing created
 
-    app.scheduleSplitActivityForkJoin(17, 5, 10, false); // above 16
+    app.scheduleParallelizeActivityForkJoin(17, 5, 10, false); // above 16
     assertEquals(1, app.allActivities.num);
   }
 
   @Test
-  void splitActivity_rejectsPreAndPostPercentAddingToAtLeast100 () {
+  void parallelizeActivity_rejectsPreAndPostPercentAddingToAtLeast100 () {
     int a = app.allActivities.create("A", -1);
     app.allActivities.setScheduleStart(a, 0);
     app.allActivities.setScheduleFinish(a, 100);
     app.UI_rollout.currentActivityIndex = a;
 
-    app.scheduleSplitActivityForkJoin(4, 60, 40, false); // exactly 100 - no room for the parallel pieces' own window
+    app.scheduleParallelizeActivityForkJoin(4, 60, 40, false); // exactly 100 - no room for the parallel pieces' own window
     assertEquals(1, app.allActivities.num);
 
-    app.scheduleSplitActivityForkJoin(4, 70, 40, false); // over 100
+    app.scheduleParallelizeActivityForkJoin(4, 70, 40, false); // over 100
     assertEquals(1, app.allActivities.num);
   }
 
   @Test
-  void splitActivity_rejectsAnActivityWithNoPositiveDuration () {
+  void parallelizeActivity_rejectsAnActivityWithNoPositiveDuration () {
     int a = app.allActivities.create("A", -1); // scheduleStart/scheduleFinish both default to 0
     app.UI_rollout.currentActivityIndex = a;
 
-    app.scheduleSplitActivityForkJoin(4, 5, 10, false);
+    app.scheduleParallelizeActivityForkJoin(4, 5, 10, false);
     assertEquals(1, app.allActivities.num);
   }
 
   @Test
-  void splitActivity_shrinksPreCreatesNParallelPiecesAndOnePostInTheRightDateRanges () {
+  void parallelizeActivity_shrinksPreCreatesNParallelPiecesAndOnePostInTheRightDateRanges () {
     int a = app.allActivities.create("A", -1);
     app.allActivities.setScheduleStart(a, 0);
     app.allActivities.setScheduleFinish(a, 100); // 100-day total duration, round percentages below
     app.UI_rollout.currentActivityIndex = a;
 
-    app.scheduleSplitActivityForkJoin(3, 10, 20, false); // pre=10d, post=20d, middle=70d
+    app.scheduleParallelizeActivityForkJoin(3, 10, 20, false); // pre=10d, post=20d, middle=70d
 
     assertEquals(1 + 3 + 1, app.allActivities.num); // Pre (=a) + 3 parallel + Post
 
@@ -4007,7 +4007,7 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
-  void splitActivity_rePointsAPreExistingSuccessorLinkOntoPostButLeavesAPredecessorLinkOnPre () {
+  void parallelizeActivity_rePointsAPreExistingSuccessorLinkOntoPostButLeavesAPredecessorLinkOnPre () {
     int predecessor = app.allActivities.create("Predecessor", -1);
     app.allActivities.setScheduleStart(predecessor, -10);
     app.allActivities.setScheduleFinish(predecessor, 0);
@@ -4024,7 +4024,7 @@ class ScheduleMenuActionsTest {
     int successorLink = app.allLinks.create(a, successor, "FS", 0); // a -> successor (a is the PREDECESSOR here)
 
     app.UI_rollout.currentActivityIndex = a;
-    app.scheduleSplitActivityForkJoin(2, 10, 10, false);
+    app.scheduleParallelizeActivityForkJoin(2, 10, 10, false);
 
     // Post's own index, computed directly rather than hard-coded, so
     // this test doesn't silently rot if the creation order above ever
@@ -4039,7 +4039,7 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
-  void splitActivity_duplicatesTheOriginalsResourceAssignmentsOntoEveryNewPieceButNotOntoPreAgain () {
+  void parallelizeActivity_duplicatesTheOriginalsResourceAssignmentsOntoEveryNewPieceButNotOntoPreAgain () {
     int a = app.allActivities.create("A", -1);
     app.allActivities.setScheduleStart(a, 0);
     app.allActivities.setScheduleFinish(a, 100);
@@ -4047,7 +4047,7 @@ class ScheduleMenuActionsTest {
     app.allResourceAssignments.create(a, r, 2); // Pre's own original assignment
 
     app.UI_rollout.currentActivityIndex = a;
-    app.scheduleSplitActivityForkJoin(2, 10, 10, false); // 2 parallel + 1 Post = 3 new pieces
+    app.scheduleParallelizeActivityForkJoin(2, 10, 10, false); // 2 parallel + 1 Post = 3 new pieces
 
     int preOwnAssignments = 0, otherAssignments = 0;
     for (int ra = 0; ra < app.allResourceAssignments.num; ra++) {
@@ -4060,14 +4060,14 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
-  void splitActivity_withWrapInWbsTrue_createsAChildWbsNodeAndReparentsEveryPiece () {
+  void parallelizeActivity_withWrapInWbsTrue_createsAChildWbsNodeAndReparentsEveryPiece () {
     int origWbs = app.allWbsNodes.create("1", "Original Parent", -1);
     int a = app.allActivities.create("A", origWbs);
     app.allActivities.setScheduleStart(a, 0);
     app.allActivities.setScheduleFinish(a, 100);
 
     app.UI_rollout.currentActivityIndex = a;
-    app.scheduleSplitActivityForkJoin(2, 10, 10, true);
+    app.scheduleParallelizeActivityForkJoin(2, 10, 10, true);
 
     assertEquals(2, app.allWbsNodes.num); // the original parent + one new wrapper node
     int groupWbs = 1;
@@ -4080,14 +4080,14 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
-  void splitActivity_withWrapInWbsFalse_leavesEveryPieceUnderTheOriginalWbs () {
+  void parallelizeActivity_withWrapInWbsFalse_leavesEveryPieceUnderTheOriginalWbs () {
     int origWbs = app.allWbsNodes.create("1", "Original Parent", -1);
     int a = app.allActivities.create("A", origWbs);
     app.allActivities.setScheduleStart(a, 0);
     app.allActivities.setScheduleFinish(a, 100);
 
     app.UI_rollout.currentActivityIndex = a;
-    app.scheduleSplitActivityForkJoin(2, 10, 10, false);
+    app.scheduleParallelizeActivityForkJoin(2, 10, 10, false);
 
     assertEquals(1, app.allWbsNodes.num); // no new WBS node created
     for (int p = 0; p < app.allActivities.num; p++) {
@@ -4096,7 +4096,7 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
-  void commandLine_splitActivity_runsThroughRealDispatch () {
+  void commandLine_parallelizeActivity_runsThroughRealDispatch () {
     app.allActions = new java.util.HashMap<>();
     app.build_allActions();
     int a = app.allActivities.create("A", -1);
@@ -4104,7 +4104,7 @@ class ScheduleMenuActionsTest {
     app.allActivities.setScheduleFinish(a, 100);
     app.UI_rollout.currentActivityIndex = a;
 
-    assertDoesNotThrow(() -> app.runScriptLine("SplitActivity 3 5 10 true"));
+    assertDoesNotThrow(() -> app.runScriptLine("ParallelizeActivity 3 5 10 true"));
 
     assertEquals(1 + 3 + 1, app.allActivities.num);
     assertEquals(1, app.allWbsNodes.num); // wrap requested via the trailing "true" - no pre-existing WBS here, so exactly one new node

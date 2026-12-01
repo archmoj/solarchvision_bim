@@ -2139,7 +2139,7 @@ click can't supply any extra target/text/number of its own:
     selected subtree genuinely has no overallocation worth resequencing
     away, or because resequencing it can't actually relieve any -
     neither means the person did anything wrong
--   `SplitActivity <n 2..16> <startPercent> <finishPercent> [wrapInWbs
+-   `ParallelizeActivity <n 2..16> <startPercent> <finishPercent> [wrapInWbs
     true|false]`: turns the currently-selected Activity into a fork/join
     - a pre step, `n` Activities that run in PARALLEL, and a post step
     that merges them back together. The ORIGINAL Activity becomes the

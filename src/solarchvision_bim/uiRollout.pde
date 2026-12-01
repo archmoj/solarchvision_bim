@@ -4584,20 +4584,20 @@ class UI_rollout {
   // most one meaningful in-progress choice exists at a time.
   boolean calendarSeasonRefineTwoWay = true;
 
-  // drawScheduleSelectedActivityTab()'s own "Split Activity" form state
-  // (scheduleSplitActivity.pde's own header comment has the full
-  // design) - splitActivityFormOpenFor tracks WHICH Activity's own form
+  // drawScheduleSelectedActivityTab()'s own "Parallelize Activity" form state
+  // (scheduleParallelizeActivity.pde's own header comment has the full
+  // design) - parallelizeActivityFormOpenFor tracks WHICH Activity's own form
   // is open (-1 = none), same shape calendarSeasonFormOpenFor above
   // uses for "at most one in-progress choice at a time"; the other four
   // fields are shared staging values for whichever Activity's form is
   // currently open, reset to these same defaults each time a NEW
   // Activity's form is opened (see drawScheduleSelectedActivityTab()'s
   // own open/close toggle) rather than persisted per-Activity.
-  int splitActivityFormOpenFor = -1;
-  int splitActivityN = 4;
-  float splitActivityStartPercent = 5;
-  float splitActivityFinishPercent = 10;
-  boolean splitActivityWrapInWbs = false;
+  int parallelizeActivityFormOpenFor = -1;
+  int parallelizeActivityN = 4;
+  float parallelizeActivityStartPercent = 5;
+  float parallelizeActivityFinishPercent = 10;
+  boolean parallelizeActivityWrapInWbs = false;
 
   // drawScheduleCriticalPathTab()'s own cached result - null until
   // scheduleComputeCriticalPath() (scheduleMenuActions.pde) has run at
@@ -5653,43 +5653,43 @@ class UI_rollout {
       }
     }
 
-    // "Split Activity" (Fork/Join) - scheduleSplitActivity.pde's own
+    // "Parallelize Activity" (Fork/Join) - scheduleParallelizeActivity.pde's own
     // header comment has the full design. Same open/close toggle shape
     // as the Calendars tab's own "Add Season"/"Generate Climate Season"
     // (uiRollout.pde's drawScheduleCalendarsTab()) - opens a small form
-    // of staged values, applied only once "Split Activity" inside it is
+    // of staged values, applied only once "Parallelize Activity" inside it is
     // actually clicked.
     Y_control += 20 * this.view_S;
-    boolean splitFormOpenHere = this.splitActivityFormOpenFor == n;
-    if (this.drawScheduleTextButton(Y_control, splitFormOpenHere ? "- Split Activity" : "Split Activity")) {
-      if (!splitFormOpenHere) {
+    boolean parallelizeFormOpenHere = this.parallelizeActivityFormOpenFor == n;
+    if (this.drawScheduleTextButton(Y_control, parallelizeFormOpenHere ? "- Parallelize Activity" : "Parallelize Activity")) {
+      if (!parallelizeFormOpenHere) {
         // Opening fresh for a (possibly different) Activity - reset the
         // shared staging fields back to their own defaults rather than
         // carrying over whatever an earlier Activity's form was left
         // at, same reasoning calendarSeasonFormOpenFor's own open/close
         // toggle uses for its own staging fields.
-        this.splitActivityN = 4;
-        this.splitActivityStartPercent = 5;
-        this.splitActivityFinishPercent = 10;
-        this.splitActivityWrapInWbs = false;
+        this.parallelizeActivityN = 4;
+        this.parallelizeActivityStartPercent = 5;
+        this.parallelizeActivityFinishPercent = 10;
+        this.parallelizeActivityWrapInWbs = false;
       }
-      this.splitActivityFormOpenFor = splitFormOpenHere ? -1 : n;
+      this.parallelizeActivityFormOpenFor = parallelizeFormOpenHere ? -1 : n;
       UI_rollout.revise();
     }
 
-    if (splitFormOpenHere) {
+    if (parallelizeFormOpenHere) {
       Y_control += 10 * this.view_S; // see drawScheduleActivitiesTab()'s own "As-Of Date" comment on this same gap
 
-      this.splitActivityN = (int) this.Spinner(X_control, Y_control, 0, 0, 0, "Parallel Pieces", this.splitActivityN, 2, 16, 1);
-      this.splitActivityStartPercent = this.Spinner(X_control, Y_control, 0, 0, 0, "Start %", this.splitActivityStartPercent, 0, 99, 1, 1);
-      this.splitActivityFinishPercent = this.Spinner(X_control, Y_control, 0, 0, 0, "Finish %", this.splitActivityFinishPercent, 0, 99, 1, 1);
-      this.splitActivityWrapInWbs = this.Spinner(X_control, Y_control, 0, 0, 0, "Wrap in new WBS node", this.splitActivityWrapInWbs);
+      this.parallelizeActivityN = (int) this.Spinner(X_control, Y_control, 0, 0, 0, "Parallel Pieces", this.parallelizeActivityN, 2, 16, 1);
+      this.parallelizeActivityStartPercent = this.Spinner(X_control, Y_control, 0, 0, 0, "Start %", this.parallelizeActivityStartPercent, 0, 99, 1, 1);
+      this.parallelizeActivityFinishPercent = this.Spinner(X_control, Y_control, 0, 0, 0, "Finish %", this.parallelizeActivityFinishPercent, 0, 99, 1, 1);
+      this.parallelizeActivityWrapInWbs = this.Spinner(X_control, Y_control, 0, 0, 0, "Wrap in new WBS node", this.parallelizeActivityWrapInWbs);
 
-      if (this.splitActivityStartPercent + this.splitActivityFinishPercent >= 100) {
-        this.modifySelectedMessage("Start % and Finish % must add up to less than 100 - the rest becomes the " + this.splitActivityN + " parallel pieces' own window.", 20 * this.view_S);
-      } else if (this.drawScheduleTextButton(Y_control, "Split Activity")) {
-        scheduleSplitActivityForkJoin(this.splitActivityN, this.splitActivityStartPercent, this.splitActivityFinishPercent, this.splitActivityWrapInWbs);
-        this.splitActivityFormOpenFor = -1;
+      if (this.parallelizeActivityStartPercent + this.parallelizeActivityFinishPercent >= 100) {
+        this.modifySelectedMessage("Start % and Finish % must add up to less than 100 - the rest becomes the " + this.parallelizeActivityN + " parallel pieces' own window.", 20 * this.view_S);
+      } else if (this.drawScheduleTextButton(Y_control, "Parallelize Activity")) {
+        scheduleParallelizeActivityForkJoin(this.parallelizeActivityN, this.parallelizeActivityStartPercent, this.parallelizeActivityFinishPercent, this.parallelizeActivityWrapInWbs);
+        this.parallelizeActivityFormOpenFor = -1;
       }
     }
 

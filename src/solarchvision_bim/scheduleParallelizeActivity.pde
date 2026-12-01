@@ -1,4 +1,4 @@
-// "Split Activity (Fork/Join)" - turns one Activity into a pre step, n
+// "Parallelize Activity (Fork/Join)" - turns one Activity into a pre step, n
 // Activities that run in PARALLEL, and a post step that merges them
 // back together, modeled on the same fork/join shape
 // shadeViewport3D.pde's own parallel-chunk-then-sequential-verify pass
@@ -57,18 +57,18 @@
 //   scheduleCreateActivityUnderCurrentSelection()'s own "New Activity"
 //   already does (Activities.create()'s own default).
 
-void scheduleSplitActivityForkJoin (int n, float prePercent, float postPercent, boolean wrapInWbs) {
+void scheduleParallelizeActivityForkJoin (int n, float prePercent, float postPercent, boolean wrapInWbs) {
   int a = UI_rollout.currentActivityIndex;
   if (a < 0 || a >= allActivities.num || allActivities.isDeleted(a)) {
-    printError("Split Activity: select an Activity first.");
+    printError("Parallelize Activity: select an Activity first.");
     return;
   }
   if (n < 2 || n > 16) {
-    printError("Split Activity: number of parallel pieces must be between 2 and 16.");
+    printError("Parallelize Activity: number of parallel pieces must be between 2 and 16.");
     return;
   }
   if (prePercent < 0 || postPercent < 0 || prePercent + postPercent >= 100) {
-    printError("Split Activity: Start % and Finish % must each be 0 or more and add up to less than 100 (the rest becomes the parallel pieces' own window).");
+    printError("Parallelize Activity: Start % and Finish % must each be 0 or more and add up to less than 100 (the rest becomes the parallel pieces' own window).");
     return;
   }
 
@@ -76,7 +76,7 @@ void scheduleSplitActivityForkJoin (int n, float prePercent, float postPercent, 
   float origFinish = allActivities.getScheduleFinish(a);
   float totalDuration = origFinish - origStart;
   if (totalDuration <= 0) {
-    printError("Split Activity: this Activity needs a positive Planned Start/Finish range before it can be split - set both dates first.");
+    printError("Parallelize Activity: this Activity needs a positive Planned Start/Finish range before it can be split - set both dates first.");
     return;
   }
 
@@ -124,7 +124,7 @@ void scheduleSplitActivityForkJoin (int n, float prePercent, float postPercent, 
 
   int groupWbs = origWbs;
   if (wrapInWbs) {
-    groupWbs = allWbsNodes.create("", origName + " (Split)", origWbs);
+    groupWbs = allWbsNodes.create("", origName + " (Parallelize)", origWbs);
   }
 
   // Pre - the original Activity, shrunk in place.
@@ -155,7 +155,7 @@ void scheduleSplitActivityForkJoin (int n, float prePercent, float postPercent, 
     // Defensive - should be unreachable given the accounting above, but
     // an index mismatch here would silently misdirect every re-pointed
     // Link onto the wrong Activity, which is worse than a loud failure.
-    printError("Split Activity: internal error - Post landed at a different index than expected; undo and try again.");
+    printError("Parallelize Activity: internal error - Post landed at a different index than expected; undo and try again.");
     endScheduleChange();
     return;
   }

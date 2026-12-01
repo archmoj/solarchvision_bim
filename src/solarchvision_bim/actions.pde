@@ -920,24 +920,24 @@ void build_allActions() {
     scheduleSetActivityCompletion(v);
   });
 
-  // "Split Activity" (scheduleSplitActivityForkJoin(), scheduleSplitActivity.pde's
+  // "Parallelize Activity" (scheduleParallelizeActivityForkJoin(), scheduleParallelizeActivity.pde's
   // own header comment has the full design) - n <preatePercent> <postPercent> <wrap>,
   // wrap being "true"/"false" (anything else defaults false, same
   // tolerant boolean-parsing style scheduleDraftScheduleSequential's
   // own Spinner(boolean) uses elsewhere in this app).
-  putAction("SplitActivity", (args) -> {
-    String usage = "SplitActivity <n 2..16> <startPercent> <finishPercent> [wrapInWbs true|false]";
+  putAction("ParallelizeActivity", (args) -> {
+    String usage = "ParallelizeActivity <n 2..16> <startPercent> <finishPercent> [wrapInWbs true|false]";
     if (args.length < 4) { printError(usage); return; }
     int n;
     float startPercent, finishPercent;
     try { n = Integer.parseInt(args[1]); }
-    catch (Exception ex) { printError("Invalid number of parallel pieces for SplitActivity: " + args[1]); return; }
+    catch (Exception ex) { printError("Invalid number of parallel pieces for ParallelizeActivity: " + args[1]); return; }
     try { startPercent = Float.parseFloat(args[2]); }
-    catch (Exception ex) { printError("Invalid Start % for SplitActivity: " + args[2]); return; }
+    catch (Exception ex) { printError("Invalid Start % for ParallelizeActivity: " + args[2]); return; }
     try { finishPercent = Float.parseFloat(args[3]); }
-    catch (Exception ex) { printError("Invalid Finish % for SplitActivity: " + args[3]); return; }
+    catch (Exception ex) { printError("Invalid Finish % for ParallelizeActivity: " + args[3]); return; }
     boolean wrapInWbs = args.length >= 5 && args[4].equalsIgnoreCase("true");
-    scheduleSplitActivityForkJoin(n, startPercent, finishPercent, wrapInWbs);
+    scheduleParallelizeActivityForkJoin(n, startPercent, finishPercent, wrapInWbs);
   });
 
   putAction("SetActivityPlannedStart", (args) -> {
