@@ -2142,9 +2142,14 @@ click can't supply any extra target/text/number of its own:
 -   `ParallelizeActivity <n 2..16> <startPercent> <finishPercent> [wrapInWbs
     true|false]`: turns the currently-selected Activity into a fork/join
     - a pre step, `n` Activities that run in PARALLEL, and a post step
-    that merges them back together. `startPercent`/`finishPercent` are
-    ADDED ON TOP of the original Activity's own duration, not carved out
-    of it: the pre step's duration is `startPercent` of the original's
+    that merges them back together. (The Selected Activity tab's own
+    form for this labels `startPercent`/`finishPercent` as "Setup %"/
+    "Teardown %" instead, to avoid reading like the tab's own "Planned
+    Start"/"Planned Finish" date fields just above it - same parameters,
+    just a clearer name for the form than for this command line.)
+    `startPercent`/`finishPercent` are ADDED ON TOP of the original
+    Activity's own duration, not carved out of it: the pre step's
+    duration is `startPercent` of the original's
     own duration, the post step's duration is `finishPercent` of it, and
     the `n` parallel pieces keep the ORIGINAL's full, un-shrunk duration
     as their own window - so the overall finish lands LATER than the
