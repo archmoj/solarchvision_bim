@@ -438,6 +438,47 @@ class Activities {
     return asOfDays >= this.suspendDate[n] && asOfDays < this.resumeDate[n];
   }
 
+  // "Running late, as of asOfDays" - isCompletedAsOf()'s own shadow.
+  // isCompletedAsOf() (above) treats "nothing on record says otherwise"
+  // as "finished by now" the moment asOfDays reaches effectiveFinish,
+  // even with no actualFinish ever recorded - a schedule-projection
+  // default, not a claim that the work actually happened. This method
+  // is the other half of that same condition: exactly the Activities
+  // isCompletedAsOf() is currently taking on faith. Same effectiveStart/
+  // effectiveFinish derivation and the same "nothing solid to compare
+  // asOfDays against -> hard false" stance as its siblings above.
+  //  - actualFinish set: never delayed, whatever asOfDays is - it
+  //    actually finished, full stop (mirrors isCompletedAsOf()'s own
+  //    actualFinish precedence, just the opposite verdict).
+  //  - effectiveStart/effectiveFinish not both set: false - nothing to
+  //    judge "late" against.
+  //  - milestone (effectiveFinish <= effectiveStart): delayed once
+  //    asOfDays reaches effectiveStart and it still isn't actually
+  //    finished - same boundary isCompletedAsOf() uses for its own
+  //    milestone step function, just read as "overdue" rather than
+  //    "done".
+  //  - otherwise: delayed once asOfDays reaches effectiveFinish and
+  //    actualFinish is still unset.
+  //
+  // selectCompletedEntitiesOfCategory()/selectDelayedEntitiesOfCategory()
+  // (scheduleSelection.pde) AND this with isCompletedAsOf()'s own
+  // complement/selection respectively, same "combine the predicates at
+  // the selection call site" pattern isOnHoldAsOf()'s own header comment
+  // describes - Select All Completed X no longer silently includes an
+  // Activity nothing has actually confirmed is done, and Select All
+  // Delayed X picks up exactly the ones it dropped.
+  boolean isDelayedAsOf (int n, float asOfDays) {
+    if (this.actualFinish[n] != 0) return false; // actually finished - never "delayed", whatever asOfDays is
+
+    float effectiveStart = (this.actualStart[n] != 0) ? this.actualStart[n] : this.scheduleStart[n];
+    float effectiveFinish = this.scheduleFinish[n];
+
+    if (effectiveStart == 0 || effectiveFinish == 0) return false; // nothing solid to compare asOfDays against
+    if (effectiveFinish <= effectiveStart) return asOfDays >= effectiveStart; // milestone - overdue once reached
+
+    return asOfDays >= effectiveFinish;
+  }
+
   // Tombstones, doesn't remove - see this class's own header comment.
   // Safe to call on an already-deleted entry (idempotent).
   void markDeleted (int n) {

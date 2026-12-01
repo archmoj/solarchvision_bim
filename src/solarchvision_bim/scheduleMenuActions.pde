@@ -785,6 +785,40 @@ int scheduleSelectAllOnHoldGroups () {
   return selectOnHoldEntitiesOfCategory("group", scheduleAsOfDate);
 }
 
+// "Select Delayed X" - same shape again, wrapping
+// selectDelayedEntitiesOfCategory(): every entity linked (directly, or
+// via a linked Group) to an Activity that is overdue against its own
+// current schedule as of the project's own current As-Of Date - not
+// actually finished, yet the As-Of Date has already reached its
+// Schedule Finish (isDelayedAsOf()'s own header comment, activities.pde,
+// on why that's exactly the condition "Select All Completed X" is
+// otherwise silently taking on faith). An Activity currently on hold
+// never shows up here either, same On-Hold-wins exclusion Ongoing/
+// Planned already have.
+int scheduleSelectAllDelayedFaces () {
+  return selectDelayedEntitiesOfCategory("face", scheduleAsOfDate);
+}
+
+int scheduleSelectAllDelayedPolylines () {
+  return selectDelayedEntitiesOfCategory("polyline", scheduleAsOfDate);
+}
+
+int scheduleSelectAllDelayedSolids () {
+  return selectDelayedEntitiesOfCategory("solid", scheduleAsOfDate);
+}
+
+int scheduleSelectAllDelayedModel1Ds () {
+  return selectDelayedEntitiesOfCategory("model1d", scheduleAsOfDate);
+}
+
+int scheduleSelectAllDelayedModel2Ds () {
+  return selectDelayedEntitiesOfCategory("model2d", scheduleAsOfDate);
+}
+
+int scheduleSelectAllDelayedGroups () {
+  return selectDelayedEntitiesOfCategory("group", scheduleAsOfDate);
+}
+
 void scheduleSetBaseline2 () {
   beginScheduleChange();
   for (int a = 0; a < allActivities.num; a++) {

@@ -1811,6 +1811,7 @@ class ScheduleMenuActionsTest {
     int a = app.allActivities.create("Pour Footings", -1);
     app.allActivities.setScheduleStart(a, 10);
     app.allActivities.setScheduleFinish(a, 20);
+    app.allActivities.setActualFinish(a, 20); // actually finished, not just past its own Finish date on faith
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a);
     app.scheduleAsOfDate = 25; // at/after scheduleFinish
 
@@ -1850,6 +1851,23 @@ class ScheduleMenuActionsTest {
     app.scheduleAsOfDate = 15;
 
     app.runScriptLine("Select All On Hold Faces");
+
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+    assertEquals(app.ObjectCategory.FACE, app.currentObjectCategory);
+  }
+
+  @Test
+  void commandLine_selectAllDelayedFaces_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+    app.allFaces.makeEmpty(1);
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 10);
+    app.allActivities.setScheduleFinish(a, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a);
+    app.scheduleAsOfDate = 25; // well past scheduleFinish, never actually finished
+
+    app.runScriptLine("Select All Delayed Faces");
 
     assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
     assertEquals(app.ObjectCategory.FACE, app.currentObjectCategory);

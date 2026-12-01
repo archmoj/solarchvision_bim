@@ -777,6 +777,30 @@ void build_allActions() {
     scheduleSelectAllOnHoldGroups();
   });
 
+  putAction("Select All Delayed Faces", () -> {
+    scheduleSelectAllDelayedFaces();
+  });
+
+  putAction("Select All Delayed Polylines", () -> {
+    scheduleSelectAllDelayedPolylines();
+  });
+
+  putAction("Select All Delayed Solids", () -> {
+    scheduleSelectAllDelayedSolids();
+  });
+
+  putAction("Select All Delayed Model1Ds", () -> {
+    scheduleSelectAllDelayedModel1Ds();
+  });
+
+  putAction("Select All Delayed Model2Ds", () -> {
+    scheduleSelectAllDelayedModel2Ds();
+  });
+
+  putAction("Select All Delayed Groups", () -> {
+    scheduleSelectAllDelayedGroups();
+  });
+
   putAction("Put Activity On Hold", () -> {
     schedulePutActivityOnHold();
   });

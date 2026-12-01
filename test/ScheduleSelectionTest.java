@@ -332,6 +332,7 @@ class ScheduleSelectionTest {
     int finished = app.allActivities.create("Pour Footings", -1);
     app.allActivities.setScheduleStart(finished, 10);
     app.allActivities.setScheduleFinish(finished, 20);
+    app.allActivities.setActualFinish(finished, 20); // actually finished, not just past its own Finish date on faith
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), finished);
     // face index 1 left unlinked entirely.
 
@@ -364,6 +365,7 @@ class ScheduleSelectionTest {
     int finished = app.allActivities.create("Frame Walls", -1);
     app.allActivities.setScheduleStart(finished, 10);
     app.allActivities.setScheduleFinish(finished, 20);
+    app.allActivities.setActualFinish(finished, 20); // actually finished, not just past its own Finish date on faith
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), finished);
     // No face carries its own direct link at all.
 
@@ -379,6 +381,7 @@ class ScheduleSelectionTest {
     int finished = app.allActivities.create("Frame Walls", -1);
     app.allActivities.setScheduleStart(finished, 10);
     app.allActivities.setScheduleFinish(finished, 20);
+    app.allActivities.setActualFinish(finished, 20); // actually finished, not just past its own Finish date on faith
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), finished);
 
     int count = app.selectCompletedEntitiesOfCategory("group", 25);
@@ -460,6 +463,7 @@ class ScheduleSelectionTest {
     int finished = app.allActivities.create("Pour Footings", -1);
     app.allActivities.setScheduleStart(finished, 10);
     app.allActivities.setScheduleFinish(finished, 20);
+    app.allActivities.setActualFinish(finished, 20); // actually finished, not just past its own Finish date on faith
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), finished);
     app.scheduleAsOfDate = 25;
 
@@ -475,6 +479,7 @@ class ScheduleSelectionTest {
     int finished = app.allActivities.create("Dig Trench", -1);
     app.allActivities.setScheduleStart(finished, 10);
     app.allActivities.setScheduleFinish(finished, 20);
+    app.allActivities.setActualFinish(finished, 20); // actually finished, not just past its own Finish date on faith
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", 0), finished);
     app.scheduleAsOfDate = 25;
 
@@ -490,6 +495,7 @@ class ScheduleSelectionTest {
     int finished = app.allActivities.create("Pour Slab", -1);
     app.allActivities.setScheduleStart(finished, 10);
     app.allActivities.setScheduleFinish(finished, 20);
+    app.allActivities.setActualFinish(finished, 20); // actually finished, not just past its own Finish date on faith
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("solid", 0), finished);
     app.scheduleAsOfDate = 25;
 
@@ -505,6 +511,7 @@ class ScheduleSelectionTest {
     int finished = app.allActivities.create("Run Conduit", -1);
     app.allActivities.setScheduleStart(finished, 10);
     app.allActivities.setScheduleFinish(finished, 20);
+    app.allActivities.setActualFinish(finished, 20); // actually finished, not just past its own Finish date on faith
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("model1d", 0), finished);
     app.scheduleAsOfDate = 25;
 
@@ -520,6 +527,7 @@ class ScheduleSelectionTest {
     int finished = app.allActivities.create("Plant Trees", -1);
     app.allActivities.setScheduleStart(finished, 10);
     app.allActivities.setScheduleFinish(finished, 20);
+    app.allActivities.setActualFinish(finished, 20); // actually finished, not just past its own Finish date on faith
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("model2d", 0), finished);
     app.scheduleAsOfDate = 25;
 
@@ -535,6 +543,7 @@ class ScheduleSelectionTest {
     int finished = app.allActivities.create("Frame Walls", -1);
     app.allActivities.setScheduleStart(finished, 10);
     app.allActivities.setScheduleFinish(finished, 20);
+    app.allActivities.setActualFinish(finished, 20); // actually finished, not just past its own Finish date on faith
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), finished);
     app.scheduleAsOfDate = 25;
 
@@ -843,6 +852,229 @@ class ScheduleSelectionTest {
     app.scheduleAsOfDate = 15;
 
     int count = app.scheduleSelectAllOnHoldGroups();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
+  }
+
+  // ================= selectDelayedEntitiesOfCategory ======================
+  // (scheduleSelection.pde) - the Activities.isDelayedAsOf()-driven
+  // predicate, plus the exclusion it imposes on selectCompleted... (and
+  // the exclusion On Hold imposes on this one), the design decision
+  // this feature was built around.
+
+  @Test
+  void selectDelayed_selectsOnlyTheDirectlyLinkedFaceWhosePastItsOwnFinishWithNoActualFinish () {
+    app.allFaces.makeEmpty(2);
+    int delayed = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(delayed, 10);
+    app.allActivities.setScheduleFinish(delayed, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), delayed);
+    // face index 1 left unlinked entirely.
+
+    int count = app.selectDelayedEntitiesOfCategory("face", 25); // well past scheduleFinish, never actually finished
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectDelayed_excludesADirectlyLinkedFaceThatActuallyFinished () {
+    app.allFaces.makeEmpty(1);
+    int finished = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(finished, 10);
+    app.allActivities.setScheduleFinish(finished, 20);
+    app.allActivities.setActualFinish(finished, 18); // actually finished before the Finish date even passed
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), finished);
+
+    int count = app.selectDelayedEntitiesOfCategory("face", 25);
+
+    assertEquals(0, count);
+    assertArrayEquals(new int[0], app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectDelayed_excludesADirectlyLinkedFaceNotYetPastItsOwnFinishDate () {
+    app.allFaces.makeEmpty(1);
+    int onTrack = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(onTrack, 10);
+    app.allActivities.setScheduleFinish(onTrack, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), onTrack);
+
+    int count = app.selectDelayedEntitiesOfCategory("face", 15); // still before scheduleFinish
+
+    assertEquals(0, count);
+    assertArrayEquals(new int[0], app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectDelayed_linkedGroupCascadesItsOwnDelayedVerdictToEveryMember () {
+    app.allFaces.makeEmpty(3);
+    app.allGroups.makeEmpty(1);
+    app.allGroups.setStart_Face(0, 0);
+    app.allGroups.setStop_Face(0, 2);
+    int delayed = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setScheduleStart(delayed, 10);
+    app.allActivities.setScheduleFinish(delayed, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), delayed);
+
+    int count = app.selectDelayedEntitiesOfCategory("face", 25);
+
+    assertEquals(3, count);
+    assertArrayEquals(new int[]{ 0, 1, 2 }, app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectDelayed_worksForGroupsToo_directLinkOnly_noCascade () {
+    app.allGroups.makeEmpty(1);
+    int delayed = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setScheduleStart(delayed, 10);
+    app.allActivities.setScheduleFinish(delayed, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), delayed);
+
+    int count = app.selectDelayedEntitiesOfCategory("group", 25);
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
+  }
+
+  @Test
+  void selectDelayed_excludesAFaceWhoseActivityIsOnHold_evenThoughItsDatesWouldOtherwiseReadDelayed () {
+    app.allFaces.makeEmpty(1);
+    int onHold = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(onHold, 10);
+    app.allActivities.setScheduleFinish(onHold, 20); // dates alone say "delayed" at asOfDays=25
+    app.allActivities.setSuspendDate(onHold, 12); // but it's been put on hold since day 12
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), onHold);
+
+    assertTrue(app.allActivities.isDelayedAsOf(onHold, 25)); // the raw date-only predicate still says true...
+
+    int count = app.selectDelayedEntitiesOfCategory("face", 25); // ...but the selection command excludes it anyway
+
+    assertEquals(0, count);
+    assertArrayEquals(new int[0], app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectCompleted_excludesAFaceWhoseActivityIsDelayed_evenPastItsOwnFinishDateWithNoActualFinish () {
+    app.allFaces.makeEmpty(1);
+    int delayed = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(delayed, 10);
+    app.allActivities.setScheduleFinish(delayed, 20);
+    // no actualFinish ever recorded.
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), delayed);
+
+    assertTrue(app.allActivities.isCompletedAsOf(delayed, 25)); // the raw date-only predicate still says "completed"...
+
+    int count = app.selectCompletedEntitiesOfCategory("face", 25); // ...but the selection command excludes it as Delayed instead
+
+    assertEquals(0, count);
+    assertArrayEquals(new int[0], app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectCompleted_stillSelectsAFaceWhoseActivityActuallyFinished_evenLate () {
+    app.allFaces.makeEmpty(1);
+    int finishedLate = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(finishedLate, 10);
+    app.allActivities.setScheduleFinish(finishedLate, 20);
+    app.allActivities.setActualFinish(finishedLate, 30); // finished, but after its own Planned Finish
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), finishedLate);
+
+    int count = app.selectCompletedEntitiesOfCategory("face", 35);
+
+    assertEquals(1, count); // actually finished wins - not Delayed, however late it ran
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+  }
+
+  // ================= scheduleSelectAllDelayed<X> and siblings ============
+  // (scheduleMenuActions.pde)
+
+  @Test
+  void selectAllDelayedFaces_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allFaces.makeEmpty(1);
+    int delayed = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(delayed, 10);
+    app.allActivities.setScheduleFinish(delayed, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), delayed);
+    app.scheduleAsOfDate = 25;
+
+    int count = app.scheduleSelectAllDelayedFaces();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
+  }
+
+  @Test
+  void selectAllDelayedPolylines_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allPolylines.makeEmpty(1);
+    int delayed = app.allActivities.create("Dig Trench", -1);
+    app.allActivities.setScheduleStart(delayed, 10);
+    app.allActivities.setScheduleFinish(delayed, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", 0), delayed);
+    app.scheduleAsOfDate = 25;
+
+    int count = app.scheduleSelectAllDelayedPolylines();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.polylineSelection);
+  }
+
+  @Test
+  void selectAllDelayedSolids_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allSolids.create(0, 0, 0, 4, 1, 1, 1, 1, 1, 0, 0, 0, 0);
+    int delayed = app.allActivities.create("Pour Slab", -1);
+    app.allActivities.setScheduleStart(delayed, 10);
+    app.allActivities.setScheduleFinish(delayed, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("solid", 0), delayed);
+    app.scheduleAsOfDate = 25;
+
+    int count = app.scheduleSelectAllDelayedSolids();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.solidSelection);
+  }
+
+  @Test
+  void selectAllDelayedModel1Ds_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allModel1Ds.create(0, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+    int delayed = app.allActivities.create("Run Conduit", -1);
+    app.allActivities.setScheduleStart(delayed, 10);
+    app.allActivities.setScheduleFinish(delayed, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("model1d", 0), delayed);
+    app.scheduleAsOfDate = 25;
+
+    int count = app.scheduleSelectAllDelayedModel1Ds();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.model1DSelection);
+  }
+
+  @Test
+  void selectAllDelayedModel2Ds_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allModel2Ds.create("TREES", 2, 0, 0, 0, 1);
+    int delayed = app.allActivities.create("Plant Trees", -1);
+    app.allActivities.setScheduleStart(delayed, 10);
+    app.allActivities.setScheduleFinish(delayed, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("model2d", 0), delayed);
+    app.scheduleAsOfDate = 25;
+
+    int count = app.scheduleSelectAllDelayedModel2Ds();
+
+    assertEquals(1, count);
+    assertArrayEquals(new int[]{ 0 }, app.Select3D.model2DSelection);
+  }
+
+  @Test
+  void selectAllDelayedGroups_usesTheProjectsOwnCurrentAsOfDate () {
+    app.allGroups.makeEmpty(1);
+    int delayed = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setScheduleStart(delayed, 10);
+    app.allActivities.setScheduleFinish(delayed, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), delayed);
+    app.scheduleAsOfDate = 25;
+
+    int count = app.scheduleSelectAllDelayedGroups();
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);

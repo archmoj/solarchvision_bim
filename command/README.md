@@ -1923,7 +1923,10 @@ click can't supply any extra target/text/number of its own:
         Actual Finish is set, or its own Planned Finish has already
         passed (a "milestone" Activity, whose own Planned Finish is at
         or before its own effective Start, counts as finished once its
-        own effective Start itself has passed)
+        own effective Start itself has passed) - but see the Delayed
+        exclusion just below: an Activity nothing has actually confirmed
+        finished is excluded from this one specifically, however its
+        dates alone would otherwise read
     -   `Select All Planned...` selects every entity linked to an
         Activity that hasn't started yet as of the As-Of Date - its own
         effective Start (Actual Start if set, else Planned Start)
@@ -1940,7 +1943,14 @@ click can't supply any extra target/text/number of its own:
     Date (see `Select All On Hold...`/`Put Activity On Hold` just
     below) - a paused Activity never counts as ongoing, completed, or
     planned for these three, whatever its own Start/Finish dates alone
-    would otherwise say
+    would otherwise say. `Select All Completed...` additionally
+    excludes anything whose linked Activity is Delayed as of the As-Of
+    Date (see `Select All Delayed...` below) - without that exclusion,
+    an Activity with no Actual Finish ever recorded would read as
+    "completed" the moment the As-Of Date reaches its own Planned
+    Finish, purely because nothing on record says otherwise; excluding
+    Delayed keeps "completed" meaning only actually-finished, or still
+    genuinely on schedule with nothing yet to suggest it's running late
 -   `Select All On Hold Faces`, `Select All On Hold Polylines`,
     `Select All On Hold Solids`, `Select All On Hold Model1Ds`,
     `Select All On Hold Model2Ds`, `Select All On Hold Groups`: selects
@@ -1952,6 +1962,27 @@ click can't supply any extra target/text/number of its own:
     where nothing has ever been put on hold. Same Group-link cascade
     (first five) and the same cascade skip for
     `Select All On Hold Groups` itself as every other
+    `Select All...` command above
+-   `Select All Delayed Faces`, `Select All Delayed Polylines`,
+    `Select All Delayed Solids`, `Select All Delayed Model1Ds`,
+    `Select All Delayed Model2Ds`, `Select All Delayed Groups`: selects
+    every entity linked to an Activity that's overdue against its own
+    current schedule as of the As-Of Date - not actually finished
+    (Actual Finish still unset), yet the As-Of Date has already reached
+    its own Planned Finish (or, for a "milestone" Activity, its own
+    effective Start). This is exactly the condition
+    `Select All Completed...` above would otherwise have silently
+    counted as finished; `Select All Delayed...` picks up precisely what
+    that exclusion drops. Once an Activity's own Actual Finish is set,
+    however late, it's never "delayed" again - only `Select All
+    Completed...` applies to it from then on. An Activity currently On
+    Hold is excluded here too, same On-Hold-wins rule
+    `Select All Ongoing...`/`Select All Planned...` already have - a
+    paused Activity reads as on hold, never also delayed, whatever its
+    own Planned Finish says. Selects nothing on a project where no
+    linked Activity is currently running late. Same Group-link cascade
+    (first five) and the same cascade skip for
+    `Select All Delayed Groups` itself as every other
     `Select All...` command above
 -   `Put Activity On Hold`: puts the currently selected Activity on
     hold as of the project's own current As-Of Date. A no-op (with a

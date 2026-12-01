@@ -924,6 +924,80 @@ class ScheduleTest {
     }
   }
 
+  // ================= isDelayedAsOf (activities.pde) =======================
+
+  @Test
+  void isDelayedAsOf_noDatesSetAtAll_isAlwaysFalse () {
+    int a = app.allActivities.create("Pour Footings", -1);
+
+    assertFalse(app.allActivities.isDelayedAsOf(a, 50));
+    assertFalse(app.allActivities.isDelayedAsOf(a, 500));
+  }
+
+  @Test
+  void isDelayedAsOf_notYetPastScheduleFinish_isFalse () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+
+    assertFalse(app.allActivities.isDelayedAsOf(a, 99));
+    assertFalse(app.allActivities.isDelayedAsOf(a, 105));
+    assertFalse(app.allActivities.isDelayedAsOf(a, 109));
+  }
+
+  @Test
+  void isDelayedAsOf_pastScheduleFinishWithNoActualFinishRecorded_isTrue () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+
+    assertTrue(app.allActivities.isDelayedAsOf(a, 110));
+    assertTrue(app.allActivities.isDelayedAsOf(a, 200));
+  }
+
+  @Test
+  void isDelayedAsOf_actualFinishSet_isNeverDelayedWhateverAsOfDaysIs () {
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+    app.allActivities.setActualFinish(a, 150); // finished late, but it DID finish
+
+    assertFalse(app.allActivities.isDelayedAsOf(a, 110));
+    assertFalse(app.allActivities.isDelayedAsOf(a, 150));
+    assertFalse(app.allActivities.isDelayedAsOf(a, 500));
+  }
+
+  @Test
+  void isDelayedAsOf_milestone_isOverdueOnceEffectiveStartIsReachedWithNoActualFinish () {
+    int a = app.allActivities.create("Permit Approved", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 100); // milestone - instantaneous
+
+    assertFalse(app.allActivities.isDelayedAsOf(a, 99));
+    assertTrue(app.allActivities.isDelayedAsOf(a, 100));
+    assertTrue(app.allActivities.isDelayedAsOf(a, 200));
+  }
+
+  @Test
+  void isDelayedAsOf_isExactlyTheComplementOfIsCompletedAsOfsOwnActualFinishFreeVerdict () {
+    // isCompletedAsOf() (activities.pde) treats "asOfDays has reached
+    // effectiveFinish, with no actualFinish recorded" as "completed" on
+    // faith - isDelayedAsOf() is that exact same condition read as
+    // "overdue" instead. With no actualFinish ever set, the two must
+    // always agree with each other (completed <=> delayed) across every
+    // asOfDays sample, by construction.
+    int a = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(a, 100);
+    app.allActivities.setScheduleFinish(a, 110);
+
+    float[] samples = { 50, 99, 100, 101, 105, 109, 110, 111, 200 };
+    for (float asOfDays : samples) {
+      boolean completed = app.allActivities.isCompletedAsOf(a, asOfDays);
+      boolean delayed = app.allActivities.isDelayedAsOf(a, asOfDays);
+      assertEquals(completed, delayed, "asOfDays=" + asOfDays + " - completed and delayed should agree with no actualFinish set");
+    }
+  }
+
   // ================= isOnHoldAsOf / isCurrentlyOnHold (activities.pde) ===
 
   @Test
