@@ -2151,6 +2151,132 @@ class ScheduleMenuActionsTest {
     assertTrue(app.UI_rollout.criticalPathResult.hasCycle);
   }
 
+  // ================= scheduleAttemptClashDetection (attemptClashDetection.pde) ====
+  //
+  // attemptClashDetection() itself (the pure algorithm) is covered in
+  // ScheduleTest.java - these tests are scoped to this file's own
+  // responsibility, the thin wrapper: storing the result on
+  // UI_rollout.clashDetectionResult, UI_rollout.revise(), and the
+  // clash-count return value.
+
+  @Test
+  void attemptClashDetection_storesResultOnUiRollout () {
+    int actA = app.allActivities.create("Road", -1);
+    app.allActivities.setScheduleStart(actA, 0);
+    app.allActivities.setScheduleFinish(actA, 10);
+    int actB = app.allActivities.create("Track", -1);
+    app.allActivities.setScheduleStart(actB, 0);
+    app.allActivities.setScheduleFinish(actB, 10);
+
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{-1, 0, 0}, {1, 0, 0}});
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, -1, 0}, {0, 1, 0}});
+    int polyA = app.allPolylines.nodes.length - 2;
+    int polyB = app.allPolylines.nodes.length - 1;
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyA), actA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyB), actB);
+
+    assertNull(app.UI_rollout.clashDetectionResult);
+
+    app.scheduleAttemptClashDetection();
+
+    assertNotNull(app.UI_rollout.clashDetectionResult);
+    assertEquals(1, app.UI_rollout.clashDetectionResult.hits.size());
+  }
+
+  @Test
+  void attemptClashDetection_returnsTheClashCount () {
+    int actA = app.allActivities.create("Road", -1);
+    app.allActivities.setScheduleStart(actA, 0);
+    app.allActivities.setScheduleFinish(actA, 10);
+    int actB = app.allActivities.create("Track", -1);
+    app.allActivities.setScheduleStart(actB, 20); // no temporal overlap - not a clash
+    app.allActivities.setScheduleFinish(actB, 30);
+
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{-1, 0, 0}, {1, 0, 0}});
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, -1, 0}, {0, 1, 0}});
+    int polyA = app.allPolylines.nodes.length - 2;
+    int polyB = app.allPolylines.nodes.length - 1;
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyA), actA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyB), actB);
+
+    int returned = app.scheduleAttemptClashDetection();
+
+    assertEquals(0, returned);
+  }
+
+  @Test
+  void attemptClashDetection_invalidatedByAScheduleEdit () {
+    int actA = app.allActivities.create("Road", -1);
+    app.allActivities.setScheduleStart(actA, 0);
+    app.allActivities.setScheduleFinish(actA, 10);
+    int actB = app.allActivities.create("Track", -1);
+    app.allActivities.setScheduleStart(actB, 0);
+    app.allActivities.setScheduleFinish(actB, 10);
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{-1, 0, 0}, {1, 0, 0}});
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, -1, 0}, {0, 1, 0}});
+    int polyA = app.allPolylines.nodes.length - 2;
+    int polyB = app.allPolylines.nodes.length - 1;
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyA), actA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyB), actB);
+
+    app.scheduleAttemptClashDetection();
+    assertNotNull(app.UI_rollout.clashDetectionResult);
+
+    app.beginScheduleChange();
+    app.allActivities.setScheduleFinish(actA, 11); // any Schedule edit at all - deliberately not narrowed to a "structural" one, same reasoning endScheduleChange()'s own comment gives for Critical Path
+    app.endScheduleChange();
+
+    assertNull(app.UI_rollout.clashDetectionResult);
+  }
+
+  @Test
+  void attemptClashDetection_invalidatedByAScene3DEdit () {
+    int actA = app.allActivities.create("Road", -1);
+    app.allActivities.setScheduleStart(actA, 0);
+    app.allActivities.setScheduleFinish(actA, 10);
+    int actB = app.allActivities.create("Track", -1);
+    app.allActivities.setScheduleStart(actB, 0);
+    app.allActivities.setScheduleFinish(actB, 10);
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{-1, 0, 0}, {1, 0, 0}});
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, -1, 0}, {0, 1, 0}});
+    int polyA = app.allPolylines.nodes.length - 2;
+    int polyB = app.allPolylines.nodes.length - 1;
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyA), actA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyB), actB);
+
+    app.scheduleAttemptClashDetection();
+    assertNotNull(app.UI_rollout.clashDetectionResult);
+
+    app.beginScene3DChange();
+    app.endScene3DChange();
+
+    assertNull(app.UI_rollout.clashDetectionResult);
+  }
+
+  @Test
+  void commandLine_attemptClashDetection_runsThroughRealDispatch () {
+    app.allActions = new java.util.HashMap<>();
+    app.build_allActions();
+
+    int actA = app.allActivities.create("Road", -1);
+    app.allActivities.setScheduleStart(actA, 0);
+    app.allActivities.setScheduleFinish(actA, 10);
+    int actB = app.allActivities.create("Track", -1);
+    app.allActivities.setScheduleStart(actB, 0);
+    app.allActivities.setScheduleFinish(actB, 10);
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{-1, 0, 0}, {1, 0, 0}});
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, -1, 0}, {0, 1, 0}});
+    int polyA = app.allPolylines.nodes.length - 2;
+    int polyB = app.allPolylines.nodes.length - 1;
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyA), actA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyB), actB);
+
+    assertDoesNotThrow(() -> app.runScriptLine("Attempt Clash Detection"));
+
+    assertNotNull(app.UI_rollout.clashDetectionResult);
+    assertEquals(1, app.UI_rollout.clashDetectionResult.hits.size());
+  }
+
   @Test
   void computeCriticalPath_resultIsInvalidatedByALaterScheduleEdit () {
     int c = app.scheduleCreateCalendar();

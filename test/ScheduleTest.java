@@ -2550,4 +2550,208 @@ class ScheduleTest {
     assertEquals(1f, result.totalFloat[sideBranch], 0.001f);
     assertFalse(result.critical[sideBranch]);
   }
+
+  // ================= attemptClashDetection (attemptClashDetection.pde) =======
+  //
+  // scheduleAttemptClashDetection() itself (the thin UI_rollout-storing
+  // wrapper) is covered in ScheduleMenuActionsTest.java - these tests
+  // are scoped to this file's own responsibility, the pure algorithm.
+
+  @Test
+  void attemptClashDetection_noLinkedPolylines_returnsEmptyResult () {
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{-1, 0, 0}, {1, 0, 0}});
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, -1, 0}, {0, 1, 0}});
+    // Neither Polyline is linked to an Activity.
+
+    solarchvision_bim.ClashDetectionResult result = app.attemptClashDetection();
+
+    assertTrue(result.hits.isEmpty());
+  }
+
+  @Test
+  void attemptClashDetection_unlinkedPolyline_isSkippedEvenThoughItWouldOtherwiseClash () {
+    int actA = app.allActivities.create("Road", -1);
+    app.allActivities.setScheduleStart(actA, 0);
+    app.allActivities.setScheduleFinish(actA, 10);
+    app.allActivities.create("Track", -1); // left unlinked below - its own window is irrelevant here
+
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{-1, 0, 0}, {1, 0, 0}});
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, -1, 0}, {0, 1, 0}});
+    int polyA = app.allPolylines.nodes.length - 2;
+    int polyB = app.allPolylines.nodes.length - 1;
+
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyA), actA);
+    // polyB deliberately left unlinked - no time window of its own, so
+    // it can't be tested "4D" at all, however close its geometry sits.
+
+    solarchvision_bim.ClashDetectionResult result = app.attemptClashDetection();
+
+    assertTrue(result.hits.isEmpty());
+  }
+
+  @Test
+  void attemptClashDetection_samePolylinePairLinkedToTheSameActivity_isSkipped () {
+    int act = app.allActivities.create("Road", -1);
+    app.allActivities.setScheduleStart(act, 0);
+    app.allActivities.setScheduleFinish(act, 10);
+
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{-1, 0, 0}, {1, 0, 0}});
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, -1, 0}, {0, 1, 0}});
+    int polyA = app.allPolylines.nodes.length - 2;
+    int polyB = app.allPolylines.nodes.length - 1;
+
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyA), act);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyB), act);
+
+    solarchvision_bim.ClashDetectionResult result = app.attemptClashDetection();
+
+    assertTrue(result.hits.isEmpty()); // one piece of work, not two trades competing for space
+  }
+
+  @Test
+  void attemptClashDetection_noTemporalOverlap_isNotAClashEvenThoughGeometryCrosses () {
+    int actA = app.allActivities.create("Road", -1);
+    app.allActivities.setScheduleStart(actA, 0);
+    app.allActivities.setScheduleFinish(actA, 10);
+    int actB = app.allActivities.create("Track", -1);
+    app.allActivities.setScheduleStart(actB, 20); // starts well after Road finishes - a normal handoff
+    app.allActivities.setScheduleFinish(actB, 30);
+
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{-1, 0, 0}, {1, 0, 0}});
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, -1, 0}, {0, 1, 0}});
+    int polyA = app.allPolylines.nodes.length - 2;
+    int polyB = app.allPolylines.nodes.length - 1;
+
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyA), actA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyB), actB);
+
+    solarchvision_bim.ClashDetectionResult result = app.attemptClashDetection();
+
+    assertTrue(result.hits.isEmpty());
+  }
+
+  @Test
+  void attemptClashDetection_overlappingScheduleAndCrossingGeometry_isReportedWithTheOverlapWindow () {
+    int actA = app.allActivities.create("Road", -1);
+    app.allActivities.setScheduleStart(actA, 0);
+    app.allActivities.setScheduleFinish(actA, 10);
+    int actB = app.allActivities.create("Track", -1);
+    app.allActivities.setScheduleStart(actB, 5); // overlaps Road for days 5..10
+    app.allActivities.setScheduleFinish(actB, 15);
+
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{-1, 0, 0}, {1, 0, 0}});
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, -1, 0}, {0, 1, 0}});
+    int polyA = app.allPolylines.nodes.length - 2;
+    int polyB = app.allPolylines.nodes.length - 1;
+
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyA), actA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyB), actB);
+
+    solarchvision_bim.ClashDetectionResult result = app.attemptClashDetection();
+
+    assertEquals(1, result.hits.size());
+    solarchvision_bim.ClashDetectionHit hit = result.hits.get(0);
+    assertEquals(polyA, hit.polylineA);
+    assertEquals(polyB, hit.polylineB);
+    assertEquals(actA, hit.activityA);
+    assertEquals(actB, hit.activityB);
+    assertEquals(5f, hit.overlapStart, 0.001f);
+    assertEquals(10f, hit.overlapFinish, 0.001f);
+    assertEquals(0f, hit.distance, 0.001f); // the two segments genuinely cross at the origin
+    assertEquals(2 * app.clashClearanceDefault, hit.requiredClearance, 0.001f); // neither Polyline has its own override
+  }
+
+  @Test
+  void attemptClashDetection_distanceBeyondCombinedClearance_isNotAClash () {
+    int actA = app.allActivities.create("Road", -1);
+    app.allActivities.setScheduleStart(actA, 0);
+    app.allActivities.setScheduleFinish(actA, 10);
+    int actB = app.allActivities.create("Track", -1);
+    app.allActivities.setScheduleStart(actB, 0);
+    app.allActivities.setScheduleFinish(actB, 10);
+
+    // Two parallel segments, far enough apart (100m) that even a large
+    // clearance default could never bridge the gap.
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, 0, 0}, {10, 0, 0}});
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, 100, 0}, {10, 100, 0}});
+    int polyA = app.allPolylines.nodes.length - 2;
+    int polyB = app.allPolylines.nodes.length - 1;
+
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyA), actA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyB), actB);
+
+    solarchvision_bim.ClashDetectionResult result = app.attemptClashDetection();
+
+    assertTrue(result.hits.isEmpty());
+  }
+
+  @Test
+  void attemptClashDetection_perPolylineClearanceOverride_combinesWithTheOtherSidesDefault () {
+    int actA = app.allActivities.create("Road", -1);
+    app.allActivities.setScheduleStart(actA, 0);
+    app.allActivities.setScheduleFinish(actA, 10);
+    int actB = app.allActivities.create("Track", -1);
+    app.allActivities.setScheduleStart(actB, 0);
+    app.allActivities.setScheduleFinish(actB, 10);
+
+    // Two parallel segments 3m apart - clashClearanceDefault (1) alone
+    // on both sides sums to 2, not enough to reach the 3m gap; a wide
+    // road's own clearance override pushes the combined threshold past
+    // it.
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, 0, 0}, {10, 0, 0}});
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, 3, 0}, {10, 3, 0}});
+    int polyA = app.allPolylines.nodes.length - 2;
+    int polyB = app.allPolylines.nodes.length - 1;
+
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyA), actA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyB), actB);
+
+    solarchvision_bim.ClashDetectionResult withoutOverride = app.attemptClashDetection();
+    assertTrue(withoutOverride.hits.isEmpty());
+
+    // Set directly for test convenience - a real Polyline-override
+    // would normally be typed into the Extra Params panel by hand
+    // (this file's own header comment on why there's no dedicated UI).
+    processing.data.JSONObject obj = app.allPolylines.getExtraParamsObject(polyA);
+    obj.setFloat(app.CLASH_CLEARANCE_KEY, 2.5f);
+    app.allPolylines.setExtraParamsObject(polyA, obj);
+
+    solarchvision_bim.ClashDetectionResult withOverride = app.attemptClashDetection();
+
+    assertEquals(1, withOverride.hits.size());
+    assertEquals(3.5f, withOverride.hits.get(0).requiredClearance, 0.001f); // 2.5 (A's override) + 1 (B's own default)
+  }
+
+  @Test
+  void attemptClashDetection_multipleClashes_sortedWorstGapFirst () {
+    int actA = app.allActivities.create("Road", -1);
+    app.allActivities.setScheduleStart(actA, 0);
+    app.allActivities.setScheduleFinish(actA, 10);
+    int actB = app.allActivities.create("Track 1", -1);
+    app.allActivities.setScheduleStart(actB, 0);
+    app.allActivities.setScheduleFinish(actB, 10);
+    int actC = app.allActivities.create("Track 2", -1);
+    app.allActivities.setScheduleStart(actC, 0);
+    app.allActivities.setScheduleFinish(actC, 10);
+
+    // Road crosses Track 1 exactly (gap 0) and Track 2 with a small
+    // vertical standoff (gap 0.5) - both within the default 2m
+    // combined clearance, Track 1's own crossing the more severe.
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{-10, 0, 0}, {10, 0, 0}});
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{0, -1, 0}, {0, 1, 0}});
+    app.allPolylines.add_Polyline(0, 0, 0, 1, 0, 0, new float[][]{{5, -1, 0.5f}, {5, 1, 0.5f}});
+    int polyRoad = app.allPolylines.nodes.length - 3;
+    int polyTrack1 = app.allPolylines.nodes.length - 2;
+    int polyTrack2 = app.allPolylines.nodes.length - 1;
+
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyRoad), actA);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyTrack1), actB);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", polyTrack2), actC);
+
+    solarchvision_bim.ClashDetectionResult result = app.attemptClashDetection();
+
+    assertEquals(2, result.hits.size());
+    assertEquals(polyTrack1, result.hits.get(0).polylineB);
+    assertEquals(polyTrack2, result.hits.get(1).polylineB);
+  }
 }

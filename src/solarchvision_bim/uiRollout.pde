@@ -211,6 +211,14 @@ class UI_rollout {
     // lives on its own project-wide tab rather than the per-Activity
     // detail one.
     CHILD_SCHEDULE_CRITICAL_PATH = pushChild("Critical Path");
+    // Alongside Critical Path just above, same project-wide-tab
+    // reasoning: one explicit "Attempt Clash Detection" trigger and,
+    // once run, its own read-only results list - the third of the
+    // "split activity / parallelize activity / clash detection"
+    // follow-up ideas from the original design discussion, scoped to
+    // Polylines only (attemptClashDetection.pde's own header comment
+    // has the full design).
+    CHILD_SCHEDULE_CLASH_DETECTION = pushChild("Clash Detection");
     // "Calendars -> Critical Path -> Resource Overallocation" step 3 -
     // the Resources master list (create/rename/set max availability)
     // and the one-shot "Check Resource Overallocation" trigger/results,
@@ -298,6 +306,7 @@ class UI_rollout {
   int CHILD_SCHEDULE_LINK_SELECTION;
   int CHILD_SCHEDULE_CALENDARS;
   int CHILD_SCHEDULE_CRITICAL_PATH;
+  int CHILD_SCHEDULE_CLASH_DETECTION;
   int CHILD_SCHEDULE_RESOURCES;
   int CHILD_SCHEDULE_GANTT;
 
@@ -1338,6 +1347,8 @@ class UI_rollout {
         this.drawScheduleCalendarsTab();
       } else if (this.child == CHILD_SCHEDULE_CRITICAL_PATH) {
         this.drawScheduleCriticalPathTab();
+      } else if (this.child == CHILD_SCHEDULE_CLASH_DETECTION) {
+        this.drawScheduleClashDetectionTab();
       } else if (this.child == CHILD_SCHEDULE_RESOURCES) {
         this.drawScheduleResourcesTab();
       } else if (this.child == CHILD_SCHEDULE_GANTT) {
@@ -4633,6 +4644,21 @@ class UI_rollout {
     this.resourceOverallocationResult = null;
   }
 
+  // drawScheduleClashDetectionTab()'s own cached result - same
+  // "one-shot, recompute on demand, cleared by the next relevant edit"
+  // shape criticalPathResult/resourceOverallocationResult above already
+  // follow; see attemptClashDetection.pde's own header comment for the
+  // full design. Cleared by BOTH endScheduleChange() AND
+  // endScene3DChange() (globalFunctions.pde) - unlike those two, this
+  // result depends on state from both histories at once (Activity
+  // dates from Schedule, Polyline geometry/links/clearance overrides
+  // from Scene3D).
+  ClashDetectionResult clashDetectionResult = null;
+
+  void invalidateClashDetectionResult () {
+    this.clashDetectionResult = null;
+  }
+
   // drawScheduleSelectedActivityTab()'s own "+ Assign Resource" panel
   // state - same role scheduleAddingLink/pendingLinkTargetActivity/...
   // already play for that tab's own "+ Add Link" panel, just below.
@@ -6317,6 +6343,92 @@ class UI_rollout {
 
       Y_control += 14 * this.view_S;
       text("Total Float: " + nf(result.totalFloat[a], 0, 0) + " day(s)", panelX0, Y_control - 7 * this.view_S);
+    }
+  }
+
+  // Alongside Critical Path just above - one "Attempt Clash Detection"
+  // trigger (scheduleAttemptClashDetection(), scheduleMenuActions.pde),
+  // the project-wide default clearance Spinner, plus, once
+  // this.clashDetectionResult is non-null, a read-only results list -
+  // attemptClashDetection.pde's own header comment has the full design.
+  // Never edits any Polyline/Activity itself (that file's own header
+  // comment: the whole feature is non-mutating) - every row here is
+  // plain text, no Spinners/_SpinnerText, except the clearance default
+  // itself (a plain global, same "write directly, no begin/end wrapper"
+  // treatment drawScheduleActivitiesTab()'s own As-Of Date field
+  // already gives scheduleAsOfDate, for the same reason: neither is a
+  // WbsNodes/Activities/Links field, nor a Scene3D one, of its own).
+  void drawScheduleClashDetectionTab () {
+    float panelX0 = this.cX + 10 * this.view_S; // left margin for this tab's own full-width rows - see drawScheduleCriticalPathTab()'s own identical comment on this same panelX0 vs X_control distinction
+
+    Y_control += 16 * this.view_S;
+    float newClashClearanceDefault = this.Spinner(X_control, Y_control, 0, 0, 0, "Default Clearance (m)", clashClearanceDefault, 0, 1000, 0.1, 2);
+    if (newClashClearanceDefault != clashClearanceDefault) {
+      clashClearanceDefault = newClashClearanceDefault;
+      UI_rollout.revise();
+    }
+
+    this.modifySelectedMessage(
+      "Applies to any linked Polyline with no clearance override of its own. " +
+      "Set an override by typing a \"" + CLASH_CLEARANCE_KEY + "\" value into that Polyline's own Extra Params - same way an Activity link is set (scheduleLinking.pde's own header comment).",
+      30 * this.view_S
+    );
+
+    if (this.drawScheduleTextButton(Y_control, "Attempt Clash Detection")) {
+      scheduleAttemptClashDetection();
+    }
+
+    ClashDetectionResult result = this.clashDetectionResult;
+    if (result == null) {
+      this.modifySelectedMessage(
+        "Not yet run this session - click Attempt Clash Detection above. " +
+        "Results are never saved and are cleared by the next Schedule or Scene edit.",
+        30 * this.view_S
+      );
+      return;
+    }
+
+    if (result.hits.isEmpty()) {
+      this.modifySelectedMessage("No clashes found among the currently linked Polylines.", 20 * this.view_S);
+      return;
+    }
+
+    Y_control += 16 * this.view_S;
+    fill(0);
+    textAlign(LEFT, CENTER);
+    textSize(12 * this.view_S);
+    text(result.hits.size() + " clash(es) found (worst gap first):", panelX0, Y_control - 8 * this.view_S);
+
+    for (ClashDetectionHit h : result.hits) {
+
+      Y_control += 14 * this.view_S;
+      strokeWeight(1);
+      stroke(150);
+      line(panelX0, Y_control, panelX0 + this.dX - 20 * this.view_S, Y_control);
+
+      String nameA = allActivities.getName(h.activityA).length() > 0 ? allActivities.getName(h.activityA) : ("Activity " + h.activityA);
+      String nameB = allActivities.getName(h.activityB).length() > 0 ? allActivities.getName(h.activityB) : ("Activity " + h.activityB);
+
+      fill(180, 0, 0);
+      textAlign(LEFT, CENTER);
+      textSize(12 * this.view_S);
+      Y_control += 16 * this.view_S;
+      text("Polyline " + h.polylineA + " (" + nameA + ")  ×  Polyline " + h.polylineB + " (" + nameB + ")", panelX0, Y_control - 8 * this.view_S);
+
+      int[] startYmd = new int[3];
+      allActivities.ymdFromDays((int) h.overlapStart, startYmd);
+      int[] finishYmd = new int[3];
+      allActivities.ymdFromDays((int) h.overlapFinish, finishYmd);
+
+      fill(0);
+      textAlign(LEFT, CENTER);
+      textSize(11 * this.view_S);
+      Y_control += 14 * this.view_S;
+      text("Overlapping: " + nf(startYmd[0], 4) + "-" + nf(startYmd[1], 2) + "-" + nf(startYmd[2], 2) +
+        "   to   " + nf(finishYmd[0], 4) + "-" + nf(finishYmd[1], 2) + "-" + nf(finishYmd[2], 2), panelX0, Y_control - 7 * this.view_S);
+
+      Y_control += 14 * this.view_S;
+      text("Gap: " + nf(h.distance, 0, 2) + "m (needs " + nf(h.requiredClearance, 0, 2) + "m)", panelX0, Y_control - 7 * this.view_S);
     }
   }
 

@@ -45,6 +45,22 @@ float scheduleProductionRateM2PerDay = 10;
 // arbitrary, easily-overridden starting point, not a derived default.
 float scheduleProductionRateMPerDay = 50;
 
+// attemptClashDetection.pde's own project-wide default clash clearance,
+// in plain meters (this app's one and only unit - scheduleProductionRateMPerDay's
+// own comment just above on why). Project-wide, like scheduleAsOfDate/
+// scheduleProductionRateM2PerDay/scheduleProductionRateMPerDay above,
+// not a per-Polyline field of its own - the fallback any linked
+// Polyline uses when it carries no "clashClearance" override of its own
+// in its extraParams (attemptClashDetection.pde's own
+// CLASH_CLEARANCE_KEY, same opaque-JSON-key mechanism scheduleLinking.pde's
+// own ACTIVITY_LINK_KEY already uses - no new UI needed for an override,
+// same reasoning that file's own header comment gives). Persisted
+// (saveProject.pde/parseXmlVariables.pde) the same way as the three
+// globals just above. 1 (meter) is an arbitrary, easily-overridden
+// starting point, not a derived or "correct" default - there's no
+// single real-world clearance distance that fits every road/track.
+float clashClearanceDefault = 1;
+
 // Whether "Draft Schedule From Selected Faces"/"Draft Schedule From
 // Selected Polylines" schedule their own Activities one after another
 // (true, a single crew working through them in sequence - the default)

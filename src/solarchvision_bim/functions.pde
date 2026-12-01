@@ -551,6 +551,85 @@ class Functions {
     return result_AxB;
   }
 
+  // Minimum distance between two 3D line SEGMENTS (not infinite lines,
+  // and not requiring them to actually touch) - the standard clamped-
+  // parametric closest-point algorithm (Ericson, "Real-Time Collision
+  // Detection" 5.1.9), added specifically for attemptClashDetection.pde:
+  // intersect_segmentXsegment() just above only ever returns a result
+  // when the two segments truly meet (exactly, within floating-point
+  // tolerance) and returns "undefined" for two skew segments that pass
+  // close by without touching - exactly the normal case for two
+  // Polylines (a road and a track) that cross at different elevations
+  // but genuinely conflict if one needs the other's corridor clear.
+  // Returns {closestOnA_x, closestOnA_y, closestOnA_z, closestOnB_x,
+  // closestOnB_y, closestOnB_z, distance} - the nearest point on each
+  // segment and the distance between them. Unlike
+  // intersect_segmentXsegment(), this is always defined (never
+  // FLOAT_undefined) - "how far apart are these two segments" always
+  // has an answer, even for two parallel, skew, or coincident ones.
+  // Correctly handles the nearest approach landing at either segment's
+  // own endpoint (a shared or near-shared vertex) with no special-
+  // casing needed at the call site - the clamps below are exactly what
+  // make that case fall out right.
+  float[] closestPoints_segmentXsegment (float[] A1, float[] A2, float[] B1, float[] B2) {
+    float[] d1 = this.vec3_diff(A1, A2); // A2 - A1 (vec3_diff(a,b) above returns b-a) - direction along segment A
+    float[] d2 = this.vec3_diff(B1, B2); // B2 - B1 - direction along segment B
+    float[] r = this.vec3_diff(B1, A1); // A1 - B1
+
+    float a = this.vec3_dot(d1, d1); // squared length of segment A
+    float e = this.vec3_dot(d2, d2); // squared length of segment B
+    // Squared-length tolerance - NOT this.EPSILON_POSITION itself (a
+    // linear-distance tolerance tuned for how close two POINTS are,
+    // used everywhere else in this file): a or e this small means
+    // segment A/B is itself degenerate (its own two endpoints
+    // effectively coincide), a different thing from the two segments
+    // being close to each other.
+    float lenEps = this.EPSILON_POSITION * this.EPSILON_POSITION;
+
+    float s, t;
+
+    if (a <= lenEps && e <= lenEps) {
+      // Both segments are degenerate points - the only possible answer.
+      s = 0;
+      t = 0;
+    } else if (a <= lenEps) {
+      // Segment A is a point - project it onto segment B only.
+      s = 0;
+      t = constrain(this.vec3_dot(d2, r) / e, 0, 1);
+    } else {
+      float c = this.vec3_dot(d1, r);
+      if (e <= lenEps) {
+        // Segment B is a point - project it onto segment A only.
+        t = 0;
+        s = constrain(-c / a, 0, 1);
+      } else {
+        float b = this.vec3_dot(d1, d2);
+        float f = this.vec3_dot(d2, r);
+        float denom = a * e - b * b; // 0 exactly when segments A and B run parallel
+        s = (denom != 0) ? constrain((b * f - c * e) / denom, 0, 1) : 0;
+        t = (b * s + f) / e;
+        // t landing outside [0,1] means the unclamped closest point on
+        // B falls off its own segment - reclamp t, then recompute s
+        // against that corrected t (the standard two-step clamp;
+        // clamping s and t independently can otherwise converge to the
+        // wrong pair of points right near a segment's own endpoint).
+        if (t < 0) {
+          t = 0;
+          s = constrain(-c / a, 0, 1);
+        } else if (t > 1) {
+          t = 1;
+          s = constrain((b - c) / a, 0, 1);
+        }
+      }
+    }
+
+    float[] closestA = this.vec3_sum(A1, this.vec3_scale(d1, s));
+    float[] closestB = this.vec3_sum(B1, this.vec3_scale(d2, t));
+    float dist = this.vec3_dist(closestA, closestB);
+
+    return new float[] { closestA[0], closestA[1], closestA[2], closestB[0], closestB[1], closestB[2], dist };
+  }
+
   float computeAngleWithXYPlane(float[] A, float[] B) {
     float[] D = this.vec3_diff(A, B);
     float magnitude = this.vec3_mag(D);

@@ -296,6 +296,16 @@ void endScene3DChange () {
   // Terrain.update_mesh()'s own full-reload bump).
   invalidateWin3DRetainedCaches();
 
+  // Invalidates any cached Attempt Clash Detection result
+  // (attemptClashDetection.pde) - that result depends on Polyline
+  // geometry, each one's own Activity link, and each one's own
+  // clashClearance extraParams override just as much as it depends on
+  // Activity dates, so a Scene3D edit invalidates it the same
+  // unconditional way invalidateWin3DRetainedCaches() just above does -
+  // see endScheduleChange()'s own matching call below for the
+  // Schedule-side half of this same invalidation.
+  UI_rollout.invalidateClashDetectionResult();
+
   if (scene3DChangeDepth == 0) {
     commitUndoableScene3DEdit();
   }
@@ -369,6 +379,16 @@ void endScheduleChange () {
     // change a Resource's own computed demand just as much as it can
     // change Critical Path's own numbers.
     UI_rollout.invalidateResourceOverallocationResult();
+
+    // Same reasoning, for Attempt Clash Detection (attemptClashDetection.pde) -
+    // its result depends on Activity dates too, via each linked
+    // Polyline's own temporal-overlap test, so any Activity edit can
+    // open or close a clash just as much as it can change Critical
+    // Path's own numbers. See endScene3DChange() above for the
+    // Scene3D-side half of this same invalidation (a Polyline's own
+    // geometry/link/clearance override living in that separate
+    // history instead).
+    UI_rollout.invalidateClashDetectionResult();
   }
 }
 

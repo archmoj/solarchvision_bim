@@ -2278,6 +2278,45 @@ click can't supply any extra target/text/number of its own:
     overallocated days. The result is cleared by the next Schedule,
     Calendar, or Resource edit of any kind - run this again any time to
     see current numbers
+-   `Attempt Clash Detection`: a one-shot, non-mutating 4D spatio-temporal
+    sweep over every pair of Polylines (roads/tracks, not faces or
+    other geometry) that are each linked to an Activity (the same
+    Extra Params `activityId` link described under `Sync Shading to
+    Activities` above), looking
+    for pairs whose physical paths come closer than their combined
+    clearance *while* their linked Activities' Planned Start/Finish
+    windows actually overlap. Two Polylines linked to the same Activity
+    are never compared against each other (one piece of work, not two
+    trades competing for space), and a pair whose Activities don't
+    overlap in time is skipped before any geometry math runs regardless
+    of how close the paths are. For each remaining pair, every
+    segment-to-segment distance between the two Polylines (their raw
+    authored vertices - a `CURVE_SPLINE`/arc Polyline is tested on its
+    straight control polygon, not a tessellated curve, same basis
+    `Polylines.draw()`'s own OBJ export already treats as "real"
+    geometry) is checked with a closest-point-between-two-segments
+    calculation (correct even for skew segments that never exactly
+    touch, unlike plain segment intersection), and the single smallest
+    distance found across every segment pair is kept as that pair's
+    overall gap - so multiple segment-pairs tying at a shared/near-
+    shared vertex still produce one report row, not several. Required
+    clearance for a pair is the sum of each side's own *effective*
+    clearance: a per-Polyline override, settable like any other opaque
+    Extra Params value via the Extra Params panel's Bulk Edit/Assign
+    Missing tabs under the key `clashClearance`, falling back to the
+    project-wide `Default Clearance (m)` field on the Schedule tab's own
+    Clash Detection sub-tab (persisted project-wide, meters only - no
+    unit toggle exists) when no override is set. A pair clashes only
+    when its gap is *less than* its required clearance; the report,
+    from that same sub-tab, lists every clashing pair's Polylines,
+    linked Activities, the overlapping date window, and the gap versus
+    the required clearance, worst (most negative) gap first. Never
+    saved to the project file and never changes any Polyline or
+    Activity - it only computes and displays. The result is cleared by
+    the next Schedule edit of any kind (Activity dates drive the time
+    window) or Scene3D edit of any kind (Polyline geometry, links, and
+    clearance overrides all live there) - run this again any time to
+    see current numbers
 
 The Schedule tab's own `Gantt` sub-tab (no menu item of its own - a pure
 view, nothing to trigger) draws every non-deleted Activity, grouped by
@@ -2298,7 +2337,7 @@ already hold, recomputed fresh every time the tab is drawn.
 -   `Show Schedule Gantt` (and, the same way, `Show Schedule Activities`,
     `Show Schedule Selected Activity`, `Show Schedule Link Selection`,
     `Show Schedule Calendars`, `Show Schedule Critical Path`, `Show
-    Schedule Resources`): switches the rollout side panel straight to
+    Schedule Resources`, `Show Schedule Clash Detection`): switches the rollout side panel straight to
     that Schedule child tab, the same way clicking its own header button
     would - command-line/script only, since a real click is already the
     easiest way to do this during normal use. Exists for an image test

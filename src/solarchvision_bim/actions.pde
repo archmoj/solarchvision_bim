@@ -881,6 +881,10 @@ void build_allActions() {
     scheduleComputeCriticalPath();
   });
 
+  putAction("Attempt Clash Detection", () -> {
+    scheduleAttemptClashDetection();
+  });
+
   putAction("New Resource", () -> {
     scheduleCreateResource();
   });
@@ -1125,6 +1129,10 @@ void build_allActions() {
 
   putAction("Show Schedule Critical Path", () -> {
     scheduleShowTab(UI_rollout.CHILD_SCHEDULE_CRITICAL_PATH);
+  });
+
+  putAction("Show Schedule Clash Detection", () -> {
+    scheduleShowTab(UI_rollout.CHILD_SCHEDULE_CLASH_DETECTION);
   });
 
   putAction("Show Schedule Resources", () -> {

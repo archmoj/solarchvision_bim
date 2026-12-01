@@ -256,6 +256,89 @@ class FunctionsTest {
     assertEquals(app.FLOAT_undefined, result[0], EPS);
   }
 
+  // --- closestPoints_segmentXsegment (attemptClashDetection.pde's own geometry primitive) ---
+
+  @Test
+  void closestPoints_segmentXsegment_crossingSegments_distanceIsZeroAtTheCrossingPoint () {
+    // Two segments that actually cross - same shape
+    // intersect_segmentXsegment() would find exactly, but this
+    // primitive is expected to agree with it (distance 0) rather than
+    // disagree, for the one case both functions can answer.
+    float[] result = funcs.closestPoints_segmentXsegment(
+      new float[]{-1, 0, 0}, new float[]{1, 0, 0},
+      new float[]{0, -1, 0}, new float[]{0, 1, 0});
+    assertArrayEquals(new float[]{0, 0, 0}, new float[]{result[0], result[1], result[2]}, EPS);
+    assertArrayEquals(new float[]{0, 0, 0}, new float[]{result[3], result[4], result[5]}, EPS);
+    assertEquals(0f, result[6], EPS);
+  }
+
+  @Test
+  void closestPoints_segmentXsegment_skewSegmentsAtDifferentElevations_findsTheTrueGapInstead () {
+    // The exact case intersect_segmentXsegment() can't answer at all
+    // (see that function's own test above) - two segments that cross
+    // in PLAN view (X/Y) but sit at different Z, so they never truly
+    // touch. A road at z=0 and a track at z=5 crossing directly above
+    // it: the true closest approach is straight up/down at the
+    // crossing point, distance exactly the height difference.
+    float[] result = funcs.closestPoints_segmentXsegment(
+      new float[]{-1, 0, 0}, new float[]{1, 0, 0},
+      new float[]{0, -1, 5}, new float[]{0, 1, 5});
+    assertArrayEquals(new float[]{0, 0, 0}, new float[]{result[0], result[1], result[2]}, EPS);
+    assertArrayEquals(new float[]{0, 0, 5}, new float[]{result[3], result[4], result[5]}, EPS);
+    assertEquals(5f, result[6], EPS);
+  }
+
+  @Test
+  void closestPoints_segmentXsegment_parallelSegments_returnsTheirConstantSeparation () {
+    // Perfectly parallel, running alongside each other - the "denom==0"
+    // branch intersect_segmentXsegment() treats as undefined, but this
+    // primitive still has a perfectly good answer: the constant
+    // perpendicular distance between them.
+    float[] result = funcs.closestPoints_segmentXsegment(
+      new float[]{0, 0, 0}, new float[]{10, 0, 0},
+      new float[]{0, 3, 0}, new float[]{10, 3, 0});
+    assertEquals(3f, result[6], EPS);
+  }
+
+  @Test
+  void closestPoints_segmentXsegment_disjointSegments_clampsToTheNearerEndpoints () {
+    // Segment B sits entirely past the end of segment A, off to the
+    // side - the true closest approach is between A's own endpoint
+    // (10,0,0) and B's own nearer endpoint (10,4,0), exactly the
+    // "closest point lands at a vertex" case attemptClashDetection.pde's
+    // own header comment discusses (no special-casing needed here -
+    // the clamps already handle it).
+    float[] result = funcs.closestPoints_segmentXsegment(
+      new float[]{0, 0, 0}, new float[]{10, 0, 0},
+      new float[]{10, 4, 0}, new float[]{20, 4, 0});
+    assertArrayEquals(new float[]{10, 0, 0}, new float[]{result[0], result[1], result[2]}, EPS);
+    assertArrayEquals(new float[]{10, 4, 0}, new float[]{result[3], result[4], result[5]}, EPS);
+    assertEquals(4f, result[6], EPS);
+  }
+
+  @Test
+  void closestPoints_segmentXsegment_sharedVertex_distanceIsZero () {
+    // Two segments that genuinely share an endpoint (a deliberately
+    // designed at-grade crossing) - this file's own discussion on why
+    // that's correctly reported as distance 0, not specially suppressed.
+    float[] result = funcs.closestPoints_segmentXsegment(
+      new float[]{0, 0, 0}, new float[]{5, 0, 0},
+      new float[]{5, 0, 0}, new float[]{5, 5, 0});
+    assertEquals(0f, result[6], EPS);
+  }
+
+  @Test
+  void closestPoints_segmentXsegment_degenerateZeroLengthSegment_fallsBackToPointToSegmentDistance () {
+    // Segment A has collapsed to a single point (both ends equal) -
+    // the a<=lenEps branch - distance should just be point-to-segment.
+    float[] result = funcs.closestPoints_segmentXsegment(
+      new float[]{0, 5, 0}, new float[]{0, 5, 0},
+      new float[]{-5, 0, 0}, new float[]{5, 0, 0});
+    assertArrayEquals(new float[]{0, 5, 0}, new float[]{result[0], result[1], result[2]}, EPS);
+    assertArrayEquals(new float[]{0, 0, 0}, new float[]{result[3], result[4], result[5]}, EPS);
+    assertEquals(5f, result[6], EPS);
+  }
+
   // --- solar-position formulas -------------------------------------------
 
   @Test

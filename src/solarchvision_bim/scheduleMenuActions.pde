@@ -1775,6 +1775,22 @@ int scheduleComputeCriticalPath () {
   return criticalCount;
 }
 
+// "Attempt Clash Detection" (attemptClashDetection.pde) - the thin
+// action wrapper around attemptClashDetection(), same split
+// scheduleComputeCriticalPath() just above already establishes between
+// the pure computation and this file's own UI_rollout-storing trigger.
+// Never wrapped in beginScheduleChange()/beginScene3DChange() - it
+// writes to neither history (attemptClashDetection()'s own header
+// comment: non-mutating by design).
+//
+// Returns the number of clashes found.
+int scheduleAttemptClashDetection () {
+  ClashDetectionResult result = attemptClashDetection();
+  UI_rollout.clashDetectionResult = result;
+  UI_rollout.revise();
+  return result.hits.size();
+}
+
 // =============================================================================
 // Resources / ResourceAssignments (resources.pde) - step 3 of
 // "Calendars -> Critical Path -> Resource Overallocation".
