@@ -5730,15 +5730,24 @@ class UI_rollout {
       Y_control += 10 * this.view_S; // see drawScheduleActivitiesTab()'s own "As-Of Date" comment on this same gap
 
       this.parallelizeActivityN = (int) this.Spinner(X_control, Y_control, 0, 0, 0, "Parallel Pieces", this.parallelizeActivityN, 2, 16, 1);
-      this.parallelizeActivityStartPercent = this.Spinner(X_control, Y_control, 0, 0, 0, "Start %", this.parallelizeActivityStartPercent, 0, 99, 1, 1);
-      this.parallelizeActivityFinishPercent = this.Spinner(X_control, Y_control, 0, 0, 0, "Finish %", this.parallelizeActivityFinishPercent, 0, 99, 1, 1);
+      // Labeled "Setup %"/"Teardown %", not "Start %"/"Finish %" -
+      // this tab already has actual "Planned Start"/"Planned Finish"
+      // date fields above (scheduleModifyActivityDateField() calls
+      // near the top of this function), and these percentages are
+      // something different: ADDED-ON-TOP overhead (CI pipeline
+      // setup/teardown is the exact shape this was modeled on - this
+      // file's own header comment), not points in time.
+      this.parallelizeActivityStartPercent = this.Spinner(X_control, Y_control, 0, 0, 0, "Setup %", this.parallelizeActivityStartPercent, 0, 99, 1, 1);
+      this.parallelizeActivityFinishPercent = this.Spinner(X_control, Y_control, 0, 0, 0, "Teardown %", this.parallelizeActivityFinishPercent, 0, 99, 1, 1);
       this.parallelizeActivityWrapInWbs = this.Spinner(X_control, Y_control, 0, 0, 0, "Wrap in new WBS node", this.parallelizeActivityWrapInWbs);
 
-      // Start %/Finish % are now ADDED ON TOP of the Activity's own
-      // duration (scheduleParallelizeActivity.pde's own header comment),
-      // not carved out of it - the n parallel pieces always keep the
-      // Activity's full span regardless of these percentages, so there's
-      // no "add up to 100" ceiling to guard here any more.
+      // Informational, not an error (modifySelectedMessage() is the
+      // same neutral-grey style Split Activity's own On Hold message,
+      // above, uses) - added on top is easy to misread as "sliced from
+      // the existing span" without this, especially once Setup/Teardown
+      // get into double digits.
+      this.modifySelectedMessage("Setup and Teardown are ADDED ON TOP of this Activity's own duration - the " + this.parallelizeActivityN + " parallel pieces keep the Activity's full span, and the overall finish moves later by Setup % + Teardown % worth of that duration.", 20 * this.view_S);
+
       if (this.drawScheduleTextButton(Y_control, "Parallelize Activity")) {
         scheduleParallelizeActivityForkJoin(this.parallelizeActivityN, this.parallelizeActivityStartPercent, this.parallelizeActivityFinishPercent, this.parallelizeActivityWrapInWbs);
         this.parallelizeActivityFormOpenFor = -1;
