@@ -2434,7 +2434,7 @@ never drift apart.
     Activity indices against the project's current state, so an
     Activity created or purged since the last `Compute Critical Path`
     run simply reads as not critical rather than risking a stale match.
-    Unlike `Select All Ongoing...`/`Select All Completed...`/
+    Unlike `Select All In Progress...`/`Select All Completed...`/
     `Select All Planned...`/`Select All Delayed...` below, this one
     takes no As-Of Date and excludes nothing for being On Hold or
     Delayed - Critical is purely a property of the schedule's own
@@ -2466,33 +2466,33 @@ never drift apart.
     however late, it's never "delayed" again - only `Select All
     Completed...` applies to it from then on. An Activity currently On
     Hold is excluded here too, same On-Hold-wins rule
-    `Select All Ongoing...`/`Select All Planned...` below already have -
+    `Select All In Progress...`/`Select All Planned...` below already have -
     a paused Activity reads as on hold, never also delayed, whatever its
     own Planned Finish says. Selects nothing on a project where no
     linked Activity is currently running late. Same Group-link cascade
     (first five, see `Select All Critical...` above) and the same
     cascade skip for `Select All Delayed Groups` itself as every other
     `Select All...` command here
--   `Select All Ongoing Faces`, `Select All Ongoing Polylines`,
-    `Select All Ongoing Solids`, `Select All Ongoing Model1Ds`,
-    `Select All Ongoing Model2Ds`, `Select All Ongoing Groups`: replaces
+-   `Select All In Progress Faces`, `Select All In Progress Polylines`,
+    `Select All In Progress Solids`, `Select All In Progress Model1Ds`,
+    `Select All In Progress Model2Ds`, `Select All In Progress Groups`: replaces
     the matching category's whole current 3D-scene selection outright
-    with every entity linked to an Activity that's "ongoing" as of the
+    with every entity linked to an Activity that's "in progress" as of the
     project's own current As-Of Date - started (its own Planned/Actual
     Start has passed) but not yet finished (neither its own Actual
     Finish nor its own Planned Finish has been reached). An Activity
     with no Actual/Planned Start or no Planned Finish set at all is
-    never "ongoing", whatever its own stored completion happens to
+    never "in progress", whatever its own stored completion happens to
     read. Each command selects nothing on a project with no
     Activity-linked entities in that category, or where every linked
-    Activity turns out not to be ongoing right now. The first five also
+    Activity turns out not to be in progress right now. The first five also
     pick up a Group's own link, same Group-link cascade as
     `Select All Critical...` above: a Group link reaches every member of
     that category inside the Group's own member range, except a member
     that carries its own, more specific, direct link - that member's
     own link decides its inclusion outright, whatever the Group says.
     Where two Groups' own ranges overlap on the same member, the
-    lower-indexed Group wins. `Select All Ongoing Groups` itself never
+    lower-indexed Group wins. `Select All In Progress Groups` itself never
     cascades this way - a Group is judged only by its own direct link,
     since (unlike a Face/Polyline/Solid/Model1D/Model2D) it's never
     itself a member of another Group
@@ -2502,11 +2502,11 @@ never drift apart.
     `Select All Completed Faces`, `Select All Completed Polylines`,
     `Select All Completed Solids`, `Select All Completed Model1Ds`,
     `Select All Completed Model2Ds`, `Select All Completed Groups`: the
-    same replace-the-selection behavior as the `Select All Ongoing...`
+    same replace-the-selection behavior as the `Select All In Progress...`
     commands just above, against the other two legs of the same
     three-way split of the project's own current As-Of Date against
     each linked Activity's own effective Start/Finish - every `asOfDays`
-    lands in exactly one of Ongoing/Planned/Completed once that
+    lands in exactly one of In Progress/Planned/Completed once that
     Activity's own dates are solid enough to compare against, and in
     none of the three otherwise (no Actual/Planned Start, or no Planned
     Finish, set at all):
@@ -2529,12 +2529,12 @@ never drift apart.
     ranges overlap), and the same cascade skip for
     `Select All Planned Groups`/`Select All Completed Groups`
     themselves, for the same reason - a Group is never itself a member
-    of another Group. All three of `Select All Ongoing...` (just
+    of another Group. All three of `Select All In Progress...` (just
     above)/`Select All Planned...`/`Select All Completed...`
     additionally exclude anything whose linked Activity is On Hold as of
     the As-Of Date (see `Select All On Hold...` below, or `Put Activity
     On Hold` under `Schedule` above) - a paused Activity never counts as
-    ongoing, completed, or planned for these three, whatever its own
+    in progress, completed, or planned for these three, whatever its own
     Start/Finish dates alone would otherwise say. `Select All
     Completed...` additionally excludes anything whose linked Activity
     is Delayed as of the As-Of Date (see `Select All Delayed...` above)

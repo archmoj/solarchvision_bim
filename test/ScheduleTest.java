@@ -667,10 +667,10 @@ class ScheduleTest {
     assertEquals(0.75f, app.allActivities.completionFromAsOfDate(a, 105), 0.0001f);
   }
 
-  // ================= isOngoingAsOf (activities.pde) =====================
+  // ================= isInProgressAsOf (activities.pde) =====================
 
   @Test
-  void isOngoingAsOf_actualFinishSet_isAlwaysFalseRegardlessOfAsOfDate () {
+  void isInProgressAsOf_actualFinishSet_isAlwaysFalseRegardlessOfAsOfDate () {
     int a = app.allActivities.create("Pour Footings", -1);
     app.allActivities.setScheduleStart(a, 100);
     app.allActivities.setScheduleFinish(a, 110);
@@ -679,31 +679,31 @@ class ScheduleTest {
     // Same "actualFinish wins, no ramping" precedence as
     // completionFromAsOfDate_actualFinishSet_isAlwaysOneRegardlessOfAsOfDate
     // above - an as-of date well before this Activity ever started still
-    // reads as already finished, never "ongoing".
-    assertFalse(app.allActivities.isOngoingAsOf(a, 50));
-    assertFalse(app.allActivities.isOngoingAsOf(a, 105));
+    // reads as already finished, never "in progress".
+    assertFalse(app.allActivities.isInProgressAsOf(a, 50));
+    assertFalse(app.allActivities.isInProgressAsOf(a, 105));
   }
 
   @Test
-  void isOngoingAsOf_eitherEndpointUnset_isAlwaysFalse_evenWithAFractionalStoredCompletion () {
+  void isInProgressAsOf_eitherEndpointUnset_isAlwaysFalse_evenWithAFractionalStoredCompletion () {
     int a = app.allActivities.create("Pour Footings", -1);
     // Deliberately a fractional, clearly-"in progress"-looking stored
     // completion - this method must NOT fall back to it the way
     // completionFromAsOfDate() does (see this method's own header
     // comment on exactly why): "no usable dates" must read as "not
-    // ongoing", not get confused with a genuinely in-progress Activity.
+    // in progress", not get confused with a genuinely in-progress Activity.
     app.allActivities.setCompletion(a, 0.42f);
 
     // Neither Start nor Finish set at all.
-    assertFalse(app.allActivities.isOngoingAsOf(a, 500));
+    assertFalse(app.allActivities.isInProgressAsOf(a, 500));
 
     // Only Finish set - Start (Planned and Actual both) still 0.
     app.allActivities.setScheduleFinish(a, 110);
-    assertFalse(app.allActivities.isOngoingAsOf(a, 500));
+    assertFalse(app.allActivities.isInProgressAsOf(a, 500));
   }
 
   @Test
-  void isOngoingAsOf_beforeStart_isFalse () {
+  void isInProgressAsOf_beforeStart_isFalse () {
     int a = app.allActivities.create("Pour Footings", -1);
     app.allActivities.setScheduleStart(a, 100);
     app.allActivities.setScheduleFinish(a, 110);
@@ -711,33 +711,33 @@ class ScheduleTest {
     // At exactly effectiveStart it hasn't started yet either - same
     // "<=" boundary completionFromAsOfDate() itself uses for its own
     // "before start -> 0" case.
-    assertFalse(app.allActivities.isOngoingAsOf(a, 100));
-    assertFalse(app.allActivities.isOngoingAsOf(a, 90));
+    assertFalse(app.allActivities.isInProgressAsOf(a, 100));
+    assertFalse(app.allActivities.isInProgressAsOf(a, 90));
   }
 
   @Test
-  void isOngoingAsOf_atOrAfterFinish_isFalse () {
+  void isInProgressAsOf_atOrAfterFinish_isFalse () {
     int a = app.allActivities.create("Pour Footings", -1);
     app.allActivities.setScheduleStart(a, 100);
     app.allActivities.setScheduleFinish(a, 110);
 
-    assertFalse(app.allActivities.isOngoingAsOf(a, 110));
-    assertFalse(app.allActivities.isOngoingAsOf(a, 200));
+    assertFalse(app.allActivities.isInProgressAsOf(a, 110));
+    assertFalse(app.allActivities.isInProgressAsOf(a, 200));
   }
 
   @Test
-  void isOngoingAsOf_strictlyBetweenStartAndFinish_isTrue () {
+  void isInProgressAsOf_strictlyBetweenStartAndFinish_isTrue () {
     int a = app.allActivities.create("Pour Footings", -1);
     app.allActivities.setScheduleStart(a, 100);
     app.allActivities.setScheduleFinish(a, 110);
 
-    assertTrue(app.allActivities.isOngoingAsOf(a, 105));
-    assertTrue(app.allActivities.isOngoingAsOf(a, 101));
-    assertTrue(app.allActivities.isOngoingAsOf(a, 109));
+    assertTrue(app.allActivities.isInProgressAsOf(a, 105));
+    assertTrue(app.allActivities.isInProgressAsOf(a, 101));
+    assertTrue(app.allActivities.isInProgressAsOf(a, 109));
   }
 
   @Test
-  void isOngoingAsOf_zeroDurationMilestone_isNeverOngoing () {
+  void isInProgressAsOf_zeroDurationMilestone_isNeverInProgress () {
     // A milestone is instantaneous - never "in progress", only
     // not-yet-reached or already-reached, same reasoning as
     // completionFromAsOfDate_zeroDurationMilestone_isAStepFunctionNotADivideByZero
@@ -747,19 +747,19 @@ class ScheduleTest {
     app.allActivities.setScheduleStart(a, 100);
     app.allActivities.setScheduleFinish(a, 100);
 
-    assertFalse(app.allActivities.isOngoingAsOf(a, 99));
-    assertFalse(app.allActivities.isOngoingAsOf(a, 100));
-    assertFalse(app.allActivities.isOngoingAsOf(a, 101));
+    assertFalse(app.allActivities.isInProgressAsOf(a, 99));
+    assertFalse(app.allActivities.isInProgressAsOf(a, 100));
+    assertFalse(app.allActivities.isInProgressAsOf(a, 101));
   }
 
   @Test
-  void isOngoingAsOf_prefersActualStartOverPlannedStart () {
+  void isInProgressAsOf_prefersActualStartOverPlannedStart () {
     int a = app.allActivities.create("Pour Footings", -1);
     app.allActivities.setScheduleStart(a, 100); // Planned - asOfDays=95 would be "before start" against this alone
     app.allActivities.setActualStart(a, 90);    // Actual - the same asOfDays is now after this one
     app.allActivities.setScheduleFinish(a, 110);
 
-    assertTrue(app.allActivities.isOngoingAsOf(a, 95));
+    assertTrue(app.allActivities.isInProgressAsOf(a, 95));
   }
 
   // ================= isCompletedAsOf (activities.pde) ====================
@@ -823,7 +823,7 @@ class ScheduleTest {
   @Test
   void isCompletedAsOf_prefersActualStartOverPlannedStart_forTheMilestoneCase () {
     // effectiveStart comes from Actual Start when set, same as
-    // isOngoingAsOf's own precedence test above - exercised here via a
+    // isInProgressAsOf's own precedence test above - exercised here via a
     // milestone, whose completed/not-completed split sits right at
     // effectiveStart itself.
     int a = app.allActivities.create("Submit Permit", -1);
@@ -866,7 +866,7 @@ class ScheduleTest {
     app.allActivities.setScheduleFinish(a, 110);
 
     // At exactly effectiveStart it hasn't started yet either - same
-    // "<=" boundary isOngoingAsOf_beforeStart_isFalse exercises above.
+    // "<=" boundary isInProgressAsOf_beforeStart_isFalse exercises above.
     assertTrue(app.allActivities.isPlannedAsOf(a, 100));
     assertTrue(app.allActivities.isPlannedAsOf(a, 90));
   }
@@ -904,10 +904,10 @@ class ScheduleTest {
   }
 
   @Test
-  void isOngoingCompletedPlanned_partitionEveryAsOfDayIntoExactlyOne_whenDatesAreSolid () {
+  void isInProgressCompletedPlanned_partitionEveryAsOfDayIntoExactlyOne_whenDatesAreSolid () {
     // The three-way split invariant called out in isCompletedAsOf's/
     // isPlannedAsOf's own header comments: once effectiveStart and
-    // effectiveFinish are both actually set, isOngoingAsOf/
+    // effectiveFinish are both actually set, isInProgressAsOf/
     // isCompletedAsOf/isPlannedAsOf partition every asOfDays into
     // exactly one true verdict, never zero and never two.
     int a = app.allActivities.create("Pour Footings", -1);
@@ -916,11 +916,11 @@ class ScheduleTest {
 
     float[] samples = { 50, 99, 100, 101, 105, 109, 110, 111, 200 };
     for (float asOfDays : samples) {
-      boolean ongoing = app.allActivities.isOngoingAsOf(a, asOfDays);
+      boolean inProgress = app.allActivities.isInProgressAsOf(a, asOfDays);
       boolean completed = app.allActivities.isCompletedAsOf(a, asOfDays);
       boolean planned = app.allActivities.isPlannedAsOf(a, asOfDays);
-      int trueCount = (ongoing ? 1 : 0) + (completed ? 1 : 0) + (planned ? 1 : 0);
-      assertEquals(1, trueCount, "asOfDays=" + asOfDays + " should match exactly one of ongoing/completed/planned");
+      int trueCount = (inProgress ? 1 : 0) + (completed ? 1 : 0) + (planned ? 1 : 0);
+      assertEquals(1, trueCount, "asOfDays=" + asOfDays + " should match exactly one of in-progress/completed/planned");
     }
   }
 

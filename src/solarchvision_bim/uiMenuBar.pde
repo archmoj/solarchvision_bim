@@ -875,9 +875,9 @@ class UI_menuBar {
       //   pair) rather than by direction, since "one hop" vs. "the whole
       //   up/downstream set" is the more useful split to reach for than
       //   "successors" vs. "predecessors"
-      // - the six status blocks run Critical, Delayed, Ongoing, Planned,
+      // - the six status blocks run Critical, Delayed, In Progress, Planned,
       //   Completed, On Hold - most-needs-attention first, most-settled
-      //   last - EXCEPT Ongoing/Planned/Completed are kept adjacent as a
+      //   last - EXCEPT In Progress/Planned/Completed are kept adjacent as a
       //   trio despite that ordering, since they're one three-way split
       //   of the same As-Of-Date comparison (see this family's own
       //   README.md documentation), not three independent statuses -
@@ -903,12 +903,12 @@ class UI_menuBar {
       "Select All Delayed Model2Ds",
       "Select All Delayed Groups",
       ___divider___,
-      "Select All Ongoing Faces",
-      "Select All Ongoing Polylines",
-      "Select All Ongoing Solids",
-      "Select All Ongoing Model1Ds",
-      "Select All Ongoing Model2Ds",
-      "Select All Ongoing Groups",
+      "Select All In Progress Faces",
+      "Select All In Progress Polylines",
+      "Select All In Progress Solids",
+      "Select All In Progress Model1Ds",
+      "Select All In Progress Model2Ds",
+      "Select All In Progress Groups",
       ___divider___,
       "Select All Planned Faces",
       "Select All Planned Polylines",

@@ -844,7 +844,7 @@ class ScheduleMenuActionsTest {
   @Test
   void setActivityStatus_withNoneSelected_isANoOp () {
     int a = app.allActivities.create("A", -1);
-    app.scheduleSetActivityStatus("In Progress");
+    app.scheduleSetActivityStatus("Ongoing");
     assertEquals("", app.allActivities.getStatus(a));
   }
 
@@ -852,8 +852,8 @@ class ScheduleMenuActionsTest {
   void setActivityStatus_writesIt () {
     int a = app.allActivities.create("A", -1);
     app.UI_rollout.currentActivityIndex = a;
-    app.scheduleSetActivityStatus("In Progress");
-    assertEquals("In Progress", app.allActivities.getStatus(a));
+    app.scheduleSetActivityStatus("Ongoing");
+    assertEquals("Ongoing", app.allActivities.getStatus(a));
   }
 
   @Test
@@ -2612,7 +2612,7 @@ class ScheduleMenuActionsTest {
   }
 
   @Test
-  void commandLine_selectAllOngoingFaces_runsThroughRealDispatch () {
+  void commandLine_selectAllInProgressFaces_runsThroughRealDispatch () {
     app.allActions = new java.util.HashMap<>();
     app.build_allActions();
     app.allFaces.makeEmpty(1);
@@ -2622,14 +2622,14 @@ class ScheduleMenuActionsTest {
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a);
     app.scheduleAsOfDate = 15;
 
-    app.runScriptLine("Select All Ongoing Faces");
+    app.runScriptLine("Select All In Progress Faces");
 
     assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
     assertEquals(app.ObjectCategory.FACE, app.currentObjectCategory);
   }
 
   @Test
-  void commandLine_selectAllOngoingGroups_runsThroughRealDispatch () {
+  void commandLine_selectAllInProgressGroups_runsThroughRealDispatch () {
     app.allActions = new java.util.HashMap<>();
     app.build_allActions();
     app.allGroups.makeEmpty(1);
@@ -2639,7 +2639,7 @@ class ScheduleMenuActionsTest {
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), a);
     app.scheduleAsOfDate = 15;
 
-    app.runScriptLine("Select All Ongoing Groups");
+    app.runScriptLine("Select All In Progress Groups");
 
     assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
     assertEquals(app.ObjectCategory.GROUP, app.currentObjectCategory);

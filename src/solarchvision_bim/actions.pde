@@ -681,28 +681,28 @@ void build_allActions() {
     scheduleSyncShadingToAsOfDate();
   });
 
-  putAction("Select All Ongoing Faces", () -> {
-    scheduleSelectAllOngoingFaces();
+  putAction("Select All In Progress Faces", () -> {
+    scheduleSelectAllInProgressFaces();
   });
 
-  putAction("Select All Ongoing Polylines", () -> {
-    scheduleSelectAllOngoingPolylines();
+  putAction("Select All In Progress Polylines", () -> {
+    scheduleSelectAllInProgressPolylines();
   });
 
-  putAction("Select All Ongoing Solids", () -> {
-    scheduleSelectAllOngoingSolids();
+  putAction("Select All In Progress Solids", () -> {
+    scheduleSelectAllInProgressSolids();
   });
 
-  putAction("Select All Ongoing Model1Ds", () -> {
-    scheduleSelectAllOngoingModel1Ds();
+  putAction("Select All In Progress Model1Ds", () -> {
+    scheduleSelectAllInProgressModel1Ds();
   });
 
-  putAction("Select All Ongoing Model2Ds", () -> {
-    scheduleSelectAllOngoingModel2Ds();
+  putAction("Select All In Progress Model2Ds", () -> {
+    scheduleSelectAllInProgressModel2Ds();
   });
 
-  putAction("Select All Ongoing Groups", () -> {
-    scheduleSelectAllOngoingGroups();
+  putAction("Select All In Progress Groups", () -> {
+    scheduleSelectAllInProgressGroups();
   });
 
   putAction("Select All Completed Faces", () -> {

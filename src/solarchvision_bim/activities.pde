@@ -331,35 +331,35 @@ class Activities {
 
   // "Started but not yet finished, as of asOfDays" - a plain yes/no
   // counterpart to completionFromAsOfDate() just above, for
-  // scheduleSelection.pde's own "select ongoing X" commands (which need
+  // scheduleSelection.pde's own "select in progress X" commands (which need
   // a clean boolean, not a 0..1 ratio to then have to re-interpret).
   // Deliberately NOT "0 < completionFromAsOfDate(n, asOfDays) < 1":
   // that method's own "dates unset -> return the Activity's current,
   // stored completion unchanged" fallback (see its own comment) would
-  // make an Activity with no usable start/finish at all look "ongoing"
+  // make an Activity with no usable start/finish at all look "in progress"
   // the moment its stored completion happens to sit strictly between 0
   // and 1 for some unrelated reason (e.g. typed by hand, or left over
   // from an earlier Reschedule against dates since cleared) - this
   // method instead treats "nothing solid to compare asOfDays against"
-  // as a hard "not ongoing", full stop, same effectiveStart/
+  // as a hard "not in progress", full stop, same effectiveStart/
   // effectiveFinish/actualFinish precedence as completionFromAsOfDate()
   // otherwise. A milestone (or any bad data with effectiveFinish <=
-  // effectiveStart) is instantaneous - never "ongoing" at a single
+  // effectiveStart) is instantaneous - never "in progress" at a single
   // instant, only not-yet-reached (false) or already-reached (also
   // false here - "reached" is "finished", not "in progress").
-  boolean isOngoingAsOf (int n, float asOfDays) {
+  boolean isInProgressAsOf (int n, float asOfDays) {
     if (this.actualFinish[n] != 0) return false; // already finished, whatever the as-of date
 
     float effectiveStart = (this.actualStart[n] != 0) ? this.actualStart[n] : this.scheduleStart[n];
     float effectiveFinish = this.scheduleFinish[n];
 
     if (effectiveStart == 0 || effectiveFinish == 0) return false; // nothing solid to compare asOfDays against
-    if (effectiveFinish <= effectiveStart) return false; // milestone/bad data - instantaneous, never "ongoing"
+    if (effectiveFinish <= effectiveStart) return false; // milestone/bad data - instantaneous, never "in progress"
 
     return (asOfDays > effectiveStart) && (asOfDays < effectiveFinish);
   }
 
-  // "Already finished, as of asOfDays" - isOngoingAsOf()'s own sibling,
+  // "Already finished, as of asOfDays" - isInProgressAsOf()'s own sibling,
   // same effectiveStart/effectiveFinish/actualFinish precedence and the
   // same deliberate "nothing solid to compare asOfDays against -> hard
   // false" stance (see that method's own header comment for why this
@@ -370,7 +370,7 @@ class Activities {
   // effectiveStart, same >= boundary completionFromAsOfDate() uses for
   // its own milestone step function.
   //
-  // isOngoingAsOf()/isCompletedAsOf()/isPlannedAsOf() (just below)
+  // isInProgressAsOf()/isCompletedAsOf()/isPlannedAsOf() (just below)
   // partition every asOfDays into exactly one of the three once
   // effectiveStart/effectiveFinish are both actually set - not started
   // yet, in progress, or finished, with no gap and no overlap - but all
@@ -388,12 +388,12 @@ class Activities {
     return asOfDays >= effectiveFinish;
   }
 
-  // "Not yet started, as of asOfDays" - isOngoingAsOf()'s other sibling.
+  // "Not yet started, as of asOfDays" - isInProgressAsOf()'s other sibling.
   // An Activity that has actually finished (actualFinish set) can never
   // still read as "not started", whatever asOfDays is - same precedence
   // as isCompletedAsOf()/completionFromAsOfDate() above. See
   // isCompletedAsOf()'s own comment just above for the full three-way
-  // partition this, isOngoingAsOf(), and isCompletedAsOf() form together.
+  // partition this, isInProgressAsOf(), and isCompletedAsOf() form together.
   boolean isPlannedAsOf (int n, float asOfDays) {
     if (this.actualFinish[n] != 0) return false; // already finished - can't still be "not started"
 
@@ -406,7 +406,7 @@ class Activities {
     return asOfDays <= effectiveStart;
   }
 
-  // "On hold, as of asOfDays" - unlike isOngoingAsOf()/isCompletedAsOf()/
+  // "On hold, as of asOfDays" - unlike isInProgressAsOf()/isCompletedAsOf()/
   // isPlannedAsOf() just above (which derive their verdict purely from
   // Schedule/Actual Start/Finish), this reads the suspendDate/resumeDate
   // pair instead: a hold is an explicit, recorded interval, not
@@ -425,10 +425,10 @@ class Activities {
   //    way (this class's own header comment on suspendDate/resumeDate,
   //    just above their declaration, on why).
   //
-  // Callers that want the existing Ongoing/Completed/Planned selection
+  // Callers that want the existing In Progress/Completed/Planned selection
   // commands to exclude an on-hold Activity (scheduleSelection.pde's
-  // own selectOngoingEntitiesOfCategory() and siblings) combine this
-  // with isOngoingAsOf()/isCompletedAsOf()/isPlannedAsOf() themselves
+  // own selectInProgressEntitiesOfCategory() and siblings) combine this
+  // with isInProgressAsOf()/isCompletedAsOf()/isPlannedAsOf() themselves
   // rather than this method reaching into them, or them into this one -
   // keeps each predicate independently testable, same as the three
   // already were before this one existed.

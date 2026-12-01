@@ -3,7 +3,7 @@ import org.junit.jupiter.api.BeforeEach;
 import static org.junit.jupiter.api.Assertions.*;
 
 // scheduleSelection.pde - "select every entity whose linked Activity is
-// ongoing", the selection counterpart to scheduleShading.pde's own Phase
+// in progress", the selection counterpart to scheduleShading.pde's own Phase
 // Ratio sync (ScheduleTest.java's own "Group-link cascade" section, just
 // above its own "scheduleShading.pde (Phase Ratio <- As-Of Date, "4D")"
 // one, is the direct precedent this file mirrors: same direct-link vs.
@@ -18,32 +18,32 @@ class ScheduleSelectionTest {
     app = new solarchvision_bim();
   }
 
-  // ================= selectOngoingEntitiesOfCategory - direct links =====
+  // ================= selectInProgressEntitiesOfCategory - direct links =====
 
   @Test
-  void selectsOnlyTheDirectlyLinkedFaceWhoseActivityIsOngoing () {
+  void selectsOnlyTheDirectlyLinkedFaceWhoseActivityIsInProgress () {
     app.allFaces.makeEmpty(2);
-    int ongoing = app.allActivities.create("Pour Footings", -1);
-    app.allActivities.setScheduleStart(ongoing, 10);
-    app.allActivities.setScheduleFinish(ongoing, 20);
-    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), ongoing);
+    int inProgress = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(inProgress, 10);
+    app.allActivities.setScheduleFinish(inProgress, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), inProgress);
     // face index 1 left unlinked entirely.
 
-    int count = app.selectOngoingEntitiesOfCategory("face", 15); // strictly between 10 and 20
+    int count = app.selectInProgressEntitiesOfCategory("face", 15); // strictly between 10 and 20
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
   }
 
   @Test
-  void excludesADirectlyLinkedFaceWhoseActivityIsNotOngoingAtTheGivenDate () {
+  void excludesADirectlyLinkedFaceWhoseActivityIsNotInProgressAtTheGivenDate () {
     app.allFaces.makeEmpty(1);
     int notYetStarted = app.allActivities.create("Pour Footings", -1);
     app.allActivities.setScheduleStart(notYetStarted, 10);
     app.allActivities.setScheduleFinish(notYetStarted, 20);
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), notYetStarted);
 
-    int count = app.selectOngoingEntitiesOfCategory("face", 5); // before scheduleStart
+    int count = app.selectInProgressEntitiesOfCategory("face", 5); // before scheduleStart
 
     assertEquals(0, count);
     assertArrayEquals(new int[0], app.Select3D.faceSelection);
@@ -54,12 +54,12 @@ class ScheduleSelectionTest {
     app.allFaces.makeEmpty(3);
     app.Select3D.faceSelection = new int[]{ 1, 2 }; // some unrelated prior selection
 
-    int ongoing = app.allActivities.create("Pour Footings", -1);
-    app.allActivities.setScheduleStart(ongoing, 10);
-    app.allActivities.setScheduleFinish(ongoing, 20);
-    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), ongoing);
+    int inProgress = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(inProgress, 10);
+    app.allActivities.setScheduleFinish(inProgress, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), inProgress);
 
-    app.selectOngoingEntitiesOfCategory("face", 15);
+    app.selectInProgressEntitiesOfCategory("face", 15);
 
     assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection); // 1 and 2 are gone, even though neither is linked at all
   }
@@ -68,12 +68,12 @@ class ScheduleSelectionTest {
   void switchesTheCurrentObjectCategory_sameAsAnyOtherSelectCommand () {
     app.allSolids.makeEmpty(1); // some unrelated prior/default category
     app.allFaces.makeEmpty(1);
-    int ongoing = app.allActivities.create("Pour Footings", -1);
-    app.allActivities.setScheduleStart(ongoing, 10);
-    app.allActivities.setScheduleFinish(ongoing, 20);
-    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), ongoing);
+    int inProgress = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(inProgress, 10);
+    app.allActivities.setScheduleFinish(inProgress, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), inProgress);
 
-    app.selectOngoingEntitiesOfCategory("face", 15);
+    app.selectInProgressEntitiesOfCategory("face", 15);
 
     assertEquals(app.ObjectCategory.FACE, app.currentObjectCategory);
   }
@@ -82,7 +82,7 @@ class ScheduleSelectionTest {
   void nothingLinkedAtAll_selectsNothing () {
     app.allFaces.makeEmpty(2);
 
-    int count = app.selectOngoingEntitiesOfCategory("face", 15);
+    int count = app.selectInProgressEntitiesOfCategory("face", 15);
 
     assertEquals(0, count);
     assertArrayEquals(new int[0], app.Select3D.faceSelection);
@@ -92,18 +92,18 @@ class ScheduleSelectionTest {
   void worksForGroupsToo_directLinkOnly_noCascadeToOrFromAnotherGroup () {
     // A Group is never itself a member of another Group in this
     // codebase (only Faces/Polylines/Solids/Model1Ds/Model2Ds are, via
-    // groupMemberRange()) - selectOngoingEntitiesOfCategory()'s own
+    // groupMemberRange()) - selectInProgressEntitiesOfCategory()'s own
     // categoryHasPhaseRatio() guard skips the cascade step entirely for
     // "group", so this is judged purely by each Group's own direct
     // link, same as any other category with no link at all.
     app.allGroups.makeEmpty(2);
-    int ongoing = app.allActivities.create("Frame Walls", -1);
-    app.allActivities.setScheduleStart(ongoing, 10);
-    app.allActivities.setScheduleFinish(ongoing, 20);
-    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), ongoing);
+    int inProgress = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setScheduleStart(inProgress, 10);
+    app.allActivities.setScheduleFinish(inProgress, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), inProgress);
     // group index 1 left unlinked entirely.
 
-    int count = app.selectOngoingEntitiesOfCategory("group", 15);
+    int count = app.selectInProgressEntitiesOfCategory("group", 15);
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
@@ -112,51 +112,51 @@ class ScheduleSelectionTest {
   @Test
   void worksForSolidsToo_notJustFaces () {
     app.allSolids.create(0, 0, 0, 4, 1, 1, 1, 1, 1, 0, 0, 0, 0);
-    int ongoing = app.allActivities.create("Pour Slab", -1);
-    app.allActivities.setScheduleStart(ongoing, 10);
-    app.allActivities.setScheduleFinish(ongoing, 20);
-    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("solid", 0), ongoing);
+    int inProgress = app.allActivities.create("Pour Slab", -1);
+    app.allActivities.setScheduleStart(inProgress, 10);
+    app.allActivities.setScheduleFinish(inProgress, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("solid", 0), inProgress);
 
-    int count = app.selectOngoingEntitiesOfCategory("solid", 15);
+    int count = app.selectInProgressEntitiesOfCategory("solid", 15);
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.solidSelection);
   }
 
   // ===== Group-link cascade (same precedence as scheduleShading.pde's own
-  // ===== syncGroupCascade(), mirrored by ongoingGroupCascadeForCategory()) ==
+  // ===== syncGroupCascade(), mirrored by inProgressGroupCascadeForCategory()) ==
 
   @Test
-  void linkedGroupCascadesItsOwnOngoingVerdictToEveryMember () {
+  void linkedGroupCascadesItsOwnInProgressVerdictToEveryMember () {
     app.allFaces.makeEmpty(3);
     app.allGroups.makeEmpty(1);
     app.allGroups.setStart_Face(0, 0);
     app.allGroups.setStop_Face(0, 1); // owns faces 0 and 1; face 2 is outside the group entirely
 
-    int ongoing = app.allActivities.create("Pour Slab", -1);
-    app.allActivities.setScheduleStart(ongoing, 10);
-    app.allActivities.setScheduleFinish(ongoing, 20);
-    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), ongoing);
+    int inProgress = app.allActivities.create("Pour Slab", -1);
+    app.allActivities.setScheduleStart(inProgress, 10);
+    app.allActivities.setScheduleFinish(inProgress, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), inProgress);
 
-    int count = app.selectOngoingEntitiesOfCategory("face", 15);
+    int count = app.selectInProgressEntitiesOfCategory("face", 15);
 
     assertEquals(2, count);
     assertArrayEquals(new int[]{ 0, 1 }, app.Select3D.faceSelection); // face 2 left out - outside the group's own range
   }
 
   @Test
-  void linkedGroupThatIsNotOngoing_cascadesExclusionToo () {
+  void linkedGroupThatIsNotInProgress_cascadesExclusionToo () {
     app.allFaces.makeEmpty(1);
     app.allGroups.makeEmpty(1);
     app.allGroups.setStart_Face(0, 0);
     app.allGroups.setStop_Face(0, 0);
 
-    int notOngoing = app.allActivities.create("Pour Slab", -1);
-    app.allActivities.setScheduleStart(notOngoing, 10);
-    app.allActivities.setScheduleFinish(notOngoing, 20);
-    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), notOngoing);
+    int notInProgress = app.allActivities.create("Pour Slab", -1);
+    app.allActivities.setScheduleStart(notInProgress, 10);
+    app.allActivities.setScheduleFinish(notInProgress, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), notInProgress);
 
-    int count = app.selectOngoingEntitiesOfCategory("face", 25); // after scheduleFinish - already done, not ongoing
+    int count = app.selectInProgressEntitiesOfCategory("face", 25); // after scheduleFinish - already done, not in progress
 
     assertEquals(0, count);
     assertArrayEquals(new int[0], app.Select3D.faceSelection);
@@ -169,19 +169,19 @@ class ScheduleSelectionTest {
     app.allGroups.setStart_Face(0, 0);
     app.allGroups.setStop_Face(0, 1); // owns both faces
 
-    int groupActivity = app.allActivities.create("Frame Walls", -1); // ongoing at asOfDays=15
+    int groupActivity = app.allActivities.create("Frame Walls", -1); // in progress at asOfDays=15
     app.allActivities.setScheduleStart(groupActivity, 10);
     app.allActivities.setScheduleFinish(groupActivity, 20);
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), groupActivity);
 
-    int faceActivity = app.allActivities.create("Install Window", -1); // NOT ongoing at asOfDays=15 - already finished
+    int faceActivity = app.allActivities.create("Install Window", -1); // NOT in progress at asOfDays=15 - already finished
     app.allActivities.setScheduleStart(faceActivity, 1);
     app.allActivities.setScheduleFinish(faceActivity, 5);
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), faceActivity); // more specific than the group's own cascade
 
-    int count = app.selectOngoingEntitiesOfCategory("face", 15);
+    int count = app.selectInProgressEntitiesOfCategory("face", 15);
 
-    assertEquals(1, count); // face 1 (cascaded, ongoing); face 0's own direct link says "not ongoing", overriding the group
+    assertEquals(1, count); // face 1 (cascaded, in progress); face 0's own direct link says "not in progress", overriding the group
     assertArrayEquals(new int[]{ 1 }, app.Select3D.faceSelection);
   }
 
@@ -194,19 +194,19 @@ class ScheduleSelectionTest {
     app.allGroups.setStart_Face(1, 0);
     app.allGroups.setStop_Face(1, 0); // both groups claim the same one face
 
-    int ongoingActivity = app.allActivities.create("Group 0 Activity", -1);
-    app.allActivities.setScheduleStart(ongoingActivity, 10);
-    app.allActivities.setScheduleFinish(ongoingActivity, 20);
-    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), ongoingActivity);
+    int inProgressActivity = app.allActivities.create("Group 0 Activity", -1);
+    app.allActivities.setScheduleStart(inProgressActivity, 10);
+    app.allActivities.setScheduleFinish(inProgressActivity, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), inProgressActivity);
 
-    int notOngoingActivity = app.allActivities.create("Group 1 Activity", -1);
-    app.allActivities.setScheduleStart(notOngoingActivity, 1);
-    app.allActivities.setScheduleFinish(notOngoingActivity, 5);
-    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 1), notOngoingActivity);
+    int notInProgressActivity = app.allActivities.create("Group 1 Activity", -1);
+    app.allActivities.setScheduleStart(notInProgressActivity, 1);
+    app.allActivities.setScheduleFinish(notInProgressActivity, 5);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 1), notInProgressActivity);
 
-    int count = app.selectOngoingEntitiesOfCategory("face", 15);
+    int count = app.selectInProgressEntitiesOfCategory("face", 15);
 
-    assertEquals(1, count); // Group 0's own cascade (ongoing) claimed the face first
+    assertEquals(1, count); // Group 0's own cascade (in progress) claimed the face first
     assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
   }
 
@@ -218,103 +218,103 @@ class ScheduleSelectionTest {
     app.allGroups.setStop_Face(0, 0);
     // no link set on the group at all
 
-    int count = app.selectOngoingEntitiesOfCategory("face", 15);
+    int count = app.selectInProgressEntitiesOfCategory("face", 15);
 
     assertEquals(0, count);
     assertArrayEquals(new int[0], app.Select3D.faceSelection);
   }
 
-  // ================= scheduleSelectAllOngoingFaces and siblings =========
+  // ================= scheduleSelectAllInProgressFaces and siblings =========
   // (scheduleMenuActions.pde) - the plain, no-argument, putAction-able
   // commands that supply the project's own current scheduleAsOfDate,
   // same "no separate date to pass" shape scheduleSyncShadingToAsOfDate()
   // itself already has.
 
   @Test
-  void selectAllOngoingFaces_usesTheProjectsOwnCurrentAsOfDate () {
+  void selectAllInProgressFaces_usesTheProjectsOwnCurrentAsOfDate () {
     app.allFaces.makeEmpty(1);
-    int ongoing = app.allActivities.create("Pour Footings", -1);
-    app.allActivities.setScheduleStart(ongoing, 10);
-    app.allActivities.setScheduleFinish(ongoing, 20);
-    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), ongoing);
+    int inProgress = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(inProgress, 10);
+    app.allActivities.setScheduleFinish(inProgress, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), inProgress);
     app.scheduleAsOfDate = 15;
 
-    int count = app.scheduleSelectAllOngoingFaces();
+    int count = app.scheduleSelectAllInProgressFaces();
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);
   }
 
   @Test
-  void selectAllOngoingPolylines_usesTheProjectsOwnCurrentAsOfDate () {
+  void selectAllInProgressPolylines_usesTheProjectsOwnCurrentAsOfDate () {
     app.allPolylines.makeEmpty(1);
-    int ongoing = app.allActivities.create("Dig Trench", -1);
-    app.allActivities.setScheduleStart(ongoing, 10);
-    app.allActivities.setScheduleFinish(ongoing, 20);
-    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", 0), ongoing);
+    int inProgress = app.allActivities.create("Dig Trench", -1);
+    app.allActivities.setScheduleStart(inProgress, 10);
+    app.allActivities.setScheduleFinish(inProgress, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("polyline", 0), inProgress);
     app.scheduleAsOfDate = 15;
 
-    int count = app.scheduleSelectAllOngoingPolylines();
+    int count = app.scheduleSelectAllInProgressPolylines();
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.polylineSelection);
   }
 
   @Test
-  void selectAllOngoingSolids_usesTheProjectsOwnCurrentAsOfDate () {
+  void selectAllInProgressSolids_usesTheProjectsOwnCurrentAsOfDate () {
     app.allSolids.create(0, 0, 0, 4, 1, 1, 1, 1, 1, 0, 0, 0, 0);
-    int ongoing = app.allActivities.create("Pour Slab", -1);
-    app.allActivities.setScheduleStart(ongoing, 10);
-    app.allActivities.setScheduleFinish(ongoing, 20);
-    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("solid", 0), ongoing);
+    int inProgress = app.allActivities.create("Pour Slab", -1);
+    app.allActivities.setScheduleStart(inProgress, 10);
+    app.allActivities.setScheduleFinish(inProgress, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("solid", 0), inProgress);
     app.scheduleAsOfDate = 15;
 
-    int count = app.scheduleSelectAllOngoingSolids();
+    int count = app.scheduleSelectAllInProgressSolids();
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.solidSelection);
   }
 
   @Test
-  void selectAllOngoingModel1Ds_usesTheProjectsOwnCurrentAsOfDate () {
+  void selectAllInProgressModel1Ds_usesTheProjectsOwnCurrentAsOfDate () {
     app.allModel1Ds.create(0, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
-    int ongoing = app.allActivities.create("Run Conduit", -1);
-    app.allActivities.setScheduleStart(ongoing, 10);
-    app.allActivities.setScheduleFinish(ongoing, 20);
-    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("model1d", 0), ongoing);
+    int inProgress = app.allActivities.create("Run Conduit", -1);
+    app.allActivities.setScheduleStart(inProgress, 10);
+    app.allActivities.setScheduleFinish(inProgress, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("model1d", 0), inProgress);
     app.scheduleAsOfDate = 15;
 
-    int count = app.scheduleSelectAllOngoingModel1Ds();
+    int count = app.scheduleSelectAllInProgressModel1Ds();
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.model1DSelection);
   }
 
   @Test
-  void selectAllOngoingModel2Ds_usesTheProjectsOwnCurrentAsOfDate () {
+  void selectAllInProgressModel2Ds_usesTheProjectsOwnCurrentAsOfDate () {
     app.allModel2Ds.create("TREES", 2, 0, 0, 0, 1);
-    int ongoing = app.allActivities.create("Plant Trees", -1);
-    app.allActivities.setScheduleStart(ongoing, 10);
-    app.allActivities.setScheduleFinish(ongoing, 20);
-    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("model2d", 0), ongoing);
+    int inProgress = app.allActivities.create("Plant Trees", -1);
+    app.allActivities.setScheduleStart(inProgress, 10);
+    app.allActivities.setScheduleFinish(inProgress, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("model2d", 0), inProgress);
     app.scheduleAsOfDate = 15;
 
-    int count = app.scheduleSelectAllOngoingModel2Ds();
+    int count = app.scheduleSelectAllInProgressModel2Ds();
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.model2DSelection);
   }
 
   @Test
-  void selectAllOngoingGroups_usesTheProjectsOwnCurrentAsOfDate () {
+  void selectAllInProgressGroups_usesTheProjectsOwnCurrentAsOfDate () {
     app.allGroups.makeEmpty(1);
-    int ongoing = app.allActivities.create("Frame Walls", -1);
-    app.allActivities.setScheduleStart(ongoing, 10);
-    app.allActivities.setScheduleFinish(ongoing, 20);
-    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), ongoing);
+    int inProgress = app.allActivities.create("Frame Walls", -1);
+    app.allActivities.setScheduleStart(inProgress, 10);
+    app.allActivities.setScheduleFinish(inProgress, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("group", 0), inProgress);
     app.scheduleAsOfDate = 15;
 
-    int count = app.scheduleSelectAllOngoingGroups();
+    int count = app.scheduleSelectAllInProgressGroups();
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.groupSelection);
@@ -324,7 +324,7 @@ class ScheduleSelectionTest {
   // (scheduleSelection.pde) - same engine, generic over
   // ActivityStatusPredicate; this section exercises the Completed
   // predicate specifically: direct link, exclusion, and the Group
-  // cascade, mirroring the Ongoing section's own structure above.
+  // cascade, mirroring the In Progress section's own structure above.
 
   @Test
   void selectCompleted_selectsOnlyTheDirectlyLinkedFaceWhoseActivityIsFinished () {
@@ -345,12 +345,12 @@ class ScheduleSelectionTest {
   @Test
   void selectCompleted_excludesADirectlyLinkedFaceWhoseActivityIsNotYetFinished () {
     app.allFaces.makeEmpty(1);
-    int ongoing = app.allActivities.create("Pour Footings", -1);
-    app.allActivities.setScheduleStart(ongoing, 10);
-    app.allActivities.setScheduleFinish(ongoing, 20);
-    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), ongoing);
+    int inProgress = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(inProgress, 10);
+    app.allActivities.setScheduleFinish(inProgress, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), inProgress);
 
-    int count = app.selectCompletedEntitiesOfCategory("face", 15); // still ongoing, not yet finished
+    int count = app.selectCompletedEntitiesOfCategory("face", 15); // still in progress, not yet finished
 
     assertEquals(0, count);
     assertArrayEquals(new int[0], app.Select3D.faceSelection);
@@ -410,12 +410,12 @@ class ScheduleSelectionTest {
   @Test
   void selectPlanned_excludesADirectlyLinkedFaceWhoseActivityHasAlreadyStarted () {
     app.allFaces.makeEmpty(1);
-    int ongoing = app.allActivities.create("Pour Footings", -1);
-    app.allActivities.setScheduleStart(ongoing, 10);
-    app.allActivities.setScheduleFinish(ongoing, 20);
-    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), ongoing);
+    int inProgress = app.allActivities.create("Pour Footings", -1);
+    app.allActivities.setScheduleStart(inProgress, 10);
+    app.allActivities.setScheduleFinish(inProgress, 20);
+    app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), inProgress);
 
-    int count = app.selectPlannedEntitiesOfCategory("face", 15); // already ongoing
+    int count = app.selectPlannedEntitiesOfCategory("face", 15); // already in progress
 
     assertEquals(0, count);
     assertArrayEquals(new int[0], app.Select3D.faceSelection);
@@ -454,7 +454,7 @@ class ScheduleSelectionTest {
 
   // ================= scheduleSelectAllCompleted<X> and siblings ==========
   // (scheduleMenuActions.pde) - same "no separate date to pass, uses the
-  // project's own current scheduleAsOfDate" shape as the Ongoing wrapper
+  // project's own current scheduleAsOfDate" shape as the In Progress wrapper
   // tests above, one per category.
 
   @Test
@@ -648,7 +648,7 @@ class ScheduleSelectionTest {
   // ================= selectOnHoldEntitiesOfCategory =======================
   // (scheduleSelection.pde) - the Activities.isOnHoldAsOf()-driven
   // predicate, plus the exclusion it imposes on the three predicates
-  // above (Ongoing/Completed/Planned each AND their own isXAsOf() with
+  // above (In Progress/Completed/Planned each AND their own isXAsOf() with
   // !isOnHoldAsOf() - the design decision this feature was built
   // around).
 
@@ -710,17 +710,17 @@ class ScheduleSelectionTest {
   }
 
   @Test
-  void selectOngoing_excludesAFaceWhoseActivityIsOnHold_evenThoughItsDatesWouldOtherwiseReadOngoing () {
+  void selectInProgress_excludesAFaceWhoseActivityIsOnHold_evenThoughItsDatesWouldOtherwiseReadInProgress () {
     app.allFaces.makeEmpty(1);
     int onHold = app.allActivities.create("Pour Footings", -1);
     app.allActivities.setScheduleStart(onHold, 10);
-    app.allActivities.setScheduleFinish(onHold, 20); // dates alone say "ongoing" at asOfDays=15
+    app.allActivities.setScheduleFinish(onHold, 20); // dates alone say "in progress" at asOfDays=15
     app.allActivities.setSuspendDate(onHold, 12); // but it's been put on hold since day 12
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), onHold);
 
-    assertTrue(app.allActivities.isOngoingAsOf(onHold, 15)); // the raw date-only predicate still says true...
+    assertTrue(app.allActivities.isInProgressAsOf(onHold, 15)); // the raw date-only predicate still says true...
 
-    int count = app.selectOngoingEntitiesOfCategory("face", 15); // ...but the selection command excludes it anyway
+    int count = app.selectInProgressEntitiesOfCategory("face", 15); // ...but the selection command excludes it anyway
 
     assertEquals(0, count);
     assertArrayEquals(new int[0], app.Select3D.faceSelection);
@@ -755,7 +755,7 @@ class ScheduleSelectionTest {
   }
 
   @Test
-  void selectOngoing_onceResumed_noLongerExcludesAtTheResumedAsOfDate () {
+  void selectInProgress_onceResumed_noLongerExcludesAtTheResumedAsOfDate () {
     app.allFaces.makeEmpty(1);
     int a = app.allActivities.create("Pour Footings", -1);
     app.allActivities.setScheduleStart(a, 10);
@@ -764,7 +764,7 @@ class ScheduleSelectionTest {
     app.allActivities.setResumeDate(a, 18); // closed historical window [12, 18)
     app.setLinkedActivityForTarget(app.new ExtraParamsSelectionTarget("face", 0), a);
 
-    int count = app.selectOngoingEntitiesOfCategory("face", 20); // after resumeDate - no longer on hold
+    int count = app.selectInProgressEntitiesOfCategory("face", 20); // after resumeDate - no longer on hold
 
     assertEquals(1, count);
     assertArrayEquals(new int[]{ 0 }, app.Select3D.faceSelection);

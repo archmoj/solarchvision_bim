@@ -175,7 +175,7 @@ void schedulePurgeDeletedActivities () {
 
 // Puts the currently-selected Activity on hold as of the project's own
 // current scheduleAsOfDate - same "no separate date to pass" shape
-// scheduleSyncShadingToAsOfDate()/the Select All Ongoing/Completed/
+// scheduleSyncShadingToAsOfDate()/the Select All In Progress/Completed/
 // Planned commands already use. Starts a FRESH hold interval
 // (Activities.setSuspendDate()/setResumeDate(), activities.pde's own
 // header comment on suspendDate/resumeDate for why only the most
@@ -1226,48 +1226,48 @@ int scheduleSyncShadingToAsOfDate () {
 }
 
 // =============================================================================
-// "Select Ongoing X" - plain, no-argument, putAction-able commands
+// "Select In Progress X" - plain, no-argument, putAction-able commands
 // (actions.pde) wrapping scheduleSelection.pde's own
-// selectOngoingEntitiesOfCategory(), one per PHASE_RATIO_CATEGORIES
+// selectInProgressEntitiesOfCategory(), one per PHASE_RATIO_CATEGORIES
 // category (scheduleShading.pde). Same "the project's own current
 // As-Of Date, no separate argument to pass" shape scheduleReschedule()/
 // scheduleSyncShadingToAsOfDate() immediately above already use for the
 // exact same scheduleAsOfDate field - a future timeline-scrub widget
 // that wants to preview a different moment can still call
-// selectOngoingEntitiesOfCategory() itself with an arbitrary asOfDays.
+// selectInProgressEntitiesOfCategory() itself with an arbitrary asOfDays.
 // Each REPLACES that category's own current selection outright and
 // returns how many entities it ended up selecting (0 for "nothing
-// linked, or nothing linked turned out ongoing") - same "report the
+// linked, or nothing linked turned out in progress") - same "report the
 // count" shape every other scheduleXxx() sweep in this file returns.
-int scheduleSelectAllOngoingFaces () {
-  return selectOngoingEntitiesOfCategory("face", scheduleAsOfDate);
+int scheduleSelectAllInProgressFaces () {
+  return selectInProgressEntitiesOfCategory("face", scheduleAsOfDate);
 }
 
-int scheduleSelectAllOngoingPolylines () {
-  return selectOngoingEntitiesOfCategory("polyline", scheduleAsOfDate);
+int scheduleSelectAllInProgressPolylines () {
+  return selectInProgressEntitiesOfCategory("polyline", scheduleAsOfDate);
 }
 
-int scheduleSelectAllOngoingSolids () {
-  return selectOngoingEntitiesOfCategory("solid", scheduleAsOfDate);
+int scheduleSelectAllInProgressSolids () {
+  return selectInProgressEntitiesOfCategory("solid", scheduleAsOfDate);
 }
 
-int scheduleSelectAllOngoingModel1Ds () {
-  return selectOngoingEntitiesOfCategory("model1d", scheduleAsOfDate);
+int scheduleSelectAllInProgressModel1Ds () {
+  return selectInProgressEntitiesOfCategory("model1d", scheduleAsOfDate);
 }
 
-int scheduleSelectAllOngoingModel2Ds () {
-  return selectOngoingEntitiesOfCategory("model2d", scheduleAsOfDate);
+int scheduleSelectAllInProgressModel2Ds () {
+  return selectInProgressEntitiesOfCategory("model2d", scheduleAsOfDate);
 }
 
-// "group" itself, direct links only - see selectOngoingEntitiesOfCategory()'s
+// "group" itself, direct links only - see selectInProgressEntitiesOfCategory()'s
 // own header comment (scheduleSelection.pde) for why a Group never
 // cascades from another Group the way a Face/Polyline/Solid/Model1D/
 // Model2D cascades from the Group that owns it.
-int scheduleSelectAllOngoingGroups () {
-  return selectOngoingEntitiesOfCategory("group", scheduleAsOfDate);
+int scheduleSelectAllInProgressGroups () {
+  return selectInProgressEntitiesOfCategory("group", scheduleAsOfDate);
 }
 
-// "Select Completed X" - same shape as the "Select Ongoing X" block
+// "Select Completed X" - same shape as the "Select In Progress X" block
 // just above, one per PHASE_RATIO_CATEGORIES category plus "group"
 // itself, wrapping scheduleSelection.pde's own
 // selectCompletedEntitiesOfCategory() instead: every entity linked
@@ -1367,7 +1367,7 @@ int scheduleSelectAllOnHoldGroups () {
 // Schedule Finish (isDelayedAsOf()'s own header comment, activities.pde,
 // on why that's exactly the condition "Select All Completed X" is
 // otherwise silently taking on faith). An Activity currently on hold
-// never shows up here either, same On-Hold-wins exclusion Ongoing/
+// never shows up here either, same On-Hold-wins exclusion In Progress/
 // Planned already have.
 int scheduleSelectAllDelayedFaces () {
   return selectDelayedEntitiesOfCategory("face", scheduleAsOfDate);
