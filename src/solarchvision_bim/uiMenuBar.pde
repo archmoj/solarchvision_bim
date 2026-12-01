@@ -32,6 +32,16 @@ class UI_menuBar {
   static final int HOVER_COLOR_G = 127;
   static final int HOVER_COLOR_B = 0;
 
+  // Background tint for each of the six schedule-status "Select All ..."
+  // row families under PARENT_SELECT_ALL ("%") - see statusRowColor()
+  // and drawChildRow(), below.
+  static final int STATUS_CRITICAL_R    = 220, STATUS_CRITICAL_G    =  53, STATUS_CRITICAL_B    =  69; // #DC3545
+  static final int STATUS_DELAYED_R     = 253, STATUS_DELAYED_G     = 126, STATUS_DELAYED_B     =  20; // #FD7E14
+  static final int STATUS_COMPLETED_R   =  40, STATUS_COMPLETED_G   = 167, STATUS_COMPLETED_B   =  69; // #28A745
+  static final int STATUS_PLANNED_R     = 108, STATUS_PLANNED_G     = 117, STATUS_PLANNED_B     = 125; // #6C757D
+  static final int STATUS_IN_PROGRESS_R =   0, STATUS_IN_PROGRESS_G = 123, STATUS_IN_PROGRESS_B = 255; // #007BFF
+  static final int STATUS_ON_HOLD_R     = 111, STATUS_ON_HOLD_G     =  66, STATUS_ON_HOLD_B     = 193; // #6F42C1
+
   // ---------------------------------------------------------------------
   // Menu data
   // ---------------------------------------------------------------------
@@ -1192,6 +1202,40 @@ class UI_menuBar {
     return (label != null) && (label.charAt(0) == DIVIDER_MARK);
   }
 
+  // Background tint for one row of the open dropdown - drawChildRow(),
+  // below, draws this (when non-null) as an inset rectangle behind the
+  // row's own text. Only ever non-null for a row under PARENT_SELECT_ALL
+  // ("%") itself - every other parent tab's rows (including "Compute
+  // Critical Path" under PARENT_SCHEDULE, which would otherwise also
+  // match the "Critical" check below) stay untinted. Matched by
+  // substring rather than by position, so this keeps working however
+  // buildMenuItems() ever reorders PARENT_SELECT_ALL's own six status
+  // blocks again. "Non-Critical" is checked FIRST and always returns
+  // null - "Filter Non-Critical From Selection" itself contains the
+  // substring "Critical" and would otherwise be mistaken for a
+  // Critical-status row.
+  int[] statusRowColor(int parentIndex, String label) {
+    if (!PARENT_SELECT_ALL.equals(this.Items[parentIndex][0])) return null;
+    if (label.contains("Non-Critical")) return null;
+    if (label.contains("Critical"))    return new int[]{ STATUS_CRITICAL_R,    STATUS_CRITICAL_G,    STATUS_CRITICAL_B    };
+    if (label.contains("Delayed"))     return new int[]{ STATUS_DELAYED_R,     STATUS_DELAYED_G,     STATUS_DELAYED_B     };
+    if (label.contains("Completed"))   return new int[]{ STATUS_COMPLETED_R,   STATUS_COMPLETED_G,   STATUS_COMPLETED_B   };
+    if (label.contains("Planned"))     return new int[]{ STATUS_PLANNED_R,     STATUS_PLANNED_G,     STATUS_PLANNED_B     };
+    if (label.contains("In Progress")) return new int[]{ STATUS_IN_PROGRESS_R, STATUS_IN_PROGRESS_G, STATUS_IN_PROGRESS_B };
+    if (label.contains("On Hold"))     return new int[]{ STATUS_ON_HOLD_R,     STATUS_ON_HOLD_G,     STATUS_ON_HOLD_B     };
+    return null;
+  }
+
+  // True for a status tint bright enough that black text reads better on
+  // it than the white every other row in this menu otherwise uses -
+  // standard perceptual-luma weighting, not a straight RGB average.
+  // Delayed's own orange is the one status tint this actually flips for;
+  // every other status tint stays dark enough for white text like the
+  // rest of the menu.
+  boolean isLightBackground(int r, int g, int b) {
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 150;
+  }
+
   // ---------------------------------------------------------------------
   // Drawing
   // ---------------------------------------------------------------------
@@ -1389,6 +1433,23 @@ class UI_menuBar {
       );
     }
 
+    // Status-color tint (statusRowColor(), above) - only for a row under
+    // PARENT_SELECT_ALL ("%") that names one of the six schedule
+    // statuses, and only while this row isn't the hovered/keyboard-
+    // selected one (that already gets its own HOVER_COLOR highlight
+    // just above, which stays the clearer "this is the active row"
+    // signal). Inset by this dropdown's own corner radius r on both
+    // sides - same radius the rect() calls just above round the first/
+    // last row's own outer corners with - so this tint can never poke
+    // outside that rounded silhouette, and reads as a padded colored
+    // bar rather than a flush-edge block on every other row too.
+    int[] statusColor = (this.selected_child == j) ? null : statusRowColor(i, label);
+    if (statusColor != null) {
+      fill(statusColor[0], statusColor[1], statusColor[2]);
+      noStroke();
+      rect(cx + r, rowTop, widthChildren - 2 * r, rowHeight);
+    }
+
     textAlign(LEFT, CENTER);
     if (this.selected_child == j) {
       stroke(0);
@@ -1396,6 +1457,9 @@ class UI_menuBar {
     } else if (isItemDisabled(i, j)) {
       stroke(127);
       fill(127);
+    } else if (statusColor != null && isLightBackground(statusColor[0], statusColor[1], statusColor[2])) {
+      stroke(0);
+      fill(0);
     } else {
       stroke(255);
       fill(255);
