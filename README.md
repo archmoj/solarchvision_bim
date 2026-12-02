@@ -467,7 +467,7 @@ Before comparing results, record the site and orientation, dataset and period, w
 
 ## Design, construction, and operation
 
-SOLARCHVISION-BIM's core purpose is solar-climatic design and analysis at every scale—but because geometry, site location, and long-term and forecast climate data already live in one model, that same model also supports construction scheduling and early operational planning, built fresh rather than bolted on from an outside project-management tool. A few highlights:
+SOLARCHVISION-BIM's core purpose is solar-climatic design and analysis at every scale—but because geometry, site location, and long-term and forecast climate data already live in one model, that same model also carries a project across its design, planning, construction, and operation lifecycle, built fresh rather than bolted on from an outside project-management tool. A few highlights:
 
 - **Draft a schedule as you design.** Select Faces or Polylines and `Draft Schedule From Selected Faces`/`...From Selected Polylines` turn their own real-world area or length into Activity durations directly (via a project-wide production rate), so the schedule moves when the design does.
 - **Calendars that read real climate and forecast data.** `GenerateClimateSeason` derives working/non-working seasons from actual long-term CWEEDS or Typical-Year data by threshold (a real freeze-risk window, not a guess at "winter"), and `RefineCalendarSeasonWithEnsembleForecast` lets live NAEFS ensemble forecasts sharpen that long-run pattern for specific upcoming dates as better data arrives.

@@ -6,7 +6,10 @@ Microsoft Project from the outside in. It was designed fresh, from
 scratch, as a native part of the same application that already models
 geometry, site location, and long-term/forecast climate data — so
 scheduling can read and write directly against those, instead of being
-a separate tool that data gets exported *to*.
+a separate tool that data gets exported *to*. The result is one model
+that follows a project through its whole design, planning,
+construction, and operation lifecycle, rather than handing it off
+between separate tools at each stage.
 
 That's the point of this document: not an exhaustive command list (see
 the [command reference](../command/README.md)'s own "Schedule" section
