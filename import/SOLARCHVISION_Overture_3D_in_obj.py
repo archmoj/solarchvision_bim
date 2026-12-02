@@ -332,7 +332,7 @@ def main():
             parts_gdf = keep_within_radius(parts_gdf, transformer, origin, args.radius)
 
     writer = common.ObjWriter()
-    mesh_writer = common.MeshWriter()
+    mesh_writer = common.MeshWriter(lat=args.lat, lon=args.lon)
     n_written = 0
 
     if buildings_gdf is None or buildings_gdf.empty:

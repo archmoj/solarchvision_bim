@@ -152,12 +152,29 @@ function iterPolygons(geometry) {
 //   Mesh m:7 tes:0 lyr:0 x1,y1,z1 x2,y2,z2 x3,y3,z3 ...
 // -----------------------------------------------------------------------
 
-/** Accumulates 'Mesh ...' command lines for buildings.svs. */
+/** Accumulates 'Mesh ...' command lines for buildings.svs.
+ *
+ * lat/lon (the same query point passed to this script's own --lat/--lon):
+ * when given, stamps the output so SOLARCHVISION_BIM can tie it back to a
+ * real-world position instead of just dropping it at local (0,0,0) -
+ * `SetLatLon` moves the project's own site reference (and weather
+ * station) to the query point FIRST, then `geo=1` on BeginNewGroup
+ * records that same position as this group's own geoOrigin (see
+ * extraCommands.pde's BEGINNEWGROUP/command/README.md's own geo=1
+ * bullet) - so REANCHORGROUP can shift this imported massing correctly
+ * if the site is moved afterward, the same as any other geo-referenced
+ * import. Left out (undefined, the default) keeps the old, unstamped
+ * behavior, for any caller that doesn't have a real query point. Mirrors
+ * solarch_3d_common.py's MeshWriter exactly. */
 class MeshWriter {
-  constructor() {
-    this.lines = [
-      "BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0"
-    ];
+  constructor(lat = undefined, lon = undefined) {
+    this.lines = [];
+    if (lat !== undefined && lon !== undefined) {
+      this.lines.push(`SetLatLon ${lat.toFixed(6)} ${lon.toFixed(6)}`);
+      this.lines.push("BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0 geo=1");
+    } else {
+      this.lines.push("BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0");
+    }
   }
 
   /** points: array of [x, y, z], at least 3, in order around the face

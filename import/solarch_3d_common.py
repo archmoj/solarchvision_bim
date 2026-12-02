@@ -229,10 +229,27 @@ def add_extruded_polygon(writer: ObjWriter, ext, holes, height, base_z=0.0):
 # ---------------------------------------------------------------------
 
 class MeshWriter:
-    """Accumulates 'Mesh ...' command lines for buildings.svs."""
+    """Accumulates 'Mesh ...' command lines for buildings.svs.
 
-    def __init__(self):
-        self.lines = ["BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0"]
+    lat/lon (the same query point passed to this script's own --lat/--lon):
+    when given, stamps the output so SOLARCHVISION_BIM can tie it back to
+    a real-world position instead of just dropping it at local (0,0,0) -
+    `SetLatLon` moves the project's own site reference (and weather
+    station) to the query point FIRST, then `geo=1` on BeginNewGroup
+    records that same position as this group's own geoOrigin (see
+    extraCommands.pde's BEGINNEWGROUP/command/README.md's own geo=1
+    bullet) - so REANCHORGROUP can shift this imported massing correctly
+    if the site is moved afterward, the same as any other geo-referenced
+    import. Left out (None, the default) keeps the old, unstamped
+    behavior, for any caller that doesn't have a real query point."""
+
+    def __init__(self, lat=None, lon=None):
+        self.lines = []
+        if lat is not None and lon is not None:
+            self.lines.append(f"SetLatLon {lat:.6f} {lon:.6f}")
+            self.lines.append("BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0 geo=1")
+        else:
+            self.lines.append("BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0")
 
     def add_face(self, points, m, tes, lyr):
         """points: iterable of (x, y, z), at least 3, in order around the
@@ -347,17 +364,37 @@ def write_more_info_svs(path, lat, lon, radius, ground_radius, trees=(), include
     """trees: iterable of (x, y, z, h), or empty (the Overture script has
     no tree layer unless --trees-source osm is used). Writes:
         # --lat ... --lon ... --radius ...
+        SetLatLon <lat> <lon>
+        BeginNewGroup ... geo=1
         Mesh2 m:3 tes:6 x1:... y1:... z1:0 x2:... y2:... z2:0   (if include_ground)
+        BeginNewGroup ... geo=1
         Tree x:... y:... z:... h:...                            (one per tree, if any)
+
+    `SetLatLon` moves the project's own site reference (and weather
+    station) to the query point before either group is created, so
+    `geo=1` on both BeginNewGroup lines stamps them with that same
+    position as their own geoOrigin - this file's ground rectangle and
+    tree layer are geo-referenced imports exactly like buildings.svs's
+    own MeshWriter output (see that class's own comment), and
+    REANCHORGROUP can shift either group correctly if the site moves
+    later. Writing the identical SetLatLon here and in buildings.svs is
+    deliberate, not redundant: SOLARCHVISION_BIM's own geo-reference
+    history (geoReferences.pde) dedups by exact lon/lat match, so
+    whichever of these two files is run first establishes the site
+    position and the other one simply reuses that same reference id -
+    both files stay independently self-contained (either can be run on
+    its own, in either order) while every group they create still ends
+    up tied to the one shared site reference.
     """
     with open(path, "w") as f:
         f.write(f"# --lat {lat} --lon {lon} --radius {radius}\n")
+        f.write(f"SetLatLon {lat:.6f} {lon:.6f}\n")
 
         if include_ground:
-            f.write("BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0\n")
+            f.write("BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0 geo=1\n")
             f.write(format_mesh2_line(ground_radius) + "\n")
 
-        f.write("BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0\n")
+        f.write("BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0 geo=1\n")
         for x, y, z, h in trees:
             f.write(f"Tree x:{x:.4f} y:{y:.4f} z:{z:.4f} h:{h:.4f}\n")
 

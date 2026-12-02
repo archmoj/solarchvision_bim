@@ -196,7 +196,7 @@ def main():
     buildings = project_and_recenter_gdf(buildings_raw, crs, origin)
 
     writer = common.ObjWriter()
-    mesh_writer = common.MeshWriter()
+    mesh_writer = common.MeshWriter(lat=args.lat, lon=args.lon)
     n_written = 0
     if buildings.empty:
         print("No buildings found in that area.", file=sys.stderr)

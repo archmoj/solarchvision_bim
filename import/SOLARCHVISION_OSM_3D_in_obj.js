@@ -122,7 +122,7 @@ async function main(argv = process.argv.slice(2)) {
   }
 
   const writer = new ObjWriter();
-  const meshWriter = new MeshWriter();
+  const meshWriter = new MeshWriter(args.lat, args.lon);
   let nWritten = 0;
   const buildingFeatures = (buildingsGeoJSON && buildingsGeoJSON.features) || [];
   if (buildingFeatures.length === 0) {

@@ -15,6 +15,11 @@ empire_state_area/
 All three files share one coordinate frame: meters, local/projected,
 origin `(0, 0)` at your query lat/lon, `z=0` at ground level —
 regardless of which data source or implementation produced them.
+`buildings.svs` and `more_info.svs` also each stamp that same query
+lat/lon as a real geographic position (`SetLatLon` + `BeginNewGroup
+... geo=1`) before writing anything else, so whichever one is run in
+SOLARCHVISION_BIM establishes the project's own site reference at
+your query point — see "Geo-tagging" below.
 
 ## Data sources
 
@@ -78,15 +83,23 @@ comment on line 1.
 5. **`more_info.svs`**:
    ```
    # --lat 40.7484 --lon -73.9857 --radius 250
+   SetLatLon 40.748400 -73.985700
+   BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0 geo=1
    Mesh2 m:3 tes:6 x1:-250 y1:-250 z1:0 x2:250 y2:250 z2:0
+   BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0 geo=1
    Tree x:-20.0000 y:-10.0000 z:0.0000 h:10.0000
    Tree x:20.0000 y:10.0000 z:0.0000 h:20.0000
    ```
    - Line 1: a comment recording the query (`--lat`, `--lon`, `--radius`).
-   - Line 2: `Mesh2` describes a flat square ground rectangle (no
+   - Line 2: `SetLatLon` moves the project's own site reference (and
+     weather station) to the query point — see "Geo-tagging" below.
+   - Line 3: `BeginNewGroup ... geo=1` starts the ground rectangle's own
+     group, geo-tagged to that same position.
+   - Line 4: `Mesh2` describes a flat square ground rectangle (no
      thickness, just a footprint) at `z=0`, from corner `(x1, y1)` to
      `(x2, y2)`, spanning `[-radius, radius]` on both axes (plus
      `--ground-padding`, if given).
+   - Line 5: a second geo-tagged group, this one for the tree layer.
    - Remaining lines: one per OSM tree node in the radius. Height comes
      from the tree's own `height` tag, else `--tree-default-height`
      (default 10 m). `z` is always `0` (ground level) — OSM/this tool
@@ -107,10 +120,13 @@ cap doesn't need triangulating at all here, just written as one line
 with its full vertex list:
 
 ```
+SetLatLon 40.748400 -73.985700
+BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0 geo=1
 Mesh m:7 tes:0 lyr:0 -20.0000,-10.0000,0.0000 20.0000,-10.0000,0.0000 20.0000,10.0000,0.0000 -20.0000,10.0000,0.0000
 ```
 
-One `Mesh` line per flat face — bottom cap, top cap, and one per wall
+The first two lines (see "Geo-tagging" below) are written once, ahead
+of every `Mesh` line. One `Mesh` line per flat face — bottom cap, top cap, and one per wall
 (always a plain 4-vertex quad, hole or not). A footprint *with* holes (a
 courtyard) still gets its caps triangulated, exactly like `buildings.obj`
 does: a single n-gon face can't represent an annulus, topologically —
@@ -124,6 +140,33 @@ both a plain box and a courtyard case, and confirmed the right face
 count, vertex count, and `m`/`tes`/`lyr` options landed correctly. Also
 confirmed byte-for-byte identical output between the Python and Node
 implementations for the same input, same as `more_info.svs`.
+
+## Geo-tagging
+
+Both `buildings.svs` and `more_info.svs` open with a `SetLatLon
+<lat> <lon>` line, before anything else is written. `SetLatLon` is
+SOLARCHVISION_BIM's own script command for moving the project's site
+reference — and the weather station with it — to a real-world
+position (see the [command reference](../command/README.md)'s own
+`SETLATLON` bullet). Every `BeginNewGroup` line that follows carries
+`geo=1`, which stamps that group with the site reference's position at
+the moment it was created (its `geoOrigin`) — the same tagging a
+geo-referenced import inside the app itself gets (see the [scheduling
+documentation](../schedule/README.md)'s sibling, the [main
+README](../README.md#re-anchoring-geo-tagged-geometry-to-a-moved-site),
+for what that buys you: `REANCHORGROUP` can shift this massing
+correctly if the project's site is moved afterward, instead of it
+silently staying behind at the old position).
+
+Writing the identical `SetLatLon <lat> <lon>` in both files is
+deliberate, not an oversight: SOLARCHVISION_BIM's own site-position
+history dedups by exact longitude/latitude match, so whichever of the
+two files you run first in the app establishes that position, and the
+other one — run before or after, in either order, on its own or
+together — simply reuses it rather than adding a duplicate. Both files
+stay independently self-contained; you don't have to run them in a
+particular order, or run both at all, for either one's geometry to end
+up correctly geo-tagged.
 
 ## Setup & usage — Python
 
