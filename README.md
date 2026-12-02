@@ -12,7 +12,7 @@ By combining spatial models with time-varying environmental data, SOLARCHVISION-
 - **Platforms:** GNU/Linux, macOS, and Microsoft Windows.
 - **License:** GNU General Public License v2 (GPL-2.0).
 - **Repository:** [archmoj/solarchvision_bim](https://github.com/archmoj/solarchvision_bim)
-- **Documentation:** [Command reference](command/README.md) · [Import tools](import/README.md)
+- **Documentation:** [Command reference](command/README.md) · [Import tools](import/README.md) · [Scheduling](schedule/README.md)
 
 > **Scope and limitations:** SOLARCHVISION-BIM supports design exploration and environmental analysis. Results depend on the model, location, input data, processing assumptions, and selected workflow. Outputs are not certified engineering calculations and do not replace professional review or specialist simulations where required.
 
@@ -27,6 +27,7 @@ By combining spatial models with time-varying environmental data, SOLARCHVISION-
   - [Render viewport: pixel-exact camera rendering](#render-viewport-pixel-exact-camera-rendering)
 - [Geographic context and site modeling](#geographic-context-and-site-modeling)
 - [Weather, climate, and geographic data](#weather-climate-and-geographic-data)
+- [Design, construction, and operation](#design-construction-and-operation)
 - [Modeling and analysis workflow](#modeling-and-analysis-workflow)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Command bar, scripting, and exports](#command-bar-scripting-and-exports)
@@ -463,6 +464,18 @@ When comparing design alternatives, consider:
 5. **Variability and extremes.** Alongside averages, inspect relevant extremes and probabilities when the available dataset supports them.
 
 Before comparing results, record the site and orientation, dataset and period, whether solar values are measured or derived, temporal resolution, selected statistic or forecast members, and relevant assumptions. Compare like with like and state limitations when presenting findings.
+
+## Design, construction, and operation
+
+SOLARCHVISION-BIM's core purpose is solar-climatic design and analysis at every scale—but because geometry, site location, and long-term and forecast climate data already live in one model, that same model also supports construction scheduling and early operational planning, built fresh rather than bolted on from an outside project-management tool. A few highlights:
+
+- **Draft a schedule as you design.** Select Faces or Polylines and `Draft Schedule From Selected Faces`/`...From Selected Polylines` turn their own real-world area or length into Activity durations directly (via a project-wide production rate), so the schedule moves when the design does.
+- **Calendars that read real climate and forecast data.** `GenerateClimateSeason` derives working/non-working seasons from actual long-term CWEEDS or Typical-Year data by threshold (a real freeze-risk window, not a guess at "winter"), and `RefineCalendarSeasonWithEnsembleForecast` lets live NAEFS ensemble forecasts sharpen that long-run pattern for specific upcoming dates as better data arrives.
+- **Tessellating the plan, not just the geometry.** `ParallelizeActivity` forks an Activity into concurrent parallel branches, and `SplitActivity` splits one into pieces—the schedule-side counterpart to subdividing a Face, applied to a unit of work instead of a unit of geometry.
+- **4D spatio-temporal clash detection.** Flags geometry that's both close in space and overlapping in scheduled time, rather than checking either alone.
+- **Select and visualize status at a glance.** A dedicated, color-coded `%` menu puts one-click selection of every Critical, Delayed, Completed, Not Started, In Progress, or On Hold entity in the project right in the menu bar, tied to the schedule's own current date.
+
+See the [scheduling documentation](schedule/README.md) for the full picture, and the [command reference](command/README.md) for exact syntax.
 
 ## Modeling and analysis workflow
 

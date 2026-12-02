@@ -1,0 +1,148 @@
+# SOLARCHVISION-BIM scheduling
+
+SOLARCHVISION-BIM's construction scheduling is not a project-management
+module bolted onto a 3D app, and it doesn't imitate Primavera P6 or
+Microsoft Project from the outside in. It was designed fresh, from
+scratch, as a native part of the same application that already models
+geometry, site location, and long-term/forecast climate data — so
+scheduling can read and write directly against those, instead of being
+a separate tool that data gets exported *to*.
+
+That's the point of this document: not an exhaustive command list (see
+the [command reference](../command/README.md)'s own "Schedule" section
+for every command and option in full), but the handful of places where
+bringing these layers into one model actually buys you something new.
+
+## The base model
+
+A project can carry a Work Breakdown Structure (WBS) of Activities,
+each with a Planned/Actual Start and Finish, a Completion percentage,
+and Resource Assignments; Links express FS/SS/FF/SF dependencies with
+lag; Calendars define which days count as working time; Resources are
+shared, assignable capacity with a max-availability limit. None of this
+is unusual on its own — it's the ordinary vocabulary of construction
+scheduling. What's unusual is who else gets to read and write it.
+
+## Draft a schedule as you design
+
+`Auto Link And Activity From Selected Faces`/`...From Selected
+Polylines` turn a selection of 3D geometry into Activities automatically
+— clustering by shared vertices, naming each Activity from that
+geometry's own real-world properties (orientation, area, and
+longitude/latitude for a Face; length for a Polyline). `Draft Schedule
+From Selected Faces`/`...From Selected Polylines` then go a step
+further: a Face's own area, divided by a project-wide Production Rate
+(m²/day), becomes that Activity's duration outright —
+`durationDays = ceil(area / ProductionRate)` — so changing the design
+changes the schedule the same pass, rather than requiring a second,
+disconnected estimating step. `Sequential Scheduling` picks between one
+crew working through the selection back-to-back, or every Activity
+getting its own duration from a shared start, as if each had its own
+crew.
+
+## Calendars that read real climate and forecast data
+
+A Calendar's working/non-working days don't have to be typed in by
+hand, season by season. `GenerateClimateSeason` derives a blocked season
+straight from loaded climate data: pick a layer (e.g. `Surface Air
+Temperature`), a statistic (e.g. `Well-tempered`, or a percentile), a
+direction (`below`/`above`), and a threshold, and it pools that layer's
+own daily values — across CWEEDS historical years, or a Climate Typical
+Year composite, whichever is the active data source — to decide which
+days of the year actually run that cold, that hot, that wet, year over
+year. `GenerateClimateSeason 0 Surface Air Temperature Well-tempered
+below -10 Freeze Risk`, for instance, blocks out the long-run freeze
+window straight from the real record, rather than someone's guess at
+"winter."
+
+That's a long-run pattern, though, and long-run patterns miss specific
+years. `RefineCalendarSeasonWithEnsembleForecast` re-evaluates a
+climate-generated season's own rule against whatever NAEFS ensemble
+forecast is currently loaded, for the days inside that forecast's own
+horizon — letting a live, near-term forecast add a block the long-run
+pattern didn't see coming, or lift one it wrongly predicted for this
+particular year, without retyping anything. The long-run record sets
+the baseline; the forecast sharpens it as better data arrives.
+
+## Tessellating the plan, not just the geometry
+
+The `Make` menu can tessellate and tile a Face into pieces. Two schedule
+commands apply the same idea one layer up, to a unit of *work* instead
+of a unit of *geometry*:
+
+- `ParallelizeActivity <n> <startPercent> <finishPercent>` forks the
+  currently selected Activity into a pre step, `n` Activities that run
+  in parallel, and a post step that merges them back together — turning
+  one task into `n` concurrent crews/trades, with realistic fork/join
+  setup and teardown overhead added on top of (not carved out of) the
+  original duration.
+- `SplitActivity <n> <gap>` splits an Activity into `n` pieces chained
+  end to end with a shared lag between them — or, for an Activity
+  currently On Hold, splits off exactly the historical, already-finished
+  portion into its own completed Activity and leaves the remainder to
+  pick up where the hold left off.
+
+Both keep every pre-existing Link pointed at whichever new piece now
+actually represents "started"/"finished," and copy the original's
+Resource Assignments onto every new piece as a starting point to edit
+down. Same subdivision instinct as tessellating a Face — applied to a
+schedule instead of a surface.
+
+## Resequencing without ever risking the live schedule
+
+`Attempt Write Reduce Duration Candidates From Selected WBS` and
+`Attempt Write Reduce Overallocation Candidates From Selected WBS` each
+search a selected WBS subtree's own Activities under a handful of
+different priority rules for Resource contention — same Links, same
+durations, just different resequencing — and write every improving
+candidate to its own file on disk, ranked. Nothing is applied to the
+live project by either "Attempt Write..." command; `Attempt Revise
+Schedule From Candidate` is the one, separate, explicit step that reads
+a chosen candidate file back in and applies it, Activity by stable
+identity. Two different scoring goals (finish earlier vs. leave fewer
+overallocated Resource-days project-wide) share that same safe
+write-then-explicitly-apply shape.
+
+## 4D spatio-temporal clash detection
+
+`Select Likely Spatio-Temporal Clashes` sweeps every pair of Polylines
+(built primarily with roads and tracks in mind) that are each linked to
+a different Activity, keeping only the pairs whose Activities'
+scheduled windows actually overlap in time *and* whose geometry comes
+within clearance distance of each other in space — the "4D" idea in
+one one-shot, non-mutating command: a conflict only counts when it's
+close in both space and time, not either alone.
+
+## Select and visualize status at a glance — the `%` menu
+
+Every status a project's work can be in — **Critical**, **Delayed**,
+**Completed**, **Not Started**, **In Progress**, **On Hold** — has its
+own one-click "Select All" entry, per entity category, grouped under a
+menu-bar tab named simply **`%`**. Each row in that dropdown is itself
+color-tinted by its own status before you ever click it, so it doubles
+as a quick legend; clicking selects those entities directly in the 3D
+scene, immediately visible there against whatever Phase Ratio shading
+is already active, driven by the project's own current As-Of Date — no
+separate report to generate, no switching views to see where the real
+project actually stands today.
+
+## Compute Critical Path, Gantt, and Resource Overallocation
+
+`Compute Critical Path` is a one-shot, calendar-aware forward/backward
+pass that marks every Activity's Early/Late Start/Finish, Total Float,
+and Critical status — feeding the `%` menu's own "Critical" rows and
+the Gantt chart's red highlighting — without ever moving a date or
+writing anything to the project file; run it again any time to refresh.
+The Gantt chart itself draws live progress, baseline comparison,
+dependency arrows, and ticked-off overallocated days on one timeline,
+recomputed fresh every time it's drawn, never stored.
+
+## Exchange
+
+Activities, the WBS, Links, Calendars, and Resources can be imported
+and exported as structured XML compatible with common desktop
+scheduling tools, for teams that need to move a schedule in or out of
+this project.
+
+For exact command syntax, arguments, and every option mentioned above,
+see the [command reference](../command/README.md).
