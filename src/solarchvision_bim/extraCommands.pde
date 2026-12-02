@@ -2764,16 +2764,18 @@ String __BEGINNEWGROUP__ (String[] parts) {
     float rz = getF(p, "rz", 0);
     int newGroup = allGroups.beginNewGroup(x, y, z, sx, sy, sz, rx, ry, rz);
     // geo:1 additionally stamps this group's own extraParams with the
-    // raw lon/lat it was placed at (not the converted x,y above) - see
-    // __REANCHORGROUP__'s own comment for why: this is the one piece of
-    // "what was the site reference when this was built" information a
-    // later re-anchor needs, and it can only be captured now, at
-    // creation time, never reconstructed afterwards.
+    // raw lon/lat it was placed at (not the converted x,y above), plus
+    // which numbered geo reference (geoReferences.pde) was current at
+    // the time - see __REANCHORGROUP__'s own comment for why: this is
+    // the one piece of "what was the site reference when this was
+    // built" information a later re-anchor needs, and it can only be
+    // captured now, at creation time, never reconstructed afterwards.
     if (getI(p, "geo", 0) == 1) {
     JSONObject obj = allGroups.getExtraParamsObject(newGroup);
     JSONObject geoOrigin = new JSONObject();
     geoOrigin.setFloat("lon", getF(p, "x", 0));
     geoOrigin.setFloat("lat", getF(p, "y", 0));
+    geoOrigin.setInt("ref", currentGeoRefId());
     obj.setJSONObject("geoOrigin", geoOrigin);
     allGroups.setExtraParamsObject(newGroup, obj);
     }
@@ -2802,6 +2804,16 @@ String __BEGINNEWGROUP__ (String[] parts) {
 // geo-sourced member. A group with no geoOrigin (never geo:1-tagged) is
 // left untouched - "ungrounded", by design, not an error. z/elevation
 // is never touched - re-anchoring only ever corrects horizontal drift.
+//
+// Staleness is read off geoOrigin's own "ref" field (geoReferences.pde)
+// rather than compared as floats - a group is behind iff its stamped
+// ref isn't today's currentGeoRefId(), a plain integer check, immune
+// to the "did this actually move, or is it just rounding noise"
+// question a float comparison would raise. A group tagged before this
+// field existed has no "ref" at all, which reads back as 0 - never
+// equal to a real id (ids start at 1), so an older group is always
+// treated as behind at least once, same as today's unconditional
+// recompute did.
 String __REANCHORGROUP__ (String[] parts) {
     String hint = "";
 
@@ -2819,14 +2831,30 @@ String __REANCHORGROUP__ (String[] parts) {
     }
 
     JSONObject geoOrigin = obj.getJSONObject("geoOrigin");
+    int storedRef = geoOrigin.hasKey("ref") ? geoOrigin.getInt("ref") : 0;
+    int currentRef = currentGeoRefId();
+    if (storedRef == currentRef) {
+    hint = "ReanchorGroup: site reference unchanged since this group was built (or last re-anchored) - nothing to move";
+    return hint;
+    }
+
     float lon = geoOrigin.getFloat("lon");
     float lat = geoOrigin.getFloat("lat");
     float[] newXY = funcs.convert_lonlat2XY(locationLongitude, locationLatitude, lon, lat);
     float dx = newXY[0] - allGroups.Pivots[OBJ_ID][0];
     float dy = newXY[1] - allGroups.Pivots[OBJ_ID][1];
 
+    // Stamp this group as caught-up to the current reference either
+    // way, even if dx/dy below turn out to be exactly 0 (the site
+    // moved away and back to the same lon/lat, just under a later id)
+    // - otherwise a group in that situation would keep reporting
+    // "stale" forever despite having nothing left to correct.
+    geoOrigin.setInt("ref", currentRef);
+    obj.setJSONObject("geoOrigin", geoOrigin);
+    allGroups.setExtraParamsObject(OBJ_ID, obj);
+
     if ((dx == 0) && (dy == 0)) {
-    hint = "ReanchorGroup: site reference unchanged since this group was built - nothing to move";
+    hint = "ReanchorGroup: site reference moved and back - this group's own position already matched, now marked current";
     return hint;
     }
 

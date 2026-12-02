@@ -162,6 +162,8 @@ XML buildProjectSnapshot (boolean copyTexturesAlongside) {
 
   STATION.to_XML(xml);
 
+  allGeoRefs.to_XML(xml);
+
   allPoints.to_XML(geometryGroup);
 
   allPolylines.to_XML(geometryGroup);

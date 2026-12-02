@@ -791,10 +791,18 @@ Left out (the default), a command means exactly what it always did.
     group-based shapes below add their first mesh or solid into. With
     `geo=1`, in addition to converting its own `x,y` as above, the new
     group's extra params are stamped with the raw `lon,lat` it was
-    placed at (under the key `geoOrigin`) - the one piece of
-    information `REANCHORGROUP` below needs if the site reference ever
-    moves after this group is built, and it can only be captured now,
-    at creation time
+    placed at and which numbered site-reference position was current
+    at that moment (under the key `geoOrigin`, e.g.
+    `{lon:.., lat:.., ref:3}`) - the one piece of information
+    `REANCHORGROUP` below needs if the site reference ever moves after
+    this group is built, and it can only be captured now, at creation
+    time. The app keeps every position the site reference (`Location`
+    rollout panel's `Latitude`/`Longitude`) has ever held during the
+    session as a numbered, append-only history - moving it again never
+    overwrites or renumbers an earlier position, it just adds the next
+    one and makes it current - so a group's own `ref` is a permanent
+    record of exactly how many moves behind (if any) it is, not a
+    snapshot that can itself go stale
 
 ```
 BeginNewGroup x=? y=? z=? sx=? sy=? sz=? rx=? ry=? rz=? [geo=?]
@@ -805,15 +813,17 @@ BeginNewGroup x=? y=? z=? sx=? sy=? sz=? rx=? ry=? rz=? [geo=?]
     precondition as `EXTRAPARAMS.SET`/`.REMOVE` above - to the site
     reference's *current* `Latitude`/`Longitude`, after that reference
     has moved since the group was built with `BEGINNEWGROUP`'s own
-    `geo=1`. Re-projects the group's stored `geoOrigin` against today's
-    reference, and translates every member of the group - across every
-    category (Polylines/Faces/Solids/Model1Ds/Model2Ds), geo-placed or
-    hand-placed alike - by the resulting offset; a hand-placed object
-    added to an otherwise geo-tagged group moves right along with it,
-    since this tracks the group as a whole, not any one member. A
-    group never created with `geo=1` (no `geoOrigin` to re-anchor from)
-    is left untouched, and so is a group whose site reference hasn't
-    actually moved since it was built
+    `geo=1` (or last re-anchored). Re-projects the group's stored
+    `geoOrigin` against today's reference, and translates every member
+    of the group - across every category (Polylines/Faces/Solids/
+    Model1Ds/Model2Ds), geo-placed or hand-placed alike - by the
+    resulting offset; a hand-placed object added to an otherwise
+    geo-tagged group moves right along with it, since this tracks the
+    group as a whole, not any one member. Afterwards the group's own
+    `ref` is updated to the current position, so it reads as
+    up-to-date until the site moves again. A group never created with
+    `geo=1` (no `geoOrigin` to re-anchor from) is left untouched, and
+    so is a group whose own `ref` already matches the current position
 
 ```
 ReanchorGroup

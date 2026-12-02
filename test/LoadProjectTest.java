@@ -908,4 +908,84 @@ class LoadProjectTest {
 
     assertEquals(42, app.climateBasedSolarForecast);
   }
+
+  // ================= locationLongitude/locationLatitude (geoReferences.pde, new this session) =====
+
+  @Test
+  void parseXmlVariables_restoresLocationLongitudeLatitude_fromSavedGeoReferenceHistory () {
+    // Before this fix, locationLongitude/locationLatitude were never
+    // part of the saved project at all - the only thing that ever
+    // synced them from a loaded STATION was update_station(0), and
+    // that only ever ran once, at the app's own first-launch startup.
+    // Opening a second project mid-session left them exactly where
+    // the previous project (or whatever was live before) had left
+    // them. allGeoRefs.to_XML()/from_XML() (saveProject.pde/
+    // parseXmlVariables.pde) close that gap.
+    app.locationLongitude = -79.37f;
+    app.locationLatitude = 43.65f;
+    app.currentGeoRefId(); // records this position into allGeoRefs
+
+    processing.data.XML xml = app.buildProjectSnapshot(true);
+
+    // Simulate "a different project (or nothing) was live before this
+    // Open/Fetch" - without the fix, this is exactly what would have
+    // been left behind for the file being opened to silently inherit.
+    app.locationLongitude = 11.11f;
+    app.locationLatitude = 22.22f;
+
+    app.parse_XML_variables(xml, false, true);
+
+    assertEquals(-79.37f, app.locationLongitude, 0.0001f);
+    assertEquals(43.65f, app.locationLatitude, 0.0001f);
+  }
+
+  @Test
+  void parseXmlVariables_noGeoReferencesChildAtAll_fallsBackToStationsOwnLatLon () {
+    // An older save file, written before this history existed, has no
+    // "geoReferences" child anywhere - from_XML() leaves the history
+    // empty, and parse_XML_variables() should fall back to whatever
+    // STATION's own lat/lon (already restored just above it) is, the
+    // same value update_station(0) itself would have derived.
+    app.STATION.setLongitude(-79.50f);
+    app.STATION.setLatitude(43.70f);
+
+    processing.data.XML xml = app.buildProjectSnapshot(true);
+    xml.removeChild(xml.getChild("geoReferences"));
+    assertNull(xml.getChild("geoReferences"), "sanity check: the pre-history layout really is what this test is exercising");
+
+    app.locationLongitude = 11.11f; // clobber so the assertion can only pass by actually reading STATION
+    app.locationLatitude = 22.22f;
+
+    app.parse_XML_variables(xml, false, true);
+
+    assertEquals(-79.50f, app.locationLongitude, 0.0001f);
+    assertEquals(43.70f, app.locationLatitude, 0.0001f);
+  }
+
+  @Test
+  void parseXmlVariables_restoresTheWholeGeoReferenceHistory_notJustTheLatestEntry () {
+    app.locationLongitude = -79.30f;
+    app.locationLatitude = 43.60f;
+    app.currentGeoRefId(); // ref 1
+    app.locationLongitude = -79.40f;
+    app.locationLatitude = 43.70f;
+    app.currentGeoRefId(); // ref 2
+
+    processing.data.XML xml = app.buildProjectSnapshot(true);
+
+    app.allGeoRefs = app.new GeoReferences(); // clobber - fresh, empty history
+    app.locationLongitude = 0;
+    app.locationLatitude = 0;
+
+    app.parse_XML_variables(xml, false, true);
+
+    assertEquals(2, app.allGeoRefs.num);
+    assertEquals(-79.30f, app.allGeoRefs.getLon(1), 0.0001f);
+    assertEquals(43.60f, app.allGeoRefs.getLat(1), 0.0001f);
+    assertEquals(-79.40f, app.allGeoRefs.getLon(2), 0.0001f);
+    assertEquals(43.70f, app.allGeoRefs.getLat(2), 0.0001f);
+    // And the live globals land on the LATEST entry, not the first.
+    assertEquals(-79.40f, app.locationLongitude, 0.0001f);
+    assertEquals(43.70f, app.locationLatitude, 0.0001f);
+  }
 }

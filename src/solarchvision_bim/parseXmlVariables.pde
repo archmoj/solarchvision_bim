@@ -169,6 +169,35 @@ void parse_XML_variables (XML xml, boolean desired_diag, boolean restoreViewport
 
   STATION.from_XML(xml);
 
+  // locationLongitude/locationLatitude (globalVariables.pde) - the
+  // geometric site reference every geo:1 conversion and REANCHORGROUP
+  // uses - are deliberately NOT part of STATION and have never had
+  // their own saved entry either; the only thing that has ever synced
+  // them from a loaded STATION is update_station(0), and that only
+  // ever ran once, at the app's own first-launch startup sequence
+  // (drawInitialFrames.pde, frameCount==12) - never again on a later
+  // Open/Fetch of a different project mid-session. So before this
+  // fix, opening a second project in the same running session left
+  // locationLongitude/locationLatitude exactly where the PREVIOUS
+  // project (or whatever was live before any project was opened) had
+  // left them, silently wrong for every geo:1/REANCHORGROUP use in
+  // the file actually being opened, even though STATION's own lat/lon
+  // (just restored above) came back correct. allGeoRefs.from_XML()
+  // restores this project's own full site-reference history; falling
+  // back to STATION's own lat/lon below covers a file saved before
+  // this history existed at all (an empty history, same bootstrap
+  // update_station(0) itself would have derived).
+  allGeoRefs.from_XML(xml);
+  if (allGeoRefs.num > 0) {
+    locationLongitude = allGeoRefs.getLon(allGeoRefs.num);
+    locationLatitude = allGeoRefs.getLat(allGeoRefs.num);
+  }
+  else {
+    locationLongitude = STATION.getLongitude();
+    locationLatitude = STATION.getLatitude();
+    allGeoRefs.record(locationLongitude, locationLatitude);
+  }
+
   allPoints.from_XML(geometryGroup);
 
   allPolylines.from_XML(geometryGroup);

@@ -1,6 +1,7 @@
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import static org.junit.jupiter.api.Assertions.*;
+import processing.data.JSONObject;
 
 // __REANCHORGROUP__ (extraCommands.pde, new this session) - re-anchors a
 // group tagged by BEGINNEWGROUP's own "geo:1" to the current site
@@ -136,5 +137,81 @@ class ReanchorGroupTest {
 
     assertFalse(hint.isEmpty());
     assertEquals(pivotXBefore, app.allGroups.Pivots[0][0], EPS);
+  }
+
+  // ================= geoOrigin's own "ref" field (geoReferences.pde) ======
+
+  @Test
+  void beginNewGroup_geo1_stampsGeoOriginWithTheCurrentRefId () {
+    int refBeforeCreation = app.currentGeoRefId(); // nothing's moved yet - id 1
+
+    app.runScriptLine("BeginNewGroup x:-79.37 y:43.66 z:0 geo:1");
+
+    JSONObject obj = app.allGroups.getExtraParamsObject(0);
+    assertTrue(obj.hasKey("geoOrigin"));
+    JSONObject geoOrigin = obj.getJSONObject("geoOrigin");
+    assertTrue(geoOrigin.hasKey("ref"));
+    assertEquals(refBeforeCreation, geoOrigin.getInt("ref"));
+  }
+
+  @Test
+  void reanchorGroup_calledAgainWithNoFurtherMove_isANoOp_secondTime () {
+    float lon0 = -79.37f;
+    float lat0 = 43.66f;
+    app.runScriptLine("BeginNewGroup x:" + lon0 + " y:" + lat0 + " z:0 geo:1");
+
+    app.locationLongitude = -79.40f;
+    app.locationLatitude = 43.70f;
+
+    app.Select3D.groupSelection = new int[]{0};
+    String firstHint = app.runScriptLine("ReanchorGroup");
+    assertEquals("", firstHint); // the real move - re-anchors
+
+    float pivotXAfterFirst = app.allGroups.Pivots[0][0];
+    float pivotYAfterFirst = app.allGroups.Pivots[0][1];
+
+    // Ask again - nothing moved since the first ReanchorGroup call, so
+    // this should be the no-op branch (ref already caught up), not a
+    // second translation of the group.
+    String secondHint = app.runScriptLine("ReanchorGroup");
+
+    assertFalse(secondHint.isEmpty());
+    assertEquals(pivotXAfterFirst, app.allGroups.Pivots[0][0], EPS);
+    assertEquals(pivotYAfterFirst, app.allGroups.Pivots[0][1], EPS);
+  }
+
+  @Test
+  void reanchorGroup_siteMovedAwayAndBackToSamePosition_marksCurrent_withoutMovingGeometry () {
+    float lon0 = -79.37f;
+    float lat0 = 43.66f;
+    app.runScriptLine("BeginNewGroup x:" + lon0 + " y:" + lat0 + " z:0 geo:1");
+
+    float pivotXBefore = app.allGroups.Pivots[0][0];
+    float pivotYBefore = app.allGroups.Pivots[0][1];
+
+    // Move away, then back to the exact same position the group was
+    // built under - a new, later id (geoReferences.pde's own dedup
+    // only ever compares against the latest entry), but the group's
+    // real-world anchor now matches its own current pivot again, so
+    // dx/dy should come out to exactly 0.
+    app.locationLongitude = -79.40f;
+    app.locationLatitude = 43.70f;
+    app.locationLongitude = -79.38f;
+    app.locationLatitude = 43.65f;
+
+    int refBefore = app.currentGeoRefId();
+
+    app.Select3D.groupSelection = new int[]{0};
+    String hint = app.runScriptLine("ReanchorGroup");
+
+    assertFalse(hint.isEmpty()); // reports the "moved and back" no-op, not blank
+    assertEquals(pivotXBefore, app.allGroups.Pivots[0][0], EPS);
+    assertEquals(pivotYBefore, app.allGroups.Pivots[0][1], EPS);
+
+    // Even though nothing moved geometrically, the group's own ref
+    // should now be stamped current, so a further call with no
+    // further move is a plain (not "moved and back") no-op.
+    JSONObject obj = app.allGroups.getExtraParamsObject(0);
+    assertEquals(refBefore, obj.getJSONObject("geoOrigin").getInt("ref"));
   }
 }
