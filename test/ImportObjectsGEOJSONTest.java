@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import processing.data.JSONObject;
 
 // import_objects_GEOJSON() is a plain Processing-JSONObject/JSONArray
 // parser plus calls to allPoints.create()/allFaces.create()/allPolylines.
@@ -363,19 +364,20 @@ class ImportObjectsGEOJSONTest {
   }
 
   @Test
-  void importObjectsGEOJSON_groupPropertyBlank_neverStartsANewGroupOnItsOwn () throws IOException {
+  void importObjectsGEOJSON_groupPropertyBlank_stillStartsExactlyOneGroupForTheWholeImport () throws IOException {
     // Default - geojsonGroupProperty left blank entirely, so this
     // Feature's own differing "layer" values are never read as a
     // grouping key at all - same "optional, tag/property-driven
-    // grouping that may never fire" precedent importObj.pde's own "g"
-    // tag already sets (ImportObjectsOBJTest.java has no "zero g tags"
-    // case of its own either, for the same reason): with nothing to
-    // react to, import_objects_GEOJSON() itself never calls
-    // allGroups.beginNewGroup() - the real app flow's own
-    // _fileSelected_ImportGeojson() is what pre-seeds the one group
-    // every import lands in by default (same "if (allGroups.num == 0)"
-    // guard _fileSelected_ImportDxf()/_fileSelected_ImportObj() already
-    // use), not import_objects_GEOJSON() called directly, as here.
+    // sub-grouping that may never fire" precedent importObj.pde's own
+    // "g" tag already sets. But unlike that precedent, the import as a
+    // whole still always lands in exactly one group of its own - every
+    // geo-referenced importer's new geoOrigin stamp (this format's own
+    // header comment, geoReferences.pde) needs a group to land on, and
+    // an import with nothing to react to for sub-grouping still needs
+    // one group, not zero: geojsonApplyGrouping()'s own
+    // !geojsonGroupStarted check forces exactly the first Feature to
+    // start one, same whether or not a grouping property ever fires
+    // afterward.
     Path f = geojsonFile("geojson-no-group-option-test",
         "{\"type\":\"FeatureCollection\",\"features\":["
         + "{\"type\":\"Feature\",\"properties\":{\"layer\":\"WALLS\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[1,0],[1,1],[0,1],[0,0]]]}},"
@@ -384,8 +386,42 @@ class ImportObjectsGEOJSONTest {
 
     doImport(f);
 
-    assertEquals(0, app.allGroups.num, "with geojsonGroupProperty blank, the differing \"layer\" property values should be ignored entirely - no group-start signal at all");
-    assertEquals(2, app.allFaces.nodes.length, "both polygons should still import fine with no group ever started");
+    assertEquals(1, app.allGroups.num, "with geojsonGroupProperty blank, the differing \"layer\" property values should still be ignored for sub-grouping purposes - but the import itself still gets one group");
+    assertEquals(2, app.allFaces.nodes.length, "both polygons should still import fine, landing in that one group");
+  }
+
+  @Test
+  void importObjectsGEOJSON_groupPropertyBlank_bothFeaturesLandInTheSameOneGroup () throws IOException {
+    Path f = geojsonFile("geojson-no-group-single-group-test",
+        "{\"type\":\"FeatureCollection\",\"features\":["
+        + "{\"type\":\"Feature\",\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[1,0],[1,1],[0,1],[0,0]]]}},"
+        + "{\"type\":\"Feature\",\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[2,0],[3,0],[3,1],[2,1],[2,0]]]}}"
+        + "]}");
+
+    doImport(f);
+
+    assertEquals(1, app.allGroups.num);
+    assertEquals(0, app.allGroups.getStart_Face(0));
+    assertEquals(1, app.allGroups.getStop_Face(0)); // both faces' indices fall inside the one group's range
+  }
+
+  @Test
+  void importObjectsGEOJSON_defaultImport_stampsTheOneGroupWithGeoOrigin () throws IOException {
+    app.locationLongitude = -79.38f;
+    app.locationLatitude = 43.65f;
+
+    Path f = geojsonFile("geojson-default-geo-origin-test",
+        "{\"type\":\"Feature\",\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[1,0],[1,1],[0,1],[0,0]]]}}");
+
+    doImport(f);
+
+    assertEquals(1, app.allGroups.num);
+    JSONObject obj = app.allGroups.getExtraParamsObject(0);
+    assertTrue(obj.hasKey("geoOrigin"), "GeoJSON is always geographic - the one group this import lands in should be geo-tagged");
+    JSONObject geoOrigin = obj.getJSONObject("geoOrigin");
+    assertEquals(-79.38f, geoOrigin.getFloat("lon"), 0.0001f);
+    assertEquals(43.65f, geoOrigin.getFloat("lat"), 0.0001f);
+    assertEquals(app.currentGeoRefId(), geoOrigin.getInt("ref"));
   }
 
   @Test

@@ -181,6 +181,8 @@ void import_objects_SHP (String FileName, int m, int tes, int lyr, int vsb, int 
   // as-is (this file's own header comment) rather than kept separately
   // per format.
   geojsonCurrentGroupKey = null;
+  geojsonGroupStarted = false;
+  geojsonCurrentImportIsGeoReferenced = shpCoordinatesAreLonLat; // only geographic if the .prj (or the options dialog) says so
   geojsonPointsImported = 0;
   geojsonLinesImported = 0;
   geojsonFlatFacesImported = 0;

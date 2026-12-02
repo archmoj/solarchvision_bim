@@ -366,4 +366,23 @@ class ImportObjectsTOPOJSONTest {
     assertEquals(1, app.allPolylines.nodes.length);
     assertEquals("{\"name\": \"Trail A\"}", app.allPolylines.getExtraParams(0));
   }
+
+  // ================= default import still gets one group; geoOrigin tagging ====
+
+  @Test
+  void importObjectsTOPOJSON_defaultImport_stampsTheOneGroupWithGeoOrigin () throws IOException {
+    app.locationLongitude = 1f;
+    app.locationLatitude = 2f;
+    Path f = topojsonFile("topojson-geo-origin-test",
+        "{\"type\":\"Topology\",\"arcs\":[[[0,0],[2,0],[2,2],[0,2],[0,0]]],"
+        + "\"objects\":{\"building\":{\"type\":\"Polygon\",\"arcs\":[[0]]}}}");
+
+    doImport(f);
+
+    assertEquals(1, app.allGroups.num, "a default import should still land in exactly one group");
+    processing.data.JSONObject obj = app.allGroups.getExtraParamsObject(0);
+    assertTrue(obj.hasKey("geoOrigin"), "TopoJSON is always geographic - the one group should be geo-tagged");
+    assertEquals(1f, obj.getJSONObject("geoOrigin").getFloat("lon"), 0.0001f);
+    assertEquals(2f, obj.getJSONObject("geoOrigin").getFloat("lat"), 0.0001f);
+  }
 }

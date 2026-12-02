@@ -170,6 +170,8 @@ void import_objects_CITYGML (String FileName, int m, int tes, int lyr, int vsb, 
   // as-is (this file's own header comment) rather than kept separately
   // per format.
   geojsonCurrentGroupKey = null;
+  geojsonGroupStarted = false;
+  geojsonCurrentImportIsGeoReferenced = citygmlCoordinatesAreLonLat; // only geographic if the options dialog's own checkbox says so
   geojsonPointsImported = 0;
   geojsonLinesImported = 0;
   geojsonFlatFacesImported = 0;

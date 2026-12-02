@@ -454,6 +454,38 @@ class ImportObjectsSHAPEFILETest {
     assertEquals(200f, app.allPoints.getY(0), 0.001f);
   }
 
+  // ================= default import still gets one group; geoOrigin tagging ======
+
+  @Test
+  void importObjectsSHAPEFILE_geogcsPrjFile_theOneGroupGetsStampedWithGeoOrigin () throws IOException {
+    app.locationLongitude = 10f;
+    app.locationLatitude = 20f;
+    byte[] shp = buildShp(1, pointBody(1, 2, 0, 0));
+    String prj = "GEOGCS[\"GCS_WGS_1984\",DATUM[\"D_WGS_1984\",SPHEROID[\"WGS_1984\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"Degree\",0.0174532925199433]]";
+    Path f = writeShapefile("geogcs-geo-origin-test", shp, null, prj);
+
+    doImport(f);
+
+    assertEquals(1, app.allGroups.num, "a default import should still land in exactly one group");
+    processing.data.JSONObject obj = app.allGroups.getExtraParamsObject(0);
+    assertTrue(obj.hasKey("geoOrigin"), "the .prj says these coordinates are lon/lat, so the one group should be geo-tagged");
+    assertEquals(10f, obj.getJSONObject("geoOrigin").getFloat("lon"), 0.0001f);
+    assertEquals(20f, obj.getJSONObject("geoOrigin").getFloat("lat"), 0.0001f);
+  }
+
+  @Test
+  void importObjectsSHAPEFILE_projcsPrjFile_theOneGroupIsNotStampedWithGeoOrigin () throws IOException {
+    byte[] shp = buildShp(1, pointBody(1, 100, 200, 0));
+    String prj = "PROJCS[\"NAD_1983_UTM_Zone_10N\",GEOGCS[\"GCS_North_American_1983\"]]";
+    Path f = writeShapefile("projcs-no-geo-origin-test", shp, null, prj);
+
+    doImport(f);
+
+    assertEquals(1, app.allGroups.num, "a default import should still land in exactly one group, even when it's not geo-referenced");
+    processing.data.JSONObject obj = app.allGroups.getExtraParamsObject(0);
+    assertFalse(obj.hasKey("geoOrigin"), "the .prj says these coordinates are already planar - no geoOrigin should be stamped");
+  }
+
   // ================= malformed input / unsupported shape types / headless safety =
 
   @Test

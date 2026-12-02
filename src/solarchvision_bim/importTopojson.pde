@@ -108,6 +108,8 @@ void import_objects_TOPOJSON (String FileName, int m, int tes, int lyr, int vsb,
   // other, so sharing costs nothing and keeps one single end-of-import
   // summary shape for both.
   geojsonCurrentGroupKey = null;
+  geojsonGroupStarted = false;
+  geojsonCurrentImportIsGeoReferenced = true; // TopoJSON has no "already projected" toggle either - always geographic
   geojsonPointsImported = 0;
   geojsonLinesImported = 0;
   geojsonFlatFacesImported = 0;

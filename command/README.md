@@ -96,7 +96,17 @@ This page has two parts:
     options dialog's own second field names a `properties` key to
     group/cycle material by, the GeoJSON-native equivalent of DXF's own
     per-entity layer; leaving either field blank skips that option (the
-    default: every polygon flat, the whole file one single group)
+    default: every polygon flat, the whole file one single group). This
+    one group - or, with the group-property field filled in, every group
+    the import starts - is tagged the same way `BEGINNEWGROUP geo:1`
+    tags a manually-started group (see that command's own bullet below):
+    with a `geoOrigin` stamp recording the site reference's own
+    longitude/latitude at import time, so a later `REANCHORGROUP` can
+    shift the imported geometry correctly if the site reference moves.
+    This tagging only happens when the import's own coordinates are
+    actually longitude/latitude in the first place - always true for
+    GeoJSON/TopoJSON/KML, and conditionally true for CityGML/Shapefile,
+    per their own coordinate-system options described below
 -   `IMPORT.TOPOJSON`: Imports a `.topojson` file, built directly on top
     of `IMPORT.GEOJSON`'s own geometry handling (same projection, same
     Point/MultiPoint/LineString/MultiLineString/Polygon/MultiPolygon/

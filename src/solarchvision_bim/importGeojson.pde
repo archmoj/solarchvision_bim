@@ -108,6 +108,23 @@ String geojsonGroupProperty = "";
 // Feature property's own value instead of a DXF layer name.
 boolean geojsonCycleMaterial;
 String geojsonCurrentGroupKey = null;
+// Whether this import's very first group has been started yet - see
+// geojsonApplyGrouping()'s own comment on why "the key changed" alone
+// isn't enough to decide that.
+boolean geojsonGroupStarted = false;
+
+// Set once, at the top of whichever of import_objects_GEOJSON()/
+// _TOPOJSON()/_SHP()/_CITYGML() is currently running, to that
+// format's own answer to "is this file's geometry actually being
+// placed via the lon/lat conversion below" - true unconditionally for
+// GeoJSON/TopoJSON (no toggle, it's what the format is), or mirrors
+// shpCoordinatesAreLonLat/citygmlCoordinatesAreLonLat for Shapefile/
+// CityGML (each only sometimes geographic - see either flag's own
+// comment). geojsonApplyGrouping() reads this when it starts a new
+// group, to decide whether to stamp it with a geoOrigin - exactly the
+// same condition that decides whether any geo conversion runs at all,
+// never a separate toggle of its own.
+boolean geojsonCurrentImportIsGeoReferenced = true;
 
 int geojsonPointsImported = 0;
 int geojsonLinesImported = 0;
@@ -180,6 +197,8 @@ void import_objects_GEOJSON (String FileName, int m, int tes, int lyr, int vsb, 
   current_Closed = clz;
 
   geojsonCurrentGroupKey = null;
+  geojsonGroupStarted = false;
+  geojsonCurrentImportIsGeoReferenced = true; // GeoJSON has no "already projected" toggle - always geographic
   geojsonPointsImported = 0;
   geojsonLinesImported = 0;
   geojsonFlatFacesImported = 0;
@@ -345,11 +364,44 @@ void geojsonApplyGrouping (JSONObject properties) {
     key = (rawValue != null) ? rawValue.toString() : null;
   }
 
-  boolean changed = (key == null) ? (geojsonCurrentGroupKey != null) : !key.equals(geojsonCurrentGroupKey);
+  // !geojsonGroupStarted forces the very first feature of an import to
+  // always start a group, even with no grouping property set at all
+  // (every feature's own key is null then, which the second half of
+  // this check alone would read as "no change" against the initial
+  // null geojsonCurrentGroupKey, skipping beginNewGroup() below
+  // forever - leaving the whole import ungrouped, with nothing for a
+  // geoOrigin to ever be stamped on). Once started, grouping-by-
+  // property behaves exactly as before: a later actual change in key
+  // starts the next group, same as always.
+  boolean changed = !geojsonGroupStarted || ((key == null) ? (geojsonCurrentGroupKey != null) : !key.equals(geojsonCurrentGroupKey));
   if (changed) {
+    geojsonGroupStarted = true;
     geojsonCurrentGroupKey = key;
     if (geojsonCycleMaterial) current_Material = 1 + (current_Material % 8); // same "g" tag/DXF-layer cycling importObj.pde's/importDxf.pde's own already use
-    if (addToLastGroup == false) allGroups.beginNewGroup(0, 0, 0, 1, 1, 1, 0, 0, 0);
+    if (addToLastGroup == false) {
+      int newGroup = allGroups.beginNewGroup(0, 0, 0, 1, 1, 1, 0, 0, 0);
+      // Same geoOrigin BEGINNEWGROUP's own geo:1 stamps (extraCommands.
+      // pde), but for a whole import instead of one command line: this
+      // group's pivot is (0,0,0), which is exactly where
+      // convert_lonlat2XY() maps the site reference's OWN lon/lat
+      // (locationLongitude/locationLatitude project to local (0,0) by
+      // construction) - so the site reference's own position, at
+      // import time, is this group's real-world anchor, letting
+      // REANCHORGROUP (or a future scene-wide re-anchor) correctly
+      // shift the whole import later if the site reference moves.
+      // Only stamped when this import's geometry is actually geo-
+      // referenced in the first place (see that flag's own comment) -
+      // never a separate toggle of its own.
+      if (geojsonCurrentImportIsGeoReferenced) {
+        JSONObject obj = allGroups.getExtraParamsObject(newGroup);
+        JSONObject geoOrigin = new JSONObject();
+        geoOrigin.setFloat("lon", locationLongitude);
+        geoOrigin.setFloat("lat", locationLatitude);
+        geoOrigin.setInt("ref", currentGeoRefId());
+        obj.setJSONObject("geoOrigin", geoOrigin);
+        allGroups.setExtraParamsObject(newGroup, obj);
+      }
+    }
   }
 }
 

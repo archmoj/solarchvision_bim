@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import processing.data.JSONObject;
 
 // import_objects_CITYGML() is built directly on top of importGeojson.pde's
 // own shared core - see importCitygml.pde's own header comment. Like
@@ -294,6 +295,40 @@ class ImportObjectsCITYGMLTest {
     float x2 = app.allPoints.getX(nodes[2]);
     assertTrue(x0 > x1 && x1 > x2, "lon 2 > lon 1 > lon 0 should still project to decreasing local x");
     assertNotEquals(2f, x0, 0.001f, "a lon/lat value should be projected, not passed straight through as planar meters");
+  }
+
+  // ================= default import still gets one group; geoOrigin tagging ======
+
+  @Test
+  void importObjectsCITYGML_coordinatesAreLonLatOption_theOneGroupGetsStampedWithGeoOrigin () throws IOException {
+    app.citygmlCoordinatesAreLonLat = true;
+    app.locationLongitude = 5f;
+    app.locationLatitude = 50f;
+
+    String building = "<bldg:Building gml:id=\"BLDG_10\"><bldg:lod0FootPrint><gml:MultiSurface>"
+        + poly("2 0 0 1 0 0 0 0 0 2 0 0") + "</gml:MultiSurface></bldg:lod0FootPrint></bldg:Building>";
+    Path f = gmlFile("citygml-geo-origin-test", citygml(member(building)));
+
+    doImport(f);
+
+    assertEquals(1, app.allGroups.num, "a default import should still land in exactly one group");
+    JSONObject obj = app.allGroups.getExtraParamsObject(0);
+    assertTrue(obj.hasKey("geoOrigin"), "coordinatesAreLonLat is on, so the one group should be geo-tagged");
+    assertEquals(5f, obj.getJSONObject("geoOrigin").getFloat("lon"), 0.0001f);
+    assertEquals(50f, obj.getJSONObject("geoOrigin").getFloat("lat"), 0.0001f);
+  }
+
+  @Test
+  void importObjectsCITYGML_planarDefault_theOneGroupIsNotStampedWithGeoOrigin () throws IOException {
+    String building = "<bldg:Building gml:id=\"BLDG_11\"><bldg:lod0FootPrint><gml:MultiSurface>"
+        + poly("0 0 0 1 0 0 1 1 0 0 1 0 0 0 0") + "</gml:MultiSurface></bldg:lod0FootPrint></bldg:Building>";
+    Path f = gmlFile("citygml-no-geo-origin-test", citygml(member(building)));
+
+    doImport(f);
+
+    assertEquals(1, app.allGroups.num, "a default import should still land in exactly one group, even when it's planar");
+    JSONObject obj = app.allGroups.getExtraParamsObject(0);
+    assertFalse(obj.hasKey("geoOrigin"), "coordinatesAreLonLat defaults off - no geoOrigin should be stamped");
   }
 
   // ================= grouping via the synthetic gmlId property ===================
