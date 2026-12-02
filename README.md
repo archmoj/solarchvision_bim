@@ -636,14 +636,15 @@ Every setting shown here is also reachable as a named command from the [command 
 
 ## Menu bar
 
-If the settings rollout panel is a sprawling animal, the menu bar is the opposite kind of creature: a fast, lightweight bird perched along the very top of the screen. Click a parent tab and its children drop straight down—no resizing, no two-level hierarchy to manage, just a flat list one click away. It's grown to 20 parent tabs and over 420 menu items in all, not counting the Layer tab, which rebuilds its own list live from whatever data layers the current project has loaded.
+If the settings rollout panel is a sprawling animal, the menu bar is the opposite kind of creature: a fast, lightweight bird perched along the very top of the screen. Click a parent tab and its children drop straight down—no resizing, no two-level hierarchy to manage, just a flat list one click away. It's grown to 24 parent tabs and well over 570 menu items in all, not counting the Layer tab, which rebuilds its own list live from whatever data layers the current project has loaded.
 
 | Cluster | Parents | Covers |
 |---|---|---|
 | **App & history** | About · File · Edit | App info, project load/save, and global undo/redo, plus cloning the current selection |
 | **Project setup & analysis** | Location · Setup · Layer · Analysis · Shade | Site/weather data sources, scene presets, data layers, analysis configuration, and stepping through simulated time |
 | **Viewport** | View · Visibility | Camera navigation and standard views, and what's shown or hidden in the 3D scene |
-| **Build → pick → edit** | Create · Select · Selection · Convert · Modify · Match · Transform · Delete | Creating objects, selecting them (and seeing what's selected), converting between types, and modifying, matching, transforming, or deleting the selection |
+| **Build → pick → edit** | Create · F(x,y) · Make · Select · Selection · Convert · Modify · Match · Transform · Delete | Creating objects—including parametric surfaces (`F(x,y)`) and tessellation, tiling, opening, and inset/extrude tools (`Make`)—selecting them (and seeing what's selected), converting between types, and modifying, matching, transforming, or deleting the selection |
+| **Construction scheduling** | Schedule · `%` | The WBS/Activity/Calendar/Resource/Link model, its Gantt, critical-path, and 4D spatio-temporal clash-detection tools (see [Design, construction, and operation](#design-construction-and-operation)), plus one click to select—and see color-coded—every entity by schedule status: critical, delayed, completed, not started, in progress, or on hold |
 | **Capture** | Capture | Screenshots, recordings, and chart/graph exports |
 | **Guide** | Guide | The on-screen keyboard map (also opened with `?`) and mouse guide (also opened with `Ctrl+?`), with room for other reference material later |
 
