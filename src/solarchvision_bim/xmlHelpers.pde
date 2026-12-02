@@ -106,19 +106,34 @@ void XML_setFloat(XML xml, String tag, float value) {
 // small, e.g. a longitude a user nudged to somewhere near 0: "1.0E-8"
 // instead of "0.00000001") this always writes a fixed 7-decimal plain
 // decimal string, the same nf()-based approach XML_setFloatArray above
-// already uses for GeoReferences' own lon/lat history arrays. 7 places
-// is sub-centimeter precision at the equator - far finer than typing a
-// coordinate into a UI spinner could ever need - so nothing a user
-// could meaningfully enter is lost. Scoped to lat/lon fields only
-// (Station's own latitude/longitude, GeoReferences' currentLon/
-// currentLat, hover.pde's per-point lon/lat, land3D.pde's per-texture
-// centerLon/centerLat) rather than every float XML_setFloat writes
-// project-wide - those are plain user-entered or derived geo-
-// coordinates, the one place "1e9 or 9.9999"-style surprises actually
-// came up. XML_getFloat (no dedicated getter needed) reads the result
-// back exactly the same way either way, since it's just a decimal
-// string either way - old save files with a scientific-notation value
-// still load fine too.
+// already uses for GeoReferences' own lon/lat history arrays.
+//
+// Why 7 places, precisely: tested by brute force (exhaustive dense
+// scans at the +/-90/+/-180/360 margins, millions of random float32
+// samples per magnitude band) rather than assumed. For any |value| >= 1
+// degree - which covers every real site coordinate except one very
+// close to the equator or the prime meridian, and every margin value
+// above (90, 180, 360) - a float32's own resolution (>= ~1.19e-7 here)
+// is coarser than this format's 1e-7 decimal grid, so round-tripping
+// through this string is always bit-exact: save, reload, re-save and
+// the stored digits never change. Below |value| = 1 degree, a float32
+// can hold finer resolution than 7 decimals (e.g. ~6e-8 just under 1,
+// finer still closer to 0), so the first save can round to the nearest
+// 1e-7 and lose up to ~6e-8 degrees (~6mm at the equator, shrinking
+// toward 0 as the value does) of the float32's own extra precision -
+// but it's a one-time, stable rounding, not drift: re-saving that
+// already-rounded value reproduces the exact same string every time.
+// Nowhere close to anything a UI spinner or a human typing a
+// coordinate could meaningfully enter, or to this project's own
+// site-geometry scale. Scoped to lat/lon fields only (Station's own
+// latitude/longitude, GeoReferences' currentLon/currentLat,
+// hover.pde's per-point lon/lat, land3D.pde's per-texture centerLon/
+// centerLat) rather than every float XML_setFloat writes project-wide
+// - those are plain user-entered or derived geo-coordinates, the one
+// place "1e9 or 9.9999"-style surprises actually came up. XML_getFloat
+// (no dedicated getter needed) reads the result back exactly the same
+// way either way, since it's just a decimal string either way - old
+// save files with a scientific-notation value still load fine too.
 void XML_setLatLon(XML xml, String tag, float value) {
  if (diag_XML_output) {
    print(tag + "=");
