@@ -53,14 +53,34 @@ for f in "${TAR_FILES[@]}"; do
 done
 echo
 
+REPO_NAME="$(basename "$REPO_ROOT")"
+
 for tar_path in "${TAR_FILES[@]}"; do
     filename="$(basename "$tar_path")"
     commit_msg="${filename%.tar.gz}"
 
     echo "=== Processing: $filename ==="
 
+    # Detect an accidental wrapper folder: if every entry in the tar sits
+    # under one single top-level directory, and that directory's name
+    # matches this repo's own folder name (the mistake we actually make -
+    # re-wrapping the whole repo in e.g. "solarchvision_bim/..." instead
+    # of paths already relative to the repo root), strip that one leading
+    # path component on extraction instead of nesting it a level too deep.
+    # A tar that legitimately introduces its own new top-level directory
+    # (e.g. a fresh "schedule/README.md") won't match the repo's own name
+    # and is left untouched.
+    top_level="$(tar -tzf "$tar_path" | head -1 | cut -d/ -f1)"
+    if [ -n "$top_level" ] && [ "$top_level" = "$REPO_NAME" ] \
+        && ! tar -tzf "$tar_path" | grep -qv "^${top_level}\(/.*\)\{0,1\}\$"; then
+        echo "Detected wrapper folder \"$top_level/\" matching this repo's own name - stripping it on extraction."
+        STRIP_ARGS=(--strip-components=1)
+    else
+        STRIP_ARGS=()
+    fi
+
     echo "Extracting into $REPO_ROOT (overwriting existing files)..."
-    tar -xzf "$tar_path" -C "$REPO_ROOT" --overwrite
+    tar -xzf "$tar_path" -C "$REPO_ROOT" "${STRIP_ARGS[@]}" --overwrite
 
     echo "Show status:"
     git status
