@@ -245,6 +245,7 @@ String ___executeScriptLine___ (String lineSTR) {
     case "GETLENGTH": return  __GETLENGTH__(parts);
     case "LANDORBIT": return  __LANDORBIT__(parts);
     case "SETLATLON": return  __SETLATLON__(parts);
+    case "GOTOGEOREF": return  __GOTOGEOREF__(parts);
     case "SETLONLAT": return  __SETLONLAT__(parts);
     case "+ELEVATION": return  __$ELEVATION__(parts);
     case "+ORBITLAND": return  __$ORBITLAND__(parts);

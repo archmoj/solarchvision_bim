@@ -183,16 +183,14 @@ void parse_XML_variables (XML xml, boolean desired_diag, boolean restoreViewport
   // left them, silently wrong for every geo:1/REANCHORGROUP use in
   // the file actually being opened, even though STATION's own lat/lon
   // (just restored above) came back correct. allGeoRefs.from_XML()
-  // restores this project's own full site-reference history; falling
-  // back to STATION's own lat/lon below covers a file saved before
-  // this history existed at all (an empty history, same bootstrap
-  // update_station(0) itself would have derived).
+  // restores both this project's own full site-reference history and
+  // the live globals themselves (saved explicitly, not inferred from
+  // the array - see that function's own comment on why); the fallback
+  // below only ever fires for a file saved before this history
+  // existed at all (num stays 0, nothing to restore from), and covers
+  // it the same way update_station(0) itself would have.
   allGeoRefs.from_XML(xml);
-  if (allGeoRefs.num > 0) {
-    locationLongitude = allGeoRefs.getLon(allGeoRefs.num);
-    locationLatitude = allGeoRefs.getLat(allGeoRefs.num);
-  }
-  else {
+  if (allGeoRefs.num == 0) {
     locationLongitude = STATION.getLongitude();
     locationLatitude = STATION.getLatitude();
     allGeoRefs.record(locationLongitude, locationLatitude);

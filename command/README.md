@@ -796,13 +796,15 @@ Left out (the default), a command means exactly what it always did.
     `{lon:.., lat:.., ref:3}`) - the one piece of information
     `REANCHORGROUP` below needs if the site reference ever moves after
     this group is built, and it can only be captured now, at creation
-    time. The app keeps every position the site reference (`Location`
-    rollout panel's `Latitude`/`Longitude`) has ever held during the
-    session as a numbered, append-only history - moving it again never
-    overwrites or renumbers an earlier position, it just adds the next
-    one and makes it current - so a group's own `ref` is a permanent
-    record of exactly how many moves behind (if any) it is, not a
-    snapshot that can itself go stale
+    time. The app keeps every real-world position the site reference
+    (`Location` rollout panel's `Latitude`/`Longitude`) has ever held
+    during the session as a numbered history - moving it to a position
+    it's never held before adds a new entry and makes it current;
+    moving back to one it's already held (lon/lat matching exactly)
+    reuses that position's own original id instead of adding a
+    duplicate - so a group's own `ref` is a permanent, exact record of
+    which position it was built against, not a snapshot that can
+    itself go stale
 
 ```
 BeginNewGroup x=? y=? z=? sx=? sy=? sz=? rx=? ry=? rz=? [geo=?]
@@ -824,9 +826,27 @@ BeginNewGroup x=? y=? z=? sx=? sy=? sz=? rx=? ry=? rz=? [geo=?]
     up-to-date until the site moves again. A group never created with
     `geo=1` (no `geoOrigin` to re-anchor from) is left untouched, and
     so is a group whose own `ref` already matches the current position
+    - including right after moving the site back to a position it was
+    built under, since that reuses the original id (see
+    `BEGINNEWGROUP` above)
 
 ```
 ReanchorGroup
+```
+
+-   `GOTOGEOREF`: Jumps the site reference straight to a position
+    already in its own history, by id, instead of re-typing its exact
+    `Latitude`/`Longitude` - handy for switching back and forth
+    between a handful of known spots (a metro station, a landmark) in
+    one session. Looks up the id's stored lon/lat and moves there
+    exactly as `SETLATLON` would (STATION, terrain textures, viewport
+    and climate data all follow, same as any other move); jumping to
+    whichever id is already current is a harmless no-op. An id that
+    hasn't been recorded yet (or 0) returns a hint instead of moving
+    anything
+
+```
+GotoGeoRef ref=?
 ```
 
 -   `PERSON`: Creates a person

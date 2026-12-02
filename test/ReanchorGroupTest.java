@@ -181,37 +181,41 @@ class ReanchorGroupTest {
   }
 
   @Test
-  void reanchorGroup_siteMovedAwayAndBackToSamePosition_marksCurrent_withoutMovingGeometry () {
+  void reanchorGroup_siteMovedAwayAndBackToItsOwnOriginalPosition_reusesTheRef_isAPlainNoOp () {
+    // The site reference (set in setUp() to -79.38/43.65) is itself a
+    // recorded position (id 1) the moment the group below is created
+    // under it. Moving away and then back to that exact value reuses
+    // id 1 (geoReferences.pde's own whole-history matching) instead of
+    // minting a third, distinct id - so by the time ReanchorGroup runs,
+    // the group's own stored ref (1) already equals currentGeoRefId()
+    // (1) again, and it never even reaches the dx/dy computation: this
+    // is the plain "unchanged" branch, the same one
+    // siteReferenceUnchangedSinceCreation_isANoOp_returnsHint exercises
+    // directly - reuse means a round trip back to a known position
+    // never requires a second explicit re-anchor to notice nothing
+    // actually needs to move.
     float lon0 = -79.37f;
     float lat0 = 43.66f;
     app.runScriptLine("BeginNewGroup x:" + lon0 + " y:" + lat0 + " z:0 geo:1");
 
+    JSONObject objBefore = app.allGroups.getExtraParamsObject(0);
+    int refStampedAtCreation = objBefore.getJSONObject("geoOrigin").getInt("ref");
+
     float pivotXBefore = app.allGroups.Pivots[0][0];
     float pivotYBefore = app.allGroups.Pivots[0][1];
 
-    // Move away, then back to the exact same position the group was
-    // built under - a new, later id (geoReferences.pde's own dedup
-    // only ever compares against the latest entry), but the group's
-    // real-world anchor now matches its own current pivot again, so
-    // dx/dy should come out to exactly 0.
-    app.locationLongitude = -79.40f;
+    app.locationLongitude = -79.40f; // move away
     app.locationLatitude = 43.70f;
-    app.locationLongitude = -79.38f;
+    app.locationLongitude = -79.38f; // and back to setUp()'s own original site position
     app.locationLatitude = 43.65f;
 
-    int refBefore = app.currentGeoRefId();
+    assertEquals(refStampedAtCreation, app.currentGeoRefId(), "sanity check: the move back really did reuse the original id");
 
     app.Select3D.groupSelection = new int[]{0};
     String hint = app.runScriptLine("ReanchorGroup");
 
-    assertFalse(hint.isEmpty()); // reports the "moved and back" no-op, not blank
+    assertFalse(hint.isEmpty()); // the ordinary "unchanged" hint, not blank
     assertEquals(pivotXBefore, app.allGroups.Pivots[0][0], EPS);
     assertEquals(pivotYBefore, app.allGroups.Pivots[0][1], EPS);
-
-    // Even though nothing moved geometrically, the group's own ref
-    // should now be stamped current, so a further call with no
-    // further move is a plain (not "moved and back") no-op.
-    JSONObject obj = app.allGroups.getExtraParamsObject(0);
-    assertEquals(refBefore, obj.getJSONObject("geoOrigin").getInt("ref"));
   }
 }

@@ -984,8 +984,41 @@ class LoadProjectTest {
     assertEquals(43.60f, app.allGeoRefs.getLat(1), 0.0001f);
     assertEquals(-79.40f, app.allGeoRefs.getLon(2), 0.0001f);
     assertEquals(43.70f, app.allGeoRefs.getLat(2), 0.0001f);
-    // And the live globals land on the LATEST entry, not the first.
+    // And the live globals come back at whatever was current at save
+    // time - here that's ref 2, the last one set, but (see the test
+    // right below) that's not a general rule once reuse exists.
     assertEquals(-79.40f, app.locationLongitude, 0.0001f);
     assertEquals(43.70f, app.locationLatitude, 0.0001f);
+  }
+
+  @Test
+  void parseXmlVariables_currentPositionSurvivesSaveLoad_evenWhenItsNotTheLastEntryRecorded () {
+    // geoReferences.pde's own record() reuses an earlier id's position
+    // instead of appending a duplicate when the site moves back to it -
+    // so "current" can end up pointing at an array slot earlier than
+    // the last one. This confirms that survives a full save/load
+    // through the public parse_XML_variables() path, not just
+    // GeoReferences' own to_XML/from_XML in isolation.
+    app.locationLongitude = -79.30f;
+    app.locationLatitude = 43.60f; // ref 1
+    app.currentGeoRefId();
+    app.locationLongitude = -79.40f;
+    app.locationLatitude = 43.70f; // ref 2
+    app.currentGeoRefId();
+    app.locationLongitude = -79.30f;
+    app.locationLatitude = 43.60f; // back to ref 1 - reused, no ref 3
+    app.currentGeoRefId();
+
+    processing.data.XML xml = app.buildProjectSnapshot(true);
+
+    app.allGeoRefs = app.new GeoReferences(); // clobber - fresh, empty history
+    app.locationLongitude = 0;
+    app.locationLatitude = 0;
+
+    app.parse_XML_variables(xml, false, true);
+
+    assertEquals(2, app.allGeoRefs.num); // still only 2 distinct positions ever recorded
+    assertEquals(-79.30f, app.locationLongitude, 0.0001f); // current is ref 1, not ref 2 (the last slot)
+    assertEquals(43.60f, app.locationLatitude, 0.0001f);
   }
 }

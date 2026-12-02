@@ -3694,6 +3694,34 @@ String __SETLATLON__ (String[] parts) {
     return hint;
 }
 
+// Jumps the site reference back to a position already recorded in
+// allGeoRefs (geoReferences.pde) by its id, instead of re-typing its
+// exact lon/lat - useful switching between a handful of known spots
+// (a metro station, a landmark) in the same session. Just resolves
+// the id to its stored lon/lat and hands off to __SETLATLON__, so
+// everything that already follows from a move - STATION, terrain
+// textures, viewport, climate reload - happens exactly as it would
+// for a typed-out SetLatLon. Jumping back to the id that's already
+// current is a harmless no-op all the way down: __SETLATLON__ always
+// runs, but update_station(0)/reloadClimateDataIfStationMovedAway()
+// see no real change.
+String __GOTOGEOREF__ (String[] parts) {
+    String hint = "";
+    HashMap<String,String> p = parseParams(parts);
+    if (!p.containsKey("ref")) {
+    hint = "GotoGeoRef ref=?";
+    return hint;
+    }
+    int id = getI(p, "ref", 0);
+    if ((id < 1) || (id > allGeoRefs.num)) {
+    hint = "GotoGeoRef: no reference #" + id + " recorded yet (" + allGeoRefs.num + " recorded so far)";
+    return hint;
+    }
+    float lon = allGeoRefs.getLon(id);
+    float lat = allGeoRefs.getLat(id);
+    return __SETLATLON__(new String[] { "SETLATLON", "" + lat, "" + lon });
+}
+
 String __SETLON__ (String[] parts) {
     String hint = "";
     if (parts.length > 1) {
