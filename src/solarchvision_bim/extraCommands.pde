@@ -21,6 +21,48 @@ String getS(HashMap<String,String> p, String key, String def) {
   return p.containsKey(key) ? p.get(key) : def;
 }
 
+// Shared by every create/select-3D command below that takes a world-
+// space x,y position (BOX/BOX2P/SPHERE/CONE/PYRAMID/HOUSEn/PERSON/
+// CAMERA/OCTAHEDRON/etc./BOXSELECT/BEGINNEWGROUP) - an optional "geo:1"
+// param reinterprets that command's x,y as lon,lat and converts through
+// the same convert_lonlat2XY(locationLongitude, locationLatitude, ...)
+// projection every GIS importer (importGeojson.pde's own
+// geojsonLonLatAltToXYZ()) already bakes lon/lat/alt into once, at
+// creation time, the same way. z (elevation) is never touched here -
+// callers pass it straight through unchanged, exactly like every
+// existing geo importer. geo defaults to 0 (ordinary world x,y,
+// unchanged) when the param is absent, so this is purely additive -
+// every existing script/command keeps meaning exactly what it always
+// did. RECTSELECT is the one command deliberately NOT wired through
+// this: its x1,y1,x2,y2 are screen-space pixels (selectRect() tests
+// them against WIN3D's own perspective-projected vertices), not a
+// world position, so there is no "x,y" here to reinterpret as lon,lat
+// at all.
+float[] applyGeoXY (HashMap<String,String> p, float x, float y) {
+  if (getI(p, "geo", 0) == 1) {
+    return funcs.convert_lonlat2XY(locationLongitude, locationLatitude, x, y);
+  }
+  return new float[] { x, y };
+}
+
+// applyGeoXY()'s counterpart for __POLYLINE__/__SPLINE__ below, which
+// parse their own key:value params by hand (no HashMap) and only know
+// whether "geo:1" was given once their whole token loop has finished -
+// so every point they collected along the way is converted here, once,
+// in a second pass, rather than at the moment each point was read. z
+// (elevation) is left untouched, same as applyGeoXY() above. Mutates
+// points in place (and returns it) purely for a terser call site.
+float[][] applyGeoPoints (boolean geo, float[][] points) {
+  if (geo) {
+    for (int i = 0; i < points.length; i++) {
+      float[] xy = funcs.convert_lonlat2XY(locationLongitude, locationLatitude, points[i][0], points[i][1]);
+      points[i][0] = xy[0];
+      points[i][1] = xy[1];
+    }
+  }
+  return points;
+}
+
 // Shared by __RECTSELECT__/__BOXSELECT__ below: resolves an optional
 // "mode" param ("window"/"crossing", case-insensitive) to the
 // mouseButton value rectTest_vertex()/boxTest_vertex() (select3D.pde)
@@ -1470,6 +1512,12 @@ String __BOXSELECT__ (String[] parts) {
     float x2 = getF(p, "x2", 0);
     float y2 = getF(p, "y2", 0);
     float z2 = getF(p, "z2", 0);
+    float[] geoXY1 = applyGeoXY(p, x1, y1); // optional geo:1 - each corner converted independently
+    x1 = geoXY1[0];
+    y1 = geoXY1[1];
+    float[] geoXY2 = applyGeoXY(p, x2, y2);
+    x2 = geoXY2[0];
+    y2 = geoXY2[1];
     Integer modeButton = modeToMouseButton(p);
     int savedButton = mouseButton;
     mouseButton = (modeButton != null) ? modeButton : LEFT; // "window" is the default mode when none is given
@@ -1591,6 +1639,9 @@ String __PERSON__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     beginScene3DChange();
     allModel2Ds.create(t, m, x, y, z, 2.5);
     // Was view_changed() - a plain redraw signal, not the structural-edit
@@ -1621,6 +1672,9 @@ String __TREE2__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float h = getF(p, "h", 10.0);
     if (h != 0) {
         beginScene3DChange();
@@ -1653,6 +1707,7 @@ String __TREE1__ (String[] parts) {
     float base = 2.0;
     float trunk = 1.0;
     float leaf = 0.1;
+    boolean geo = false;
 
     for (int q = 1; q < parts.length; q++) {
         String[] parameters = split(parts[q], ':');
@@ -1672,7 +1727,13 @@ String __TREE1__ (String[] parts) {
         else if (low_case.equals("base")) base = float(parameters[1]);
         else if (low_case.equals("trunk")) trunk = float(parameters[1]);
         else if (low_case.equals("leaf")) leaf = float(parameters[1]);
+        else if (low_case.equals("geo")) geo = (int(parameters[1]) == 1);
         }
+    }
+    if (geo) { // optional geo:1 - x,y read as lon,lat
+        float[] geoXY = funcs.convert_lonlat2XY(locationLongitude, locationLatitude, x, y);
+        x = geoXY[0];
+        y = geoXY[1];
     }
     if (h != 0) {
         beginScene3DChange();
@@ -1703,6 +1764,12 @@ String __BOX2P__ (String[] parts) {
     float x2 = getF(p, "x2", 0);
     float y2 = getF(p, "y2", 0);
     float z2 = getF(p, "z2", 0);
+    float[] geoXY1 = applyGeoXY(p, x1, y1); // optional geo:1 - each corner converted independently
+    x1 = geoXY1[0];
+    y1 = geoXY1[1];
+    float[] geoXY2 = applyGeoXY(p, x2, y2);
+    x2 = geoXY2[0];
+    y2 = geoXY2[1];
     if ((x2 - x1 != 0) && (y2 - y1 != 0) && (z2 - z1 != 0)) {
         Create3D.add_Box_Corners(m, tes, lyr, vsb, wgt, clz, x1, y1, z1, x2, y2, z2);
     }
@@ -1727,6 +1794,9 @@ String __BOX__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float dx = getF(p, "dx", 6);
     float dy = getF(p, "dy", 6);
     float dz = getF(p, "dz", 6);
@@ -1755,6 +1825,9 @@ String __PYRAMID__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float dx = getF(p, "dx", 6);
     float dy = getF(p, "dy", 6);
     float dz = getF(p, "dz", 6);
@@ -1783,6 +1856,9 @@ String __HOUSE3__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float dx = getF(p, "dx", 6);
     float dy = getF(p, "dy", 6);
     float dz = getF(p, "dz", 6);
@@ -1812,6 +1888,9 @@ String __HOUSE2__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float dx = getF(p, "dx", 6);
     float dy = getF(p, "dy", 6);
     float dz = getF(p, "dz", 6);
@@ -1841,6 +1920,9 @@ String __HOUSE1__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float dx = getF(p, "dx", 6);
     float dy = getF(p, "dy", 6);
     float dz = getF(p, "dz", 6);
@@ -1871,6 +1953,9 @@ String __CYLINDER__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     // The hint below has always documented dx/dy/dz (independent
     // widths, matching add_SuperCylinder's own rx/ry/rz - an
     // elliptical, not just circular, cross-section), but this case
@@ -1912,6 +1997,9 @@ String __CONE__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float d = getF(p, "d", 6);
     float h = getF(p, "h", 6);
     float dx = getF(p, "dx", d);
@@ -1953,6 +2041,9 @@ String __PARAMETRIC__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float dx = getF(p, "dx", 6);
     float dy = getF(p, "dy", 6);
     float dz = getF(p, "dz", 6);
@@ -2057,6 +2148,9 @@ String __SPHERE__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float d = getF(p, "d", 6);
     float r = getF(p, "r", 0);
     if (d != 0) {
@@ -2084,6 +2178,9 @@ String __SUPERSPHERE__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float dx = getF(p, "dx", 6);
     float dy = getF(p, "dy", 6);
     float dz = getF(p, "dz", 6);
@@ -2116,6 +2213,9 @@ String __CUSHION__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float dx = getF(p, "dx", 6);
     float dy = getF(p, "dy", 6);
     float dz = getF(p, "dz", 6);
@@ -2144,6 +2244,9 @@ String __OCTAHEDRON__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float dx = getF(p, "dx", 6);
     float dy = getF(p, "dy", 6);
     float dz = getF(p, "dz", 6);
@@ -2172,6 +2275,9 @@ String __ICOSAHEDRON__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float d = getF(p, "d", 6);
     float r = getF(p, "r", 0);
     if (d != 0) {
@@ -2198,6 +2304,9 @@ String __TETRAHEDRON__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float d = getF(p, "d", 6);
     float r = getF(p, "r", 0);
     if (d != 0) {
@@ -2224,6 +2333,9 @@ String __DODECAHEDRON__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float d = getF(p, "d", 6);
     float r = getF(p, "r", 0);
     if (d != 0) {
@@ -2251,6 +2363,9 @@ String __POLYGONEXTRUDE__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float d = getF(p, "d", 6);
     float h = getF(p, "h", 6);
     float r = getF(p, "r", 0);
@@ -2279,6 +2394,9 @@ String __POLYGONHYPER__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float d = getF(p, "d", 6);
     float h = getF(p, "h", 6);
     float r = getF(p, "r", 0);
@@ -2307,6 +2425,9 @@ String __POLYGONMESH__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float d = getF(p, "d", 6);
     float r = getF(p, "r", 0);
     if (d != 0) {
@@ -2336,6 +2457,12 @@ String __MESH2__ (String[] parts) {
     float x2 = getF(p, "x2", 0);
     float y2 = getF(p, "y2", 0);
     float z2 = getF(p, "z2", 0);
+    float[] geoXY1 = applyGeoXY(p, x1, y1); // optional geo:1 - each corner converted independently
+    x1 = geoXY1[0];
+    y1 = geoXY1[1];
+    float[] geoXY2 = applyGeoXY(p, x2, y2);
+    x2 = geoXY2[0];
+    y2 = geoXY2[1];
     if ((x1 == x2) || (y1 == y2) || (z1 == z2)) {
         Create3D.add_Mesh2(m, tes, lyr, vsb, wgt, clz, x1, y1, z1, x2, y2, z2);
     }
@@ -2534,6 +2661,9 @@ String __H_SHADE__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float d = getF(p, "d", 0);
     float w = getF(p, "w", 0);
     float a = getF(p, "a", 0);
@@ -2561,6 +2691,9 @@ String __V_SHADE__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float d = getF(p, "d", 0);
     float h = getF(p, "h", 0);
     float a = getF(p, "a", 0);
@@ -2583,6 +2716,9 @@ String __SOLID__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float px = getF(p, "px", 2);
     float py = getF(p, "py", 2);
     float pz = getF(p, "pz", 2);
@@ -2617,17 +2753,149 @@ String __BEGINNEWGROUP__ (String[] parts) {
     float x = getF(p, "x", 0);
     float y = getF(p, "y", 0);
     float z = getF(p, "z", 0);
+    float[] geoXY = applyGeoXY(p, x, y); // optional geo:1 - x,y read as lon,lat when set
+    x = geoXY[0];
+    y = geoXY[1];
     float sx = getF(p, "sx", 1);
     float sy = getF(p, "sy", 1);
     float sz = getF(p, "sz", 1);
     float rx = getF(p, "rx", 0);
     float ry = getF(p, "ry", 0);
     float rz = getF(p, "rz", 0);
-    allGroups.beginNewGroup(x, y, z, sx, sy, sz, rx, ry, rz);
+    int newGroup = allGroups.beginNewGroup(x, y, z, sx, sy, sz, rx, ry, rz);
+    // geo:1 additionally stamps this group's own extraParams with the
+    // raw lon/lat it was placed at (not the converted x,y above) - see
+    // __REANCHORGROUP__'s own comment for why: this is the one piece of
+    // "what was the site reference when this was built" information a
+    // later re-anchor needs, and it can only be captured now, at
+    // creation time, never reconstructed afterwards.
+    if (getI(p, "geo", 0) == 1) {
+    JSONObject obj = allGroups.getExtraParamsObject(newGroup);
+    JSONObject geoOrigin = new JSONObject();
+    geoOrigin.setFloat("lon", getF(p, "x", 0));
+    geoOrigin.setFloat("lat", getF(p, "y", 0));
+    obj.setJSONObject("geoOrigin", geoOrigin);
+    allGroups.setExtraParamsObject(newGroup, obj);
+    }
     }
     else {
-    hint = "BeginNewGroup x=? y=? z=? sx=? sy=? sz=? rx=? ry=? rz=?";
+    hint = "BeginNewGroup x=? y=? z=? sx=? sy=? sz=? rx=? ry=? rz=? [geo=1]";
     }
+    return hint;
+}
+
+// Re-anchors a group tagged by BEGINNEWGROUP's own geo:1 to the
+// *current* site reference (locationLongitude/locationLatitude), for
+// when that reference has moved since the group was built. Reads the
+// group's own extraParams "geoOrigin" - the raw lon/lat it was placed
+// at, stamped once, at BEGINNEWGROUP geo:1 time (see that command's own
+// comment: this is the one thing a later re-anchor needs and can never
+// reconstruct from the baked-in world XY alone, since the whole point
+// of storing it is to remember what the reference WAS, not what it is
+// now) - re-projects it against today's reference, and translates every
+// member of the group by the resulting delta. Every member moves
+// uniformly, geo-sourced or hand-placed alike: tracking is scoped to
+// the group only (not any one member), so a group's geoOrigin means
+// "this group, as a whole, is pinned to a real-world point", and mixing
+// in a hand-placed detail is ordinary modeling that should travel with
+// the group, not something this command can even tell apart from a
+// geo-sourced member. A group with no geoOrigin (never geo:1-tagged) is
+// left untouched - "ungrounded", by design, not an error. z/elevation
+// is never touched - re-anchoring only ever corrects horizontal drift.
+String __REANCHORGROUP__ (String[] parts) {
+    String hint = "";
+
+    ExtraParamsSelectionTarget target = currentExtraParamsSelection();
+    if (target == null || !target.category.equals("group")) {
+    hint = "ReanchorGroup (exactly one group must be selected)";
+    return hint;
+    }
+
+    int OBJ_ID = target.index;
+    JSONObject obj = allGroups.getExtraParamsObject(OBJ_ID);
+    if (!obj.hasKey("geoOrigin")) {
+    hint = "ReanchorGroup: this group has no geo origin (never created with BeginNewGroup's geo:1) - nothing to re-anchor";
+    return hint;
+    }
+
+    JSONObject geoOrigin = obj.getJSONObject("geoOrigin");
+    float lon = geoOrigin.getFloat("lon");
+    float lat = geoOrigin.getFloat("lat");
+    float[] newXY = funcs.convert_lonlat2XY(locationLongitude, locationLatitude, lon, lat);
+    float dx = newXY[0] - allGroups.Pivots[OBJ_ID][0];
+    float dy = newXY[1] - allGroups.Pivots[OBJ_ID][1];
+
+    if ((dx == 0) && (dy == 0)) {
+    hint = "ReanchorGroup: site reference unchanged since this group was built - nothing to move";
+    return hint;
+    }
+
+    beginScene3DChange();
+
+    allGroups.Pivots[OBJ_ID][0] += dx;
+    allGroups.Pivots[OBJ_ID][1] += dy;
+
+    // Polylines + Faces reference vertices through the shared allPoints
+    // pool via their own node-index lists (polylines.pde's/faces.pde's
+    // own "nodes" - int[][], indices not coordinates) - one "seen" table
+    // across BOTH categories together, same dedup Select3D's own
+    // get_Polyline_Vertices()/get_Face_Vertices() already rely on, so a
+    // vertex a Polyline and a Face in this group happen to share only
+    // ever moves once.
+    boolean[] seen = new boolean[allPoints.getLength()];
+
+    for (int f = allGroups.getStart_Polyline(OBJ_ID); f <= allGroups.getStop_Polyline(OBJ_ID); f++) {
+    if ((0 <= f) && (f < allPolylines.nodes.length)) {
+        for (int j = 0; j < allPolylines.nodes[f].length; j++) {
+        int vNo = allPolylines.nodes[f][j];
+        if ((vNo < seen.length) && !seen[vNo]) {
+            seen[vNo] = true;
+            allPoints.move(vNo, dx, dy, 0);
+        }
+        }
+    }
+    }
+
+    for (int f = allGroups.getStart_Face(OBJ_ID); f <= allGroups.getStop_Face(OBJ_ID); f++) {
+    if ((0 <= f) && (f < allFaces.nodes.length)) {
+        for (int j = 0; j < allFaces.nodes[f].length; j++) {
+        int vNo = allFaces.nodes[f][j];
+        if ((vNo < seen.length) && !seen[vNo]) {
+            seen[vNo] = true;
+            allPoints.move(vNo, dx, dy, 0);
+        }
+        }
+    }
+    }
+
+    // Model1Ds/Model2Ds/Solids each own a single stored anchor point
+    // rather than a shared vertex pool - same per-index move()/
+    // moveSolid() Move3D.Groups() already uses for its own (Polyline/
+    // Face-less) group move.
+    for (int f = allGroups.getStart_Model1D(OBJ_ID); f <= allGroups.getStop_Model1D(OBJ_ID); f++) {
+    if ((0 <= f) && (f < allModel1Ds.num)) {
+        allModel1Ds.move(f, dx, dy, 0);
+    }
+    }
+
+    for (int f = allGroups.getStart_Model2D(OBJ_ID); f <= allGroups.getStop_Model2D(OBJ_ID); f++) {
+    if ((0 <= f) && (f < allModel2Ds.num)) {
+        allModel2Ds.move(f, dx, dy, 0);
+    }
+    }
+
+    boolean allSolids_updated = false;
+    for (int f = allGroups.getStart_Solid(OBJ_ID); f <= allGroups.getStop_Solid(OBJ_ID); f++) {
+    if ((0 <= f) && (f < allSolids.DEF.length)) {
+        Move3D.moveSolid(f, dx, dy, 0);
+        allSolids_updated = true;
+    }
+    }
+    if (allSolids_updated) allSolidImpacts.calculate_ImpactOnSections();
+
+    endScene3DChange();
+    view_changed();
+
     return hint;
 }
 
@@ -2710,6 +2978,9 @@ String __CAMERA__ (String[] parts) {
     float px = getF(p, "px", 0);
     float py = getF(p, "py", 0);
     float pz = getF(p, "pz", 0);
+    float[] geoXY = applyGeoXY(p, px, py); // optional geo:1 - px,py read as lon,lat when set
+    px = geoXY[0];
+    py = geoXY[1];
     float pt = getF(p, "pt", 1);
     float rx = getF(p, "rx", 0);
     float ry = getF(p, "ry", 0);
@@ -2738,6 +3009,7 @@ String __POLYLINE__ (String[] parts) {
     int vsb = 1;
     int wgt = 0;
     int clz = 0;
+    boolean geo = false;
     float[][] points = new float [0][3];
     for (int q = 1; q < parts.length; q++) {
         String[] parameters = split(parts[q], ':');
@@ -2749,6 +3021,7 @@ String __POLYLINE__ (String[] parts) {
         else if (low_case.equals("vsb")) vsb = int(parameters[1]);
         else if (low_case.equals("wgt")) wgt = int(parameters[1]);
         else if (low_case.equals("clz")) clz = int(parameters[1]);
+        else if (low_case.equals("geo")) geo = (int(parameters[1]) == 1);
         }
         else {
         String[] xyz = split(parts[q], ",");
@@ -2758,13 +3031,14 @@ String __POLYLINE__ (String[] parts) {
         }
         }
     }
+    points = applyGeoPoints(geo, points); // optional geo:1 - every point's x,y read as lon,lat
     if (points.length > 1) {
         allPolylines.add_Polyline(m, tes, lyr, vsb, wgt, clz, points);
         view_changed();
     }
     }
     else {
-    hint = "Polyline m=? tes=? lyr=? xtr=? wgt=? clz=? x1,y1,z1 x2,y2,z2 etc.";
+    hint = "Polyline m=? tes=? lyr=? xtr=? wgt=? clz=? geo=? x1,y1,z1 x2,y2,z2 etc.";
     UI_setTo_Create_Polyline();
     }
     return hint;
@@ -2786,6 +3060,7 @@ String __SPLINE__ (String[] parts) {
     int vsb = 1;
     int wgt = 0;
     int clz = 0;
+    boolean geo = false;
     float[][] points = new float [0][3];
     for (int q = 1; q < parts.length; q++) {
         String[] parameters = split(parts[q], ':');
@@ -2797,6 +3072,7 @@ String __SPLINE__ (String[] parts) {
         else if (low_case.equals("vsb")) vsb = int(parameters[1]);
         else if (low_case.equals("wgt")) wgt = int(parameters[1]);
         else if (low_case.equals("clz")) clz = int(parameters[1]);
+        else if (low_case.equals("geo")) geo = (int(parameters[1]) == 1);
         }
         else {
         String[] xyz = split(parts[q], ",");
@@ -2806,13 +3082,14 @@ String __SPLINE__ (String[] parts) {
         }
         }
     }
+    points = applyGeoPoints(geo, points); // optional geo:1 - every point's x,y read as lon,lat
     if (points.length > 1) {
         allPolylines.add_Spline(m, tes, lyr, vsb, wgt, clz, points);
         view_changed();
     }
     }
     else {
-    hint = "Spline m=? tes=? lyr=? xtr=? wgt=? clz=? x1,y1,z1 x2,y2,z2 etc. (wgt is tension: 0=normal, +flattens, -exaggerates)";
+    hint = "Spline m=? tes=? lyr=? xtr=? wgt=? clz=? geo=? x1,y1,z1 x2,y2,z2 etc. (wgt is tension: 0=normal, +flattens, -exaggerates)";
     UI_setTo_Create_Spline();
     }
     return hint;
@@ -2834,6 +3111,7 @@ String __ARC__ (String[] parts) {
     float r = 0;
     float rot = 0;
     float ang = 360; // complete circle
+    boolean geo = false;
     for (int q = 1; q < parts.length; q++) {
         String[] parameters = split(parts[q], ':');
         if (parameters.length > 1) {
@@ -2851,7 +3129,13 @@ String __ARC__ (String[] parts) {
         else if (low_case.equals("rot")) rot = float(parameters[1]);
         else if (low_case.equals("ang")) ang = float(parameters[1]);
         else if (low_case.equals("deg")) deg = int(parameters[1]);
+        else if (low_case.equals("geo")) geo = (int(parameters[1]) == 1);
         }
+    }
+    if (geo) { // optional geo:1 - x,y read as lon,lat
+        float[] geoXY = funcs.convert_lonlat2XY(locationLongitude, locationLatitude, x, y);
+        x = geoXY[0];
+        y = geoXY[1];
     }
     if ((r != 0) && (deg > 2)) {
         allPolylines.add_Arc(m, tes, lyr, vsb, wgt, clz, x, y, z, r, deg, rot, ang);

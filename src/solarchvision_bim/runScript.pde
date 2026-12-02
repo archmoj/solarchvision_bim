@@ -315,6 +315,7 @@ String ___executeScriptLine___ (String lineSTR) {
     case "+SCALEOBJECTS": return  __$SCALEOBJECTS__(parts);
     case "+SCALESKYDOME": return  __$SCALESKYDOME__(parts);
     case "BEGINNEWGROUP": return  __BEGINNEWGROUP__(parts);
+    case "REANCHORGROUP": return  __REANCHORGROUP__(parts);
     case "+CAMERAROLLXYZ": return  __$CAMERAROLLXYZ__(parts);
     case "+EDITSELECTION": return  __$EDITSELECTION__(parts);
     case "+SCALEALLMODEL": return  __$SCALEALLMODEL__(parts);

@@ -686,10 +686,15 @@ RectSelect x1=? y1=? x2=? y2=? [mode=window|crossing]
     than falling back to an arbitrary leftover mouse button the way
     `RECTSELECT` does. Does not select Groups directly (a Group has no
     geometry of its own to test - its own member faces/polylines are
-    still selected individually when the box reaches them)
+    still selected individually when the box reaches them). `geo=1`
+    reads each corner's `x,y` as `lon,lat` instead, independently
+    converted through the same projection described under
+    [Object creation](#object-creation) below (`RECTSELECT` has no
+    equivalent - its `x1`/`y1`/`x2`/`y2` are screen-space pixels, not a
+    world position)
 
 ```
-BoxSelect x1=? y1=? z1=? x2=? y2=? z2=? [mode=window|crossing]
+BoxSelect x1=? y1=? z1=? x2=? y2=? z2=? [mode=window|crossing] [geo=?]
 ```
 
 -   `GETLENGTH`: Measures the distance between two world points and
@@ -773,12 +778,45 @@ is denser. Give a face any other material (`m=1` and up) and none of this
 applies - it's drawn and exported exactly as modeled, at its own
 tessellation level only.
 
+Every create command below takes an optional `geo=1`: when set, its
+own `x,y` (or, for the point-list/two-corner commands, every point's
+or corner's `x,y`) is read as `lon,lat` instead and converted into
+world `x,y` through the current site reference (`Location` rollout
+panel's `Latitude`/`Longitude` - the same projection every GIS import
+already uses). `z`/elevation is always plain, never affected by `geo`.
+Left out (the default), a command means exactly what it always did.
+
 -   `BEGINNEWGROUP`: Starts a new group at the given position/scale/
     rotation - the group that House1/2/3, Box, Cylinder and the other
-    group-based shapes below add their first mesh or solid into
+    group-based shapes below add their first mesh or solid into. With
+    `geo=1`, in addition to converting its own `x,y` as above, the new
+    group's extra params are stamped with the raw `lon,lat` it was
+    placed at (under the key `geoOrigin`) - the one piece of
+    information `REANCHORGROUP` below needs if the site reference ever
+    moves after this group is built, and it can only be captured now,
+    at creation time
 
 ```
-BeginNewGroup x=? y=? z=? sx=? sy=? sz=? rx=? ry=? rz=?
+BeginNewGroup x=? y=? z=? sx=? sy=? sz=? rx=? ry=? rz=? [geo=?]
+```
+
+-   `REANCHORGROUP`: Re-anchors the one currently selected group - it
+    must be the only thing selected, across every category, same
+    precondition as `EXTRAPARAMS.SET`/`.REMOVE` above - to the site
+    reference's *current* `Latitude`/`Longitude`, after that reference
+    has moved since the group was built with `BEGINNEWGROUP`'s own
+    `geo=1`. Re-projects the group's stored `geoOrigin` against today's
+    reference, and translates every member of the group - across every
+    category (Polylines/Faces/Solids/Model1Ds/Model2Ds), geo-placed or
+    hand-placed alike - by the resulting offset; a hand-placed object
+    added to an otherwise geo-tagged group moves right along with it,
+    since this tracks the group as a whole, not any one member. A
+    group never created with `geo=1` (no `geoOrigin` to re-anchor from)
+    is left untouched, and so is a group whose site reference hasn't
+    actually moved since it was built
+
+```
+ReanchorGroup
 ```
 
 -   `PERSON`: Creates a person
@@ -1067,6 +1105,15 @@ that pipeline turns their points into a curve:
     command; see each one below
 -   `clz`: Closed (0 = open, 1 = closes the last point back to the
     first)
+-   `geo`: Optional, `0` or `1` (default `0`). When `1`, every point's
+    `x,y` is read as `lon,lat` instead, and converted into world `x,y`
+    through the same site-reference projection (`Location` rollout
+    panel's `Latitude`/`Longitude`) every GIS import already uses. `z`
+    is always plain elevation either way, never affected. See
+    [Object creation](#object-creation) below for the same option on
+    every other create command, and `REANCHORGROUP` for keeping a
+    geo-placed group's position in sync if that site reference moves
+    later
 
 -   `POLYLINE`: Creates a polyline through the given points, connected
     by straight segments. `wgt` bulges each segment outward (positive)
@@ -1076,7 +1123,7 @@ that pipeline turns their points into a curve:
     and every export path still use the original straight points.
 
 ```
-Polyline m=? tes=? lyr=? vsb=? wgt=? clz=? x1,y1,z1 x2,y2,z2 etc.
+Polyline m=? tes=? lyr=? vsb=? wgt=? clz=? [geo=?] x1,y1,z1 x2,y2,z2 etc.
 ```
 
 -   `SPLINE`: Creates a smooth curve running exactly through every
@@ -1091,7 +1138,7 @@ Polyline m=? tes=? lyr=? vsb=? wgt=? clz=? x1,y1,z1 x2,y2,z2 etc.
     only - picking and export still use the original points.
 
 ```
-Spline m=? tes=? lyr=? vsb=? wgt=? clz=? x1,y1,z1 x2,y2,z2 etc.
+Spline m=? tes=? lyr=? vsb=? wgt=? clz=? [geo=?] x1,y1,z1 x2,y2,z2 etc.
 ```
 
 -   `ARC`: Creates a circular arc (or, with `ang=360`, a full circle),
@@ -1103,7 +1150,7 @@ Spline m=? tes=? lyr=? vsb=? wgt=? clz=? x1,y1,z1 x2,y2,z2 etc.
     the arc as sampled).
 
 ```
-Arc m=? tes=? lyr=? vsb=? wgt=? clz=? x=? y=? z=? r=? deg=? rot=? ang=?
+Arc m=? tes=? lyr=? vsb=? wgt=? clz=? x=? y=? z=? r=? deg=? rot=? ang=? [geo=?]
 ```
 
 ------------------------------------------------------------------------
