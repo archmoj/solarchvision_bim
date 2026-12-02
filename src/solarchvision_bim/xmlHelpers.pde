@@ -100,6 +100,33 @@ void XML_setFloat(XML xml, String tag, float value) {
  xml.setFloat(tag, value);
 }
 
+// A latitude/longitude scalar - unlike XML_setFloat above (a thin
+// wrapper over xml.setFloat(), which falls back to Java's own
+// Float.toString() and can write scientific notation for a value this
+// small, e.g. a longitude a user nudged to somewhere near 0: "1.0E-8"
+// instead of "0.00000001") this always writes a fixed 7-decimal plain
+// decimal string, the same nf()-based approach XML_setFloatArray above
+// already uses for GeoReferences' own lon/lat history arrays. 7 places
+// is sub-centimeter precision at the equator - far finer than typing a
+// coordinate into a UI spinner could ever need - so nothing a user
+// could meaningfully enter is lost. Scoped to lat/lon fields only
+// (Station's own latitude/longitude, GeoReferences' currentLon/
+// currentLat, hover.pde's per-point lon/lat, land3D.pde's per-texture
+// centerLon/centerLat) rather than every float XML_setFloat writes
+// project-wide - those are plain user-entered or derived geo-
+// coordinates, the one place "1e9 or 9.9999"-style surprises actually
+// came up. XML_getFloat (no dedicated getter needed) reads the result
+// back exactly the same way either way, since it's just a decimal
+// string either way - old save files with a scientific-notation value
+// still load fine too.
+void XML_setLatLon(XML xml, String tag, float value) {
+ if (diag_XML_output) {
+   print(tag + "=");
+   println(value);
+ }
+ xml.setString(tag, nf(value, 0, 7).replace(",", "."));
+}
+
 void XML_setInt(XML xml, String tag, int value) {
  if (diag_XML_output) {
    print(tag + "=");

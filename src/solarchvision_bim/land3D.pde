@@ -1598,8 +1598,8 @@ class Terrain {
         XML_setInt(child, "id", i);
         XML_setFloat(child, "horizontalUnitScale", this.Textures_horizontalUnitScale[i]);
         XML_setFloat(child, "verticalUnitScale", this.Textures_verticalUnitScale[i]);
-        XML_setFloat(child, "centerLat", this.Textures_centerLat[i]);
-        XML_setFloat(child, "centerLon", this.Textures_centerLon[i]);
+        XML_setLatLon(child, "centerLat", this.Textures_centerLat[i]);
+        XML_setLatLon(child, "centerLon", this.Textures_centerLon[i]);
         XML_setContent(child, this.Textures_path[i]);
       }
     }

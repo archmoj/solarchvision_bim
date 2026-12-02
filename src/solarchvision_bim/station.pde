@@ -109,8 +109,8 @@ class STATION {
     XML_setString(child, "country", this.getCountry());
 
     XML_setFloat(child, "elevation", this.getElevation());
-    XML_setFloat(child, "latitude", this.getLatitude());
-    XML_setFloat(child, "longitude", this.getLongitude());
+    XML_setLatLon(child, "latitude", this.getLatitude());
+    XML_setLatLon(child, "longitude", this.getLongitude());
     XML_setFloat(child, "timezoneLongitude", this.getTimezoneLongitude());
 
     XML_setString(child, "ensembleForecastFileName", this.getEnsembleForecastFilename());

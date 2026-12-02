@@ -1206,8 +1206,8 @@ void hoverPoints_to_XML (XML xml) {
 
     float[] geo = worldHoverPointGeo.get(row);
     if (geo != null) {
-      XML_setFloat(child, "lon", geo[0]);
-      XML_setFloat(child, "lat", geo[1]);
+      XML_setLatLon(child, "lon", geo[0]);
+      XML_setLatLon(child, "lat", geo[1]);
     }
 
     float[] studyLocal = studyHoverPointLocalFrac.get(row);

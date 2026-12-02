@@ -77,8 +77,8 @@ class GeoReferences {
   // somewhere the site isn't currently at all.
   void to_XML (XML xml) {
     XML child = xml.addChild("geoReferences");
-    XML_setFloat(child, "currentLon", locationLongitude);
-    XML_setFloat(child, "currentLat", locationLatitude);
+    XML_setLatLon(child, "currentLon", locationLongitude);
+    XML_setLatLon(child, "currentLat", locationLatitude);
     XML_setFloatArray(child, "lon", this.Lon);
     XML_setFloatArray(child, "lat", this.Lat);
   }
