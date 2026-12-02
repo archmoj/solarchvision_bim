@@ -19,7 +19,7 @@ on:
         required: true
         default: '250'
       outdir:
-        description: 'Output folder name (holds buildings.obj + buildings.svs + more_info.svs)'
+        description: 'Output folder name (holds buildings.obj + buildings.svs + buildings.geojson + more_info.svs)'
         required: true
         default: 'empire_state_area_overture'
       include_parts:
@@ -41,6 +41,11 @@ on:
         default: '0'
       no_buildings_svs:
         description: 'Skip writing buildings.svs (the SOLARCHVISION_BIM Mesh-command form)'
+        required: false
+        type: boolean
+        default: false
+      no_buildings_geojson:
+        description: 'Skip writing buildings.geojson (raw lon/lat Polygon Features with a height property)'
         required: false
         type: boolean
         default: false
@@ -106,6 +111,9 @@ jobs:
           fi
           if [ "${{ inputs.no_buildings_svs }}" = "true" ]; then
             EXTRA_ARGS="$EXTRA_ARGS --no-buildings-svs"
+          fi
+          if [ "${{ inputs.no_buildings_geojson }}" = "true" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --no-buildings-geojson"
           fi
           python import/SOLARCHVISION_Overture_3D_in_obj.py \
             --lat "${{ inputs.lat }}" \
