@@ -19,6 +19,27 @@
  *                               footprint with holes (a courtyard) still
  *                               gets its caps triangulated, same as the
  *                               OBJ path
+ *   <outdir>/buildings.geojson - the same buildings as plain GeoJSON
+ *                               Polygon Features, in raw (unprojected)
+ *                               lon/lat, each with a `height` property -
+ *                               for IMPORT.GEOJSON. Needs no projection
+ *                               or triangulation: GeoJSON's own
+ *                               coordinate space is lon/lat, and
+ *                               IMPORT.GEOJSON extrudes by a
+ *                               height-property name and bridges holes
+ *                               (extra rings) itself. Trees stay in
+ *                               more_info.svs below, never become
+ *                               GeoJSON Points - IMPORT.GEOJSON's own
+ *                               Point handling is a deliberate dead end
+ *                               (never anything more than a bare
+ *                               vertex), so it can't turn a Point into a
+ *                               Tree object. NOTE: IMPORT.GEOJSON's
+ *                               height-property *name* can only be set
+ *                               by typing it into the Import GeoJSON
+ *                               options dialog (no scripted/CLI way to
+ *                               set it) - type "height" there once per
+ *                               session before importing this file, or
+ *                               the buildings will come in flat
  *   <outdir>/more_info.svs    - a header comment, a ground-rectangle
  *                               (Mesh2) line, then trees as plain-text
  *                               point+height entries
@@ -69,7 +90,15 @@ const path = require("path");
 
 const { isFinitePositive, parseHeightMeters, featureHeight, buildingHeight } = require("./lib/height");
 const { utmProjString, getProjectionAndOrigin, projectAndRecenterPoint, polygonRingsFromGeoJSON } = require("./lib/projection");
-const { triangulateFootprint, ObjWriter, addExtrudedPolygon, iterPolygons, MeshWriter, addExtrudedMesh } = require("./lib/geometry");
+const {
+  triangulateFootprint,
+  ObjWriter,
+  addExtrudedPolygon,
+  iterPolygons,
+  MeshWriter,
+  addExtrudedMesh,
+  GeoJsonWriter,
+} = require("./lib/geometry");
 const { formatPyFloatLike, formatNumber, formatMesh2Line, writeMoreInfoSvs } = require("./lib/format");
 const {
   DEFAULT_USER_AGENT,
@@ -102,6 +131,7 @@ async function main(argv = process.argv.slice(2)) {
   fs.mkdirSync(outdir, { recursive: true });
   const buildingsPath = path.join(outdir, "buildings.obj");
   const buildingsSvsPath = path.join(outdir, "buildings.svs");
+  const buildingsGeojsonPath = path.join(outdir, "buildings.geojson");
   const infoPath = path.join(outdir, "more_info.svs");
 
   const { projDef, origin } = getProjectionAndOrigin(args.lat, args.lon);
@@ -123,6 +153,7 @@ async function main(argv = process.argv.slice(2)) {
 
   const writer = new ObjWriter();
   const meshWriter = new MeshWriter(args.lat, args.lon);
+  const geojsonWriter = new GeoJsonWriter();
   let nWritten = 0;
   const buildingFeatures = (buildingsGeoJSON && buildingsGeoJSON.features) || [];
   if (buildingFeatures.length === 0) {
@@ -139,11 +170,17 @@ async function main(argv = process.argv.slice(2)) {
         const vcount = writer.vertices.length;
         const fcount = writer.faces.length;
         const mcount = meshWriter.lines.length;
+        const gcount = geojsonWriter.features.length;
         writer.startGroup(`building_${nWritten}`);
         try {
           addExtrudedPolygon(writer, ext, holes, height);
           if (!args.nobuildingsSvs) {
             addExtrudedMesh(meshWriter, ext, holes, height, 0.0, args.material, args.tessellation, args.layer);
+          }
+          if (!args.nobuildingsGeojson) {
+            // polygonCoords is the feature's own, untouched GeoJSON ring
+            // data (raw lon/lat) - no projection needed for this output.
+            geojsonWriter.addPolygon(polygonCoords, height);
           }
           nWritten++;
         } catch (e) {
@@ -153,6 +190,7 @@ async function main(argv = process.argv.slice(2)) {
           writer.vertices.length = vcount;
           writer.faces.length = fcount;
           meshWriter.lines.length = mcount;
+          geojsonWriter.features.length = gcount;
           writer.groups.pop();
         }
       }
@@ -168,6 +206,11 @@ async function main(argv = process.argv.slice(2)) {
   if (!args.nobuildingsSvs) {
     meshWriter.write(buildingsSvsPath);
     console.log(`Wrote ${meshWriter.lines.length} Mesh faces to ${buildingsSvsPath}`);
+  }
+
+  if (!args.nobuildingsGeojson) {
+    geojsonWriter.write(buildingsGeojsonPath);
+    console.log(`Wrote ${geojsonWriter.features.length} Polygon features to ${buildingsGeojsonPath}`);
   }
 
   // ---- Trees -> more_info.svs ----
@@ -231,6 +274,7 @@ module.exports = {
   iterPolygons,
   MeshWriter,
   addExtrudedMesh,
+  GeoJsonWriter,
   formatPyFloatLike,
   formatNumber,
   formatMesh2Line,

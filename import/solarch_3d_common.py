@@ -9,6 +9,12 @@ since it sits next to them in the same directory).
 Contains:
   - OBJ writing, polygon triangulation/extrusion (data-source-agnostic)
   - Mesh2 / more_info.svs formatting (data-source-agnostic)
+  - buildings.geojson writing (data-source-agnostic) - the one writer
+    here that needs NEITHER triangulation NOR projection: GeoJSON's own
+    coordinate space already is raw lon/lat, and a ring with holes is
+    written directly (first ring exterior, the rest interior) rather
+    than pre-bridged/triangulated, since SOLARCHVISION_BIM's own
+    IMPORT.GEOJSON already does both itself at import time
   - OSM height-tag parsing (`height`/`building:levels`-style strings) -
     used for tree heights by both scripts, and for building heights by
     the OSM script
@@ -24,6 +30,7 @@ building-height-from-schema logic (OSM's building:levels vs Overture's
 num_floors/min_height/has_parts).
 """
 
+import json
 import math
 import re
 import sys
@@ -37,7 +44,7 @@ except ImportError:
     raise
 
 try:
-    from shapely.geometry import Polygon, MultiPolygon
+    from shapely.geometry import Polygon, MultiPolygon, mapping as shapely_mapping
 except ImportError:
     print("Missing dependency: shapely. Install with `pip install shapely`.", file=sys.stderr)
     raise
@@ -317,6 +324,51 @@ def iter_polygons(geom):
     elif isinstance(geom, MultiPolygon):
         for p in geom.geoms:
             yield p
+
+
+# ---------------------------------------------------------------------
+# buildings.geojson: one Feature per extruded solid (same one-sub-
+# polygon-per-solid granularity iter_polygons()/add_extruded_mesh()
+# already use for buildings.svs/buildings.obj - a MultiPolygon building
+# gets one Feature per its own sub-polygon, not one Feature with a
+# MultiPolygon geometry), in RAW (unprojected, EPSG:4326) lon/lat -
+# unlike every other writer here, this one needs no projection and no
+# triangulation at all: GeoJSON's own coordinate space already is
+# lon/lat, and a ring with holes is written directly (first ring
+# exterior, the rest interior), since SOLARCHVISION_BIM's own
+# IMPORT.GEOJSON already bridges holes into one boundary loop itself,
+# at import time, the same way it already does for every other
+# geo-referenced import format it supports.
+#
+# Each Feature's one property, `height`, is read back by
+# IMPORT.GEOJSON's own height-property extrusion option - but that
+# option's property NAME can only ever be set from the Import GeoJSON
+# options dialog itself (there is no script/command-line way to set it
+# - see import/README.md's own "buildings.geojson format" section), so
+# typing `height` into that one dialog field, once, is a manual step
+# this file can't do for you.
+# ---------------------------------------------------------------------
+
+class GeoJsonWriter:
+    """Accumulates building Features for buildings.geojson."""
+
+    def __init__(self):
+        self.features = []
+
+    def add_polygon(self, poly, height):
+        """poly: a shapely Polygon, in raw (unprojected) lon/lat -
+        exactly as fetched, before any local-meter projection. height:
+        the same extrusion height already computed for
+        buildings.obj/buildings.svs."""
+        self.features.append({
+            "type": "Feature",
+            "properties": {"height": height},
+            "geometry": shapely_mapping(poly),
+        })
+
+    def write(self, path):
+        with open(path, "w") as f:
+            json.dump({"type": "FeatureCollection", "features": self.features}, f)
 
 
 def polygon_rings_from_shapely_local(poly: Polygon):

@@ -141,6 +141,67 @@ count, vertex count, and `m`/`tes`/`lyr` options landed correctly. Also
 confirmed byte-for-byte identical output between the Python and Node
 implementations for the same input, same as `more_info.svs`.
 
+## `buildings.geojson` format
+
+SOLARCHVISION_BIM can also import building footprints directly as
+GeoJSON (`IMPORT.GEOJSON` — see the [command
+reference](../command/README.md)). `buildings.geojson` is a plain
+`FeatureCollection` of Polygon features, one per building (or per
+sub-polygon of a `MultiPolygon`), in **raw, unprojected lon/lat** — not
+the local-meter frame `buildings.obj`/`buildings.svs` use — with a
+`height` property carrying the same extrusion height computed for those
+other two files:
+
+```json
+{"type":"FeatureCollection","features":[
+  {"type":"Feature","properties":{"height":12},
+   "geometry":{"type":"Polygon","coordinates":[[[-73.986,40.748],[-73.985,40.748],[-73.985,40.749],[-73.986,40.749],[-73.986,40.748]]]}},
+  {"type":"Feature","properties":{"height":9},
+   "geometry":{"type":"Polygon","coordinates":[
+     [[-73.99,40.75],[-73.988,40.75],[-73.988,40.752],[-73.99,40.752],[-73.99,40.75]],
+     [[-73.9895,40.7505],[-73.9885,40.7505],[-73.9885,40.7515],[-73.9895,40.7515],[-73.9895,40.7505]]
+   ]}}
+]}
+```
+
+A courtyard (a hole in the footprint) is just a second ring in that same
+`coordinates` array — `IMPORT.GEOJSON` bridges that itself, the same way
+it does for any other GeoJSON import.
+
+This needs no projection or triangulation step at all: GeoJSON's native
+coordinate space already *is* lon/lat, and `IMPORT.GEOJSON` does its own
+extrusion from a height property and its own triangulation on import.
+That also means this one file is written straight from each building's
+own, untouched fetched geometry — no UTM projection, no local
+recentering — unlike `buildings.obj`/`buildings.svs`, which both live in
+the local-meter frame described under "Geo-tagging" below.
+
+**Important caveat — the height property name is dialog-only, not
+scriptable.** `IMPORT.GEOJSON`'s *height-property field* — the text box
+where you tell the app which GeoJSON property holds each feature's
+height — can currently only be set by hand, by typing a property name
+into the **Import GeoJSON options dialog** that SOLARCHVISION_BIM's own
+file-picker flow opens. The scripted/headless form of the command
+(`IMPORT.GEOJSON <path>`, as used from `.ssv`/batch scripts) bypasses
+that dialog entirely and has no way to pass a height-property name, so a
+scripted import of `buildings.geojson` comes in **flat** (no extrusion)
+unless you have already typed `height` into that dialog's field at least
+once in the current running session. Open a building GeoJSON import
+through the normal file-picker UI once per session (typing `height` as
+the height property) before relying on a scripted `IMPORT.GEOJSON` of
+this file to extrude correctly.
+
+**Trees deliberately stay out of `buildings.geojson`.** `IMPORT.GEOJSON`
+treats every `Point`/`MultiPoint` feature as a bare vertex and nothing
+more — by design, it never promotes a Point into a `Tree` object — so
+moving trees here would silently lose them as trees. Trees stay in
+`more_info.svs`, as plain-text `Tree` entries, exactly as before,
+whether or not `buildings.geojson` is written.
+
+Pass `--no-buildings-geojson` to skip this file; `buildings.obj` and
+`buildings.svs` (unless separately skipped) are unaffected either way —
+`buildings.geojson` is purely additive, never a replacement for either.
+
 ## Geo-tagging
 
 Both `buildings.svs` and `more_info.svs` open with a `SetLatLon
@@ -199,7 +260,7 @@ logic lives in `lib/` (must sit alongside the script):
 |---|---|
 | `lib/height.js` | OSM height-tag parsing |
 | `lib/projection.js` | UTM auto-projection, ring recentering |
-| `lib/geometry.js` | Triangulation, extrusion, `ObjWriter`, `MeshWriter` (`buildings.svs`) |
+| `lib/geometry.js` | Triangulation, extrusion, `ObjWriter`, `MeshWriter` (`buildings.svs`), `GeoJsonWriter` (`buildings.geojson`) |
 | `lib/format.js` | `Mesh2` line, `more_info.svs` writer |
 | `lib/overpass.js` | Mirror fallback, User-Agent, 429/504 retry, query builders |
 | `lib/cli.js` | Usage text, argument parsing |
@@ -218,7 +279,7 @@ way `solarch_3d_common.py`'s equivalents already serve
 |---|---|---|
 | `--lat`, `--lon` | required | Center point (WGS84) |
 | `--radius` | 250 | Search radius in meters |
-| `--outdir` | `site_<lat>_<lon>` | Output folder (created if missing) — holds `buildings.obj`, `more_info.svs` |
+| `--outdir` | `site_<lat>_<lon>` | Output folder (created if missing) — holds `buildings.obj`, `buildings.svs`, `buildings.geojson`, `more_info.svs` |
 | `--overpass-url` | (auto) | Overpass endpoint to use (self-hosted instance, or one reachable through your proxy). By default, tries overpass-api.de then a couple of public mirrors. |
 | `--overpass-user-agent` | identifies this tool | `User-Agent`/`Referer` sent with Overpass requests. Node only — Python's `osmnx` sets its own automatically. overpass-api.de rejects requests with no descriptive User-Agent at all (`406 Not Acceptable`). |
 | **Buildings** | | |
@@ -230,6 +291,8 @@ way `solarch_3d_common.py`'s equivalents already serve
 | `--tessellation` | 0 | Tessellation index (`tes:`) for `buildings.svs` `Mesh` lines |
 | `--layer` | 0 | Layer index (`lyr:`) for `buildings.svs` `Mesh` lines |
 | `--no-buildings-svs` | off | Skip writing `buildings.svs` |
+| **`buildings.geojson` (raw lon/lat Polygon Features, `height` property)** | | |
+| `--no-buildings-geojson` | off | Skip writing `buildings.geojson` (`buildings.obj`/`buildings.svs` unaffected) |
 | **Trees (`more_info.svs`)** | | |
 | `--tree-default-height` | 10.0 | Fallback tree height when no `height` tag exists |
 | `--no-trees` | off | Skip fetching trees (file still gets the header + Mesh2 line) |
@@ -306,6 +369,7 @@ python SOLARCHVISION_Overture_3D_in_obj.py --lat 40.7484 --lon -73.9857 --radius
 | `--tessellation` | 0 | Tessellation index (`tes:`) for `buildings.svs` `Mesh` lines |
 | `--layer` | 0 | Layer index (`lyr:`) for `buildings.svs` `Mesh` lines |
 | `--no-buildings-svs` | off | Skip writing `buildings.svs` |
+| `--no-buildings-geojson` | off | Skip writing `buildings.geojson` (raw lon/lat Polygon Features, `height` property — see "`buildings.geojson` format" above; `buildings.obj`/`buildings.svs` unaffected). Note: a building part's `min_height` base offset (captured in `buildings.obj`/`buildings.svs`) has no GeoJSON equivalent here, so a part floating above another extrudes from the ground up in this one file specifically. |
 | `--trees-source` | none | `none` or `osm`. `osm` fetches OpenStreetMap `natural=tree` nodes for `more_info.svs` (needs `pip install osmnx` additionally) |
 | `--tree-default-height` | 10.0 | Fallback tree height when no `height` tag exists (only with `--trees-source osm`) |
 | `--overpass-url` | (auto) | Overpass endpoint for `--trees-source osm` (default: try overpass-api.de, then a couple of public mirrors) |

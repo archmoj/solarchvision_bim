@@ -249,4 +249,47 @@ function addExtrudedMesh(writer, ext, holes, height, baseZ = 0.0, m = 7, tes = 0
   }
 }
 
-module.exports = { triangulateFootprint, ObjWriter, addExtrudedPolygon, iterPolygons, MeshWriter, addExtrudedMesh };
+// -----------------------------------------------------------------------
+// buildings.geojson: plain GeoJSON Polygon Features, in raw (unprojected)
+// lon/lat - exactly as fetched, before any local-meter projection. Needs
+// no projection or triangulation at all, since GeoJSON's native
+// coordinate space is lon/lat and SOLARCHVISION_BIM's own IMPORT.GEOJSON
+// already bridges holes (additional rings) and extrudes by a
+// height-property name itself. Mirrors solarch_3d_common.py's
+// GeoJsonWriter exactly (one Feature per sub-polygon, same 'height'
+// property name).
+// -----------------------------------------------------------------------
+
+/** Accumulates building Features for buildings.geojson. */
+class GeoJsonWriter {
+  constructor() {
+    this.features = [];
+  }
+
+  /** polygonCoords: a GeoJSON Polygon 'coordinates' array (ring 0 is the
+   * exterior, any further rings are holes), in raw (unprojected) lon/lat -
+   * exactly as returned by iterPolygons() on the feature's own, untouched
+   * geometry, before any local-meter projection. height: the same
+   * extrusion height already computed for buildings.obj/buildings.svs. */
+  addPolygon(polygonCoords, height) {
+    this.features.push({
+      type: "Feature",
+      properties: { height },
+      geometry: { type: "Polygon", coordinates: polygonCoords },
+    });
+  }
+
+  write(filePath) {
+    fs.writeFileSync(filePath, JSON.stringify({ type: "FeatureCollection", features: this.features }));
+  }
+}
+
+module.exports = {
+  triangulateFootprint,
+  ObjWriter,
+  addExtrudedPolygon,
+  iterPolygons,
+  MeshWriter,
+  addExtrudedMesh,
+  GeoJsonWriter,
+};

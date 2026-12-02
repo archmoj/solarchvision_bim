@@ -7,17 +7,35 @@ from Overture Maps (https://overturemaps.org) instead of OpenStreetMap,
 around a given latitude/longitude within a radius, into the same output
 folder contract:
 
-    <outdir>/buildings.obj    - buildings, extruded from Overture footprints,
-                                triangulated (for tools that need triangles)
-    <outdir>/buildings.svs    - the same buildings as SOLARCHVISION_BIM's
-                                own "Mesh" script command - hole-free caps
-                                are a single n-gon face each, not
-                                triangulated (see
-                                SOLARCHVISION_OSM_3D_in_obj.py's docstring
-                                for the exact format; identical here)
-    <outdir>/more_info.svs    - a header comment, a ground-rectangle
-                                (Mesh2) line, and trees (if --trees-source
-                                osm is used - see "Trees" below)
+    <outdir>/buildings.obj     - buildings, extruded from Overture footprints,
+                                 triangulated (for tools that need triangles)
+    <outdir>/buildings.svs     - the same buildings as SOLARCHVISION_BIM's
+                                 own "Mesh" script command - hole-free caps
+                                 are a single n-gon face each, not
+                                 triangulated (see
+                                 SOLARCHVISION_OSM_3D_in_obj.py's docstring
+                                 for the exact format; identical here)
+    <outdir>/buildings.geojson - the same buildings again, as plain
+                                 GeoJSON Polygon Features in raw lon/lat,
+                                 each with a `height` property -
+                                 SOLARCHVISION_BIM's own IMPORT.GEOJSON
+                                 projects and extrudes these itself, so
+                                 no projection or triangulation happens
+                                 here at all (see
+                                 SOLARCHVISION_OSM_3D_in_obj.py's own
+                                 "buildings.geojson format" notes;
+                                 identical here - note Overture's own
+                                 `min_height`/base-elevation concept for
+                                 building parts isn't representable this
+                                 way, so a part sitting atop another one
+                                 extrudes from the ground up in this file
+                                 specifically, unlike buildings.obj/.svs)
+    <outdir>/more_info.svs     - a header comment, a ground-rectangle
+                                 (Mesh2) line, and trees (if --trees-source
+                                 osm is used - see "Trees" below) - trees
+                                 stay here, not in buildings.geojson,
+                                 since IMPORT.GEOJSON has no way to turn a
+                                 Point into a real Tree object
 
 Why Overture instead of OSM/GlobalBuildingAtlas
 ------------------------------------------------
@@ -287,6 +305,7 @@ def main():
     ap.add_argument("--tessellation", type=int, default=0, help="Tessellation index (tes:) for buildings.svs Mesh lines (default: 0)")
     ap.add_argument("--layer", type=int, default=0, help="Layer index (lyr:) for buildings.svs Mesh lines (default: 0)")
     ap.add_argument("--no-buildings-svs", action="store_true", help="Skip writing buildings.svs (the SOLARCHVISION_BIM Mesh-command form)")
+    ap.add_argument("--no-buildings-geojson", action="store_true", help="Skip writing buildings.geojson (raw lon/lat Polygon Features with a 'height' property)")
 
     ap.add_argument("--trees-source", choices=["none", "osm"], default="none", help="Where to get trees from for more_info.svs. 'osm' fetches OpenStreetMap natural=tree nodes (requires `pip install osmnx` additionally). Default: none (Overture has no tree layer of its own).")
     ap.add_argument("--tree-default-height", type=float, default=10.0, help="Fallback tree height in meters when no height tag exists (only used with --trees-source osm; default: 10.0)")
@@ -304,6 +323,7 @@ def main():
     os.makedirs(outdir, exist_ok=True)
     buildings_path = os.path.join(outdir, "buildings.obj")
     buildings_svs_path = os.path.join(outdir, "buildings.svs")
+    buildings_geojson_path = os.path.join(outdir, "buildings.geojson")
     info_path = os.path.join(outdir, "more_info.svs")
 
     transformer, origin = get_projection_and_origin(args.lat, args.lon)
@@ -333,6 +353,7 @@ def main():
 
     writer = common.ObjWriter()
     mesh_writer = common.MeshWriter(lat=args.lat, lon=args.lon)
+    geojson_writer = common.GeoJsonWriter()
     n_written = 0
 
     if buildings_gdf is None or buildings_gdf.empty:
@@ -351,22 +372,35 @@ def main():
                 continue
 
             base_z, height = building_height_and_base(row, args.level_height, args.default_height)
+            # geom is raw (unprojected) lon/lat throughout - keep_within_radius()
+            # (above) only ever filters by a LOCAL projection it computes on the
+            # side, it never reassigns the geometry column - so `poly` below is
+            # already exactly what geojson_writer wants, no separate raw lookup
+            # needed (unlike SOLARCHVISION_OSM_3D_in_obj.py's own osmnx-based
+            # GeoDataFrame, which project_and_recenter_gdf() DOES reproject in
+            # place).
             for poly in common.iter_polygons(geom):
                 ext, holes = polygon_rings(poly, transformer, origin)
                 vcount, fcount = len(writer.vertices), len(writer.faces)
                 mcount = len(mesh_writer.lines)
+                gcount = len(geojson_writer.features)
                 writer.start_group(f"building_{n_written}")
                 try:
                     common.add_extruded_polygon(writer, ext, holes, height, base_z)
                     if not args.no_buildings_svs:
                         common.add_extruded_mesh(mesh_writer, ext, holes, height, base_z,
                                                   m=args.material, tes=args.tessellation, lyr=args.layer)
+                    if not args.no_buildings_geojson:
+                        # base_z has no equivalent in buildings.geojson (see this
+                        # script's own docstring) - height alone is written.
+                        geojson_writer.add_polygon(poly, height)
                     n_written += 1
                 except ValueError as e:
                     print(f"  skipping one building: {e}", file=sys.stderr)
                     del writer.vertices[vcount:]
                     del writer.faces[fcount:]
                     del mesh_writer.lines[mcount:]
+                    del geojson_writer.features[gcount:]
                     writer.groups.pop()
 
     if parts_gdf is not None and not parts_gdf.empty:
@@ -380,18 +414,22 @@ def main():
                 ext, holes = polygon_rings(poly, transformer, origin)
                 vcount, fcount = len(writer.vertices), len(writer.faces)
                 mcount = len(mesh_writer.lines)
+                gcount = len(geojson_writer.features)
                 writer.start_group(f"building_part_{n_written}")
                 try:
                     common.add_extruded_polygon(writer, ext, holes, height, base_z)
                     if not args.no_buildings_svs:
                         common.add_extruded_mesh(mesh_writer, ext, holes, height, base_z,
                                                   m=args.material, tes=args.tessellation, lyr=args.layer)
+                    if not args.no_buildings_geojson:
+                        geojson_writer.add_polygon(poly, height)
                     n_written += 1
                 except ValueError as e:
                     print(f"  skipping one building part: {e}", file=sys.stderr)
                     del writer.vertices[vcount:]
                     del writer.faces[fcount:]
                     del mesh_writer.lines[mcount:]
+                    del geojson_writer.features[gcount:]
                     writer.groups.pop()
 
     writer.write(buildings_path, generator="SOLARCHVISION_Overture_3D_in_obj.py")
@@ -401,6 +439,10 @@ def main():
     if not args.no_buildings_svs:
         mesh_writer.write(buildings_svs_path)
         print(f"Wrote {len(mesh_writer.lines)} Mesh faces to {buildings_svs_path}")
+
+    if not args.no_buildings_geojson:
+        geojson_writer.write(buildings_geojson_path)
+        print(f"Wrote {len(geojson_writer.features)} Polygon features to {buildings_geojson_path}")
 
     # ---- Trees (optional, from OSM) -> more_info.svs ----
     # Best-effort, like the parts fetch above: a failure here must not

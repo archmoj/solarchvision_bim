@@ -36,6 +36,9 @@ Options:
     --layer <n>                Layer index (lyr:) for Mesh lines (default: 0)
     --no-buildings-svs          Skip writing buildings.svs
 
+  buildings.geojson (raw lon/lat Polygon Features with a 'height' property):
+    --no-buildings-geojson       Skip writing buildings.geojson
+
   Trees (more_info.svs):
     --tree-default-height <m> Fallback tree height (default: 10.0)
     --no-trees                Skip fetching trees
@@ -46,7 +49,14 @@ Options:
 `);
 }
 
-const BOOLEAN_FLAGS = new Set(["include-parts", "no-trees", "no-ground", "no-buildings-svs", "help"]);
+const BOOLEAN_FLAGS = new Set([
+  "include-parts",
+  "no-trees",
+  "no-ground",
+  "no-buildings-svs",
+  "no-buildings-geojson",
+  "help",
+]);
 
 function parseArgs(argv) {
   const args = {
@@ -58,6 +68,7 @@ function parseArgs(argv) {
     tessellation: 0,
     layer: 0,
     nobuildingsSvs: false,
+    nobuildingsGeojson: false,
     treeDefaultHeight: 10.0,
     noTrees: false,
     groundPadding: 0.0,
@@ -75,6 +86,7 @@ function parseArgs(argv) {
       else if (name === "no-trees") args.noTrees = true;
       else if (name === "no-ground") args.noGround = true;
       else if (name === "no-buildings-svs") args.nobuildingsSvs = true;
+      else if (name === "no-buildings-geojson") args.nobuildingsGeojson = true;
       else if (name === "help") args.help = true;
       continue;
     }
