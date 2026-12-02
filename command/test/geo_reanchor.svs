@@ -1,0 +1,178 @@
+# Exercises geo-referencing end-to-end (command/README.md's own
+# "Location" section): BeginNewGroup's own geo=1 stamp, REANCHORGROUP,
+# and GOTOGEOREF - none of which have an image test yet.
+#
+# The mechanism, read from source before relying on it (geoReferences.
+# pde, extraCommands.pde's __BEGINNEWGROUP__/__REANCHORGROUP__/
+# __GOTOGEOREF__, functions.pde's convert_lonlat2XY):
+#   - BeginNewGroup's own x=?/y=? are read as lon/lat (not local x/y)
+#     only when geo=1 is given; with it, the group's extraParams get
+#     stamped with that raw lon/lat PLUS which numbered site-reference
+#     position (geoReferences.pde's allGeoRefs, dedup-by-exact-match)
+#     was current at that moment - under the key "geoOrigin" - the one
+#     piece of information a later REANCHORGROUP needs and can only
+#     capture at creation time.
+#   - A Box/Mesh4/etc right after BeginNewGroup never starts its own
+#     group (no allGroups.beginNewGroup() call anywhere in create3D.
+#     pde/extraCommands.pde's own __BOX__ etc. - confirmed by grep): its
+#     first Face/Solid just lands in whichever group is currently last
+#     (faces.pde's create(): "if (allGroups.num > 0) allGroups.Faces
+#     [allGroups.num - 1][1] = this.nodes.length - 1" unconditionally
+#     extends it), so the Box right after this script's own
+#     BeginNewGroup becomes that group's one member.
+#   - REANCHORGROUP re-projects the group's stored geoOrigin against
+#     TODAY's site reference and moves every member by the resulting
+#     delta - compensating for the site itself having moved, so the
+#     group stays pinned to the same real-world point. GOTOGEOREF moves
+#     the site reference ITSELF back to an earlier recorded position by
+#     id, without touching any already-built group on its own - a
+#     second REANCHORGROUP is what actually snaps a group back.
+#
+# Site A -> B delta (exact convert_lonlat2XY() arithmetic, DOUBLE_r_
+# Earth=6367470.0 - globalVariables.pde): moving the site from
+# (-79.3832, 43.6532) to (-79.3828, 43.6535) - roughly 32m east, 33m
+# north - means a group pinned to A's own real-world point should
+# re-anchor to local (-32.16, -33.34) once the site is at B. A small,
+# ungrouped marker face is placed at exactly that point below, purely
+# as a fixed visual target: if REANCHORGROUP is working, the moving Box
+# should land right on top of it in the second screenshot.
+#
+# Three REC.png calls from one single, NEVER-RE-FIT camera (3DModelSize
+# runs exactly once, below, before the Box ever moves - calling it again
+# after the move would re-center the view on wherever the Box now is,
+# hiding the very shift this script exists to show): the Box at its
+# original position, the Box after REANCHORGROUP (landing on the fixed
+# marker), and the Box after GotoGeoRef-back-to-A + a second
+# REANCHORGROUP (returning to its original position, proving the whole
+# round trip).
+#
+# NOTE on generating this baseline: the underlying move itself is
+# correct - verified directly by Save-ing the project XML right before
+# and right after REANCHORGROUP and reading back the group's own pivot/
+# point coordinates, bypassing rendering entirely. But in at least one
+# sandbox (Processing 4.4.7 under Xvfb software GL), the 3D viewport's
+# rendered pixels get stuck after the first SetLatLon+REANCHORGROUP in a
+# run - geo_reanchor_after/_roundtrip come out showing stale pre-move
+# state (or, if the camera is re-fit, blank sky) even though the UI's
+# own lat/lon text field updates correctly and the model data is right.
+# Adding extra "=" frame dividers (tried up to 3 extra) made no
+# difference, which rules out ordinary one-frame render lag. If this
+# baseline comes out wrong on a real machine too, it's a rendering/
+# bounding-box-cache invalidation bug in REANCHORGROUP's vertex move,
+# not a mistake in this script or in REANCHORGROUP's own math.
+
+# set test time - see schedule_gantt.svs's own comment on why this is
+# pinned; has no bearing on the Location/geo-reference system below.
+Year 2026
+Month 1
+Day 15
+Hour 10
+
+Delete all
+
+# --- Site A: the site reference the Box below gets geo-tagged against -
+SetLatLon 43.6532 -79.3832
+
+# --- Static scene furniture, created BEFORE any group exists (allGroups.
+# --- num is still 0 right after "Delete all" - faces.pde's own group-
+# --- auto-extend guard above is a no-op with no group to extend), so
+# --- neither of these two faces ever becomes part of the Box's own
+# --- group below, and REANCHORGROUP - which only ever touches the one
+# --- selected group - leaves both exactly where they are ------------
+Mesh4 m:18 tes:0 lyr:0 x1:-55 y1:-55 z1:0 x2:25 y2:-55 z2:0 x3:25 y3:25 z3:0 x4:-55 y4:25 z4:0
+
+# Fixed target marker at the exact local point the geo-tagged Box
+# should land on once the site moves to B and REANCHORGROUP runs -
+# convert_lonlat2XY(-79.3828, 43.6535, -79.3832, 43.6532) = (-32.16,
+# -33.34), computed the same way REANCHORGROUP itself will. m:1 (pure
+# opaque red, one of the 8 original cycling colors, materials.pde) so
+# it reads unmistakably against the m:18 lawn - a translucent material
+# was tried here first but didn't render in this sandbox's Processing
+# 4.4.7 pipeline, so this sticks to a plain opaque color. 10x10 (wider
+# than the 4x4 Box) so it stays easy to spot at this camera's zoom.
+Mesh4 m:1 tes:0 lyr:0 x1:-37.16 y1:-38.34 z1:0.05 x2:-27.16 y2:-38.34 z2:0.05 x3:-27.16 y3:-28.34 z3:0.05 x4:-37.16 y4:-28.34 z4:0.05
+
+# --- The one geo-tagged group: BeginNewGroup's x=?/y=? here ARE Site
+# --- A's own lon/lat (geo=1), so with the site reference already
+# --- sitting exactly on Site A (the SetLatLon just above), this
+# --- resolves to local (0,0) - convert_lonlat2XY(lon0,lat0,lon0,lat0)
+# --- is always (0,0) for identical points. geoOrigin gets stamped with
+# --- that same raw lon/lat and whichever geoReferences id Site A just
+# --- became (id 1, the very first position ever recorded this run) ---
+BeginNewGroup x=-79.3832 y=43.6532 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0 geo=1
+
+# The group's one member - lands inside it per this file's own header
+# comment on faces.pde's auto-extend. Sits on the ground (z 0..4),
+# centered on the group's own (0,0) pivot above.
+Box m:2 tes:0 lyr:0 x:0 y:0 z:2 dx:4 dy:4 dz:4 r:0
+
+Select Groups
+Select last
+
+# Fixed camera, set ONCE: Top view (clearest, undistorted read of a
+# purely horizontal lon/lat-driven shift) sized to fit everything
+# currently in the scene - the lawn, the fixed target marker, AND the
+# Box's own starting position - so the Box staying on screen after its
+# ~46m move is a property of THIS one fit, not a lucky accident. Never
+# called again below - see this file's own header comment on why.
+ENLARGE3D
+=======
+
+TOP
+3DModelSize
+
+REC.png geo_reanchor_before
+
+# A frame for REC.png above to actually finish capturing before the
+# state-changing commands below run - same "=" divider mechanism this
+# file's header comment and house_site_schedule.svs's own comment on
+# its Gantt REC.png explain in full; without it, SetLatLon/REANCHORGROUP
+# below could execute before the capture resolves, so this "before"
+# screenshot would end up showing post-move state instead.
+=======
+
+# --- Site B: ~32m east, ~33m north of Site A (this file's own header
+# --- comment has the exact convert_lonlat2XY() arithmetic) -----------
+SetLatLon 43.6535 -79.3828
+
+# A frame for the site move itself to settle before REANCHORGROUP reads
+# it below - same reasoning as every other divider in this file.
+=======
+
+# Re-select (defensive - REANCHORGROUP requires exactly the one group
+# selected, nothing else, same precondition EXTRAPARAMS.SET/.REMOVE
+# share; cheap insurance against SetLatLon having touched the 3D
+# selection, same idiom select_by_index_reschedule.svs's own repeated
+# "Select WBS 0" uses for a different command with a similar
+# precondition).
+Select Groups
+Select last
+REANCHORGROUP
+
+=======
+
+REC.png geo_reanchor_after
+
+# Same reasoning as the divider right after geo_reanchor_before above -
+# a settle frame so this capture finishes before GotoGeoRef/REANCHORGROUP
+# below change state again.
+=======
+
+# --- Back to Site A: GOTOGEOREF jumps the SITE back to geoReferences
+# --- id 1 (Site A, recorded first, above) - note this alone does NOT
+# --- move the Box back; only the site reference moves. The Box stays
+# --- exactly where the first REANCHORGROUP left it until re-anchored
+# --- again right below -------------------------------------------
+GotoGeoRef ref=1
+
+# Same reasoning as the divider right after SetLatLon above - a frame
+# for the site move to settle before REANCHORGROUP reads it below.
+=======
+
+Select Groups
+Select last
+REANCHORGROUP
+
+=======
+
+REC.png geo_reanchor_roundtrip
