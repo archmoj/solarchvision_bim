@@ -1,0 +1,124 @@
+# Exercises `BoxSelect` (command/README.md's own "Selection and editing"
+# section's `BOXSELECT` entry, implemented in extraCommands.pde's own
+# __BOXSELECT__() and select3D.pde's own Select3D.selectBox()) - the
+# world-space, axis-aligned-box counterpart to `RectSelect`'s own
+# screen-space rectangle. Three independent things are exercised below,
+# each verified (not assumed) by actually running this script and
+# inspecting the saved project XML's own <select3D polylineSelection="..."/>
+# attribute after every step:
+#
+#   1. WINDOW vs CROSSING containment (`mode=window|crossing`) -
+#      select3D.pde's own boxTest_vertex()/selectBox() header comment:
+#      `window` only includes an object if EVERY one of its own vertices
+#      lands inside the box; `crossing` includes it if ANY single vertex
+#      does. Since there's no real mouse drag behind a typed/scripted
+#      BoxSelect at all (extraCommands.pde's own __BOXSELECT__() header
+#      comment), `mode` defaults to `window` when left out, rather than
+#      inheriting a leftover real mouseButton the way an unscripted
+#      RectSelect call would.
+#
+#   2. REPLACE/ADD/SUBTRACT combining - normally driven by Shift (add)/
+#      Ctrl (subtract) held during a real mouse drag, which a typed
+#      script can't simulate directly. The actual command-line way in
+#      (found by reading actions.pde, not assumed): `Window Select` /
+#      `Window Select+` / `Window Select-` (documented under
+#      "Selection" for RectSelect's own click-and-drag tool) set the
+#      SAME shared global `addNewSelectionToPreviousSelection` (0/1/-1)
+#      that BoxSelect's own selectBox()/toggleSelection() already read -
+#      BOXSELECT's own header comment confirms this explicitly ("same
+#      toggleSelection()/addNewSelectionToPreviousSelection() add(1)/
+#      subtract(-1)/replace(0) semantics" as RectSelect) - so calling one
+#      of these three actions before a BoxSelect is the only way to pick
+#      a combine mode for it from script. `replace` (0) deselects
+#      everything before applying the box; `add` (1) only ever appends
+#      newly-qualifying objects, leaving whatever's already selected
+#      alone (never a toggle-off for something already selected); and
+#      `subtract` (-1) only ever removes objects that qualify under the
+#      box, leaving everything else in the current selection untouched
+#      (toggleSelection(), select3D.pde).
+#
+#   3. `geo=1` - reinterprets BOTH corners' `x,y` as `lon,lat`,
+#      independently converted through the exact same
+#      convert_lonlat2XY(locationLongitude, locationLatitude, ...)
+#      projection used elsewhere (applyGeoXY(), extraCommands.pde) -
+#      RectSelect has no equivalent, since its own x1/y1/x2/y2 are
+#      screen pixels, not a world position (applyGeoXY()'s own header
+#      comment). `Location Longitude 0` / `Location Latitude 0` below
+#      pin the project's site to a known, hand-computable origin so the
+#      lon/lat corners used here are exact, independently-derived
+#      inverses (functions.pde's own convert_XY2lonlat(), the documented
+#      exact inverse of convert_lonlat2XY()) of a plain-meters box that's
+#      verified to select the same object both ways.
+#
+# Four Polylines set up the three tests, well-separated in space so no
+# region below ever overlaps another by accident:
+#   - "Inside1" (2,2,0)-(8,8,0): fully inside the x:[0,10] y:[0,10] test
+#     box used by test 1 - both vertices inside under EITHER mode
+#   - "Straddle1" (5,5,0)-(20,20,0): only its first vertex falls inside
+#     that same box - included under `crossing`, excluded under `window`
+#     - this is what actually distinguishes the two modes below
+#   - "Inside2" (45,45,0)-(55,55,0): the x:[40,60] y:[40,60] region used
+#     by test 3 (geo=1), picked far from every other region
+#   - "Inside3" (102,102,0)-(108,108,0): the x:[100,110] y:[100,110]
+#     region used by test 2 (add/subtract), likewise its own region
+#
+# Verified results (project-XML polylineSelection indices, 0=Inside1,
+# 1=Straddle1, 2=Inside2, 3=Inside3):
+#   - test 1, window:    "0"   (Inside1 only)
+#   - test 1, crossing:  "0|1" (Inside1 AND Straddle1)
+#   - test 2, after replace-select Inside1 then add-select Inside3:
+#                        "0|3" (both - add never touches Inside1)
+#   - test 2, after a further subtract-select over Inside1's own region:
+#                        "3"   (Inside3 only - subtract only ever removes
+#                        what the box reaches, Inside3 stays untouched)
+#   - test 3, direct world-meters box over Inside2's region: "2"
+#   - test 3, the same box given as `geo=1` lon/lat corners instead: "2"
+#     (byte-for-byte the SAME result as the plain-meters call just
+#     above, confirming the lon/lat round-trip)
+#
+# The Clash-Detection-tab-style "below the fold" screenshot limitation
+# found in earlier tests doesn't apply here - BoxSelect's own, and only,
+# visible effect is the 3D-viewport selection highlight itself, which
+# the final screenshot below captures directly (shows the Location
+# panel's own Latitude/Longitude Spinners reading back the "0"/"0" this
+# script set, plus the single Polyline left selected by the very last
+# BoxSelect call above).
+
+Delete all
+
+Location Longitude 0
+Location Latitude 0
+
+Polyline m:0 tes:0 lyr:0 2,2,0 8,8,0
+Polyline m:0 tes:0 lyr:0 5,5,0 20,20,0
+Polyline m:0 tes:0 lyr:0 45,45,0 55,55,0
+Polyline m:0 tes:0 lyr:0 102,102,0 108,108,0
+Select lines last
+Deselect All
+
+BoxSelect x1:0 y1:0 z1:-1 x2:10 y2:10 z2:1 mode:window
+
+Deselect All
+BoxSelect x1:0 y1:0 z1:-1 x2:10 y2:10 z2:1 mode:crossing
+
+Deselect All
+Window Select
+BoxSelect x1:0 y1:0 z1:-1 x2:10 y2:10 z2:1 mode:window
+Window Select+
+BoxSelect x1:100 y1:100 z1:-1 x2:110 y2:110 z2:1 mode:window
+
+Window Select-
+BoxSelect x1:0 y1:0 z1:-1 x2:10 y2:10 z2:1 mode:window
+
+Window Select
+Deselect All
+BoxSelect x1:40 y1:40 z1:-1 x2:60 y2:60 z2:1 mode:window
+
+Deselect All
+BoxSelect x1:0.00035992806885128847 y1:0.0003599280688441866 z1:-1 x2:0.0005398921032902487 y2:0.0005398921032662799 z2:1 mode:window geo:1
+
+=======
+
+Top
+3DModelSize
+REC.png box_select_mode_result
