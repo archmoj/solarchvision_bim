@@ -21,7 +21,7 @@
 // one id is always correct, and it means a group re-anchored once to
 // a position is automatically still "current" the next time the site
 // comes back to it, with no second re-anchor needed. "Current" is
-// whichever id the latest record() call matched or appended - tracked
+// whichever id the latest recordPosition() call matched or appended - tracked
 // explicitly (currentId), not assumed to be the last array slot,
 // since a reuse can point back into an earlier one.
 //
@@ -48,7 +48,7 @@ class GeoReferences {
   // already in the history (wherever it sits, not just the latest),
   // otherwise appends a new one - either way, returns the id (1-based)
   // that's now current.
-  int record (float lon, float lat) {
+  int recordPosition (float lon, float lat) {
     for (int i = 0; i < this.num; i++) {
       if ((this.Lon[i] == lon) && (this.Lat[i] == lat)) {
         this.currentId = i + 1;
@@ -100,11 +100,11 @@ class GeoReferences {
     this.num = this.Lon.length;
     locationLongitude = XML_getLatLon(child, "currentLon");
     locationLatitude = XML_getLatLon(child, "currentLat");
-    // record()'s own history array is float[] (unchanged - see this
-    // file's class-level Lon/Lat fields above); locationLongitude/
+    // recordPosition()'s own history array is float[] (unchanged - see this
+    // file's own top-of-class Lon/Lat fields above); locationLongitude/
     // locationLatitude are double now (station.pde), so this narrows
     // explicitly for that call only, same as currentGeoRefId() below.
-    this.record((float) locationLongitude, (float) locationLatitude); // reconciles currentId against the just-restored array
+    this.recordPosition((float) locationLongitude, (float) locationLatitude); // reconciles currentId against the just-restored array
   }
 }
 
@@ -117,5 +117,5 @@ GeoReferences allGeoRefs = new GeoReferences();
 // than requiring every move path to separately remember to call into
 // this file - see this file's own header comment for why that's safe.
 int currentGeoRefId () {
-  return allGeoRefs.record((float) locationLongitude, (float) locationLatitude);
+  return allGeoRefs.recordPosition((float) locationLongitude, (float) locationLatitude);
 }

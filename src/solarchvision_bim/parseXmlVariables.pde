@@ -193,7 +193,7 @@ void parse_XML_variables (XML xml, boolean desired_diag, boolean restoreViewport
   if (allGeoRefs.num == 0) {
     locationLongitude = ((float) STATION.getLongitude());
     locationLatitude = ((float) STATION.getLatitude());
-    allGeoRefs.record((float) locationLongitude, (float) locationLatitude);
+    allGeoRefs.recordPosition((float) locationLongitude, (float) locationLatitude);
   }
 
   allPoints.from_XML(geometryGroup);
