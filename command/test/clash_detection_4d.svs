@@ -1,0 +1,168 @@
+# Exercises `Select Likely Spatio-Temporal Clashes` (command/README.md's
+# "4D" clash-detection feature, implemented end-to-end in
+# attemptClashDetection.pde) - a one-shot, non-mutating sweep over every
+# pair of Polylines that are EACH linked to a DIFFERENT Activity (a
+# same-Activity pair is skipped, and an unlinked Polyline is skipped
+# entirely). "4D" = a spatial (3D) clearance test that only runs at all
+# once a temporal gate passes first: a pair is even considered only if
+# the two Activities' own Planned Start/Finish windows overlap.
+#
+# attemptClashDetection.pde itself (read in full before writing this
+# script, not assumed) is what this script's own design and its
+# expected results rest on:
+#   - the spatial test is a closest-point segment-to-segment distance
+#     (closestPoints_segmentXsegment()), not a plain intersection test -
+#     it correctly handles two 3D segments that pass near but never
+#     truly touch, which is exactly what every pair below is built from
+#   - the single overall-closest 3D point pair found for a candidate is
+#     decomposed into a HORIZONTAL (XY-plane) gap and a VERTICAL (|dz|)
+#     gap, each checked independently against its own combined/summed
+#     required clearance - a pair only clashes if BOTH gaps are under
+#     clearance AT ONCE. This is a box test, not a sphere test: e.g. a
+#     road passing UNDER a track on a bridge can be razor-tight in plan
+#     view yet never clash, so long as the vertical separation alone
+#     clears - Pair 2 below is built specifically to exercise this
+#   - clearance is read per-Polyline from that Polyline's own Extra
+#     Params ("clashClearance" horizontal / "clashVerticalClearance"
+#     vertical - EXTRAPARAMS.SET is the generic command-line way to set
+#     either, though it's not used below), falling back to the
+#     project-wide defaults `clashClearanceDefault` /
+#     `clashVerticalClearanceDefault` - BOTH of which are hardcoded to 1
+#     (metre) in globalVariables.pde, confirmed (via grep of
+#     valueModifier.pde/extraCommands.pde/actions.pde) to have NO
+#     command-line setter anywhere - they're Spinner-UI-only fields on
+#     the Clash Detection tab (drawScheduleClashDetectionTab(),
+#     uiRollout.pde). This script therefore deliberately builds every
+#     pair's own geometry AROUND those fixed 1m/1m defaults rather than
+#     trying to override them
+#   - the command has a real, visible side effect unique among this
+#     section's one-shot reports: it REPLACES the current 3D selection
+#     with every clashing Polyline found (a zero-hit run simply clears
+#     the selection instead). The result itself
+#     (UI_rollout.clashDetectionResult) is never saved to the project
+#     file and is invalidated by the very next Schedule OR Scene3D edit
+#     of any kind (invalidateClashDetectionResult(), called from both
+#     endScheduleChange() and endScene3DChange() - uiRollout.pde)
+#
+# This script builds 3 Road/Track Polyline pairs, one per outcome:
+#   - Pair 1 ("Road/Track Activity 1"): horizontal gap 1m (y=0 vs y=1),
+#     vertical gap 0m, Activities' own date windows overlapping
+#     (06-01..06-10 vs 06-05..06-15) -> both gaps under the 1m/1m
+#     default clearance at once -> CLASHES
+#   - Pair 2 ("Road/Track Activity 2"): same tight 1m horizontal gap
+#     (y=100 vs y=101) as Pair 1, but a 5m VERTICAL gap (z=0 vs z=5) and
+#     the same overlapping date windows as Pair 1 - clears vertically
+#     even though it's just as tight in plan view -> does NOT clash
+#     (the "road under a bridge" case the box-vs-sphere test exists
+#     for)
+#   - Pair 3 ("Road/Track Activity 3"): identical tight 1m/0m geometry
+#     to Pair 1 (y=200 vs y=201, z=0 both), but non-overlapping date
+#     windows (06-01..06-10 vs 07-01..07-10) -> fails the temporal gate
+#     before the spatial test ever runs -> does NOT clash
+#
+# Verified (not assumed) by actually running this script and inspecting
+# the saved project XML: every Polyline's own extraParams.activityId
+# correctly matches its intended Activity's own persistentId, and the
+# saved <select3D ... polylineSelection="0|1" .../> attribute confirms
+# the sweep left exactly Polylines 0 and 1 (Pair 1's own Road/Track)
+# selected afterward - independently confirming exactly one clash was
+# found, and that it's the correct pair.
+#
+# The Clash Detection tab's own "N clash(es) found (worst gap first)"
+# report list sits below that tab's fixed-height panel content (same
+# below-the-fold limitation already found for the Activities tab in
+# parallelize_split_activity.svs), so the Show Schedule Clash Detection
+# screenshot below is only used to confirm the tab's own Spinner
+# settings (Default Horizontal/Vertical Clearance both read back as the
+# true, unmodified default of 1m each, Use Tessellated Curves off) -
+# the actual clash result is confirmed above via the <select3D> XML
+# evidence instead, which is complete and unambiguous on its own.
+#
+# Switching to "Show Schedule Clash Detection" is itself a
+# render-affecting tab switch, so (as in every prior test this session)
+# it gets its own settle frame first - confirmed necessary here too: an
+# earlier attempt without the "=======" divider captured a completely
+# blank rollout panel.
+
+Year 2026
+Month 1
+Day 15
+Hour 10
+
+Delete all
+
+New Root WBS
+SetWbsName Roads And Tracks
+
+Select WBS 0
+New Activity
+SetActivityName Road Activity 1
+SetActivityPlannedStart 2026-06-01
+SetActivityPlannedFinish 2026-06-10
+
+Polyline m:0 tes:0 lyr:0 0,0,0 50,0,0
+Select lines last
+Select Activity 0
+Link Current Selection
+
+Select WBS 0
+New Activity
+SetActivityName Track Activity 1
+SetActivityPlannedStart 2026-06-05
+SetActivityPlannedFinish 2026-06-15
+
+Polyline m:0 tes:0 lyr:0 0,1,0 50,1,0
+Select lines last
+Select Activity 1
+Link Current Selection
+
+Select WBS 0
+New Activity
+SetActivityName Road Activity 2
+SetActivityPlannedStart 2026-06-01
+SetActivityPlannedFinish 2026-06-10
+
+Polyline m:0 tes:0 lyr:0 0,100,0 50,100,0
+Select lines last
+Select Activity 2
+Link Current Selection
+
+Select WBS 0
+New Activity
+SetActivityName Track Activity 2
+SetActivityPlannedStart 2026-06-05
+SetActivityPlannedFinish 2026-06-15
+
+Polyline m:0 tes:0 lyr:0 0,101,5 50,101,5
+Select lines last
+Select Activity 3
+Link Current Selection
+
+Select WBS 0
+New Activity
+SetActivityName Road Activity 3
+SetActivityPlannedStart 2026-06-01
+SetActivityPlannedFinish 2026-06-10
+
+Polyline m:0 tes:0 lyr:0 0,200,0 50,200,0
+Select lines last
+Select Activity 4
+Link Current Selection
+
+Select WBS 0
+New Activity
+SetActivityName Track Activity 3
+SetActivityPlannedStart 2026-07-01
+SetActivityPlannedFinish 2026-07-10
+
+Polyline m:0 tes:0 lyr:0 0,201,0 50,201,0
+Select lines last
+Select Activity 5
+Link Current Selection
+
+Select Likely Spatio-Temporal Clashes
+
+=======
+
+Show Schedule Clash Detection
+REC.png clash_detection_4d_tab
