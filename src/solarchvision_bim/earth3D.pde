@@ -34,7 +34,7 @@ class Earth3D {
     this.lon_step = this.clipRadiusDegrees_Lon / 32.0;
 
     // now recompute this:
-    this.clipRadiusDegrees_Lon = computeClipRadiusDegreesLon(STATION.getLatitude());
+    this.clipRadiusDegrees_Lon = computeClipRadiusDegreesLon(((float) STATION.getLatitude()));
   }
 
   // Spacing (in degrees) of the displayed lat/lon grid lines - independent
@@ -252,8 +252,8 @@ class Earth3D {
   float cachedLevelOfDetail = Float.NaN;
 
   void resolveTextureSource () {
-    float stationLon = STATION.getLongitude();
-    float stationLat = STATION.getLatitude();
+    float stationLon = ((float) STATION.getLongitude());
+    float stationLat = ((float) STATION.getLatitude());
 
     if ((abs(stationLon - this.cachedStationLon) < 0.0001) &&
         (abs(stationLat - this.cachedStationLat) < 0.0001) &&
@@ -444,8 +444,8 @@ class Earth3D {
 
   boolean win3DCache_isValid () {
     return this.win3DCache != null &&
-      this.win3DCache_stationLat                 == STATION.getLatitude() &&
-      this.win3DCache_stationLon                 == STATION.getLongitude() &&
+      this.win3DCache_stationLat                 == ((float) STATION.getLatitude()) &&
+      this.win3DCache_stationLon                 == ((float) STATION.getLongitude()) &&
       this.win3DCache_clipRadiusDegrees_Lat       == this.clipRadiusDegrees_Lat &&
       this.win3DCache_clipRadiusDegrees_Lon       == this.clipRadiusDegrees_Lon &&
       this.win3DCache_lat_step                    == this.lat_step &&
@@ -473,8 +473,8 @@ class Earth3D {
   }
 
   void win3DCache_recordState () {
-    this.win3DCache_stationLat                = STATION.getLatitude();
-    this.win3DCache_stationLon                = STATION.getLongitude();
+    this.win3DCache_stationLat                = ((float) STATION.getLatitude());
+    this.win3DCache_stationLon                = ((float) STATION.getLongitude());
     this.win3DCache_clipRadiusDegrees_Lat      = this.clipRadiusDegrees_Lat;
     this.win3DCache_clipRadiusDegrees_Lon      = this.clipRadiusDegrees_Lon;
     this.win3DCache_lat_step                   = this.lat_step;
@@ -650,8 +650,8 @@ class Earth3D {
     ArrayList<float[][]> majorGridEdgeBatch = isWin3D ? new ArrayList<float[][]>() : null;
     ArrayList<float[][]> minorGridEdgeBatch = isWin3D ? new ArrayList<float[][]>() : null;
 
-    float stationLon = STATION.getLongitude();
-    float stationLat = STATION.getLatitude();
+    float stationLon = ((float) STATION.getLongitude());
+    float stationLat = ((float) STATION.getLatitude());
 
     // Used as the "ground plane" baseline in buildSubFace(), instead of
     // STATION.getElevation() - the elevation image's own estimate at other
@@ -1013,8 +1013,8 @@ class Earth3D {
                                    float CEN_lon, float CEN_lat, float ScaleX, float ScaleY) {
     FaceVertex vtx = new FaceVertex();
 
-    float tb = -STATION.getLongitude();
-    float ta = 90 - STATION.getLatitude();
+    float tb = -((float) STATION.getLongitude());
+    float ta = 90 - ((float) STATION.getLatitude());
 
     if (this.showTexture()) {
       float lon = b - CEN_lon;
@@ -1082,7 +1082,7 @@ class Earth3D {
   // by DOUBLE_r_Earth + stationElevationBump, and stationElevationBump is
   // itself derived from the station's own coordinate (see draw()).
   FaceVertex buildStationVertex (float CEN_lon, float CEN_lat, float ScaleX, float ScaleY) {
-    return buildVertex(STATION.getLatitude(), STATION.getLongitude(), CEN_lon, CEN_lat, ScaleX, ScaleY);
+    return buildVertex(((float) STATION.getLatitude()), ((float) STATION.getLongitude()), CEN_lon, CEN_lat, ScaleX, ScaleY);
   }
 
 

@@ -18,6 +18,21 @@ interface FloatSetter {
   void set(float v);
 }
 
+// double counterparts of FloatGetter/FloatSetter, for putValueActionDouble
+// (below) alone - the one place (valueModifier.pde's Location Latitude/
+// Longitude, backing the "location_latitude"/"location_longitude"
+// command-line actions) that needs to read/write a double field without
+// narrowing it to float first. See xmlHelpers.pde's XML_setLatLon header
+// comment for why those two fields are double at all, and uiRollout.
+// pde's SpinnerDouble for the GUI-spinner side of the same fix.
+interface DoubleGetter {
+  double get();
+}
+
+interface DoubleSetter {
+  void set(double v);
+}
+
 // Follow-up work to run right after a spinner-style command actually
 // changes a field's value. Receives the value before and after the
 // change, since a few fields (e.g. Select3D.position) apply a delta
@@ -208,6 +223,45 @@ void putValueAction(String name, FloatGetter getter, FloatSetter setter, float m
 
 void putValueAction(String name, FloatGetter getter, FloatSetter setter, float min_v, float max_v, float step, int update1, int update2, int update3) {
   putValueAction(name, getter, setter, () -> min_v, () -> max_v, step, update1, update2, update3, null);
+}
+
+// double counterpart of putValueAction's own fixed-bounds overload
+// (above), for Location Latitude/Longitude alone - same validate/round/
+// apply/revise shape, just without ever narrowing the typed value or
+// the backing field to float along the way. funcs.roundTo(double,double)
+// (functions.pde) is the double overload added alongside this; no
+// OnChange support here since neither current caller (valueModifier.pde)
+// needs one - add it the same way putValueAction's own onChanged
+// parameter works if a future double field does.
+void putValueActionDouble(String name, DoubleGetter getter, DoubleSetter setter, double min_v, double max_v, double step, int update1, int update2, int update3) {
+  putAction(name, (args) -> {
+    if (args.length < 2) {
+      printError(name + " " + nf((float) min_v, 0, 0) + ".." + nf((float) max_v, 0, 0));
+      return;
+    }
+
+    double requested;
+    try {
+      requested = Double.parseDouble(args[1]);
+    }
+    catch (Exception ex) {
+      printError("Invalid value for " + name + ": " + args[1]);
+      return;
+    }
+
+    if ((requested < min_v) || (requested > max_v)) {
+      printError(name + " must be between " + nf((float) min_v, 0, 0) + " and " + nf((float) max_v, 0, 0));
+      return;
+    }
+
+    double newValue = funcs.roundTo(requested, step);
+    double oldValue = getter.get();
+
+    if (newValue != oldValue) {
+      setter.set(newValue);
+      reviseByUpdateFlags(update1, update2, update3);
+    }
+  });
 }
 
 // putValueAction (above)'s own counterpart for a PER-ENTITY typed field -
@@ -3030,13 +3084,13 @@ void build_allActions() {
 
   putAction("Map Zoom Out", () -> {
     WORLD.zoom = (WORLD.zoom - 1 + 10) % 10;
-    WORLD.VIEW_id = WORLD.FindGoodViewport(locationLongitude, locationLatitude);
+    WORLD.VIEW_id = WORLD.FindGoodViewport((float) locationLongitude, (float) locationLatitude);
     requestWorldRedraw();
   });
 
   putAction("Map Zoom In", () -> {
     WORLD.zoom = (WORLD.zoom + 1) % 10;
-    WORLD.VIEW_id = WORLD.FindGoodViewport(locationLongitude, locationLatitude);
+    WORLD.VIEW_id = WORLD.FindGoodViewport((float) locationLongitude, (float) locationLatitude);
     requestWorldRedraw();
   });
 

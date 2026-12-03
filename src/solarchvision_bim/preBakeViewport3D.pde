@@ -110,7 +110,7 @@ void preBakeViewport () {
   boolean[] Map_SunBelowHorizon = new boolean [n_Map];
 
   for (int m = 0; m < n_Map; m++) {
-    float[] SunR = funcs.SunPosition(STATION.getLatitude(), Map_DATE_ANGLE[m], Map_HOUR_ANGLE[m]);
+    float[] SunR = funcs.SunPosition(((float) STATION.getLatitude()), Map_DATE_ANGLE[m], Map_HOUR_ANGLE[m]);
 
     Map_DirectVector[m][0] = SunR[1];
     Map_DirectVector[m][1] = SunR[2];

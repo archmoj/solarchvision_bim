@@ -92,7 +92,7 @@ class Sky3D {
   // result in a local, since none of them share a parameter chain simple
   // enough to just pass it through.
   boolean sunIsBelowHorizon () {
-    float[] SunR = funcs.SunPosition(STATION.getLatitude(), SHADE_DATE_ANGLE, SHADE_HOUR_ANGLE);
+    float[] SunR = funcs.SunPosition(((float) STATION.getLatitude()), SHADE_DATE_ANGLE, SHADE_HOUR_ANGLE);
     return SunR[3] <= 0;
   }
 

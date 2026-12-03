@@ -46,6 +46,25 @@ class Functions {
     return c;
   }
 
+  // double counterpart of roundTo (above) - same floor/ceil-and-pick-
+  // nearest logic, just without the float narrowing, for the one place
+  // that needs to round a double (lat/lon) without losing precision
+  // below float's ~7-significant-digit resolution first (uiRollout.
+  // pde's SpinnerDouble, valueModifier.pde's Location Latitude/
+  // Longitude). Math.floor/Math.ceil (not Processing's floor()/ceil(),
+  // which take and return float) keep everything in double throughout.
+  double roundTo (double a, double b) {
+    double a_floor = Math.floor(a / b) * b;
+    double a_ceil = Math.ceil(a / b) * b;
+    double c;
+    if ((a - a_floor) > (a_ceil - a)) {
+      c = a_ceil;
+    } else {
+      c = a_floor;
+    }
+    return c;
+  }
+
   float[] convert_lonlat2XY (double lon0, double lat0, double lon, double lat) {
     double du = ((lon - lon0) / 180.0) * (PI * DOUBLE_r_Earth);
     double dv = ((lat - lat0) / 180.0) * (PI * DOUBLE_r_Earth);
@@ -753,8 +772,8 @@ class Functions {
     float b = cosDeclination * -this.cos_ang(hourAngle15);
     float c = cosDeclination * this.sin_ang(hourAngle15);
     float x = c;
-    float y = -(a * this.cos_ang(STATION.getLatitude()) + b * this.sin_ang(STATION.getLatitude()));
-    float z = -a * this.sin_ang(STATION.getLatitude()) + b * this.cos_ang(STATION.getLatitude());
+    float y = -(a * this.cos_ang(((float) STATION.getLatitude())) + b * this.sin_ang(((float) STATION.getLatitude())));
+    float z = -a * this.sin_ang(((float) STATION.getLatitude())) + b * this.cos_ang(((float) STATION.getLatitude()));
     float Io = 1367.0; // W/m²
     Io = Io * (1.0 - (0.0334 * this.sin_ang(DateAngle)));
     float ALT_ = (this.asin_ang(z)) * PI / 180;

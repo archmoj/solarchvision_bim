@@ -370,7 +370,7 @@ class Moon3D {
   SkyFrame computeFrame () {
     SkyFrame f = new SkyFrame();
 
-    float stationLat = STATION.getLatitude();
+    float stationLat = ((float) STATION.getLatitude());
     f.ta = 90 - stationLat;
 
     // Real position tracking, same architecture as sun3D.pde: MoonR/tA/tB
@@ -472,7 +472,7 @@ class Moon3D {
 
   boolean win3DCache_isValid () {
     return this.win3DCache != null &&
-      this.win3DCache_stationLat                == STATION.getLatitude() &&
+      this.win3DCache_stationLat                == ((float) STATION.getLatitude()) &&
       this.win3DCache_SHADE_DATE_ANGLE           == SHADE_DATE_ANGLE &&
       this.win3DCache_SHADE_HOUR_ANGLE           == SHADE_HOUR_ANGLE &&
       this.win3DCache_SHADE_EPOCH_DAY            == SHADE_EPOCH_DAY &&
@@ -489,7 +489,7 @@ class Moon3D {
   }
 
   void win3DCache_recordState () {
-    this.win3DCache_stationLat                = STATION.getLatitude();
+    this.win3DCache_stationLat                = ((float) STATION.getLatitude());
     this.win3DCache_SHADE_DATE_ANGLE           = SHADE_DATE_ANGLE;
     this.win3DCache_SHADE_HOUR_ANGLE           = SHADE_HOUR_ANGLE;
     this.win3DCache_SHADE_EPOCH_DAY            = SHADE_EPOCH_DAY;

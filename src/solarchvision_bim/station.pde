@@ -3,8 +3,8 @@ class STATION {
   final static String CLASS_STAMP = "station";
 
   float elevation = 0;
-  float latitude = 0;
-  float longitude = 0;
+  double latitude = 0;
+  double longitude = 0;
   float timezoneLongitude = 0;
   String code = "";
   String city = "";
@@ -18,8 +18,8 @@ class STATION {
 
 
   public float getElevation () { return this.elevation; }
-  public float getLatitude () { return this.latitude; }
-  public float getLongitude () { return this.longitude; }
+  public double getLatitude () { return this.latitude; }
+  public double getLongitude () { return this.longitude; }
   public float getTimezoneLongitude () { return this.timezoneLongitude; }
   public String getCode () { return this.code; }
   public String getCity () { return this.city; }
@@ -35,10 +35,10 @@ class STATION {
   public void setElevation (float elevation) {
     this.elevation = elevation;
   }
-  public void setLatitude (float latitude) {
+  public void setLatitude (double latitude) {
     this.latitude = latitude;
   }
-  public void setLongitude (float longitude) {
+  public void setLongitude (double longitude) {
     this.longitude = longitude;
   }
   public void setTimezoneLongitude (float timezoneLongitude) {
@@ -129,8 +129,8 @@ class STATION {
     this.setCountry(XML_getString(child, "country"));
 
     this.setElevation(XML_getFloat(child, "elevation"));
-    this.setLatitude(XML_getFloat(child, "latitude"));
-    this.setLongitude(XML_getFloat(child, "longitude"));
+    this.setLatitude(XML_getLatLon(child, "latitude"));
+    this.setLongitude(XML_getLatLon(child, "longitude"));
     this.setTimezoneLongitude(XML_getFloat(child, "timezoneLongitude"));
 
     this.setEnsembleForecastFilename(XML_getString(child, "ensembleForecastFileName"));

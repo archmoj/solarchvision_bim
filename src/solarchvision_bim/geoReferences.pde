@@ -98,9 +98,13 @@ class GeoReferences {
     this.Lon = XML_getFloatArray(child, "lon");
     this.Lat = XML_getFloatArray(child, "lat");
     this.num = this.Lon.length;
-    locationLongitude = XML_getFloat(child, "currentLon");
-    locationLatitude = XML_getFloat(child, "currentLat");
-    this.record(locationLongitude, locationLatitude); // reconciles currentId against the just-restored array
+    locationLongitude = XML_getLatLon(child, "currentLon");
+    locationLatitude = XML_getLatLon(child, "currentLat");
+    // record()'s own history array is float[] (unchanged - see this
+    // file's class-level Lon/Lat fields above); locationLongitude/
+    // locationLatitude are double now (station.pde), so this narrows
+    // explicitly for that call only, same as currentGeoRefId() below.
+    this.record((float) locationLongitude, (float) locationLatitude); // reconciles currentId against the just-restored array
   }
 }
 
@@ -113,5 +117,5 @@ GeoReferences allGeoRefs = new GeoReferences();
 // than requiring every move path to separately remember to call into
 // this file - see this file's own header comment for why that's safe.
 int currentGeoRefId () {
-  return allGeoRefs.record(locationLongitude, locationLatitude);
+  return allGeoRefs.record((float) locationLongitude, (float) locationLatitude);
 }

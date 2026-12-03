@@ -237,7 +237,7 @@ class SolarImpacts {
       this.win3DOverlay_temporalFilterSetting    == STUDY.temporalFilterSetting &&
       this.win3DOverlay_skyScenarioSetting       == STUDY.skyScenarioSetting &&
       this.win3DOverlay_beginDay                 == TIME.beginDay &&
-      this.win3DOverlay_stationLat                == STATION.getLatitude() &&
+      this.win3DOverlay_stationLat                == ((float) STATION.getLatitude()) &&
       this.win3DOverlay_currentDataSource        == currentDataSource &&
       this.win3DOverlay_sampleYearStart          == sampleYearStart &&
       this.win3DOverlay_sampleYearEnd            == sampleYearEnd &&
@@ -418,7 +418,7 @@ class SolarImpacts {
     this.win3DOverlay_temporalFilterSetting    = STUDY.temporalFilterSetting;
     this.win3DOverlay_skyScenarioSetting       = STUDY.skyScenarioSetting;
     this.win3DOverlay_beginDay                 = TIME.beginDay;
-    this.win3DOverlay_stationLat                = STATION.getLatitude();
+    this.win3DOverlay_stationLat                = ((float) STATION.getLatitude());
     this.win3DOverlay_currentDataSource        = currentDataSource;
     this.win3DOverlay_sampleYearStart          = sampleYearStart;
     this.win3DOverlay_sampleYearEnd            = sampleYearEnd;
@@ -791,7 +791,7 @@ class SolarImpacts {
             if (STUDY.isInHourlyRange(i)) {
 
               float HOUR_ANGLE = i;
-              float[] SunR = funcs.SunPosition(STATION.getLatitude(), DATE_ANGLE, HOUR_ANGLE);
+              float[] SunR = funcs.SunPosition(((float) STATION.getLatitude()), DATE_ANGLE, HOUR_ANGLE);
 
               if (SunR[3] > 0) {
 
@@ -999,7 +999,7 @@ class SolarImpacts {
           float valuesMUL = 0;
 
           if (valuesNUM != 0) {
-            valuesMUL = STUDY.effectiveDayTime(STATION.getLatitude(), DATE_ANGLE) / (1.0 * valuesNUM);
+            valuesMUL = STUDY.effectiveDayTime(((float) STATION.getLatitude()), DATE_ANGLE) / (1.0 * valuesNUM);
           }
 
           this.dayValuesMUL[j + 1] = valuesMUL;

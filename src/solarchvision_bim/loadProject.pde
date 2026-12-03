@@ -129,7 +129,7 @@ void load_project (String myFile) {
 
     WORLD.autoView = true;
 
-    WORLD.VIEW_id = WORLD.FindGoodViewport(locationLongitude, locationLatitude);
+    WORLD.VIEW_id = WORLD.FindGoodViewport((float) locationLongitude, (float) locationLatitude);
 
     update_frame_layout();
 

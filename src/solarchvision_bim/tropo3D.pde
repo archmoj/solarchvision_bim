@@ -302,8 +302,8 @@ class Tropo3D {
   }
 
   void computeDownloadBoundaries (int i) {
-    float lat = STATION.getLatitude();
-    float lon = STATION.getLongitude();
+    float lat = ((float) STATION.getLatitude());
+    float lon = ((float) STATION.getLongitude());
     this.BoundariesX[i][0] = lon - TROPO_BOUNDARY_HALF_SPAN;
     this.BoundariesX[i][1] = lon + TROPO_BOUNDARY_HALF_SPAN;
     this.BoundariesY[i][0] = lat - TROPO_BOUNDARY_HALF_SPAN * funcs.cos_ang(lat);
@@ -625,8 +625,8 @@ class Tropo3D {
                                       float r, float CEN_lon, float CEN_lat, float ScaleX, float ScaleY) {
     FaceVertex[] subFace = new FaceVertex[4];
 
-    float tb = -STATION.getLongitude();
-    float ta = 90 - STATION.getLatitude();
+    float tb = -((float) STATION.getLongitude());
+    float ta = 90 - ((float) STATION.getLatitude());
 
     for (int s = 0; s < 4; s++) {
       FaceVertex vtx = new FaceVertex();

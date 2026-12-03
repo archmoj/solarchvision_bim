@@ -128,7 +128,7 @@ void postProcess_developDATA (int desired_DataSource) {
             float DATE_ANGLE = (360 * ((286 + now_j) % 366) / 366.0);
             float HOUR_ANGLE = now_i;
 
-            float[] SunR = funcs.SunPosition(STATION.getLatitude(), DATE_ANGLE, HOUR_ANGLE);
+            float[] SunR = funcs.SunPosition(((float) STATION.getLatitude()), DATE_ANGLE, HOUR_ANGLE);
 
             if (developLayerOption == DEV_WindPower) {
 

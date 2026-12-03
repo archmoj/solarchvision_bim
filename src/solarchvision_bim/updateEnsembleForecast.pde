@@ -94,7 +94,7 @@ void update_ensembleForecast (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_
 void findEnsembleForecastNearestStation () {
   if (ensembleForecastCoordinates == null || ensembleForecastCoordinates.length == 0) return;
 
-  NearestStation nearest = findNearestStation(ensembleForecastCoordinates, STATION.getLongitude(), STATION.getLatitude());
+  NearestStation nearest = findNearestStation(ensembleForecastCoordinates, ((float) STATION.getLongitude()), ((float) STATION.getLatitude()));
   if (nearest.index != -1) {
     STATION.setEnsembleForecastFilename(ensembleForecastCoordinates[nearest.index].getEnsembleForecastFilename());
   }

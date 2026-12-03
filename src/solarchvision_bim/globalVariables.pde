@@ -520,8 +520,8 @@ float[][][][] GlobalSolar;
 
 float HeightAboveGround = 0; //2.5; // <<<<<<<<<
 
-float locationLatitude = 0.0;
-float locationLongitude = 0.0;
+double locationLatitude = 0.0;
+double locationLongitude = 0.0;
 float LocationELE = 0.0;
 
 int save_frame_number = 0;

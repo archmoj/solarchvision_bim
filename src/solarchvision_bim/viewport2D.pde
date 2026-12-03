@@ -3042,7 +3042,7 @@ class STUDY {
           for (int i = 0; i < 24; i++) {
             if (this.isInHourlyRange(i)) {
               float HOUR_ANGLE = i;
-              float[] SunR = funcs.SunPosition(STATION.getLatitude(), DATE_ANGLE, HOUR_ANGLE);
+              float[] SunR = funcs.SunPosition(((float) STATION.getLatitude()), DATE_ANGLE, HOUR_ANGLE);
 
               if (SunR[3] > 0) {
 
@@ -3086,9 +3086,9 @@ class STUDY {
 
 
           if (valuesNUM != 0) {
-            //float valuesMUL = funcs.DayTime(STATION.getLatitude(), DATE_ANGLE) / (1.0 * valuesNUM);
-            //float valuesMUL = int(funcs.DayTime(STATION.getLatitude(), DATE_ANGLE)) / (1.0 * valuesNUM);
-            float valuesMUL = funcs.roundTo(this.effectiveDayTime(STATION.getLatitude(), DATE_ANGLE), 1) / (1.0 * valuesNUM);
+            //float valuesMUL = funcs.DayTime(((float) STATION.getLatitude()), DATE_ANGLE) / (1.0 * valuesNUM);
+            //float valuesMUL = int(funcs.DayTime(((float) STATION.getLatitude()), DATE_ANGLE)) / (1.0 * valuesNUM);
+            float valuesMUL = funcs.roundTo(this.effectiveDayTime(((float) STATION.getLatitude()), DATE_ANGLE), 1) / (1.0 * valuesNUM);
 
             valuesSUM_RAD *= valuesMUL;
             valuesSUM_EFF_P *= valuesMUL;
@@ -3447,7 +3447,7 @@ class STUDY {
       for (int i = 0; i < 24; i++) {
         if (this.isInHourlyRange(i)) {
           float HOUR_ANGLE = i;
-          float[] SunR = funcs.SunPosition(STATION.getLatitude(), DATE_ANGLE, HOUR_ANGLE);
+          float[] SunR = funcs.SunPosition(((float) STATION.getLatitude()), DATE_ANGLE, HOUR_ANGLE);
 
           if (SunR[3] > 0) {
             float Alpha = 90 - funcs.acos_ang(SunR[3]);

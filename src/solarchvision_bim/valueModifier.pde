@@ -478,49 +478,54 @@ class ValueModifier {
     }
     return out;
   }
-  float locationLatitude (int created) {
+  // double, not float, like every other Spinner-backed field here - see
+  // xmlHelpers.pde's XML_setLatLon header comment for why these two
+  // alone need that, and uiRollout.pde's SpinnerDouble for the GUI-
+  // spinner half of the fix this relies on (s3/s4 merge into one
+  // roundStep there - see SpinnerDouble's own comment on why a separate
+  // display-only round step is no longer needed once nothing narrows v
+  // to float on an unchanged frame).
+  double locationLatitude (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 0; // updateWIN3D
     int u3 = 1; // updateWORLD
 
-    float s1 = -85; //start
-    float s2 = 85; //stop
-    float s3 = 0.0001; //step
-    float s4 = 0.00001; //round
+    double s1 = -85; //start
+    double s2 = 85; //stop
+    double s3 = 0.0001; //step
 
-    float out = 0;
+    double out = 0;
     String command = "Location Latitude";
     if (created == 0) {
-      putValueAction(command,
+      putValueActionDouble(command,
         () -> locationLatitude,
         (v) -> { STATION.setLatitude(v); update_station(0); },
         s1, s2, s3,
         u1, u2, u3);
     } else {
-      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, locationLatitude, s1, s2, s3, s4);
+      out = UI_rollout.SpinnerDouble(X_control, Y_control, u1, u2, u3, command, locationLatitude, s1, s2, s3);
     }
     return out;
   }
-  float locationLongitude (int created) {
+  double locationLongitude (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 0; // updateWIN3D
     int u3 = 1; // updateWORLD
 
-    float s1 = -180; //start
-    float s2 = 180; //stop
-    float s3 = 0.0001; //step
-    float s4 = 0.00001; //round
+    double s1 = -180; //start
+    double s2 = 180; //stop
+    double s3 = 0.0001; //step
 
-    float out = 0;
+    double out = 0;
     String command = "Location Longitude";
     if (created == 0) {
-      putValueAction(command,
+      putValueActionDouble(command,
         () -> locationLongitude,
         (v) -> { STATION.setLongitude(v); update_station(0); },
         s1, s2, s3,
         u1, u2, u3);
     } else {
-      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, locationLongitude, s1, s2, s3, s4);
+      out = UI_rollout.SpinnerDouble(X_control, Y_control, u1, u2, u3, command, locationLongitude, s1, s2, s3);
     }
     return out;
   }

@@ -32,8 +32,8 @@ void applyRolloutUpdate() {
   pre_ensembleForecastShouldLoad = ensembleForecastShouldLoad;
   pre_ensembleObservationShouldLoad = ensembleObservationShouldLoad;
 
-  pre_locationLatitude = locationLatitude;
-  pre_locationLongitude = locationLongitude;
+  pre_locationLatitude = (float) locationLatitude;
+  pre_locationLongitude = (float) locationLongitude;
 
   pre_WORLD_autoView = WORLD.autoView;
 
@@ -209,13 +209,13 @@ void applyRolloutUpdate() {
   if (pre_ensembleForecastShouldLoad != ensembleForecastShouldLoad) update_ensembleForecast(TIME.year, TIME.month, TIME.day, TIME.hour);
 
   if (pre_WORLD_autoView != WORLD.autoView) {
-    WORLD.VIEW_id = WORLD.FindGoodViewport(locationLongitude, locationLatitude);
+    WORLD.VIEW_id = WORLD.FindGoodViewport((float) locationLongitude, (float) locationLatitude);
   }
 
   if ((pre_locationLatitude != locationLatitude) ||
       (pre_locationLongitude != locationLongitude)) {
 
-    react.applyLocationChange.run(pre_locationLatitude, locationLatitude);
+    react.applyLocationChange.run(pre_locationLatitude, (float) locationLatitude);
   }
 
   react.applyLandLoadMesh.run(pre_TerrainLoadMesh ? 1 : 0, Terrain.loadMesh ? 1 : 0);

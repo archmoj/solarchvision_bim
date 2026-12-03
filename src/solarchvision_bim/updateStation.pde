@@ -10,10 +10,10 @@ void update_station (int Step) {
     STUDY.revise();
     view_changed();
 
-    locationLatitude = STATION.getLatitude();
-    locationLongitude = STATION.getLongitude();
+    locationLatitude = ((float) STATION.getLatitude());
+    locationLongitude = ((float) STATION.getLongitude());
 
-    WORLD.VIEW_id = WORLD.FindGoodViewport(locationLongitude, locationLatitude);
+    WORLD.VIEW_id = WORLD.FindGoodViewport((float) locationLongitude, (float) locationLatitude);
 
     TIME.beginDay = TIME.convert2Date(TIME.month, TIME.day);
     sync_SHADE_DATE_ANGLE();
@@ -93,7 +93,7 @@ void update_station (int Step) {
 // own, much coarser 50000m), so a move that's "far" for one can still be
 // "near" for the other.
 void reloadClimateDataIfStationMovedAway (float oldLon, float oldLat) {
-  float moved = funcs.lon_lat_dist(oldLon, oldLat, STATION.getLongitude(), STATION.getLatitude());
+  float moved = funcs.lon_lat_dist(oldLon, oldLat, ((float) STATION.getLongitude()), ((float) STATION.getLatitude()));
 
   if (moved > climateTypicalYearPicker.maxDist) {
     findClimateTypicalYearNearestStation();

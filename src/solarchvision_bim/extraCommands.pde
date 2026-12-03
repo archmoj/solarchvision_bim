@@ -40,7 +40,7 @@ String getS(HashMap<String,String> p, String key, String def) {
 // at all.
 float[] applyGeoXY (HashMap<String,String> p, float x, float y) {
   if (getI(p, "geo", 0) == 1) {
-    return funcs.convert_lonlat2XY(locationLongitude, locationLatitude, x, y);
+    return funcs.convert_lonlat2XY((float) locationLongitude, (float) locationLatitude, x, y);
   }
   return new float[] { x, y };
 }
@@ -55,7 +55,7 @@ float[] applyGeoXY (HashMap<String,String> p, float x, float y) {
 float[][] applyGeoPoints (boolean geo, float[][] points) {
   if (geo) {
     for (int i = 0; i < points.length; i++) {
-      float[] xy = funcs.convert_lonlat2XY(locationLongitude, locationLatitude, points[i][0], points[i][1]);
+      float[] xy = funcs.convert_lonlat2XY((float) locationLongitude, (float) locationLatitude, points[i][0], points[i][1]);
       points[i][0] = xy[0];
       points[i][1] = xy[1];
     }
@@ -840,7 +840,7 @@ String __$MAPZOOM__ (String[] parts) {
     if (WORLD.zoom < 1) WORLD.zoom = 1;
     if (WORLD.zoom > 9) WORLD.zoom = 9;
     if (oldZoom != WORLD.zoom) {
-        WORLD.VIEW_id = WORLD.FindGoodViewport(locationLongitude, locationLatitude);
+        WORLD.VIEW_id = WORLD.FindGoodViewport((float) locationLongitude, (float) locationLatitude);
         WORLD.revise();
     }
     }
@@ -1731,7 +1731,7 @@ String __TREE1__ (String[] parts) {
         }
     }
     if (geo) { // optional geo:1 - x,y read as lon,lat
-        float[] geoXY = funcs.convert_lonlat2XY(locationLongitude, locationLatitude, x, y);
+        float[] geoXY = funcs.convert_lonlat2XY((float) locationLongitude, (float) locationLatitude, x, y);
         x = geoXY[0];
         y = geoXY[1];
     }
@@ -2840,7 +2840,7 @@ String __REANCHORGROUP__ (String[] parts) {
 
     float lon = geoOrigin.getFloat("lon");
     float lat = geoOrigin.getFloat("lat");
-    float[] newXY = funcs.convert_lonlat2XY(locationLongitude, locationLatitude, lon, lat);
+    float[] newXY = funcs.convert_lonlat2XY((float) locationLongitude, (float) locationLatitude, lon, lat);
     float dx = newXY[0] - allGroups.Pivots[OBJ_ID][0];
     float dy = newXY[1] - allGroups.Pivots[OBJ_ID][1];
 
@@ -3161,7 +3161,7 @@ String __ARC__ (String[] parts) {
         }
     }
     if (geo) { // optional geo:1 - x,y read as lon,lat
-        float[] geoXY = funcs.convert_lonlat2XY(locationLongitude, locationLatitude, x, y);
+        float[] geoXY = funcs.convert_lonlat2XY((float) locationLongitude, (float) locationLatitude, x, y);
         x = geoXY[0];
         y = geoXY[1];
     }
@@ -3665,10 +3665,10 @@ String __PREBAKE_VIEWPORT__ (String[] parts) {
 String __SETLONLAT__ (String[] parts) {
     String hint = "";
     if (parts.length > 2) {
-    float oldLon = STATION.getLongitude();
-    float oldLat = STATION.getLatitude();
-    STATION.setLatitude(float(parts[2]));
-    STATION.setLongitude(float(parts[1]));
+    float oldLon = ((float) STATION.getLongitude());
+    float oldLat = ((float) STATION.getLatitude());
+    STATION.setLatitude(Double.parseDouble(parts[2]));
+    STATION.setLongitude(Double.parseDouble(parts[1]));
     update_station(0);
     reloadClimateDataIfStationMovedAway(oldLon, oldLat);
     }
@@ -3681,10 +3681,10 @@ String __SETLONLAT__ (String[] parts) {
 String __SETLATLON__ (String[] parts) {
     String hint = "";
     if (parts.length > 2) {
-    float oldLon = STATION.getLongitude();
-    float oldLat = STATION.getLatitude();
-    STATION.setLatitude(float(parts[1]));
-    STATION.setLongitude(float(parts[2]));
+    float oldLon = ((float) STATION.getLongitude());
+    float oldLat = ((float) STATION.getLatitude());
+    STATION.setLatitude(Double.parseDouble(parts[1]));
+    STATION.setLongitude(Double.parseDouble(parts[2]));
     update_station(0);
     reloadClimateDataIfStationMovedAway(oldLon, oldLat);
     }
@@ -3725,9 +3725,9 @@ String __GOTOGEOREF__ (String[] parts) {
 String __SETLON__ (String[] parts) {
     String hint = "";
     if (parts.length > 1) {
-    float oldLon = STATION.getLongitude();
-    float oldLat = STATION.getLatitude();
-    STATION.setLongitude(float(parts[1]));
+    float oldLon = ((float) STATION.getLongitude());
+    float oldLat = ((float) STATION.getLatitude());
+    STATION.setLongitude(Double.parseDouble(parts[1]));
     update_station(0);
     reloadClimateDataIfStationMovedAway(oldLon, oldLat);
     }
@@ -3740,9 +3740,9 @@ String __SETLON__ (String[] parts) {
 String __SETLAT__ (String[] parts) {
     String hint = "";
     if (parts.length > 1) {
-    float oldLon = STATION.getLongitude();
-    float oldLat = STATION.getLatitude();
-    STATION.setLatitude(float(parts[1]));
+    float oldLon = ((float) STATION.getLongitude());
+    float oldLat = ((float) STATION.getLatitude());
+    STATION.setLatitude(Double.parseDouble(parts[1]));
     update_station(0);
     reloadClimateDataIfStationMovedAway(oldLon, oldLat);
     }

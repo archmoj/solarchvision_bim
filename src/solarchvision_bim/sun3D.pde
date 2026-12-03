@@ -123,7 +123,7 @@ class Sun3D {
   SkyFrame computeFrame () {
     SkyFrame f = new SkyFrame();
 
-    float stationLat = STATION.getLatitude();
+    float stationLat = ((float) STATION.getLatitude());
     f.ta = 90 - stationLat;
 
     float[] SunR = funcs.SunPosition(stationLat, SHADE_DATE_ANGLE, SHADE_HOUR_ANGLE);
@@ -215,7 +215,7 @@ class Sun3D {
 
   boolean win3DCache_isValid () {
     return this.win3DCache != null &&
-      this.win3DCache_stationLat             == STATION.getLatitude() &&
+      this.win3DCache_stationLat             == ((float) STATION.getLatitude()) &&
       this.win3DCache_SHADE_DATE_ANGLE       == SHADE_DATE_ANGLE &&
       this.win3DCache_SHADE_HOUR_ANGLE       == SHADE_HOUR_ANGLE &&
       this.win3DCache_displayTexture         == this.displayTexture &&
@@ -225,7 +225,7 @@ class Sun3D {
   }
 
   void win3DCache_recordState () {
-    this.win3DCache_stationLat             = STATION.getLatitude();
+    this.win3DCache_stationLat             = ((float) STATION.getLatitude());
     this.win3DCache_SHADE_DATE_ANGLE       = SHADE_DATE_ANGLE;
     this.win3DCache_SHADE_HOUR_ANGLE       = SHADE_HOUR_ANGLE;
     this.win3DCache_displayTexture         = this.displayTexture;
@@ -314,14 +314,14 @@ class Sun3D {
 
   boolean win3DCache_gridIsValid (float s_SunPath, int start_j, int end_j) {
     return this.win3DCache_gridSegments != null &&
-      this.win3DCache_grid_stationLat == STATION.getLatitude() &&
+      this.win3DCache_grid_stationLat == ((float) STATION.getLatitude()) &&
       this.win3DCache_grid_sSunPath   == s_SunPath &&
       this.win3DCache_grid_startJ     == start_j &&
       this.win3DCache_grid_endJ       == end_j;
   }
 
   void win3DCache_gridRecordState (float s_SunPath, int start_j, int end_j) {
-    this.win3DCache_grid_stationLat = STATION.getLatitude();
+    this.win3DCache_grid_stationLat = ((float) STATION.getLatitude());
     this.win3DCache_grid_sSunPath   = s_SunPath;
     this.win3DCache_grid_startJ     = start_j;
     this.win3DCache_grid_endJ       = end_j;
@@ -482,8 +482,8 @@ class Sun3D {
     float HOUR_step = 0.1;
     for (float j = start_j; j <= end_j; j += 30) {
       for (float i = 0; i <= 24; i += HOUR_step) {
-        float[] SunA = funcs.SunPosition(STATION.getLatitude(), j, i);
-        float[] SunB = funcs.SunPosition(STATION.getLatitude(), j, i + HOUR_step);
+        float[] SunA = funcs.SunPosition(((float) STATION.getLatitude()), j, i);
+        float[] SunB = funcs.SunPosition(((float) STATION.getLatitude()), j, i + HOUR_step);
         drawGridSegment(target_window, SunA, SunB, s_SunPath, newWin3DCacheSegments);
       }
     }
@@ -491,8 +491,8 @@ class Sun3D {
     float DATE_step = 1;
     for (float i = 0; i <= 24; i += 1) {
       for (float j = start_j; j <= end_j; j += DATE_step) {
-        float[] SunA = funcs.SunPosition(STATION.getLatitude(), j, i);
-        float[] SunB = funcs.SunPosition(STATION.getLatitude(), j + DATE_step, i);
+        float[] SunA = funcs.SunPosition(((float) STATION.getLatitude()), j, i);
+        float[] SunB = funcs.SunPosition(((float) STATION.getLatitude()), j + DATE_step, i);
         drawGridSegment(target_window, SunA, SunB, s_SunPath, newWin3DCacheSegments);
       }
     }
@@ -567,7 +567,7 @@ class Sun3D {
         STUDY.startDay, this.win3DCache_pattern_startDay, STUDY.endDay, this.win3DCache_pattern_endDay, STUDY.impactLayerIndex, this.win3DCache_pattern_impactLayerIndex,
         STUDY.temporalFilterSetting, this.win3DCache_pattern_temporalFilterSetting, STUDY.skyScenarioSetting, this.win3DCache_pattern_skyScenarioSetting,
         STUDY.startHour, this.win3DCache_pattern_startHour, STUDY.endHour, this.win3DCache_pattern_endHour, TIME.beginDay, this.win3DCache_pattern_beginDay,
-        STATION.getLatitude(), this.win3DCache_pattern_stationLat, WIN3D.impactTypeIndex, this.win3DCache_pattern_impactTypeIndex);
+        ((float) STATION.getLatitude()), this.win3DCache_pattern_stationLat, WIN3D.impactTypeIndex, this.win3DCache_pattern_impactTypeIndex);
   }
 
   void win3DCache_patternRecordState (int PAL_type, int PAL_direction, float PAL_multiplier) {
@@ -586,7 +586,7 @@ class Sun3D {
     this.win3DCache_pattern_startHour              = STUDY.startHour;
     this.win3DCache_pattern_endHour                = STUDY.endHour;
     this.win3DCache_pattern_beginDay               = TIME.beginDay;
-    this.win3DCache_pattern_stationLat             = STATION.getLatitude();
+    this.win3DCache_pattern_stationLat             = ((float) STATION.getLatitude());
     this.win3DCache_pattern_impactTypeIndex        = WIN3D.impactTypeIndex;
   }
 
@@ -624,7 +624,7 @@ class Sun3D {
         STUDY.startDay, this.win3DCache_path_startDay, STUDY.endDay, this.win3DCache_path_endDay, STUDY.impactLayerIndex, this.win3DCache_path_impactLayerIndex,
         STUDY.temporalFilterSetting, this.win3DCache_path_temporalFilterSetting, STUDY.skyScenarioSetting, this.win3DCache_path_skyScenarioSetting,
         STUDY.startHour, this.win3DCache_path_startHour, STUDY.endHour, this.win3DCache_path_endHour, TIME.beginDay, this.win3DCache_path_beginDay,
-        STATION.getLatitude(), this.win3DCache_path_stationLat, WIN3D.impactTypeIndex, this.win3DCache_path_impactTypeIndex) &&
+        ((float) STATION.getLatitude()), this.win3DCache_path_stationLat, WIN3D.impactTypeIndex, this.win3DCache_path_impactTypeIndex) &&
       this.win3DCache_path_impactDisplayDay == impactDisplayDay;
   }
 
@@ -644,7 +644,7 @@ class Sun3D {
     this.win3DCache_path_startHour              = STUDY.startHour;
     this.win3DCache_path_endHour                = STUDY.endHour;
     this.win3DCache_path_beginDay               = TIME.beginDay;
-    this.win3DCache_path_stationLat             = STATION.getLatitude();
+    this.win3DCache_path_stationLat             = ((float) STATION.getLatitude());
     this.win3DCache_path_impactTypeIndex        = WIN3D.impactTypeIndex;
     this.win3DCache_path_impactDisplayDay       = impactDisplayDay;
   }
@@ -766,8 +766,8 @@ class Sun3D {
         WIN3D.graphics.strokeWeight(0.01 * WIN3D.dY);
 
         float halfStep = 0.5 * (1.0 / float(TES_hour));
-        float[] SunA = funcs.SunPosition(STATION.getLatitude(), DATE_ANGLE, HOUR_ANGLE - halfStep);
-        float[] SunB = funcs.SunPosition(STATION.getLatitude(), DATE_ANGLE, HOUR_ANGLE + halfStep);
+        float[] SunA = funcs.SunPosition(((float) STATION.getLatitude()), DATE_ANGLE, HOUR_ANGLE - halfStep);
+        float[] SunB = funcs.SunPosition(((float) STATION.getLatitude()), DATE_ANGLE, HOUR_ANGLE + halfStep);
         if ((SunA[3] > 0) || (SunB[3] > 0)) {
           float x1 = SunA[1] * WIN3D.scale * s_SunPath;
           float y1 = SunA[2] * WIN3D.scale * s_SunPath;
@@ -954,8 +954,8 @@ class Sun3D {
         for (int more_J = 0; more_J < STUDY_dayIncrement; more_J += STUDY.daysMergedCount) {
           int now_j = wrapDayIndex(more_J + j * int(STUDY_dayIncrement) + TIME.beginDay);
           float DATE_ANGLE = (360 * ((286 + now_j) % 366) / 366.0);
-          float sunrise_origin = funcs.Sunrise(STATION.getLatitude(), DATE_ANGLE) + funcs.EquationOfTime(DATE_ANGLE);
-          float sunset_origin = funcs.Sunset(STATION.getLatitude(), DATE_ANGLE) + funcs.EquationOfTime(DATE_ANGLE);
+          float sunrise_origin = funcs.Sunrise(((float) STATION.getLatitude()), DATE_ANGLE) + funcs.EquationOfTime(DATE_ANGLE);
+          float sunset_origin = funcs.Sunset(((float) STATION.getLatitude()), DATE_ANGLE) + funcs.EquationOfTime(DATE_ANGLE);
 
           int l = STUDY.impactLayerIndex;
 
@@ -992,15 +992,15 @@ class Sun3D {
 
             for (float i = 0; i < 24; i += 1.0 / float(TES_hour)) {
               float HOUR_ANGLE = i;
-              float[] SunR = funcs.SunPosition(STATION.getLatitude(), DATE_ANGLE, HOUR_ANGLE);
+              float[] SunR = funcs.SunPosition(((float) STATION.getLatitude()), DATE_ANGLE, HOUR_ANGLE);
               float Alpha = 90 - funcs.acos_ang(SunR[3]);
               float Beta = 180 - funcs.atan2_ang(SunR[1], SunR[2]);
 
               // extend the graph to the horizon when the sun is below it
               if (Alpha < 0) {
                 float[] SunR_temp = (i < 12)
-                  ? funcs.SunPosition(STATION.getLatitude(), DATE_ANGLE, sunrise_origin)
-                  : funcs.SunPosition(STATION.getLatitude(), DATE_ANGLE, sunset_origin);
+                  ? funcs.SunPosition(((float) STATION.getLatitude()), DATE_ANGLE, sunrise_origin)
+                  : funcs.SunPosition(((float) STATION.getLatitude()), DATE_ANGLE, sunset_origin);
                 Alpha = 0;
                 Beta = 180 - funcs.atan2_ang(SunR_temp[1], SunR_temp[2]);
               }
@@ -1067,7 +1067,7 @@ class Sun3D {
           } else {
             for (float i = 0; i < 24; i += 1.0 / float(TES_hour)) {
               float HOUR_ANGLE = i;
-              float[] SunR = funcs.SunPosition(STATION.getLatitude(), DATE_ANGLE, HOUR_ANGLE);
+              float[] SunR = funcs.SunPosition(((float) STATION.getLatitude()), DATE_ANGLE, HOUR_ANGLE);
               float Alpha = 90 - funcs.acos_ang(SunR[3]);
               float Beta = 180 - funcs.atan2_ang(SunR[1], SunR[2]);
               SunPathMesh[floor(i * TES_hour)][row_J][0] = Alpha;
@@ -1080,8 +1080,8 @@ class Sun3D {
         for (int more_J = 0; more_J < STUDY_dayIncrement - STUDY.daysMergedCount; more_J += STUDY.daysMergedCount) { // count one less!
           int now_j = wrapDayIndex(more_J + j * int(STUDY_dayIncrement) + TIME.beginDay);
           float DATE_ANGLE = (360 * ((286 + now_j) % 366) / 366.0);
-          float sunrise = funcs.Sunrise(STATION.getLatitude(), DATE_ANGLE);
-          float sunset = funcs.Sunset(STATION.getLatitude(), DATE_ANGLE);
+          float sunrise = funcs.Sunrise(((float) STATION.getLatitude()), DATE_ANGLE);
+          float sunset = funcs.Sunset(((float) STATION.getLatitude()), DATE_ANGLE);
 
           for (float i = 0; i < 24; i += 1.0 / float(TES_hour)) {
             if (!STUDY.isInHourlyRange(i)) continue;

@@ -395,8 +395,8 @@ void geojsonApplyGrouping (JSONObject properties) {
       if (geojsonCurrentImportIsGeoReferenced) {
         JSONObject obj = allGroups.getExtraParamsObject(newGroup);
         JSONObject geoOrigin = new JSONObject();
-        geoOrigin.setFloat("lon", locationLongitude);
-        geoOrigin.setFloat("lat", locationLatitude);
+        geoOrigin.setFloat("lon", (float) locationLongitude);
+        geoOrigin.setFloat("lat", (float) locationLatitude);
         geoOrigin.setInt("ref", currentGeoRefId());
         obj.setJSONObject("geoOrigin", geoOrigin);
         allGroups.setExtraParamsObject(newGroup, obj);
@@ -708,7 +708,7 @@ float[] geojsonCoordToXYZ (JSONArray coord, float cx, float cy, float cz, float 
 // - can share this exact same projection (and cx/cy/cz offset, sx/sy/sz
 // scale convention) rather than reimplementing it.
 float[] geojsonLonLatAltToXYZ (float lon, float lat, float alt, float cx, float cy, float cz, float sx, float sy, float sz) {
-  float[] XY = funcs.convert_lonlat2XY(locationLongitude, locationLatitude, lon, lat);
+  float[] XY = funcs.convert_lonlat2XY((float) locationLongitude, (float) locationLatitude, lon, lat);
   return new float[]{ cx + sx * XY[0], cy + sy * XY[1], cz + sz * alt };
 }
 

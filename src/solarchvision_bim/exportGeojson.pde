@@ -317,7 +317,7 @@ float[] exportGeojsonPointToLonLatAlt (int vertexIndex) {
 // that already has its own real coordinates in hand (allFaces'
 // getRawVertices() entries) rather than an allPoints index to look up.
 float[] exportGeojsonPointToLonLatAlt (float x, float y, float z) {
-  float[] lonLat = funcs.convert_XY2lonlat(locationLongitude, locationLatitude, x, y);
+  float[] lonLat = funcs.convert_XY2lonlat((float) locationLongitude, (float) locationLatitude, x, y);
   return new float[]{lonLat[0], lonLat[1], z};
 }
 

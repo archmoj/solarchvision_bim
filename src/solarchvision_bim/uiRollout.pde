@@ -1856,6 +1856,96 @@ class UI_rollout {
     return newValue;
   }
 
+  // Double-precision counterpart of the float Spinner(...) overloads
+  // above, built for exactly two fields (valueModifier.pde's Location
+  // Latitude/Longitude - see xmlHelpers.pde's XML_setLatLon header
+  // comment for why those two need double at all) rather than by
+  // promoting _Spinner() itself: _Spinner's own click/drag/button math
+  // is inherently mouse-pixel/stp_v-grained, so it never needed more
+  // than float, and reworking it in double would ripple into every
+  // other numeric field in the app that reuses it. The one real
+  // precision hazard this exists to close is architectural, not
+  // _Spinner's fault: uiRollout.pde's own PARENT_LOCATION block calls
+  // vm.locationLatitude(1)/vm.locationLongitude(1) and reassigns their
+  // return straight back into the double locationLatitude/
+  // locationLongitude globals EVERY FRAME the Location tab is drawn -
+  // including frames where nothing was clicked, dragged, or typed. A
+  // plain `(float) v` in, float Spinner(...) call, double-widen-back-
+  // out round trip would silently re-truncate those globals to float
+  // precision on every such idle frame, permanently erasing whatever
+  // extra precision SETLATLON/double STATION storage just preserved -
+  // this is exactly the bug the diagnostic round-trip test caught.
+  //
+  // The fix: only ever let a float-precision value escape this function
+  // on a frame that actually changed something through the float-based
+  // widget (a text-edit commit, a drag, a +/- button, or a bar click);
+  // every other frame - the overwhelming majority - returns the
+  // caller's own `v` completely untouched, so the per-frame reassignment
+  // above is a true no-op rather than a creeping precision leak.
+  //
+  // - A text-edit commit is intercepted BEFORE calling _Spinner (which
+  //   would otherwise Float.parseFloat() the typed text itself): the
+  //   raw editText is captured here and re-parsed with
+  //   Double.parseDouble, so typing "12.3456789" keeps all of it
+  //   (xmlHelpers.pde's own 7-decimal scope) rather than whatever
+  //   _Spinner's internal float parse would have kept.
+  // - A drag/button/bar-click change (detected as "_Spinner's own
+  //   float result differs from the float-narrowed v it was given")
+  //   is inherently only as precise as a mouse pixel or stp_v step
+  //   already was, so there's nothing extra to preserve there - it's
+  //   widened back to double as-is, same as any other float Spinner.
+  // - Rounding uses funcs.roundTo(double,double) (functions.pde), not
+  //   the float roundTo the plain Spinner(...) overloads use, so a
+  //   drag's landing value doesn't get re-truncated right back down
+  //   either.
+  //
+  // Known, accepted minor gap: beginSpinnerEdit() (called from inside
+  // _Spinner on first click into the box) still seeds the edit text
+  // from formatSpinnerValue(float) - a 5-decimal display string, same
+  // as every other field - so clicking in and committing with NO edit
+  // at all re-commits that rounded text, same as it always would have.
+  // Actually changing any digit and committing is unaffected: this
+  // function always re-parses the CURRENT editText at commit time, not
+  // whatever beginSpinnerEdit originally seeded it with.
+  double SpinnerDouble (float x, float y, int update1, int update2, int update3, String caption, double v, double min_v, double max_v, double stp_v) {
+    double roundStep = Math.abs(stp_v);
+
+    boolean editingThisBefore = this.editActive && this.editCaption.equals(caption);
+    boolean committingThisFrame = editingThisBefore && this.editCommit;
+    String capturedEditText = committingThisFrame ? this.editText : null;
+
+    float vAsFloat = (float) v;
+    float floatResult = this._Spinner(x, y, update1, update2, update3, caption, vAsFloat, (float) min_v, (float) max_v, (float) stp_v);
+
+    double newValue;
+
+    if (committingThisFrame) {
+      double typed = v;
+      try {
+        typed = Double.parseDouble(capturedEditText);
+      }
+      catch (Exception ex) {
+        typed = v;
+      }
+      if (typed < min_v) typed = min_v;
+      if (typed > max_v) typed = max_v;
+      newValue = funcs.roundTo(typed, roundStep);
+    } else if (floatResult == vAsFloat) {
+      // Nothing changed this frame (the overwhelmingly common case,
+      // including every idle frame the panel is just sitting open) -
+      // echo the caller's own double back untouched rather than
+      // _Spinner's necessarily float-narrowed copy of it.
+      newValue = v;
+    } else {
+      // An actual drag/button/bar-click moved the value this frame -
+      // only ever float-grained to begin with, nothing extra to keep.
+      newValue = funcs.roundTo((double) floatResult, roundStep);
+    }
+
+    if (v != newValue) displayDirective(ACTION_HEAD + caption + " " + newValue);
+    return newValue;
+  }
+
   DecimalFormat df = new DecimalFormat("0.#####");
 
   String formatSpinnerValue (float value) {

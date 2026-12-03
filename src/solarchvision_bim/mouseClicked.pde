@@ -1061,8 +1061,8 @@ NearestStation findNearestStation (STATION[] coords, float lon, float lat) {
 
   for (int f = 0; f < coords.length; f++) {
 
-    float _lat = coords[f].getLatitude();
-    float _lon = coords[f].getLongitude();
+    float _lat = (float) coords[f].getLatitude();
+    float _lon = (float) coords[f].getLongitude();
     if (_lon > 180) _lon -= 360; // << important!
 
     float d = funcs.lon_lat_dist(_lon, _lat, lon, lat);
@@ -1088,8 +1088,8 @@ int[] findNearbyStations (STATION[] coords, float lon, float lat, float maxDist,
 
   for (int f = 0; f < coords.length; f++) {
 
-    float _lat = coords[f].getLatitude();
-    float _lon = coords[f].getLongitude();
+    float _lat = (float) coords[f].getLatitude();
+    float _lon = (float) coords[f].getLongitude();
     if (_lon > 180) _lon -= 360; // << important!
 
     float d = funcs.lon_lat_dist(_lon, _lat, lon, lat);
@@ -1588,8 +1588,8 @@ void selectClimateTypicalYearStation (int f, float mouse_lon, float mouse_lat) {
     STATION.setProvince(climateTypicalYearCoordinates[f].getProvince());
     STATION.setCountry(climateTypicalYearCoordinates[f].getCountry());
 
-    //STATION.setLatitude(climateTypicalYearCoordinates[f].getLatitude());
-    //STATION.setLongitude(climateTypicalYearCoordinates[f].getLongitude());
+    //STATION.setLatitude((float) climateTypicalYearCoordinates[f].getLatitude());
+    //STATION.setLongitude((float) climateTypicalYearCoordinates[f].getLongitude());
     STATION.setElevation(climateTypicalYearCoordinates[f].getElevation());
     STATION.setTimezoneLongitude(climateTypicalYearCoordinates[f].getTimezoneLongitude());
 
@@ -1625,8 +1625,8 @@ void selectClimateArchiveStation (int f, float mouse_lon, float mouse_lat) {
     STATION.setProvince(climateArchiveCoordinates[f].getProvince());
     STATION.setCountry(climateArchiveCoordinates[f].getCountry());
 
-    //STATION.setLatitude(climateArchiveCoordinates[f].getLatitude());
-    //STATION.setLongitude(climateArchiveCoordinates[f].getLongitude());
+    //STATION.setLatitude((float) climateArchiveCoordinates[f].getLatitude());
+    //STATION.setLongitude((float) climateArchiveCoordinates[f].getLongitude());
     STATION.setElevation(climateArchiveCoordinates[f].getElevation());
     STATION.setTimezoneLongitude(climateArchiveCoordinates[f].getTimezoneLongitude());
 
@@ -1657,10 +1657,10 @@ void selectClimateEngineeringStation (int f, float mouse_lon, float mouse_lat) {
     STATION.setProvince(climateEngineeringCoordinates[f].getProvince());
     STATION.setCountry(climateEngineeringCoordinates[f].getCountry());
 
-    //STATION.setLatitude(climateEngineeringCoordinates[f].getLatitude());
-    //STATION.setLongitude(climateEngineeringCoordinates[f].getLongitude());
+    //STATION.setLatitude((float) climateEngineeringCoordinates[f].getLatitude());
+    //STATION.setLongitude((float) climateEngineeringCoordinates[f].getLongitude());
     STATION.setElevation(climateEngineeringCoordinates[f].getElevation());
-    STATION.setTimezoneLongitude(funcs.roundTo(STATION.getLongitude(), 15));
+    STATION.setTimezoneLongitude(funcs.roundTo(((float) STATION.getLongitude()), 15));
 
     UI_rollout.revise();
 
@@ -1692,8 +1692,8 @@ void selectEnsembleForecastStation (int f, float mouse_lon, float mouse_lat) {
     STATION.setProvince(ensembleForecastCoordinates[f].getProvince());
     STATION.setCountry(ensembleForecastCoordinates[f].getCountry());
 
-    //STATION.setLatitude(ensembleForecastCoordinates[f].getLatitude());
-    //STATION.setLongitude(ensembleForecastCoordinates[f].getLongitude());
+    //STATION.setLatitude((float) ensembleForecastCoordinates[f].getLatitude());
+    //STATION.setLongitude((float) ensembleForecastCoordinates[f].getLongitude());
     STATION.setElevation(ensembleForecastCoordinates[f].getElevation());
     STATION.setTimezoneLongitude(ensembleForecastCoordinates[f].getTimezoneLongitude());
 
@@ -1705,8 +1705,8 @@ void selectEnsembleForecastStation (int f, float mouse_lon, float mouse_lat) {
 
     boolean keep_ensembleForecastShouldLoad = ensembleForecastShouldLoad;
 
-    float _lat = ensembleForecastCoordinates[f].getLatitude();
-    float _lon = ensembleForecastCoordinates[f].getLongitude();
+    float _lat = (float) ensembleForecastCoordinates[f].getLatitude();
+    float _lon = (float) ensembleForecastCoordinates[f].getLongitude();
     if (_lon > 180) _lon -= 360; // << important!
     float dist = funcs.lon_lat_dist(_lon, _lat, mouse_lon, mouse_lat);
 
@@ -1741,8 +1741,8 @@ void selectEnsembleObservationStation (int f, float mouse_lon, float mouse_lat) 
     STATION.setProvince(ensembleObservationCoordinates[f].getProvince());
     STATION.setCountry(ensembleObservationCoordinates[f].getCountry());
 
-    //STATION.setLatitude(ensembleObservationCoordinates[f].getLatitude());
-    //STATION.setLongitude(ensembleObservationCoordinates[f].getLongitude());
+    //STATION.setLatitude((float) ensembleObservationCoordinates[f].getLatitude());
+    //STATION.setLongitude((float) ensembleObservationCoordinates[f].getLongitude());
     STATION.setElevation(ensembleObservationCoordinates[f].getElevation());
     STATION.setTimezoneLongitude(ensembleObservationCoordinates[f].getTimezoneLongitude());
 
@@ -1754,8 +1754,8 @@ void selectEnsembleObservationStation (int f, float mouse_lon, float mouse_lat) 
 
     boolean keep_ensembleObservationShouldLoad = ensembleObservationShouldLoad;
 
-    float _lat = ensembleObservationCoordinates[f].getLatitude();
-    float _lon = ensembleObservationCoordinates[f].getLongitude();
+    float _lat = (float) ensembleObservationCoordinates[f].getLatitude();
+    float _lon = (float) ensembleObservationCoordinates[f].getLongitude();
     if (_lon > 180) _lon -= 360; // << important!
     float dist = funcs.lon_lat_dist(_lon, _lat, mouse_lon, mouse_lat);
 

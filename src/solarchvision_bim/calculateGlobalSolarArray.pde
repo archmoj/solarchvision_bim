@@ -92,7 +92,7 @@ void calculate_GlobalSolar_array () {
       if (STUDY.isInHourlyRange(i)) {
 
         float HOUR_ANGLE = i;
-        float[] SunR = funcs.SunPosition(STATION.getLatitude(), DATE_ANGLE, HOUR_ANGLE);
+        float[] SunR = funcs.SunPosition(((float) STATION.getLatitude()), DATE_ANGLE, HOUR_ANGLE);
 
         if (SunR[3] > 0) {
 
@@ -160,9 +160,9 @@ void calculate_GlobalSolar_array () {
 
 
         if (valuesNUM != 0) {
-          //float valuesMUL = funcs.DayTime(STATION.getLatitude(), DATE_ANGLE) / (1.0 * valuesNUM);
-          //float valuesMUL = int(funcs.DayTime(STATION.getLatitude(), DATE_ANGLE)) / (1.0 * valuesNUM);
-          float valuesMUL = funcs.roundTo(STUDY.effectiveDayTime(STATION.getLatitude(), DATE_ANGLE), 1) / (1.0 * valuesNUM);
+          //float valuesMUL = funcs.DayTime(((float) STATION.getLatitude()), DATE_ANGLE) / (1.0 * valuesNUM);
+          //float valuesMUL = int(funcs.DayTime(((float) STATION.getLatitude()), DATE_ANGLE)) / (1.0 * valuesNUM);
+          float valuesMUL = funcs.roundTo(STUDY.effectiveDayTime(((float) STATION.getLatitude()), DATE_ANGLE), 1) / (1.0 * valuesNUM);
 
           valuesSUM_RAD *= valuesMUL;
           valuesSUM_EFF_P *= valuesMUL;

@@ -79,5 +79,5 @@ int[] convert_LocalToUTC (int LocationTimeZone, int CurrentYear, int CurrentMont
 }
 
 int getLocationTimeZone () {
-  return int(funcs.roundTo(STATION.getLongitude() / 15, 15));
+  return int(funcs.roundTo(((float) STATION.getLongitude()) / 15, 15));
 }

@@ -345,8 +345,8 @@ void addNearbyWorldStationCandidates (STATION[] coords, int displayAllLevel, boo
 
   for (int f = 0; f < coords.length; f++) {
 
-    float _lat = coords[f].getLatitude();
-    float _lon = coords[f].getLongitude();
+    float _lat = (float) coords[f].getLatitude();
+    float _lon = (float) coords[f].getLongitude();
     if (_lon > 180) _lon -= 360; // << important! - same wraparound every other WORLD station loop applies
 
     // Cheap lon/lat bounds check before paying for the projection math and

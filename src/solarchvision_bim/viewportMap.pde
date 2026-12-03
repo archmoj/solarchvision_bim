@@ -292,8 +292,8 @@ class WORLD {
     float combinedLat1 = FLOAT_undefined;
     float combinedLat2 = -FLOAT_undefined;
 
-    float centerLon = STATION.getLongitude();
-    float centerLat = STATION.getLatitude();
+    float centerLon = ((float) STATION.getLongitude());
+    float centerLat = ((float) STATION.getLatitude());
     if (centerLon > 180) centerLon -= 360; // << important!
 
     centerLon += this.panOffsetLon;
@@ -473,8 +473,8 @@ class WORLD {
 
     for (int f = 0; f < coords.length; f++) {
 
-      float _lat = coords[f].getLatitude();
-      float _lon = coords[f].getLongitude();
+      float _lat = (float) coords[f].getLatitude();
+      float _lon = (float) coords[f].getLongitude();
       if (_lon > 180) _lon -= 360; // << important!
 
       // Check the cheap lon/lat viewport bounds before paying for the
@@ -499,7 +499,7 @@ class WORLD {
       // below (every caller discards drawStationDataset's return value),
       // so skip the distance calculation entirely when it won't be used.
       if (displayNear) {
-        float d = funcs.lon_lat_dist(_lon, _lat, STATION.getLongitude(), STATION.getLatitude());
+        float d = funcs.lon_lat_dist(_lon, _lat, ((float) STATION.getLongitude()), ((float) STATION.getLatitude()));
 
         if (nearestDist > d) {
           nearestDist = d;
@@ -526,8 +526,8 @@ class WORLD {
     }
 
     if (displayNear && (nearest != -1)) {
-      float _lat = coords[nearest].getLatitude();
-      float _lon = coords[nearest].getLongitude();
+      float _lat = (float) coords[nearest].getLatitude();
+      float _lon = (float) coords[nearest].getLongitude();
       if (_lon > 180) _lon -= 360; // << important!
 
       float x_point = this.projX(_lon);
@@ -627,8 +627,8 @@ class WORLD {
       if (this.VIEW_displayGrid[this.VIEW_id] == 1) R_station = 5;
 
       {
-        float _lat = STATION.getLatitude();
-        float _lon = STATION.getLongitude();
+        float _lat = ((float) STATION.getLatitude());
+        float _lon = ((float) STATION.getLongitude());
         if (_lon > 180) _lon -= 360; // << important!
 
         float x_point = this.projX(_lon);
@@ -657,8 +657,8 @@ class WORLD {
 
         for (int f = 0; f < ensembleObservationCoordinates.length; f++) {
 
-          float _lat = ensembleObservationCoordinates[f].getLatitude();
-          float _lon = ensembleObservationCoordinates[f].getLongitude();
+          float _lat = (float) ensembleObservationCoordinates[f].getLatitude();
+          float _lon = (float) ensembleObservationCoordinates[f].getLongitude();
           if (_lon > 180) _lon -= 360; // << important!
 
           if (this.isWithinView(_lon, _lat)) {
@@ -700,11 +700,11 @@ class WORLD {
       for (int q = 0; q < nearestWeatherStationCount; q++) {
         for (int f = 0; f < ensembleObservationCoordinates.length; f++) {
 
-          float _lat = ensembleObservationCoordinates[f].getLatitude();
-          float _lon = ensembleObservationCoordinates[f].getLongitude();
+          float _lat = (float) ensembleObservationCoordinates[f].getLatitude();
+          float _lon = (float) ensembleObservationCoordinates[f].getLongitude();
           if (_lon > 180) _lon -= 360; // << important!
 
-          float d = funcs.lon_lat_dist(_lon, _lat, STATION.getLongitude(), STATION.getLatitude());
+          float d = funcs.lon_lat_dist(_lon, _lat, ((float) STATION.getLongitude()), ((float) STATION.getLatitude()));
 
           if (ensembleObservationNearestStationDist[q] > d) {
 
@@ -725,8 +725,8 @@ class WORLD {
         if (this.ensembleObservationDisplayNear) {
           int f = ensembleObservationNearestStationIndex[q];
 
-          float _lat = ensembleObservationCoordinates[f].getLatitude();
-          float _lon = ensembleObservationCoordinates[f].getLongitude();
+          float _lat = (float) ensembleObservationCoordinates[f].getLatitude();
+          float _lon = (float) ensembleObservationCoordinates[f].getLongitude();
           if (_lon > 180) _lon -= 360; // << important!
 
           float x_point = this.projX(_lon);

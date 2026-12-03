@@ -86,7 +86,7 @@ String getFilename_SolarImpact () {
 
 String NearLatitude_Stamp () {
 
-  int Round_Latitude = int(funcs.roundTo(STATION.getLatitude(), 1));
+  int Round_Latitude = int(funcs.roundTo(((float) STATION.getLatitude()), 1));
 
   String a = nf(abs(Round_Latitude), 2);
 

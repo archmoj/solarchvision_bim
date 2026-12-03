@@ -240,7 +240,7 @@ class Terrain {
     this.Textures_offsetX = new float[this.Textures_num];
     this.Textures_offsetY = new float[this.Textures_num];
     for (int i = 0; i < this.Textures_num; i++) {
-      float[] XY = funcs.convert_lonlat2XY(STATION.getLongitude(), STATION.getLatitude(), this.Textures_centerLon[i], this.Textures_centerLat[i]);
+      float[] XY = funcs.convert_lonlat2XY(((float) STATION.getLongitude()), ((float) STATION.getLatitude()), this.Textures_centerLon[i], this.Textures_centerLat[i]);
       this.Textures_offsetX[i] = XY[0];
       this.Textures_offsetY[i] = XY[1];
     }
@@ -345,7 +345,7 @@ class Terrain {
 
         double _lon = Double.parseDouble(txt_longitude);
         double _lat = Double.parseDouble(txt_latitude);
-        float[] XY = funcs.convert_lonlat2XY(STATION.getLongitude(), STATION.getLatitude(), _lon, _lat);
+        float[] XY = funcs.convert_lonlat2XY(((float) STATION.getLongitude()), ((float) STATION.getLatitude()), _lon, _lat);
 
         this.Mesh[i][j][0] = XY[0];
         this.Mesh[i][j][1] = XY[1];
@@ -369,7 +369,7 @@ class Terrain {
     for (int i = 0; i < this.rowCount; i++) {
       for (int j = 0; j < this.columnCount; j++) {
         double[] LON_LAT = getLandGrid(i, j);
-        float[] XY = funcs.convert_lonlat2XY(STATION.getLongitude(), STATION.getLatitude(), LON_LAT[0], LON_LAT[1]);
+        float[] XY = funcs.convert_lonlat2XY(((float) STATION.getLongitude()), ((float) STATION.getLatitude()), LON_LAT[0], LON_LAT[1]);
         this.Mesh[i][j][0] = XY[0];
         this.Mesh[i][j][1] = XY[1];
         this.Mesh[i][j][2] = 0;
@@ -380,7 +380,7 @@ class Terrain {
 
   double[] getLandGrid (int i, int j) {
     double stp_lat = 1.0 / 2224.5968; // equals to 50m
-    double stp_lon = stp_lat / funcs.cos_ang(STATION.getLatitude());
+    double stp_lon = stp_lat / funcs.cos_ang(((float) STATION.getLatitude()));
 
     float q = pow(2, 0.5);
     float t = j * 360.0 / (this.columnCount - 1);
@@ -610,7 +610,7 @@ class Terrain {
   // Full path of the subfolder for the CURRENT station - where new downloads
   // (download_mesh(), download_textures()) get written.
   String stationFolder () {
-    return Folder_Terrain + "/" + terrainFolderName(STATION.getLatitude(), STATION.getLongitude());
+    return Folder_Terrain + "/" + terrainFolderName(((float) STATION.getLatitude()), ((float) STATION.getLongitude()));
   }
 
   // Inverse of terrainFolderName(): decodes a subfolder's name back into
@@ -648,7 +648,7 @@ class Terrain {
       float[] lonLat = decodeTerrainFolderName(entry.getName());
       if (lonLat == null) continue;
 
-      float[] XY = funcs.convert_lonlat2XY(STATION.getLongitude(), STATION.getLatitude(), lonLat[0], lonLat[1]);
+      float[] XY = funcs.convert_lonlat2XY(((float) STATION.getLongitude()), ((float) STATION.getLatitude()), lonLat[0], lonLat[1]);
       float distance = (float) Math.hypot(XY[0], XY[1]);
       if (distance > MAX_TERRAIN_REUSE_DISTANCE_METERS) continue;
 
@@ -747,7 +747,7 @@ class Terrain {
           // Fallback: Google Static Maps now requires a billed API key (free tier retired).
           // Only attempted if GOOGLE_STATIC_MAPS_API_KEY was set via .env.
           if (!GOOGLE_STATIC_MAPS_API_KEY.equals("")) {
-            String google_link = "https://maps.googleapis.com/maps/api/staticmap?center=" + nfDot(STATION.getLatitude(), 0, 5) + "," + nfDot(STATION.getLongitude(), 0, 5) + "&zoom=" + nf(20 - i, 0) + "&size=640x640&maptype=satellite&format=jpg";
+            String google_link = "https://maps.googleapis.com/maps/api/staticmap?center=" + nfDot(((float) STATION.getLatitude()), 0, 5) + "," + nfDot(((float) STATION.getLongitude()), 0, 5) + "&zoom=" + nf(20 - i, 0) + "&size=640x640&maptype=satellite&format=jpg";
             println("Try downloading (fallback): " + google_link); // don't show the API_KEY
             try {
               saveBytes(the_target, loadBytes(google_link + "&key=" + GOOGLE_STATIC_MAPS_API_KEY));

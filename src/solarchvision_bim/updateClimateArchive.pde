@@ -71,11 +71,11 @@ void findClimateArchiveNearestStation () {
     //if (int(climateArchiveCoordinates[f].getEndyear()) == 2016)
     { // only use stations with this condition
 
-      float _lat = climateArchiveCoordinates[f].getLatitude();
-      float _lon = climateArchiveCoordinates[f].getLongitude();
+      float _lat = (float) climateArchiveCoordinates[f].getLatitude();
+      float _lon = (float) climateArchiveCoordinates[f].getLongitude();
       if (_lon > 180) _lon -= 360; // << important!
 
-      float d = funcs.lon_lat_dist(_lon, _lat, STATION.getLongitude(), STATION.getLatitude());
+      float d = funcs.lon_lat_dist(_lon, _lat, ((float) STATION.getLongitude()), ((float) STATION.getLatitude()));
 
       if (climateArchiveNearestStationDist > d) {
 

@@ -81,7 +81,7 @@ void update_climateTypicalYear () {
 void findClimateTypicalYearNearestStation () {
   if (climateTypicalYearCoordinates == null || climateTypicalYearCoordinates.length == 0) return;
 
-  NearestStation nearest = findNearestStation(climateTypicalYearCoordinates, STATION.getLongitude(), STATION.getLatitude());
+  NearestStation nearest = findNearestStation(climateTypicalYearCoordinates, ((float) STATION.getLongitude()), ((float) STATION.getLatitude()));
   if (nearest.index != -1) {
     STATION.setClimateTypicalYearFilename(climateTypicalYearCoordinates[nearest.index].getClimateTypicalYearFilename());
     STATION.setClimateTypicalYearDownload(climateTypicalYearCoordinates[nearest.index].getClimateTypicalYearDownload());

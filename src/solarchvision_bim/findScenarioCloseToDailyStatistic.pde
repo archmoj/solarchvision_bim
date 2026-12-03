@@ -71,7 +71,7 @@ int[] FIND_SCENARIOS_CLOSE_TO_DAILY_STAT (int l, int start_k, int end_k, int j, 
   float[] valuesNUM = new float[total]; // already 0-initialized by Processing/Java
   java.util.Arrays.fill(valuesSUM, FLOAT_undefined);
 
-  float lat = STATION.getLatitude();
+  float lat = ((float) STATION.getLatitude());
   float[] allSunZ = new float[24];
   for (int i = 0; i < 24; i++) {
     float[] SunR = funcs.SunPosition(lat, DATE_ANGLE, i);

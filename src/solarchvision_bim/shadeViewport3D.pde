@@ -284,7 +284,7 @@ void ShadeViewport () {
   // this. Computed unconditionally (cheap, a few trig calls), not just
   // when sunIsBelowHorizon, so moonIsAboveHorizon below reads naturally
   // either way.
-  float[] MoonR = funcs.MoonPosition(STATION.getLatitude(), SHADE_EPOCH_DAY, SHADE_HOUR_ANGLE);
+  float[] MoonR = funcs.MoonPosition(((float) STATION.getLatitude()), SHADE_EPOCH_DAY, SHADE_HOUR_ANGLE);
   float[] MoonV = { MoonR[1], MoonR[2], MoonR[3] };
   float[] MoonV_unit = funcs.vec3_unit(new float[]{ MoonV[0], MoonV[1], MoonV[2] });
   boolean moonIsAboveHorizon = sunIsBelowHorizon && (MoonR[3] > 0);

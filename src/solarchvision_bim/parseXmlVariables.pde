@@ -191,9 +191,9 @@ void parse_XML_variables (XML xml, boolean desired_diag, boolean restoreViewport
   // it the same way update_station(0) itself would have.
   allGeoRefs.from_XML(xml);
   if (allGeoRefs.num == 0) {
-    locationLongitude = STATION.getLongitude();
-    locationLatitude = STATION.getLatitude();
-    allGeoRefs.record(locationLongitude, locationLatitude);
+    locationLongitude = ((float) STATION.getLongitude());
+    locationLatitude = ((float) STATION.getLatitude());
+    allGeoRefs.record((float) locationLongitude, (float) locationLatitude);
   }
 
   allPoints.from_XML(geometryGroup);

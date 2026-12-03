@@ -118,7 +118,7 @@ void castShadows_CurrentSection (int sectionIndex, int sectionCount) {
         for (int i = 4; i <= 20; i++) { // to make it faster. Also the images are not needed out of this period.
 
           float HOUR_ANGLE = i;
-          float[] SunR = funcs.SunPosition(STATION.getLatitude(), DATE_ANGLE, HOUR_ANGLE);
+          float[] SunR = funcs.SunPosition(((float) STATION.getLatitude()), DATE_ANGLE, HOUR_ANGLE);
           SunR_Rotated = SunR;
           int SunR_Rotated_check = 3;
 

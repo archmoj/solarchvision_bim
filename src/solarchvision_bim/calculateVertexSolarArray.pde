@@ -48,7 +48,7 @@ void calculate_VertexSolar_array () {
     if (day_now_j < 0) day_now_j = (day_now_j + 366) % 366;
 
     float DATE_ANGLE = (360 * ((286 + day_now_j) % 366) / 366.0);
-    TS_DayTime[jIdx] = funcs.roundTo(STUDY.effectiveDayTime(STATION.getLatitude(), DATE_ANGLE), 1);
+    TS_DayTime[jIdx] = funcs.roundTo(STUDY.effectiveDayTime(((float) STATION.getLatitude()), DATE_ANGLE), 1);
 
     int[] allNk = FIND_SCENARIOS_CLOSE_TO_DAILY_STAT(l, start_k, end_k, j, DATE_ANGLE, WIN3D.impactTypeIndex);
     if (allNk.length == 0) continue;
@@ -76,7 +76,7 @@ void calculate_VertexSolar_array () {
       if (!STUDY.isInHourlyRange(i)) continue;
 
       float HOUR_ANGLE = i;
-      float[] SunR = funcs.SunPosition(STATION.getLatitude(), DATE_ANGLE, HOUR_ANGLE);
+      float[] SunR = funcs.SunPosition(((float) STATION.getLatitude()), DATE_ANGLE, HOUR_ANGLE);
       if (SunR[3] <= 0) continue;
 
       float[] avg = averagedScenarioHourlyValues(i, sampleNowK, sampleNowJ, l);
