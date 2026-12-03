@@ -1,0 +1,240 @@
+# Exercises the "turn one Activity into several" trio (command/
+# README.md's own "Schedule" section) - none of which has an image
+# test yet: `ParallelizeActivity` (fork/join: a pre step, n pieces that
+# run in PARALLEL, a post step that merges them), and `SplitActivity`
+# (one command, two different behaviors depending on whether the
+# selected Activity is currently On Hold - a sequential n-piece split
+# when it isn't, a Completed/Remaining split at its own suspendDate
+# when it is).
+#
+# scheduleParallelizeActivity.pde (scheduleParallelizeActivityForkJoin())
+# and scheduleSplitActivity.pde (scheduleSplitActivity(),
+# scheduleSplitActivityIntoSequentialPieces(),
+# scheduleSplitOnHoldActivityIntoCompletedAndRemaining()) read before
+# relying on either:
+#   - both ADD their own pre/post or inter-piece overhead ON TOP of the
+#     original Activity's own duration, never carving it out - real
+#     fork/join setup/teardown (or a real gap between split pieces)
+#     takes real additional wall-clock, same reasoning as
+#     ParallelizeActivity's own header comment ("Do we add pre post
+#     fork overheads on top of activity when parallelizing?" -> "It
+#     should be added on top")
+#   - the ORIGINAL Activity (same index/persistentId) always keeps
+#     whichever end of the result stays fixed in place - the pre step
+#     for ParallelizeActivity, the earliest piece for SplitActivity's
+#     Not-On-Hold branch, the latest (remaining) piece for
+#     SplitActivity's On-Hold branch - so anything already linked to
+#     that one surviving end needs no repointing at all
+#   - a pre-existing Link where the original Activity was the
+#     PREDECESSOR (something else waited on its own finish) gets
+#     re-pointed onto whichever brand-new piece now actually finishes
+#     last (ParallelizeActivity's Post step; SplitActivity's own LAST
+#     piece in the Not-On-Hold branch) - exercised below with one
+#     successor Activity per scenario, so this script can confirm the
+#     repoint actually happened rather than just trusting the doc
+#   - SplitActivity's On-Hold branch ignores its own n/gap arguments
+#     entirely - the cut point is simply the Activity's own
+#     suspendDate, set earlier by `Put Activity On Hold` (itself just
+#     the project's own current As-Of Date at the moment that command
+#     ran) - so this script also exercises the full Put Activity On
+#     Hold -> SplitActivity -> Resume Activity lifecycle in one go,
+#     not just the split in isolation
+
+Year 2026
+Month 1
+Day 15
+Hour 10
+
+Delete all
+
+New Calendar
+SetCalendarName 0 Standard 5-Day
+
+New Resource
+SetResourceName 0 Crew A
+SetResourceMaxAvailability 0 1
+
+# --- Scenario A: ParallelizeActivity -----------------------------
+#
+# Pour Footings: 10 days (2026-03-02..2026-03-12). startPercent/
+# finishPercent both 20% of that -> a clean 2-day pre step and 2-day
+# post step (20% of 10 = 2, no rounding to worry about when checking
+# the resulting dates by hand). Backfill is a second, unassigned
+# Activity (only the FIRST "New Activity" after a "New Root WBS"
+# lands under it - schedule_gantt.svs's own header comment) with Pour
+# Footings as its own predecessor - exactly the kind of pre-existing
+# Link that should end up re-pointed onto the new Post step below,
+# since Pour Footings is its own PREDECESSOR here (something else,
+# Backfill, waits on its finish).
+
+New Root WBS
+SetWbsName Foundations
+
+New Activity
+SetActivityName Pour Footings
+SetActivityPlannedStart 2026-03-02
+SetActivityPlannedFinish 2026-03-12
+AssignResource 0 1
+
+New Activity
+SetActivityName Backfill
+SetActivityPlannedStart 2026-03-12
+SetActivityPlannedFinish 2026-03-16
+AddLink 0 from FS 0
+
+# Pour Footings (index 0) is no longer the current selection - Backfill
+# (index 1) is, ever since it was created just above - so it needs
+# reselecting before ParallelizeActivity acts on it.
+Select Activity 0
+ParallelizeActivity 3 20 20 true
+
+# Expected result (10-day original, 2-day pre, 2-day post):
+#   index 0 (Pre / Pour Footings, same index - unchanged identity):
+#     Planned Start 2026-03-02 (untouched), Planned Finish shrinks to
+#     2026-03-04 (2 days past its own Start)
+#   indices 2..4 (3 brand-new parallel pieces): each
+#     Planned Start 2026-03-04, Planned Finish 2026-03-14 (the
+#     ORIGINAL's own full 10-day duration, kept un-shrunk)
+#   index 5 (brand-new Post step): Planned Start 2026-03-14,
+#     Planned Finish 2026-03-16 (2 more days)
+#   Backfill's own predecessor Link, originally "Pour Footings (0) FS
+#     Backfill (1)", should now read "Post (5) FS Backfill (1)" -
+#     Pour Footings was the Link's own PREDECESSOR, so it moved; the
+#     Link's own SUCCESSOR end (Backfill itself) is untouched
+#   wrapInWbs=true: one new WbsNode, a child of Foundations, now holds
+#     the Pre step plus all 3 parallel pieces plus the Post step -
+#     Backfill (never part of the fork/join) stays unassigned
+
+# --- Scenario B: SplitActivity, Not On Hold ----------------------
+#
+# Wire Building: 9 days (2026-03-02..2026-03-11), split into 3 equal
+# pieces with gap 0 (an even 9 / 3 = 3-day split, so there's no
+# rounding remainder to worry about when checking the result by hand -
+# SplitActivity's own equal-division/remainder-absorption behavior is
+# already covered structurally, this scenario is about the Not-On-Hold
+# branch and its own Link-repointing). Conduit Install is a second,
+# unassigned Activity with Wire Building as its own predecessor - the
+# same kind of pre-existing Link as Scenario A's Backfill, here
+# expected to land on the new LAST piece instead of a Post step (no
+# Post step exists on this branch).
+
+New Root WBS
+SetWbsName Electrical
+
+New Activity
+SetActivityName Wire Building
+SetActivityPlannedStart 2026-03-02
+SetActivityPlannedFinish 2026-03-11
+
+New Activity
+SetActivityName Conduit Install
+SetActivityPlannedStart 2026-03-11
+SetActivityPlannedFinish 2026-03-15
+AddLink 6 from FS 0
+
+Select Activity 6
+SplitActivity 3 0 true
+
+# Expected result (9-day original, 3 equal 3-day pieces, gap 0):
+#   index 6 (Piece 1 / Wire Building, same index - unchanged identity):
+#     Planned Start 2026-03-02 (untouched), Planned Finish shrinks to
+#     2026-03-05
+#   index 8 (brand-new Piece 2): Planned Start 2026-03-05,
+#     Planned Finish 2026-03-08
+#   index 9 (brand-new Piece 3, the LAST piece): Planned Start
+#     2026-03-08, Planned Finish 2026-03-11 (lands exactly back on
+#     Wire Building's own original Planned Finish, as documented)
+#   Conduit Install's own predecessor Link, originally "Wire Building
+#     (6) FS Conduit Install (7)", should now read "Piece 3 (9) FS
+#     Conduit Install (7)"
+#   wrapInWbs=true: one new WbsNode, a child of Electrical, now holds
+#     all 3 pieces - Conduit Install stays unassigned
+
+# --- Scenario C: SplitActivity, On Hold (plus the full hold/resume
+# lifecycle around it) --------------------------------------------
+#
+# Install Pipes: 10 days (2026-03-02..2026-03-12). The As-Of Date is
+# moved to 2026-03-06 (inside that range, so there's something real to
+# split off as "Completed") and Put Activity On Hold run while Install
+# Pipes is still the current selection - its own suspendDate becomes
+# 2026-03-06, the current As-Of Date at the moment that command runs
+# (command/README.md's own "Put Activity On Hold" entry). SplitActivity
+# is then called with throwaway n/gap arguments (2 0) to make the
+# point that this branch ignores them entirely - only the On Hold
+# state and the stored suspendDate decide the cut. Afterward the As-Of
+# Date is moved again, to 2026-03-08, and Resume Activity closes out
+# the remaining piece - its own Planned Finish should push out by
+# exactly 2 days (2026-03-08 minus the 2026-03-06 suspendDate), the
+# "heldDays" command/README.md's own "Resume Activity" entry describes.
+
+New Root WBS
+SetWbsName Plumbing
+
+New Activity
+SetActivityName Install Pipes
+SetActivityPlannedStart 2026-03-02
+SetActivityPlannedFinish 2026-03-12
+
+SetAsOfDate 2026-03-06
+Put Activity On Hold
+SplitActivity 2 0 true
+
+# Expected result right after the split:
+#   index 10 (remaining piece / Install Pipes, same index - unchanged
+#     identity, still On Hold): Planned Start moves forward to
+#     2026-03-06 (where the Completed work left off), Planned Finish
+#     stays 2026-03-12 (untouched), suspendDate stays 2026-03-06,
+#     resumeDate stays 0 - none of that is split-related, all of it is
+#     simply left alone by this branch
+#   index 11 (brand-new "Completed" piece): Planned Start 2026-03-02,
+#     Planned Finish 2026-03-06, Actual Start/Finish set to match,
+#     Completion 100%
+#   a brand-new FS Link, Completed (11) -> remaining (10), lag 0 - this
+#     branch's own implementation always adds this one
+#     (scheduleSplitOnHoldActivityIntoCompletedAndRemaining()'s own
+#     `allLinks.create(completed, a, "FS", 0)`), even though it isn't
+#     one of the pre-existing Links this script is otherwise tracking
+#     the repointing of - it's what visibly connects the two halves in
+#     the Gantt chart below
+#   wrapInWbs=true: one new WbsNode, a child of Plumbing, now holds
+#     both the remaining piece and the Completed piece
+
+SetAsOfDate 2026-03-08
+Resume Activity
+
+# Expected result after Resume Activity: index 10's own suspendDate/
+# resumeDate are now both set (On Hold no longer true), and its
+# Planned Finish has pushed out from 2026-03-12 to 2026-03-14 - 2
+# calendar days later, the gap between the 2026-03-08 As-Of Date this
+# command ran against and the 2026-03-06 suspendDate it had been
+# holding since. Planned Start (2026-03-06, set by the split above),
+# both Actual dates, and both Baselines are all left untouched, same
+# as command/README.md's own "Resume Activity" entry documents.
+
+Compute Critical Path
+Check Resource Overallocation
+
+# A settle frame before switching tabs and capturing - same "="
+# divider mechanism draft_schedule_from_geometry.svs's own comments
+# explain in full; without it REC.png below would risk capturing a
+# stale/unpopulated render.
+#
+# Only the Gantt tab gets captured here, not Activities (unlike
+# draft_schedule_from_geometry.svs's own two-REC.png pair) - this
+# script's own 18 rows (6 WbsNodes + 12 Activities, once every piece
+# from all 3 scenarios is counted) run well past the Activities tab's
+# own fixed-height panel, which puts its As-Of Date/Production Rate/
+# Baseline controls above the WBS/Activity tree itself and leaves only
+# a few rows of tree visible below them with no command-line way to
+# scroll it further - confirmed empirically, not assumed, by actually
+# capturing that tab first and finding its own screenshot cut off
+# before showing a single tree row. The Gantt tab's own panel has no
+# such header eating into its vertical space and fits every row (all
+# 3 WBS groups, every piece, each with its own name, indentation and
+# bar) in the same window size, so it alone already shows everything
+# this script needs shown.
+=======
+
+Show Schedule Gantt
+
+REC.png parallelize_split_activity_gantt
