@@ -1,0 +1,145 @@
+# Exercises the "auto-schedule from real-world geometry" pair
+# (command/README.md's own "Schedule" section) - none of which has an
+# image test yet, unlike every date typed in by hand via
+# SetActivityPlannedStart/Finish (house_site_schedule.svs,
+# schedule_gantt.svs, ...): "Auto Link And Activity From Selected
+# Faces"/"...Polylines" (creates Activities from a 3D selection,
+# clustered by shared vertex) and "Draft Schedule From Selected
+# Faces"/"...Polylines" (turns each linked Activity's own face area or
+# polyline length into a duration via the project-wide Production
+# Rate, chained back-to-back when Sequential Scheduling is on).
+#
+# scheduleMenuActions.pde (clusterEntitiesBySharedVertex(),
+# scheduleAutoLinkAndActivityFromSelectedFaces(),
+# scheduleDraftScheduleFromSelectedFaces()) read before relying on it:
+#   - durationDays = ceil(area / Production Rate) for faces, ceil
+#     (length / Production Rate) for polylines - a SEPARATE Production
+#     Rate global per category (m²/day vs m/day), one shared Sequential
+#     Scheduling toggle for both
+#   - "share a vertex" means the same point in the shared vertex pool
+#     (points.pde's own create() never dedupes by coincident
+#     coordinates - two separately-issued Polyline/Mesh4 commands at
+#     the same (x,y,z) get two different vertex indices and so never
+#     cluster together) - only reachable here through Grid Tessellate's
+#     own split of ONE Mesh4 into several faces, which does reuse
+#     indices along each shared edge. The polyline section below stays
+#     to the single-entity path for exactly this reason - forcing two
+#     separately-issued Polyline commands to share a vertex isn't
+#     reachable from the command line at all, only the cluster-of-1
+#     path is
+#   - each Draft Schedule call re-reads its own cursor from the As-Of
+#     Date fresh (not carried over from a previous call), so the three
+#     batches below each start again from the same 2026-03-01 anchor
+#     rather than chaining into one single crew timeline across
+#     batches - correct per-call behavior, not a bug, and left
+#     unmassaged here so the Gantt chart below visibly shows all three
+#     batches starting together
+
+Year 2026
+Month 1
+Day 15
+Hour 10
+
+# clear default model - the Schedule tree is separate state from Scene3D
+# and "Delete all" doesn't touch it, but every other image test starts
+# this way, so this one does too for consistency even though nothing
+# here needs it.
+Delete all
+
+SetAsOfDate 2026-03-01
+
+# --- Slab Pours: one Mesh4 tessellated into 3 faces sharing vertices --
+#
+# 30x10, split into 3 columns of 1 row each - three 10x10 (100 sqm)
+# faces in a row, each sharing a vertical edge (2 vertices) with its
+# neighbor, so clusterFacesBySharedVertex() below puts all 3 in ONE
+# cluster. Grid Tessellate's own result stays selected right after it
+# runs (house_site_schedule.svs's own comment on this), so no separate
+# re-select is needed before Auto Link below.
+Modifier Tessellate Rows 1
+Modifier Tessellate Columns 3
+Mesh4 m:7 tes:0 lyr:0 x1:0 y1:0 z1:0 x2:30 y2:0 z2:0 x3:30 y3:10 z3:0 x4:0 y4:10 z4:0
+Select faces last
+Grid Tessellate
+
+# currentScheduleSelectionKind is still "wbs" right after New Root WBS/
+# SetWbsName (schedule_gantt.svs's own comment on this) - exactly what
+# Auto Link's own wbsForNewTopLevelNodes check (scheduleMenuActions.pde)
+# needs to attach its new "Group of 3 Faces" WBS node under this root
+# instead of leaving it unassigned.
+New Root WBS
+SetWbsName Slab Pours
+Auto Link And Activity From Selected Faces
+
+SetProductionRate 50
+SetDraftScheduleSequential true
+Draft Schedule From Selected Faces
+
+# --- Rooftop Unit: one isolated face, no shared vertex with anything -
+#
+# Far from the slab strip (x=100) so it shares no vertex with it - a
+# cluster of exactly 1, so Auto Link below creates a single Activity
+# with no WBS container/parent of its OWN
+# (scheduleAutoLinkAndActivityFromSelectedFaces()'s own "cluster of 1"
+# branch). It still lands under Slab Pours itself, though, not
+# unassigned: unlike New Activity (actions.pde/scheduleMenuActions.pde,
+# lines that set UI_rollout.currentWbsNodeIndex/
+# currentScheduleSelectionKind), Auto Link only ever READS the
+# currently-selected WBS node to decide a new top-level node's own
+# parent - it never changes that selection itself, so Slab Pours (still
+# "current" from the New Root WBS/SetWbsName pair above, untouched by
+# everything run against it since) stays current here too. A real
+# exercise of that read-only-selection behavior, not a mistake - to
+# actually land in the "unassigned" bucket, a script would need to
+# explicitly select a different kind of row (an Activity, say) first,
+# the same way schedule_gantt.svs's own "Site Survey" ends up there via
+# New Activity's own currentScheduleSelectionKind flip, not via Auto
+# Link.
+Mesh4 m:3 tes:0 lyr:0 x1:100 y1:0 z1:0 x2:105 y2:0 z2:0 x3:105 y3:5 z3:0 x4:100 y4:5 z4:0
+Select faces last
+Auto Link And Activity From Selected Faces
+Draft Schedule From Selected Faces
+
+# --- Utilities: one polyline, the "...From Selected Polylines" pair --
+#
+# 40m straight run, far from both face groups (y=-50) - Production Rate
+# is a SEPARATE m/day global from the faces' own m²/day one, so it has
+# to be set again even though Sequential Scheduling (shared) is already
+# on from above. Explicitly put back under a WBS root (unlike Rooftop
+# Unit just above) to also exercise the ASSIGNED path one more time,
+# this time for a polyline-sourced Activity rather than a face-sourced
+# one.
+Polyline m:7 tes:0 lyr:0 0,-50,0 40,-50,0
+Select lines last
+New Root WBS
+SetWbsName Utilities
+Auto Link And Activity From Selected Polylines
+
+SetPolylineProductionRate 20
+Draft Schedule From Selected Polylines
+
+# A frame to let the WBS/Activity tree built above and the rollout
+# panel redraw before switching tabs and capturing it - same "="
+# divider mechanism schedule_gantt.svs's own comment explains in full;
+# without it REC.png below would risk capturing a stale/unpopulated
+# render.
+=======
+
+# The Activities tab shows the auto-derived names ("Face N: ... m²
+# (lon, lat)" / "Polyline N: ... m (...) -> (...)") and the parent/
+# child WBS indentation Auto Link built - neither of which the Gantt
+# chart's own rows show on their own.
+Show Schedule Activities
+
+REC.png draft_schedule_from_geometry_activities
+
+# A second divider - switching tabs is itself a render-affecting state
+# change that needs its own settle frame before the next REC.png, same
+# as the first switch above (house_site_schedule.svs's own two-REC.png
+# script needs a fresh "=" divider before its own second capture for
+# the exact same reason).
+=======
+
+Show Schedule Gantt
+
+REC.png draft_schedule_from_geometry_gantt
