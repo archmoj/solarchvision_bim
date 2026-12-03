@@ -1,0 +1,276 @@
+# Exercises the "Reduce X" strategy pair (command/README.md's own
+# "Schedule" section) - the two commands that actually SEARCH for a
+# better schedule rather than applying one fixed formula: `Attempt
+# Write Reduce Duration Candidates From Selected WBS` (minimizes the
+# selected WBS subtree's own makespan by re-timing which Activity goes
+# first whenever two compete for a Resource, Links/durations held
+# fixed) and `Attempt Write Reduce Overallocation Candidates From
+# Selected WBS` (the same search, but scored by project-wide
+# overallocated Resource-days instead, and aware of Resource demand
+# from Activities OUTSIDE the selected subtree too - closing a gap
+# Reduce Duration's own header comment explicitly flags: "an outside
+# Activity sharing the same Resource is out of scope for this
+# command").
+#
+# scheduleReduceDuration.pde/scheduleReduceOverallocation.pde (both
+# files' own header comments, computeReduceDurationCandidates(),
+# computeReduceOverallocationCandidates(),
+# runReduceDurationScheduleGenerationScheme(),
+# runReduceOverallocationScheduleGenerationScheme()) read before
+# relying on either:
+#   - neither command ever moves an Activity's own live dates - each
+#     only ever WRITES a candidate XML file into the project's own
+#     folder (Folder_Project), one per surviving candidate, named
+#     "<ProjectName>_ReduceDuration_<WbsNodeName>_RankN.xml" /
+#     "..._ReduceOverallocation_..." (Rank 1 = best). Applying one is a
+#     separate, later, explicit action, `Attempt Revise Schedule From
+#     Candidate` - deliberately NOT exercised anywhere in this script;
+#     see the header comment right above this file's own two Attempt
+#     Write blocks below for why
+#   - both only ever change WHEN each currently-selected-WBS-subtree
+#     Activity runs (never its own duration, never a Link) - an
+#     Activity's own start is only ever a free variable at all if it
+#     has an internal (both-endpoints-in-subtree) predecessor Link; an
+#     Activity with NO predecessor is always placed at its own,
+#     unchanged, currently-typed start (never earlier, only ever bumped
+#     LATER by a genuine Resource conflict) - this script's own
+#     "Setup"/"Setup2" Activities below exist specifically to give
+#     "Finish"/"Finish2" that free variable; without an upstream
+#     predecessor, neither could ever move at all, improving candidate
+#     or not
+#   - a candidate is only written if it's STRICTLY better than the
+#     subtree's own current schedule (earlier makespan / fewer
+#     overallocated Resource-days, respectively) - "no improving
+#     candidate" is a normal, expected, non-error outcome for either
+#     command (both files' own "ATTEMPT" header-comment reasoning), and
+#     this script deliberately exercises BOTH outcomes for BOTH
+#     commands below, not just the "found something" case
+#   - all 4 priority rules (Longest/Shortest Duration First,
+#     Most Resource-Hungry First, Earliest Currently Scheduled First)
+#     tie-break identically (lower Activity index wins a tied score,
+#     reduceDurationPriorityBeats()'s own header comment) - this
+#     script's own two/three-Activity subtrees are small and
+#     contention-light enough that every rule below actually converges
+#     on the SAME resulting dates, so each "Attempt Write" call below
+#     is verified to write exactly ONE deduplicated Rank 1 file, not
+#     four - command/README.md's own "several priority rules often
+#     agree when there's little or no contention to resolve" in
+#     practice, not just in principle
+#
+# WHY "Attempt Revise Schedule From Candidate" NEVER APPEARS BELOW:
+# confirmed by reading its own implementation
+# (selectFile_AttemptReviseScheduleFromCandidate(), fileSelected.pde),
+# not assumed - it unconditionally opens Processing's own native
+# selectInput() file-picker dialog, with no command-line path argument
+# of its own to bypass it (unlike `Open`/`Save As`/every `Import *`,
+# each of which has both a dialog-opening menu action AND a path-taking
+# switch-case variant - runScriptDispatch.pde's own
+# bypassAllActionsFor comment spells out exactly why those need the
+# bypass set they're in; "Attempt Revise Schedule From Candidate" is
+# in neither that set NOR has a second, path-taking registration
+# anywhere in actions.pde). Driving a real OS dialog is exactly what
+# that same comment says hangs indefinitely under USER=AUTO, where
+# nothing can ever click through it - so this script instead verifies
+# each "Attempt Write..." command's own output the same way
+# draft_schedule_from_geometry.svs's own XML/screenshot inspection
+# already does, just reading the written candidate XML files
+# themselves (from Folder_Project, i.e. projects/model-01/ for this
+# sketch) rather than the project's own Save file - never applying one.
+
+Year 2026
+Month 1
+Day 15
+Hour 10
+
+Delete all
+
+# An all-7-day-working Calendar - not for any real-world reason, purely
+# so every Planned Start/Finish typed below lines up with a plain
+# day-count difference, with no Saturday/Sunday skip to account for by
+# hand when checking this script's own comments against the actual
+# written candidate files.
+New Calendar
+SetCalendarName 0 All-7-Day
+ToggleCalendarWorkingDay 0 0
+ToggleCalendarWorkingDay 0 6
+
+New Resource
+SetResourceName 0 Crew B
+SetResourceMaxAvailability 0 1
+
+New Resource
+SetResourceName 1 Crew C
+SetResourceMaxAvailability 1 1
+
+# --- Scenario A: Reduce Duration's own blind spot, and Reduce
+# Overallocation closing it -----------------------------------------
+#
+# Setup (no Resource) -> Finish (FS from Setup, Crew B) is the only
+# real degree of freedom here - Finish's own earliest possible start is
+# derived from Setup's finish, not its own typed Planned Start, so it's
+# the one Activity in this subtree a "Reduce" search can actually move
+# at all. Other (Crew B, no predecessor) sits between them. External
+# Task is a 4th Activity, under a SEPARATE WBS root ("Other Trades",
+# entirely outside this subtree), also on Crew B, scheduled to exactly
+# overlap Finish's own typed window - a real, already-existing
+# overallocation (verified below, not assumed, via Check Resource
+# Overallocation and this script's own two "Attempt Write" calls).
+
+New Root WBS
+SetWbsName Finishing
+
+New Activity
+SetActivityName Setup
+SetActivityPlannedStart 2026-04-01
+SetActivityPlannedFinish 2026-04-06
+
+Select WBS 0
+New Activity
+SetActivityName Other
+SetActivityPlannedStart 2026-04-06
+SetActivityPlannedFinish 2026-04-11
+AssignResource 0 1
+
+Select WBS 0
+New Activity
+SetActivityName Finish
+SetActivityPlannedStart 2026-04-11
+SetActivityPlannedFinish 2026-04-16
+AddLink 0 from FS 0
+AssignResource 0 1
+
+New Root WBS
+SetWbsName Other Trades
+
+New Activity
+SetActivityName External Task
+SetActivityPlannedStart 2026-04-11
+SetActivityPlannedFinish 2026-04-16
+AssignResource 0 1
+
+# --- Scenario B: Reduce Duration succeeding on a clean subtree, and
+# Reduce Overallocation correctly finding nothing left to fix --------
+#
+# Same Setup/Other/Finish shape, a different Resource (Crew C, used
+# nowhere else in this project - no outside Activity to create any
+# overallocation at all here) and, critically, Finish2's own typed
+# Planned Start/Finish padded 15 days later than Setup2/Other2 alone
+# would actually require - the "someone left a lot of slack when
+# typing this in by hand" case Reduce Duration exists to tighten up.
+
+New Root WBS
+SetWbsName Interior Works
+
+New Activity
+SetActivityName Setup2
+SetActivityPlannedStart 2026-05-01
+SetActivityPlannedFinish 2026-05-06
+
+Select WBS 2
+New Activity
+SetActivityName Other2
+SetActivityPlannedStart 2026-05-06
+SetActivityPlannedFinish 2026-05-11
+AssignResource 1 1
+
+Select WBS 2
+New Activity
+SetActivityName Finish2
+SetActivityPlannedStart 2026-05-26
+SetActivityPlannedFinish 2026-05-31
+AddLink 4 from FS 0
+AssignResource 1 1
+
+# Baseline, BEFORE either Reduce search runs: Crew B is over capacity
+# on 6 days, peak demand 3.0 against its own max availability of 1 -
+# the Resources sub-tab's own screenshot below shows this exact count
+# and peak, read directly off it rather than assumed. Other's own
+# typed finish (2026-04-11) and Finish/External Task's own typed start
+# (both also 2026-04-11) already touch on that one shared day -
+# "inclusive of both ends" (command/README.md's own "Check Resource
+# Overallocation" entry) means all 3 of Other/Finish/External Task
+# claim Crew B at once right there, the 3.0 peak; every other day in
+# 2026-04-11..04-16 is just Finish+External Task, 2.0. This 6-day total
+# is confirmed below by this script's own Scenario A "Attempt Write
+# Reduce Overallocation..." call only accepting a candidate that gets
+# that number to strictly less (down to 0, per that call's own console
+# message). Crew C has no conflict at all yet - Other2 and Finish2
+# (typed 2026-05-06..05-11 and 2026-05-26..05-31) don't even come
+# close to overlapping.
+Check Resource Overallocation
+
+# Scenario A's own two Attempt Write calls - confirmed (not assumed) by
+# actually running this script and reading both the console's own
+# [Error]/println line AND the written candidate XML file, same
+# "verify what the tool actually did, not just what the docs say it
+# should do" standard parallelize_split_activity.svs's own XML
+# inspection already held to:
+#   - Reduce Duration: NO file written - "no improving candidate
+#     found". Its own search is blind to External Task entirely (this
+#     file's own header comment), so the best it can do, ignoring
+#     Crew B's real conflict, is re-derive Finish's own earliest
+#     in-subtree-feasible slot, 2026-04-12..04-17 - ONE DAY LATER than
+#     Finish's own current typed finish (04-16), since Other already
+#     occupies 04-06..04-11 and Finish's current typed start (04-11)
+#     already (if silently) overlaps Other's own last day by one -
+#     worse, not better, so nothing is written
+#   - Reduce Overallocation: WRITES exactly one file, Rank 1,
+#     "Longest Duration First", 0 overallocated Resource-days
+#     remaining (strictly fewer than the current 6) - its own search
+#     treats External Task's fixed 04-11..04-16 window as already-
+#     consumed capacity, so it pushes BOTH Other (to 2026-04-17..04-22)
+#     and Finish (to 2026-04-23..04-28) clear of it, fully resolving
+#     the conflict; Setup itself is untouched (it has no Resource of
+#     its own to conflict over)
+Select WBS 0
+Attempt Write Reduce Duration Candidates From Selected WBS
+Attempt Write Reduce Overallocation Candidates From Selected WBS
+
+# Scenario B's own two Attempt Write calls - the mirror image of
+# Scenario A's own pair, confirmed the same way:
+#   - Reduce Duration: WRITES exactly one file, Rank 1, "Longest
+#     Duration First", finish day 20590 (2026-05-17) - Finish2 moves
+#     from its own padded 2026-05-26..05-31 to 2026-05-12..05-17,
+#     right after Other2's own 05-06..05-11, with Setup2/Other2 both
+#     left exactly where they already were; a strict improvement over
+#     the current subtree's own 2026-05-31 makespan
+#   - Reduce Overallocation: NO file written - "no improving candidate
+#     found". Crew C was never actually over capacity here (Finish2's
+#     own padded window never overlapped anything), so there's nothing
+#     for this command's own different objective (overallocated
+#     Resource-days, not makespan) to improve on, even though Reduce
+#     Duration just found real schedule slack to tighten above
+Select WBS 2
+Attempt Write Reduce Duration Candidates From Selected WBS
+Attempt Write Reduce Overallocation Candidates From Selected WBS
+
+# A settle frame before switching tabs and capturing - same "="
+# divider mechanism draft_schedule_from_geometry.svs's own comments
+# explain in full; without it REC.png below would risk capturing a
+# stale/unpopulated render.
+=======
+
+# The Resources sub-tab shows Crew B's own overallocation detail (peak
+# demand, the specific 2026-04-11..04-16 conflict days) the Gantt
+# chart's own axis ticks below only summarize as marks, not numbers.
+Show Schedule Resources
+
+REC.png reduce_duration_overallocation_resources
+
+# A second divider - switching tabs is itself a render-affecting state
+# change that needs its own settle frame before the next REC.png, same
+# as the first switch above.
+=======
+
+# The Gantt chart's own axis ticks mark every day Check Resource
+# Overallocation found over capacity (command/README.md's own "Gantt"
+# entry), and its own Link arrows show the Setup->Finish/Setup2->
+# Finish2 FS dependencies that give this script's whole scenario its
+# one degree of freedom - both WBS-grouped subtrees side by side, still
+# at their own CURRENT (un-revised) dates, since nothing in this whole
+# feature pair ever touches them without the separate, not-headless-
+# testable "Attempt Revise Schedule From Candidate" step this script's
+# own header comment explains skipping.
+Show Schedule Gantt
+
+REC.png reduce_duration_overallocation_gantt
