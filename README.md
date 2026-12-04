@@ -36,6 +36,7 @@ By combining spatial models with time-varying environmental data, SOLARCHVISION-
 - [The SOLARCHVISION approach](#the-solarchvision-approach)
 - [Statistical scenarios, built from real data](#statistical-scenarios-built-from-real-data)
 - [Method and publications](#method-and-publications)
+- [Related projects](#related-projects)
 - [Technical overview](#technical-overview)
 - [Contribute and follow the project](#contribute-and-follow-the-project)
 - [License](#license)
@@ -804,6 +805,14 @@ The following publications describe the principles behind SOLARCHVISION's solar-
 If you build upon, adapt, or reimplement these methods in academic research or software tools, **please acknowledge prior art**—especially when foundational concepts trace back to the same academic lineage!
 
 For an acceptable example of how published solar-climatic methods could be independently reimplemented and properly credited, see [IFC Viewer Online](https://ifcvieweronline.eu) ([SOLARCHVISION's passive shade/shine impact on the IFC](https://github.com/j03rul4nd/ifc-viewer-online/pull/241)), which reimplemented SOLARCHVISION's passive and active solar-climatic impact analysis (*Degree of Need to Shade/Shine*) directly on IFC models in the browser with explicit attribution in both code and interface.
+
+## Related projects
+
+SOLARCHVISION-BIM is one of a small family of related tools from the same author. The most relevant today:
+
+- **[grib2_solarchvision](https://github.com/archmoj/grib2_solarchvision)** — a sibling application, also started in Processing and later ported to a standalone Java/Gradle build to work with GRIB2's own native decoding dependencies. It's a beast in its own right: it downloads and decodes raw gridded weather and ensemble-forecast data—HRRR, HRDPS, GDPS, RDPS, GEPS, REPS, GEFS, GFS, and more—directly from Environment Canada, NOAA, and ECMWF, at each model's own full grid resolution rather than a single pre-digested bulletin station, with a scheduled pipeline that renders dozens of these forecasts across multiple regions daily.
+
+  A planned integration would let this project's own ensemble-forecast and Calendar-season scheduling features (see [Weather, climate, and geographic data](#weather-climate-and-geographic-data) and [Design, construction, and operation](#design-construction-and-operation)) draw on that richer, multi-model, grid-sampled data directly at the project's own coordinates and its immediate neighborhood, pooling several models into one forecast picture instead of relying on a single nearest NAEFS bulletin station as today. This is still at the design stage—NAEFS support stays exactly as it is today regardless of how or when it lands.
 
 ## Technical overview
 
