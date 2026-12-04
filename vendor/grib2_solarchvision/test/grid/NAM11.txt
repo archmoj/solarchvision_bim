@@ -1,0 +1,16 @@
+domain=NAM11
+run=0
+begin=0
+end=3
+step=3
+auto=PNG
+levels+=surface
+
+layers+=flowXprecipitation
+layers+=drybulb
+layers+=relhum
+layers:=windU
+layers:=windV
+layers+=flowXmeanpressure
+layers:=meanpressure
+layers+=precipitation

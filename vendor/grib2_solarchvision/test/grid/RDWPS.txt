@@ -1,0 +1,17 @@
+domain=RDWPS
+run=0
+begin=0
+end=1
+step=1
+auto=PNG
+levels+=surface
+
+layers+=flowXonly
+layers+=windwavesheight
+layers+=swellwavesheight
+layers+=combwavesheight
+layers+=peakwaveperiod
+layers+=windwaveperiod
+layers+=swellwaveperiod
+layers:=windU
+layers:=windV

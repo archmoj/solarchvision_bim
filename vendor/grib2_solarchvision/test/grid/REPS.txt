@@ -1,0 +1,16 @@
+domain=REPS
+run=0
+begin=0
+end=72
+step=72
+auto=PNG
+levels+=surface
+
+layers+=flowXprecipitation
+layers+=drybulb
+layers+=cloudcover
+layers:=windU
+layers:=windV
+layers+=flowXmeanpressure
+layers:=meanpressure
+layers+=precipitation

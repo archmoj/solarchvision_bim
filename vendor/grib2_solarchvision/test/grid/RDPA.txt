@@ -1,0 +1,9 @@
+domain=RDPA
+run=0
+begin=-72
+end=0
+step=6
+auto=PNG
+levels+=surface
+
+layers+=pastprecip

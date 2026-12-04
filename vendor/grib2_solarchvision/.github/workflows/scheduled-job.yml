@@ -1,0 +1,881 @@
+name: Scheduled Tasks
+
+on:
+  schedule:
+    # Runs at 05:30 UTC every day
+    - cron: '30 5 * * *'
+  workflow_dispatch: # Allows you to also trigger this job manually via the GitHub UI
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+      with:
+        fetch-depth: 0 # Fetches all history
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v6
+
+    - name: Make Gradle Wrapper Executable
+      run: chmod +x gradlew
+
+    - name: Build and Run Gradle Tests
+      run: ./gradlew build
+
+    - name: Upload Gradle Bundle Artifact
+      uses: actions/upload-artifact@v6
+      with:
+        name: gradle-build-output
+        path: build/
+        retention-days: 1
+
+
+  HRRR00Z-003-048:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'America/Toronto'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output
+        path: build/
+
+    - name: Setup FFmpeg
+      uses: FedericoCarboni/setup-ffmpeg@v3
+
+    - name: Process HRRR
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="$(tr '\n' ' ' < test/grid/HRRR.txt) \
+          begin=3 end=48 step=3 PREFIX=5"
+
+    - name: Create video output
+      run: |
+        outDir=$(ls output)
+        cd output
+        cd "${outDir}"
+        ffmpeg -framerate 10 -pattern_type glob -i "*.png" -c:v libx264 -pix_fmt yuv420p ../"${outDir}".mp4
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: HRRR00Z-003-048-output
+        path: output/*.mp4
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 2
+
+
+  HRDPS00Z-003-048:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'America/Toronto'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output
+        path: build/
+
+    - name: Setup FFmpeg
+      uses: FedericoCarboni/setup-ffmpeg@v3
+
+    - name: Process HRDPS
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="$(tr '\n' ' ' < test/grid/HRDPS.txt) \
+          begin=3 end=48 step=3 PREFIX=5"
+
+    - name: Create video output
+      run: |
+        outDir=$(ls output)
+        cd output
+        cd "${outDir}"
+        ffmpeg -framerate 10 -pattern_type glob -i "*.png" -c:v libx264 -pix_fmt yuv420p ../"${outDir}".mp4
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: HRDPS00Z-003-048-output
+        path: output/*.mp4
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 2
+
+
+  HRDPS00Z-003-048_East:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'America/Toronto'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output
+        path: build/
+
+    - name: Setup FFmpeg
+      uses: FedericoCarboni/setup-ffmpeg@v3
+
+    - name: Process HRDPS
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="$(tr '\n' ' ' < test/grid/HRDPS.txt) \
+          zoom=3 cenx=-0.5 ceny=-0.5 \
+          begin=3 end=48 step=3 PREFIX=5"
+
+    - name: Create video output
+      run: |
+        outDir=$(ls output)
+        cd output
+        cd "${outDir}"
+        ffmpeg -framerate 10 -pattern_type glob -i "*.png" -c:v libx264 -pix_fmt yuv420p ../"${outDir}"_East.mp4
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: HRDPS00Z-003-048_East-output
+        path: output/*.mp4
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 2
+
+
+  HRDPS00Z-003-048_West:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'America/Toronto'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output
+        path: build/
+
+    - name: Setup FFmpeg
+      uses: FedericoCarboni/setup-ffmpeg@v3
+
+    - name: Process HRDPS
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="$(tr '\n' ' ' < test/grid/HRDPS.txt) \
+          zoom=3 cenx=0.75 ceny=-0.5 \
+          begin=3 end=48 step=3 PREFIX=5"
+
+    - name: Create video output
+      run: |
+        outDir=$(ls output)
+        cd output
+        cd "${outDir}"
+        ffmpeg -framerate 10 -pattern_type glob -i "*.png" -c:v libx264 -pix_fmt yuv420p ../"${outDir}"_West.mp4
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: HRDPS00Z-003-048_West-output
+        path: output/*.mp4
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 2
+
+
+
+  RDPS00Z-003-048:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'America/Toronto'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output
+        path: build/
+
+    - name: Setup FFmpeg
+      uses: FedericoCarboni/setup-ffmpeg@v3
+
+    - name: Process RDPS
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="$(tr '\n' ' ' < test/grid/RDPS.txt) \
+          begin=3 end=48 step=3 PREFIX=5"
+
+    - name: Create video output
+      run: |
+        outDir=$(ls output)
+        cd output
+        cd "${outDir}"
+        ffmpeg -framerate 10 -pattern_type glob -i "*.png" -c:v libx264 -pix_fmt yuv420p ../"${outDir}".mp4
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: RDPS00Z-003-048-output
+        path: output/*.mp4
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 2
+
+
+  GDPS00Z-003-048:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'America/Toronto'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output
+        path: build/
+
+    - name: Setup FFmpeg
+      uses: FedericoCarboni/setup-ffmpeg@v3
+
+    - name: Process GDPS
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="$(tr '\n' ' ' < test/grid/GDPS.txt) \
+          begin=3 end=48 step=3 PREFIX=5"
+
+    - name: Create video output
+      run: |
+        outDir=$(ls output)
+        cd output
+        cd "${outDir}"
+        ffmpeg -framerate 10 -pattern_type glob -i "*.png" -c:v libx264 -pix_fmt yuv420p ../"${outDir}".mp4
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: GDPS00Z-003-048-output
+        path: output/*.mp4
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 2
+
+
+  GDPS00Z-003-048_Eurasia:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'America/Toronto'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output
+        path: build/
+
+    - name: Setup FFmpeg
+      uses: FedericoCarboni/setup-ffmpeg@v3
+
+    - name: Process GDPS
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="$(tr '\n' ' ' < test/grid/GDPS.txt) \
+          zoom=2 cenx=0.5 ceny=0.25 \
+          begin=3 end=48 step=3 PREFIX=5"
+
+    - name: Create video output
+      run: |
+        outDir=$(ls output)
+        cd output
+        cd "${outDir}"
+        ffmpeg -framerate 10 -pattern_type glob -i "*.png" -c:v libx264 -pix_fmt yuv420p ../"${outDir}"_Eurasia.mp4
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: GDPS00Z-003-048_Eurasia-output
+        path: output/*.mp4
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 2
+
+
+  GDPS00Z-003-048_South-America:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'America/Toronto'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output
+        path: build/
+
+    - name: Setup FFmpeg
+      uses: FedericoCarboni/setup-ffmpeg@v3
+
+    - name: Process GDPS
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="$(tr '\n' ' ' < test/grid/GDPS.txt) \
+          zoom=2 cenx=-0.5 ceny=-0.25 \
+          begin=3 end=48 step=3 PREFIX=5"
+
+    - name: Create video output
+      run: |
+        outDir=$(ls output)
+        cd output
+        cd "${outDir}"
+        ffmpeg -framerate 10 -pattern_type glob -i "*.png" -c:v libx264 -pix_fmt yuv420p ../"${outDir}"_South-America.mp4
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: GDPS00Z-003-048_South-America-output
+        path: output/*.mp4
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 2
+
+  GDPS00Z-003-048_Central-America:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'America/Toronto'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output
+        path: build/
+
+    - name: Setup FFmpeg
+      uses: FedericoCarboni/setup-ffmpeg@v3
+
+    - name: Process GDPS
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="$(tr '\n' ' ' < test/grid/GDPS.txt) \
+          zoom=4 cenx=-1 ceny=0.5 \
+          begin=3 end=48 step=3 PREFIX=5"
+
+    - name: Create video output
+      run: |
+        outDir=$(ls output)
+        cd output
+        cd "${outDir}"
+        ffmpeg -framerate 10 -pattern_type glob -i "*.png" -c:v libx264 -pix_fmt yuv420p ../"${outDir}"_Central-America.mp4
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: GDPS00Z-003-048_Central-America-output
+        path: output/*.mp4
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 2
+
+
+  GDPS00Z-003-048_Middle-East:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'America/Toronto'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output
+        path: build/
+
+    - name: Setup FFmpeg
+      uses: FedericoCarboni/setup-ffmpeg@v3
+
+    - name: Process GDPS
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="$(tr '\n' ' ' < test/grid/GDPS.txt) \
+          zoom=4 cenx=1.5 ceny=0.75 \
+          begin=3 end=48 step=3 PREFIX=5"
+
+    - name: Create video output
+      run: |
+        outDir=$(ls output)
+        cd output
+        cd "${outDir}"
+        ffmpeg -framerate 10 -pattern_type glob -i "*.png" -c:v libx264 -pix_fmt yuv420p ../"${outDir}"_Middle-East.mp4
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: GDPS00Z-003-048_Middle-East-output
+        path: output/*.mp4
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 2
+
+
+  GDWPS00Z-003-048:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'America/Toronto'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output
+        path: build/
+
+    - name: Setup FFmpeg
+      uses: FedericoCarboni/setup-ffmpeg@v3
+
+    - name: Process GDWPS
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="$(tr '\n' ' ' < test/grid/GDWPS.txt) \
+          begin=3 end=48 step=3 PREFIX=5"
+
+    - name: Create video output
+      run: |
+        outDir=$(ls output)
+        cd output
+        cd "${outDir}"
+        ffmpeg -framerate 10 -pattern_type glob -i "*.png" -c:v libx264 -pix_fmt yuv420p ../"${outDir}".mp4
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: GDWPS00Z-003-048-output
+        path: output/*.mp4
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 2
+
+
+  RDWPS00Z-003-048:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'America/Toronto'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output
+        path: build/
+
+    - name: Setup FFmpeg
+      uses: FedericoCarboni/setup-ffmpeg@v3
+
+    - name: Process RDWPS
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="$(tr '\n' ' ' < test/grid/RDWPS.txt) \
+          begin=3 end=48 step=3 PREFIX=5"
+
+    - name: Create video output
+      run: |
+        outDir=$(ls output)
+        cd output
+        cd "${outDir}"
+        ffmpeg -framerate 10 -pattern_type glob -i "*.png" -c:v libx264 -pix_fmt yuv420p ../"${outDir}".mp4
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: RDWPS00Z-003-048-output
+        path: output/*.mp4
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 2
+
+
+  Lake-Erie00Z-003-048:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'America/Toronto'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output
+        path: build/
+
+    - name: Setup FFmpeg
+      uses: FedericoCarboni/setup-ffmpeg@v3
+
+    - name: Process Lake-Erie
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="$(tr '\n' ' ' < test/grid/Lake-Erie.txt) \
+          begin=3 end=48 step=3 PREFIX=5"
+
+    - name: Create video output
+      run: |
+        outDir=$(ls output)
+        cd output
+        cd "${outDir}"
+        ffmpeg -framerate 10 -pattern_type glob -i "*.png" -c:v libx264 -pix_fmt yuv420p ../"${outDir}".mp4
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: Lake-Erie00Z-003-048-output
+        path: output/*.mp4
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 2
+
+
+  Lake-Huron-Michigan00Z-003-048:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'America/Toronto'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output
+        path: build/
+
+    - name: Setup FFmpeg
+      uses: FedericoCarboni/setup-ffmpeg@v3
+
+    - name: Process Lake-Huron-Michigan
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="$(tr '\n' ' ' < test/grid/Lake-Huron-Michigan.txt) \
+          begin=3 end=48 step=3 PREFIX=5"
+
+    - name: Create video output
+      run: |
+        outDir=$(ls output)
+        cd output
+        cd "${outDir}"
+        ffmpeg -framerate 10 -pattern_type glob -i "*.png" -c:v libx264 -pix_fmt yuv420p ../"${outDir}".mp4
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: Lake-Huron-Michigan00Z-003-048-output
+        path: output/*.mp4
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 2
+
+
+
+  Lake-Ontario00Z-003-048:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'America/Toronto'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output
+        path: build/
+
+    - name: Setup FFmpeg
+      uses: FedericoCarboni/setup-ffmpeg@v3
+
+    - name: Process Lake-Ontario
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="$(tr '\n' ' ' < test/grid/Lake-Ontario.txt) \
+          begin=3 end=48 step=3 PREFIX=5"
+
+    - name: Create video output
+      run: |
+        outDir=$(ls output)
+        cd output
+        cd "${outDir}"
+        ffmpeg -framerate 10 -pattern_type glob -i "*.png" -c:v libx264 -pix_fmt yuv420p ../"${outDir}".mp4
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: Lake-Ontario00Z-003-048-output
+        path: output/*.mp4
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 2
+
+
+  Lake-Superior00Z-003-048:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'America/Toronto'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output
+        path: build/
+
+    - name: Setup FFmpeg
+      uses: FedericoCarboni/setup-ffmpeg@v3
+
+    - name: Process Lake-Superior
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="$(tr '\n' ' ' < test/grid/Lake-Superior.txt) \
+          begin=3 end=48 step=3 PREFIX=5"
+
+    - name: Create video output
+      run: |
+        outDir=$(ls output)
+        cd output
+        cd "${outDir}"
+        ffmpeg -framerate 10 -pattern_type glob -i "*.png" -c:v libx264 -pix_fmt yuv420p ../"${outDir}".mp4
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: Lake-Superior00Z-003-048-output
+        path: output/*.mp4
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 2
+
