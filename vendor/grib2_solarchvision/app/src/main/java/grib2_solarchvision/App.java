@@ -4769,7 +4769,7 @@ public class App extends PApplet {
   }
 
   void SCALE_PERCENT_LAYERS_ECMWF () {
-    if(!dataCentre.equals("ECMWP")) return;
+    if (!DATA_allDomains[Current_domainID][DOMAIN_PROPERTY02].equals("ECMWF")) return;
 
     for (int layerID = 0; layerID < DATA_numLayers; layerID += 1) {
       if (
