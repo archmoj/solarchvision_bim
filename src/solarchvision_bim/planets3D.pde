@@ -91,10 +91,25 @@ class Planets3D {
     double utcHourFrac = ((double) SHADE_HOUR_ANGLE) - (lonF / 15.0);
     double planetsD = ephemerisUtcPlanetsDayNumber(TIME.year, TIME.month, TIME.day, utcHourFrac);
 
-    float r = 2000; // same render distance as starfield3D.pde's own r - see that file's own comment on why not Sky3D.radius
+    // Scaled to this project's own actual Sky3D.radius, same convention
+    // as starfield3D.pde's own r (see that file's own comment for the
+    // full story - real units converted to this render's own world
+    // units via WIN3D.scale, matching Sun3D's own drawPattern()/
+    // drawPath()/drawGrid() sun-path overlay). 0.98, very slightly
+    // closer than the starfield's own 0.99, so these five "wandering"
+    // bodies read as sitting just in front of the fixed-star backdrop,
+    // the same ordering the real sky shows.
+    float r = 0.98 * Sky3D.radius * WIN3D.scale;
     float aspect = 1.0 / WIN3D.view_R;
-    float tightZNear = WIN3D.cameraDistance * WIN3D.cameraClipNear;
+    // zNear scaled with r, not the viewport's own tiny building-scale
+    // near plane - see starfield3D.pde's own tightZNear comment for
+    // the full story (reusing the viewport's real near here, while
+    // zFar is forced out to r's now much larger scale, blows up the
+    // zFar/zNear ratio back into the same depth-precision-saturated
+    // regime this whole temporary-projection trick exists to avoid).
+    float tightZNear = r / 1000.0;
     float tightZFar = r * 5;
+    float realZNear = WIN3D.cameraDistance * WIN3D.cameraClipNear;
     float realZFar = WIN3D.cameraDistance * WIN3D.cameraClipFar;
     WIN3D.graphics.perspective(WIN3D.cameraFieldOfView, aspect, tightZNear, tightZFar);
 
@@ -180,7 +195,7 @@ class Planets3D {
 
     WIN3D.graphics.popMatrix();
 
-    WIN3D.graphics.perspective(WIN3D.cameraFieldOfView, aspect, tightZNear, realZFar);
+    WIN3D.graphics.perspective(WIN3D.cameraFieldOfView, aspect, realZNear, realZFar);
   }
 
   public void to_XML (XML xml) {

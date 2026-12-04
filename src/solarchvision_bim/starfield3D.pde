@@ -228,19 +228,46 @@ class Starfield3D {
     this.ensureGenerated();
 
     float stationLat = ((float) STATION.getLatitude());
-    // Deliberately NOT out at Sky3D.radius (50000) - seen above, that
-    // regime is where this app's own zFar leaves no usable depth
-    // precision for a small immediate-mode primitive. 2000 is already
-    // comfortably past any plausible building-scale geometry
-    // (referenceScale/cameraDistance here are in the tens-to-hundreds
-    // range), and - with the temporary tighter zFar below - lands well
-    // inside float32's well-behaved range instead of its saturated tail.
-    float r = 2000;
+    // Scaled to this project's own actual Sky3D.radius, the same way
+    // Sun3D's own drawPattern()/drawPath()/drawGrid() size their sun-
+    // path overlay (called with "1.01 * Sky3D.radius" in
+    // viewport3D.pde) - real units (same convention
+    // cameraIsOutsideAtmosphere()'s own comment documents for
+    // Sky3D.radius itself) converted to this render's own world units
+    // via WIN3D.scale, exactly like drawGridSegment() does for that
+    // same sun-path overlay. 0.99 (not 1.01) because this field's own
+    // billboards should sit just INSIDE the atmosphere boundary -
+    // comfortably inside Sky3D's own dome mesh (which renders out at
+    // 1.1 * radius, see sky3D.pde's own "scale" field) without ever
+    // reaching back toward the camera far enough to look wrong next to
+    // whatever building-scale geometry is in frame. The old fixed 2000
+    // (unrelated to the sky's own configured size) didn't scale
+    // correctly to a project with a resized Sky3D.radius - this does.
+    float r = 0.99 * Sky3D.radius * WIN3D.scale;
 
     float aspect = 1.0 / WIN3D.view_R;
-    float tightZNear = WIN3D.cameraDistance * WIN3D.cameraClipNear;
-    float tightZFar = r * 5; // comfortably past every star (r itself) plus this viewport's own translate offset, nowhere near this app's own usual zFar
+    // NOT WIN3D.cameraDistance * WIN3D.cameraClipNear (0.5, a building-
+    // scale value) any more now that r itself is near Sky3D.radius's
+    // own much larger scale: tried that first, with tightZFar = r*5,
+    // and got the exact same symptom as this file's own original
+    // depth-precision bug - screenZ() sat right at 1.0 (0.999994 to
+    // 1.000006, some over the clip ceiling) for every star, nowhere
+    // near the far plane in world terms. The standard perspective
+    // depth mapping's precision is governed by zFar/zNear's own ratio,
+    // not by how close a given point sits to zFar - with zNear pinned
+    // at a tiny building-scale 0.5 and zFar forced out past r (now in
+    // the hundreds of thousands), that ratio exploded back into the
+    // same saturated regime the original bug came from, just reached a
+    // different way. Scaling zNear with r instead - nowhere near
+    // building-scale geometry is ever drawn under this temporary
+    // projection, so there's no real near-field precision to protect
+    // here - keeps zFar/zNear at the same healthy ~5000:1 ratio
+    // regardless of r's own absolute scale.
+    float tightZNear = r / 1000.0;
+    float tightZFar = r * 5;
+    float realZNear = WIN3D.cameraDistance * WIN3D.cameraClipNear; // the viewport's own real near plane - NOT tightZNear, which now scales with r instead (see tightZNear's own comment)
     float realZFar = WIN3D.cameraDistance * WIN3D.cameraClipFar;
+
     WIN3D.graphics.perspective(WIN3D.cameraFieldOfView, aspect, tightZNear, tightZFar);
 
     WIN3D.graphics.pushMatrix();
@@ -330,7 +357,7 @@ class Starfield3D {
     // put_3DViewport() itself uses) before returning - everything
     // drawn after this in drawSceneContents() still needs the
     // viewport's real, enormous zFar, not this layer's own tighter one.
-    WIN3D.graphics.perspective(WIN3D.cameraFieldOfView, aspect, tightZNear, realZFar);
+    WIN3D.graphics.perspective(WIN3D.cameraFieldOfView, aspect, realZNear, realZFar);
   }
 
   public void to_XML (XML xml) {
