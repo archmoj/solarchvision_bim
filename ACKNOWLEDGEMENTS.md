@@ -82,6 +82,17 @@ and under what terms; this is the human version of that list: thank you to
 - **[Open-Meteo](https://open-meteo.com/)**, **TerrainTap**, and **Esri**
   for weather-file, elevation, and satellite-imagery data.
 
+- **[moongiant.com](https://www.moongiant.com/)**, for the precise UTC
+  timestamps of December 2026's lunar phases that `MoonPosition()`'s
+  `REFERENCE_NEW_MOON_EPOCH_DAY` is now calibrated against, and
+  **[Almanac.com](https://www.almanac.com/)**, whose independent New
+  Moon timestamp for the same date corroborated it to the minute.
+  **[TheSkyLive](https://theskylive.com/)**,
+  **[CalendarDate.com](https://www.calendardate.com/)**, and
+  **[Calendar-12](https://calendar-12.com/)**, for real-world
+  Moon-illumination figures used to verify the resulting model against
+  — all via `EXPORT.SUNMOON.UTC`'s own verification run, December 2026.
+
 - **[Natural Resources Canada (NRCan)](https://natural-resources.canada.ca/)**
   and **Environment and Climate Change Canada (ECCC)** for the map
   imagery and weather/climate data this project draws on.
