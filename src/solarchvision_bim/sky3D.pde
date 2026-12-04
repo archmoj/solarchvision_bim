@@ -153,6 +153,66 @@ class Sky3D {
     return new float[] { type, direction, multiplier };
   }
 
+  // This dome is a faceted (flat-triangle/quad) approximation of a
+  // sphere, not a true sphere: every VERTEX is normalized onto the
+  // unit sphere by computeTessellatedSubFaces() (vec3_unit), but a
+  // flat face's own interior - its centroid in particular - sits
+  // strictly closer to the origin than that, since a chord/flat patch
+  // through points on a sphere always dips inward between them. Any
+  // other celestial content meant to render as sitting "inside" this
+  // dome (Starfield3D/Planets3D, at least - Sun3D/Moon3D have their
+  // own fitInSkyDome scheme) has to stay inside the WORST-CASE dip,
+  // not just inside the vertex sphere itself, or it can poke through
+  // the dome's own mesh at exactly the directions where the camera
+  // looks toward a face's middle rather than toward a vertex - worse
+  // at coarse tessellation (a bigger per-face angular span dips
+  // further), effectively negligible at fine tessellation. Cached by
+  // this.displayTessellation alone (the actual per-face geometry
+  // doesn't depend on radius or scale, only on how finely each base
+  // face is subdivided), and computed from the SAME cached subFaces
+  // getTessellatedSubFaces() already builds for drawing, not a
+  // separate recomputation.
+  float cachedMinCentroidFactor = Float.NaN;
+  int cachedMinCentroidFactorTessellation = -1;
+
+  float minCentroidFactor () {
+    if ((this.cachedMinCentroidFactorTessellation == this.displayTessellation) && !Float.isNaN(this.cachedMinCentroidFactor)) {
+      return this.cachedMinCentroidFactor;
+    }
+
+    float minCentroidMag = 1.0; // unit-sphere vertices, so no centroid can ever exceed this
+    for (int f = 0; f < skyFaces.length; f++) {
+      float[][][] subFaces = getTessellatedSubFaces(f, this.displayTessellation);
+      for (int n = 0; n < subFaces.length; n++) {
+        float[][] subFace = subFaces[n];
+        float cx = 0, cy = 0, cz = 0;
+        for (int j = 0; j < subFace.length; j++) {
+          cx += subFace[j][0];
+          cy += subFace[j][1];
+          cz += subFace[j][2];
+        }
+        cx /= subFace.length; cy /= subFace.length; cz /= subFace.length;
+        float cmag = sqrt(cx*cx + cy*cy + cz*cz);
+        if (cmag < minCentroidMag) minCentroidMag = cmag;
+      }
+    }
+
+    this.cachedMinCentroidFactor = minCentroidMag;
+    this.cachedMinCentroidFactorTessellation = this.displayTessellation;
+    return minCentroidMag;
+  }
+
+  // The real-units distance from the origin to this dome's own worst-
+  // case (closest-to-camera) point, at the CURRENT radius/scale/
+  // tessellation - minCentroidFactor() is a unit-sphere ratio, this is
+  // that same dip expressed in this class's own real units (same
+  // convention cameraIsOutsideAtmosphere()'s own comment documents for
+  // radius itself), ready to convert to render-space world units with
+  // a plain "* WIN3D.scale", the same way this class's own vertices do.
+  float minSurfaceRadius () {
+    return this.radius * this.scale * this.minCentroidFactor();
+  }
+
   void draw (int target_window) {
     if (!shouldDraw(target_window)) return;
 

@@ -72,7 +72,19 @@ class Planets3D {
   // planets are meant to read as a bit larger/steadier than the
   // brightest stars, not as disc-shaded spheres (Sun3D/Moon3D already
   // own that level of detail for the two bodies that actually need it).
-  final float SIZE_SCALE = 0.0016;
+  //
+  // Folds in the SAME global celestialMagnification knob Sun3D/Moon3D
+  // already scale their own own exaggerated radius by (SUN_RADIUS *
+  // celestialMagnification, MOON_RADIUS * celestialMagnification) -
+  // one shared "make the sky's own bodies bigger/smaller" control
+  // rather than a second, disconnected one just for these five. Tuned
+  // by hand (the 0.0016 above) against celestialMagnification's own
+  // default value of 16.0, so this is divided down by that same 16.0
+  // up front (0.0016 / 16.0 = 0.0001) - halfSize below then multiplies
+  // the live celestialMagnification back in, landing on the exact
+  // same tuned-by-hand size at that default, and scaling proportionally
+  // (literally celestialMagnification-times larger/smaller) away from it.
+  final float SIZE_SCALE = 0.0001;
 
   float[] computeAltAz (int index, double planetsD, float latF, float lonF, double utcHourFrac) {
     if (index == 0) return ephemerisUtcPlanetPosition(ephemerisUtcMercuryElements(planetsD), planetsD, latF, lonF, utcHourFrac, 0.0);
@@ -95,11 +107,16 @@ class Planets3D {
     // as starfield3D.pde's own r (see that file's own comment for the
     // full story - real units converted to this render's own world
     // units via WIN3D.scale, matching Sun3D's own drawPattern()/
-    // drawPath()/drawGrid() sun-path overlay). 0.98, very slightly
-    // closer than the starfield's own 0.99, so these five "wandering"
-    // bodies read as sitting just in front of the fixed-star backdrop,
-    // the same ordering the real sky shows.
-    float r = 0.98 * Sky3D.radius * WIN3D.scale;
+    // drawPath()/drawGrid() sun-path overlay). Scaled off
+    // Sky3D.minSurfaceRadius() (the dome's own worst-case, closest-to-
+    // camera point, once its flat-faceted mesh is accounted for - see
+    // that method's own comment), not plain Sky3D.radius, so these
+    // markers can never poke through the dome's own mesh at any
+    // tessellation level. 0.96, very slightly closer than the
+    // starfield's own 0.97, so these five "wandering" bodies read as
+    // sitting just in front of the fixed-star backdrop, the same
+    // ordering the real sky shows.
+    float r = 0.96 * Sky3D.minSurfaceRadius() * WIN3D.scale;
     float aspect = 1.0 / WIN3D.view_R;
     // zNear scaled with r, not the viewport's own tiny building-scale
     // near plane - see starfield3D.pde's own tightZNear comment for
@@ -168,7 +185,7 @@ class Planets3D {
       float upY = rightZ * Fx - rightX * Fz;
       float upZ = rightX * Fy - rightY * Fx;
 
-      float halfSize = this.sizeWeight[p] * this.SIZE_SCALE * r;
+      float halfSize = this.sizeWeight[p] * this.SIZE_SCALE * celestialMagnification * r;
 
       float cx = Px * r, cy = Py * r, cz = Pz * r;
       float ax = cx - rightX * halfSize - upX * halfSize;

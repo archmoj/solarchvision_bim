@@ -235,15 +235,19 @@ class Starfield3D {
     // cameraIsOutsideAtmosphere()'s own comment documents for
     // Sky3D.radius itself) converted to this render's own world units
     // via WIN3D.scale, exactly like drawGridSegment() does for that
-    // same sun-path overlay. 0.99 (not 1.01) because this field's own
-    // billboards should sit just INSIDE the atmosphere boundary -
-    // comfortably inside Sky3D's own dome mesh (which renders out at
-    // 1.1 * radius, see sky3D.pde's own "scale" field) without ever
-    // reaching back toward the camera far enough to look wrong next to
-    // whatever building-scale geometry is in frame. The old fixed 2000
-    // (unrelated to the sky's own configured size) didn't scale
-    // correctly to a project with a resized Sky3D.radius - this does.
-    float r = 0.99 * Sky3D.radius * WIN3D.scale;
+    // same sun-path overlay. The old fixed 2000 (unrelated to the
+    // sky's own configured size) didn't scale correctly to a project
+    // with a resized Sky3D.radius - this does.
+    //
+    // NOT plain Sky3D.radius, though - Sky3D.minSurfaceRadius() (see
+    // its own comment) is the dome's own worst-case, closest-to-camera
+    // point once its flat-faceted mesh is accounted for, which can sit
+    // noticeably inside the nominal radius*scale vertex sphere at
+    // coarse tessellation. 0.97 of THAT (not of radius itself) is what
+    // actually keeps every star from ever poking through the dome's
+    // own mesh, at any tessellation level, while still reading as
+    // "sitting on the sky" rather than floating visibly in front of it.
+    float r = 0.97 * Sky3D.minSurfaceRadius() * WIN3D.scale;
 
     float aspect = 1.0 / WIN3D.view_R;
     // NOT WIN3D.cameraDistance * WIN3D.cameraClipNear (0.5, a building-
