@@ -97,7 +97,7 @@ class Planet3D {
   // reasonably visible while still leaving the REAL relative size
   // differences between planets, and the real r/d-preserving
   // fitInSkyDome math, otherwise untouched.
-  final static float VISIBILITY_BOOST = 8.0;
+  final static float VISIBILITY_BOOST = 16.0;
 
   // Same two constants Moon3D uses for its own phase shading, same
   // values - a generic "how the lit/dark boundary looks," not anything
