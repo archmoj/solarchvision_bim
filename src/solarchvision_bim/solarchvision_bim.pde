@@ -84,6 +84,14 @@ void setup () {
   WORLD = new WORLD();
   STUDY = new STUDY();
 
+  // All six objects (globalVariables.pde) already exist by this point
+  // (their own field initializers already ran, before setup() was
+  // ever called) - wiring this array here, in a real statement,
+  // rather than as a field initializer on Planets3D itself avoids
+  // depending on declaration order across globalVariables.pde (see
+  // that file's own comment at Planets3D's own declaration).
+  Planets3D.all = new Planet3D[]{ Mercury3D, Venus3D, Mars3D, Jupiter3D, Saturn3D };
+
   update_input_folders();
 
   draw_frame_icon();

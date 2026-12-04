@@ -228,10 +228,9 @@ class Starfield3D {
     this.ensureGenerated();
 
     float stationLat = ((float) STATION.getLatitude());
-    // Scaled to this project's own actual Sky3D.radius, the same way
-    // Sun3D's own drawPattern()/drawPath()/drawGrid() size their sun-
-    // path overlay (called with "1.01 * Sky3D.radius" in
-    // viewport3D.pde) - real units (same convention
+    // The exact same "1.01 * Sky3D.radius" scale viewport3D.pde
+    // already calls Sun3D's own drawPattern()/drawPath()/drawGrid()
+    // with for the sun-path overlay - real units (same convention
     // cameraIsOutsideAtmosphere()'s own comment documents for
     // Sky3D.radius itself) converted to this render's own world units
     // via WIN3D.scale, exactly like drawGridSegment() does for that
@@ -239,15 +238,22 @@ class Starfield3D {
     // sky's own configured size) didn't scale correctly to a project
     // with a resized Sky3D.radius - this does.
     //
-    // NOT plain Sky3D.radius, though - Sky3D.minSurfaceRadius() (see
-    // its own comment) is the dome's own worst-case, closest-to-camera
-    // point once its flat-faceted mesh is accounted for, which can sit
-    // noticeably inside the nominal radius*scale vertex sphere at
-    // coarse tessellation. 0.97 of THAT (not of radius itself) is what
-    // actually keeps every star from ever poking through the dome's
-    // own mesh, at any tessellation level, while still reading as
-    // "sitting on the sky" rather than floating visibly in front of it.
-    float r = 0.97 * Sky3D.minSurfaceRadius() * WIN3D.scale;
+    // Deliberately farther out than both Sun3D's own disc (fitInSkyDome
+    // places it at exactly 1.0 * Sky3D.radius) and Moon3D's own disc
+    // (fitInSkyDome backs it in further still, to 0.975 * Sky3D.radius,
+    // "to avoid collision with the sun geometry" - that file's own
+    // comment) - 1.01, matching the sun-path overlay's own margin past
+    // the sun disc for the same reason, puts the whole starfield
+    // behind both bodies, so the Moon (drawn earlier in
+    // drawSceneContents(), at its own closer distance) occludes stars
+    // behind it instead of them bleeding through. Checked against
+    // Sky3D.minSurfaceRadius() (this dome's own worst-case, closest-
+    // to-camera point - see that method's own comment) across every
+    // tessellation level 0-4: 1.01 * radius stays safely inside even
+    // the coarsest case (tessellation 0's own worst dip only reaches
+    // down to about 1.054 * radius), so no separate per-tessellation
+    // inset is needed here the way it would be at a much larger scale.
+    float r = 1.01 * Sky3D.radius * WIN3D.scale;
 
     float aspect = 1.0 / WIN3D.view_R;
     // NOT WIN3D.cameraDistance * WIN3D.cameraClipNear (0.5, a building-

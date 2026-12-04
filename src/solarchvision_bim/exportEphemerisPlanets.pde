@@ -274,6 +274,46 @@ double ephemerisUtcUranusLongitudeCorrection (double d) {
 // Jupiter/Saturn - applied to ecliptic LONGITUDE only (latitude and
 // distance are left alone, per the reference's own method), before
 // the equatorial rotation below.
+// STEP 8 (planet3D.pde's own sphere-based planet markers, replacing
+// the earlier billboard-quad Planets3D): the return value below was
+// extended with three more groups, appended at the END (indices 0-4
+// are untouched - every existing caller, exportEphemerisUtc.pde's own
+// eight <xxx_estimate> blocks included, only ever reads [0]-[4], so
+// this is purely additive) -
+//   [5],[6],[7]  = x, y, z: this instant's planet direction, already
+//                  in this app's own internal apparent-sky frame (the
+//                  same x/y/z SunPosition()/MoonPosition() return as
+//                  their own [1],[2],[3]) - the exact values altitude/
+//                  azimuth are themselves derived from a few lines
+//                  below, saving planet3D.pde from re-deriving them by
+//                  inverting altitude/azimuth through the compass-
+//                  style conversion the old Planets3D.draw() needed
+//                  (confirmed algebraically AND numerically to be an
+//                  exact round trip - see that file's own history for
+//                  the derivation this replaces).
+//   [8],[9],[10] = sunDirX, sunDirY, sunDirZ: the SUN's direction AS
+//                  SEEN FROM THE PLANET ITSELF (not from the station),
+//                  in that same internal frame - needed for correct
+//                  phase shading (Mercury/Venus especially show real,
+//                  substantial phases; reusing the station's own local
+//                  Sun direction, the way moon3D.pde does, would be
+//                  wrong here: the Earth-Moon distance is negligible
+//                  next to the Earth-Sun one, which is exactly what
+//                  lets moon3D.pde get away with that simplification,
+//                  but a planet's own distance from the Sun is NOT
+//                  negligible next to its distance from Earth - the
+//                  Sun-planet-Earth phase angle genuinely differs from
+//                  the Sun-Earth-planet one). Derived below by the same
+//                  equatorial-rotation + sidereal-time pipeline this
+//                  function already runs for the planet's own real
+//                  position, just fed the Sun-from-planet ecliptic
+//                  direction instead of the planet's own RA/Dec - a
+//                  valid reuse since that pipeline is a pure rotation,
+//                  equally correct for any unit direction, not just a
+//                  real object's own position (confirmed by hand: the
+//                  planet's own x/y/z below, run back through this
+//                  exact substitution with the planet's own RA/Dec/
+//                  distance, reproduces [5]/[6]/[7] to float precision).
 float[] ephemerisUtcPlanetPosition (double[] planetElements, double d, float latF, float lonF, double utcHourFraction, double longitudeCorrectionDeg) {
   double[] sunElements = ephemerisUtcSunElements(d);
   double sunE = ephemerisUtcSolveKepler(sunElements[5], sunElements[4]);
@@ -286,6 +326,7 @@ float[] ephemerisUtcPlanetPosition (double[] planetElements, double d, float lat
   double xh = planetHelio[0];
   double yh = planetHelio[1];
   double zh = planetHelio[2];
+  double rh = planetHelio[3]; // heliocentric distance, AU - already solved for, reused below for the Sun-from-planet direction instead of a second sqrt
 
   // Heliocentric -> geocentric: add the Sun's own heliocentric
   // position (equivalently, subtract Earth's position from the
@@ -366,5 +407,37 @@ float[] ephemerisUtcPlanetPosition (double[] planetElements, double d, float lat
   float altitude = 90 - funcs.acos_ang((float) z);
   float azimuth = 180 - funcs.atan2_ang((float) x, (float) y);
 
-  return new float[]{(float) rightAscension, (float) declination, altitude, azimuth, (float) distanceAu};
+  // Sun-as-seen-from-the-planet direction (see this function's own
+  // header comment on why this, not the station's local Sun, is the
+  // correct phase-shading direction for a planet). Sun-to-planet is
+  // (xh,yh,zh); the planet-to-Sun unit vector is just its negation.
+  double sdx = -xh / rh;
+  double sdy = -yh / rh;
+  double sdz = -zh / rh;
+
+  // Same ecliptic -> equatorial obliquity rotation as xg/yg/zg above,
+  // just applied to this direction instead of the planet's own
+  // geocentric position - a pure rotation is equally valid for either.
+  double sunXe = sdx;
+  double sunYe = sdy * Math.cos(Math.toRadians(ecl)) - sdz * Math.sin(Math.toRadians(ecl));
+  double sunZe = sdy * Math.sin(Math.toRadians(ecl)) + sdz * Math.cos(Math.toRadians(ecl));
+
+  // Treat that equatorial direction as if it were an object's own
+  // RA/Dec, then run it through the exact same sidereal-time ->
+  // real-Hour-Angle -> internal-x/y/z steps already used for the
+  // planet's own position above (hourAngleReal/x/y/z) - this LST
+  // (lst) is this same instant's own, already computed above.
+  double sunRaFromPlanet = Math.toDegrees(Math.atan2(sunYe, sunXe));
+  double sunDecFromPlanet = Math.toDegrees(Math.atan2(sunZe, Math.sqrt(sunXe * sunXe + sunYe * sunYe)));
+  double sunHourAngleFromPlanet = lst - sunRaFromPlanet;
+
+  double sunDirX = -Math.cos(Math.toRadians(sunDecFromPlanet)) * Math.sin(Math.toRadians(sunHourAngleFromPlanet));
+  double sunDirY = Math.sin(Math.toRadians(sunDecFromPlanet)) * Math.cos(Math.toRadians(latF)) - Math.cos(Math.toRadians(sunDecFromPlanet)) * Math.cos(Math.toRadians(sunHourAngleFromPlanet)) * Math.sin(Math.toRadians(latF));
+  double sunDirZ = Math.sin(Math.toRadians(sunDecFromPlanet)) * Math.sin(Math.toRadians(latF)) + Math.cos(Math.toRadians(sunDecFromPlanet)) * Math.cos(Math.toRadians(latF)) * Math.cos(Math.toRadians(sunHourAngleFromPlanet));
+
+  return new float[]{
+    (float) rightAscension, (float) declination, altitude, azimuth, (float) distanceAu,
+    (float) x, (float) y, (float) z,
+    (float) sunDirX, (float) sunDirY, (float) sunDirZ
+  };
 }
