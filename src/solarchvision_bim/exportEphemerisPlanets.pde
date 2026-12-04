@@ -274,23 +274,20 @@ double ephemerisUtcUranusLongitudeCorrection (double d) {
 // Jupiter/Saturn - applied to ecliptic LONGITUDE only (latitude and
 // distance are left alone, per the reference's own method), before
 // the equatorial rotation below.
-// STEP 8 (planet3D.pde's own sphere-based planet markers, replacing
-// the earlier billboard-quad Planets3D): the return value below was
-// extended with three more groups, appended at the END (indices 0-4
-// are untouched - every existing caller, exportEphemerisUtc.pde's own
-// eight <xxx_estimate> blocks included, only ever reads [0]-[4], so
-// this is purely additive) -
+// STEP 8 (planet3D.pde's own sphere-based planet markers): the return
+// value below was extended with three more groups, appended at the
+// END (indices 0-4 are untouched - every existing caller,
+// exportEphemerisUtc.pde's own eight <xxx_estimate> blocks included,
+// only ever reads [0]-[4], so this is purely additive) -
 //   [5],[6],[7]  = x, y, z: this instant's planet direction, already
 //                  in this app's own internal apparent-sky frame (the
 //                  same x/y/z SunPosition()/MoonPosition() return as
 //                  their own [1],[2],[3]) - the exact values altitude/
 //                  azimuth are themselves derived from a few lines
 //                  below, saving planet3D.pde from re-deriving them by
-//                  inverting altitude/azimuth through the compass-
-//                  style conversion the old Planets3D.draw() needed
-//                  (confirmed algebraically AND numerically to be an
-//                  exact round trip - see that file's own history for
-//                  the derivation this replaces).
+//                  inverting altitude/azimuth through a compass-style
+//                  conversion (confirmed algebraically AND numerically
+//                  to be an exact round trip).
 //   [8],[9],[10] = sunDirX, sunDirY, sunDirZ: the SUN's direction AS
 //                  SEEN FROM THE PLANET ITSELF (not from the station),
 //                  in that same internal frame - needed for correct

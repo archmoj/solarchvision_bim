@@ -160,7 +160,7 @@ class Sky3D {
   // strictly closer to the origin than that, since a chord/flat patch
   // through points on a sphere always dips inward between them. Any
   // other celestial content meant to render as sitting "inside" this
-  // dome (Starfield3D/Planets3D, at least - Sun3D/Moon3D have their
+  // dome (Starfield3D/AllPlanets3D, at least - Sun3D/Moon3D have their
   // own fitInSkyDome scheme) has to stay inside the WORST-CASE dip,
   // not just inside the vertex sphere itself, or it can poke through
   // the dome's own mesh at exactly the directions where the camera

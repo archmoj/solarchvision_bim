@@ -4659,21 +4659,21 @@ class ValueModifier {
     }
     return out;
   }
-  boolean Planets3DDisplay (int created) {
+  boolean AllPlanets3DDisplay (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 1; // updateWIN3D
     int u3 = 0; // updateWORLD
 
     boolean out = false;
-    String command = "Planets3D Display";
+    String command = "AllPlanets3D Display";
     if (created == 0) {
       putValueAction(command,
-        () -> (Planets3D.display ? 1f : 0f),
-        (v) -> { Planets3D.display = (v >= 0.5f); },
+        () -> (AllPlanets3D.display ? 1f : 0f),
+        (v) -> { AllPlanets3D.display = (v >= 0.5f); },
         0, 1, 1,
         u1, u2, u3);
     } else {
-      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, Planets3D.display);
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, AllPlanets3D.display);
     }
     return out;
   }

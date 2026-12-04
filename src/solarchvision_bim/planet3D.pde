@@ -1,43 +1,42 @@
 // STEP 8 (night-sky layers): sphere-based live markers for the five
-// classical naked-eye planets (Mercury, Venus, Mars, Jupiter, Saturn),
-// replacing the earlier billboard-quad Planets3D.
+// classical naked-eye planets (Mercury, Venus, Mars, Jupiter, Saturn).
 //
-// WHY THIS REPLACES THE OLD Planets3D: that file drew a camera-facing
-// quad per planet, under a TEMPORARILY TIGHTENED projection matrix
-// (swapped back to the viewport's real one immediately after), the
-// same technique starfield3D.pde still uses for the same two reasons
-// (Tropo3D's own cloud dome overpainting anything drawn too early, and
-// this app's own enormous default zFar leaving no usable depth
-// precision for a small immediate-mode primitive way out at
-// Sky3D.radius). That technique has a real, confirmed bug: a billboard
-// quad drawn under one projection matrix and a real sphere (Moon3D's
-// own disc) drawn under a DIFFERENT one are not meaningfully depth-
-// comparable via the shared Z-buffer - their raw NDC depth values come
-// from two different mappings. Proven by hand: forcing a star onto the
-// Moon's own exact direction, enlarged and recolored for visibility,
-// rendered ON TOP of the Moon's disc despite nominally being placed
-// farther away. A flat quad has no real depth variation across its own
-// four corners to begin with, so under a saturated depth mapping it
-// either all clips at once or none of it does - no graceful
-// degradation. A genuine sphere mesh (built the way Moon3D's own
-// buildSubFace loop already does) has real depth variation across its
-// own surface and survives exactly the way Moon3D's disc already does,
-// so THIS class copies and adapts Moon3D's own structure instead of
-// Java-inheriting from it (Moon3D's MOON_RADIUS/EARTH_MOON_DISTANCE/
-// CLASS_STAMP are `final static`, and computeFrame()/buildSubFace()
-// hardcode Moon-specific calls with no override hook - true per-planet
-// polymorphism would need Moon3D itself refactored first) and draws
-// under the viewport's one real projection the whole time, never
-// swapping it - the same thing that makes Moon3D/Sun3D already
-// correctly depth-comparable with each other.
+// WHY A REAL SPHERE MESH, DRAWN UNDER THE VIEWPORT'S REAL PROJECTION:
+// starfield3D.pde temporarily tightens the projection matrix (swapped
+// back to the viewport's real one immediately after) for its own
+// billboard-quad stars, for two reasons - Tropo3D's own cloud dome
+// overpainting anything drawn too early, and this app's own enormous
+// default zFar leaving no usable depth precision for a small
+// immediate-mode primitive way out at Sky3D.radius. That technique has
+// a real, confirmed bug: a billboard quad drawn under one projection
+// matrix and a real sphere (Moon3D's own disc) drawn under a DIFFERENT
+// one are not meaningfully depth-comparable via the shared Z-buffer -
+// their raw NDC depth values come from two different mappings. Proven
+// by hand: forcing a star onto the Moon's own exact direction,
+// enlarged and recolored for visibility, rendered ON TOP of the Moon's
+// disc despite nominally being placed farther away. A flat quad has no
+// real depth variation across its own four corners to begin with, so
+// under a saturated depth mapping it either all clips at once or none
+// of it does - no graceful degradation. A genuine sphere mesh (built
+// the way Moon3D's own buildSubFace loop already does) has real depth
+// variation across its own surface and survives exactly the way
+// Moon3D's disc already does, so THIS class copies and adapts Moon3D's
+// own structure instead of Java-inheriting from it (Moon3D's
+// MOON_RADIUS/EARTH_MOON_DISTANCE/CLASS_STAMP are `final static`, and
+// computeFrame()/buildSubFace() hardcode Moon-specific calls with no
+// override hook - true per-planet polymorphism would need Moon3D
+// itself refactored first) and draws under the viewport's one real
+// projection the whole time, never swapping it - the same thing that
+// makes Moon3D/Sun3D already correctly depth-comparable with each
+// other.
 //
 // SIMPLIFIED relative to Moon3D: no sky-color texture-tint baking
 // (brightenTexture/mixWithSkyColor/ensureTextureBrightened and
 // friends) - that whole subsystem exists because the Moon's own low-
 // albedo texture needs daytime-sky-scattering context to read as the
 // pale body the naked eye actually sees; these five are tiny, mostly a
-// night-sky layer (see draw()'s own night-only gate, kept from the old
-// Planets3D). displayTexture defaults on - real texture images now
+// night-sky layer (see draw()'s own night-only gate below).
+// displayTexture defaults on - real texture images now
 // ship for all five (input/images/planets/, wired up in
 // updateFolders.pde: Mercury/Mars/Jupiter/Saturn each their own real
 // photo, Venus its atmosphere map rather than its radar-mapped surface
@@ -81,9 +80,9 @@ class Planet3D {
   final String CLASS_STAMP;
 
   final String name;
-  final int planetIndex; // 0=Mercury, 1=Venus, 2=Mars, 3=Jupiter, 4=Saturn - selects which ephemerisUtc<Planet>Elements()/longitude-correction this instance uses, same five bodies and same order the old Planets3D.names/computeAltAz() used.
+  final int planetIndex; // 0=Mercury, 1=Venus, 2=Mars, 3=Jupiter, 4=Saturn - selects which ephemerisUtc<Planet>Elements()/longitude-correction this instance uses.
   final float trueRadius; // real physical radius, meters - used directly (celestialMagnification aside) in the fitInSkyDome=false real-position fallback, and as the basis for the fitInSkyDome=true rescale either way.
-  final int colorR, colorG, colorB; // flat per-planet color, same values the old Planets3D.colorsRGB used - shown whenever displayTexture is off (its own default - see this file's own header comment).
+  final int colorR, colorG, colorB; // flat per-planet color - shown whenever displayTexture is off (its own default - see this file's own header comment).
 
   final static float ASTRONOMICAL_UNIT_METERS = 149597870700.0;
 
@@ -95,10 +94,9 @@ class Planet3D {
   // practical celestialMagnification setting a user would also want
   // for the Moon/Sun. A flat, constant boost on top of
   // celestialMagnification (same value for all five, not a per-planet
-  // tuned table like the old Planets3D.sizeWeight) keeps them
-  // reasonably visible while still leaving the REAL relative size
-  // differences between planets, and the real r/d-preserving
-  // fitInSkyDome math, otherwise untouched.
+  // tuned table) keeps them reasonably visible while still leaving the
+  // REAL relative size differences between planets, and the real
+  // r/d-preserving fitInSkyDome math, otherwise untouched.
   final static float VISIBILITY_BOOST = 16.0;
 
   // Same two constants Moon3D uses for its own phase shading, same
@@ -145,12 +143,10 @@ class Planet3D {
   }
 
   // This instant's own {right_ascension, declination, altitude,
-  // azimuth, distance_au, x, y, z, sunDirX, sunDirY, sunDirZ} - exactly
-  // the old Planets3D.computeAltAz()'s own per-body dispatch, reusing
-  // the same EXPORT.EPHEMERIS.UTC pipeline (exportEphemerisPlanets.pde)
-  // that file already called into, just with three more trailing
-  // elements now available (see that file's own header comment on
-  // ephemerisUtcPlanetPosition).
+  // azimuth, distance_au, x, y, z, sunDirX, sunDirY, sunDirZ} - a
+  // per-body dispatch into the EXPORT.EPHEMERIS.UTC pipeline
+  // (exportEphemerisPlanets.pde; see that file's own header comment on
+  // ephemerisUtcPlanetPosition for what the trailing elements are).
   float[] computeEphemeris (double planetsD, float latF, float lonF, double utcHourFrac) {
     if (this.planetIndex == 0) return ephemerisUtcPlanetPosition(ephemerisUtcMercuryElements(planetsD), planetsD, latF, lonF, utcHourFrac, 0.0);
     if (this.planetIndex == 1) return ephemerisUtcPlanetPosition(ephemerisUtcVenusElements(planetsD), planetsD, latF, lonF, utcHourFrac, 0.0);
@@ -199,8 +195,8 @@ class Planet3D {
     // as moon3D.pde's own Fx/Fy/Fz, built here from computeEphemeris()'s
     // own [5]/[6]/[7] (already in this app's internal apparent-sky
     // frame - see exportEphemerisPlanets.pde's own header comment) via
-    // the exact same negation starfield3D.pde/the old Planets3D used
-    // for their own Fx = -xSunR etc.
+    // the exact same negation starfield3D.pde uses for its own
+    // Fx = -xSunR etc.
     float Fx, Fy, Fz;
 
     // Rup/Rright: only meaningful (and only computed) when
@@ -228,11 +224,10 @@ class Planet3D {
     float stationLat = ((float) STATION.getLatitude());
     float stationLon = ((float) STATION.getLongitude());
 
-    // LOCAL-CLOCK -> UTC CONVERSION: same relationship the old
-    // Planets3D.draw() used (see that file's own header comment on
-    // why) - exportEphemerisPlanets.pde's own functions are UTC-
-    // native, the live viewport's own clock (SHADE_HOUR_ANGLE) is the
-    // station's local civil clock hour.
+    // LOCAL-CLOCK -> UTC CONVERSION: exportEphemerisPlanets.pde's own
+    // functions are UTC-native, the live viewport's own clock
+    // (SHADE_HOUR_ANGLE) is the station's local civil clock hour, so
+    // this converts from one to the other.
     double utcHourFrac = ((double) SHADE_HOUR_ANGLE) - (stationLon / 15.0);
     double planetsD = ephemerisUtcPlanetsDayNumber(TIME.year, TIME.month, TIME.day, utcHourFrac);
 
@@ -353,8 +348,7 @@ class Planet3D {
       // "1.01 * Sky3D.radius" scale already used elsewhere for the
       // sun-path overlay and starfield3D.pde, specifically so the
       // Moon - drawn earlier in drawSceneContents() - correctly
-      // occludes a planet passing behind it instead of the old
-      // billboard/tightened-projection bug letting it bleed through.
+      // occludes a planet passing behind it.
       d *= 1.01;
       r *= 1.01;
     }
@@ -405,7 +399,7 @@ class Planet3D {
 
   void draw () {
     if (!this.displaySurface) return;
-    if (!Sky3D.sunIsBelowHorizon()) return; // planets, like Starfield3D's own stars, are only a night-sky layer here - same gate the old Planets3D used.
+    if (!Sky3D.sunIsBelowHorizon()) return; // planets, like Starfield3D's own stars, are only a night-sky layer here.
 
     if (!this.win3DCache_isValid()) {
       this.win3DCache = this.build_win3DCache();
@@ -531,7 +525,6 @@ class Planet3D {
 
   public void from_XML (XML xml) {
     XML child = xml.getChild(this.CLASS_STAMP);
-    if (child == null) return; // older saved project predates per-planet settings - keep current defaults
     this.displaySurface = XML_getBoolean(child, "displaySurface");
     this.displayTexture = XML_getBoolean(child, "displayTexture");
     this.displayShadow = XML_getBoolean(child, "displayShadow");
@@ -539,22 +532,21 @@ class Planet3D {
   }
 }
 
-// Thin manager, kept under the OLD "Planets3D" name/CLASS_STAMP so
-// existing saved projects' own <planets3D display="..."/> element
-// keeps loading unchanged - one shared "Display" toggle for all five
-// planets at once (per request: five separate Planet3D bodies, but
-// still just the one spinner), plus persisting each planet's own new
-// per-instance settings (fitInSkyDome/displayTexture/displayShadow) as
-// children of that same element.
-class Planets3D {
+// Thin manager over the five Planet3D globals: one shared "Display"
+// toggle for all five planets at once (per request: five separate
+// Planet3D bodies, but still just the one spinner), plus persisting
+// each planet's own per-instance settings
+// (fitInSkyDome/displayTexture/displayShadow) as children of the same
+// XML element.
+class AllPlanets3D {
 
-  final static String CLASS_STAMP = "planets3D";
+  final static String CLASS_STAMP = "allPlanets3D";
 
   boolean display = true;
 
   // Passed in through the constructor (see globalVariables.pde's own
-  // "new Planets3D(new Planet3D[]{...})" call) rather than assigned as
-  // a separate statement in setup() - a test or any other code path
+  // "new AllPlanets3D(new Planet3D[]{...})" call) rather than assigned
+  // as a separate statement in setup() - a test or any other code path
   // that builds a solarchvision_bim() without ever calling setup()
   // (several in test/ do exactly this) would otherwise find this null
   // and NPE the moment draw()/to_XML()/from_XML() touched it. The
@@ -566,7 +558,7 @@ class Planets3D {
   // initializers within one file run top-to-bottom.
   final Planet3D[] all;
 
-  Planets3D (Planet3D[] all) {
+  AllPlanets3D (Planet3D[] all) {
     this.all = all;
   }
 

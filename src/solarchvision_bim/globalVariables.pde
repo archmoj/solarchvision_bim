@@ -702,10 +702,10 @@ Starfield3D Starfield3D = new Starfield3D();
 // configurable - fitInSkyDome/displayTexture/displayShadow all live
 // per-instance), real physical radii in meters (Mercury 2,439,700;
 // Venus 6,051,800; Mars 3,389,500; Jupiter 69,911,000 equatorial;
-// Saturn 58,232,000 equatorial) and the same flat colors the old
-// Planets3D.colorsRGB used, same order/names. Planets3D itself (below)
-// is now just a thin shared-"Display"-spinner manager - see
-// planet3D.pde's own header comment.
+// Saturn 58,232,000 equatorial) and a flat fallback color each, shown
+// whenever displayTexture is off. AllPlanets3D itself (below) is just
+// a thin shared-"Display"-spinner manager - see planet3D.pde's own
+// header comment.
 Planet3D Mercury3D = new Planet3D("planet3D_mercury", "Mercury", 0, 2439700.0, 168, 162, 158);
 Planet3D Venus3D   = new Planet3D("planet3D_venus",   "Venus",   1, 6051800.0, 235, 225, 180);
 Planet3D Mars3D     = new Planet3D("planet3D_mars",     "Mars",     2, 3389500.0, 226, 123, 88);
@@ -713,9 +713,9 @@ Planet3D Jupiter3D = new Planet3D("planet3D_jupiter", "Jupiter", 3, 69911000.0, 
 Planet3D Saturn3D   = new Planet3D("planet3D_saturn",   "Saturn",   4, 58232000.0, 206, 184, 120);
 
 // The array is passed straight into the constructor rather than
-// assigned afterward, so Planets3D.all is never null - see
+// assigned afterward, so AllPlanets3D.all is never null - see
 // planet3D.pde's own comment on that field.
-Planets3D Planets3D = new Planets3D(new Planet3D[]{ Mercury3D, Venus3D, Mars3D, Jupiter3D, Saturn3D });
+AllPlanets3D AllPlanets3D = new AllPlanets3D(new Planet3D[]{ Mercury3D, Venus3D, Mars3D, Jupiter3D, Saturn3D });
 
 Earth3D Earth3D = new Earth3D();
 

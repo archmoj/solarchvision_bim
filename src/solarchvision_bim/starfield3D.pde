@@ -365,7 +365,7 @@ class Starfield3D {
       // last negation was a real bug, not a cosmetic one: without it,
       // every star here rendered as a mirror image of where it should
       // be, reflected across the X-Z plane (found by comparing against
-      // Planets3D's own placement next to the sun-path diagram, whose
+      // AllPlanets3D's own placement next to the sun-path diagram, whose
       // very recognizable shape made a left/right mirror visible in a
       // way a scattered, symmetric-looking starfield alone never would).
       WIN3D.graphics.vertex(ax, -ay, az);

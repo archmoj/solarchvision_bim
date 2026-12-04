@@ -84,10 +84,6 @@ void setup () {
   WORLD = new WORLD();
   STUDY = new STUDY();
 
-  // Planets3D.all is wired up at construction time now (its own
-  // constructor, called from globalVariables.pde), not here - so
-  // nothing to do for it in setup().
-
   update_input_folders();
 
   draw_frame_icon();
