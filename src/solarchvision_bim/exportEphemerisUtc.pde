@@ -51,6 +51,16 @@
 // bug this generalization step turned up in that formula, found and
 // fixed before this feature was built on top of it.
 //
+// STEP 5: Mercury/Venus/Mars/Jupiter/Saturn, one <xxx_estimate>
+// sibling per body per <sample>, via a genuinely different (not
+// reused/duplicated) calculation - see exportEphemerisPlanets.pde's
+// own header comment for why a planet needs real orbital mechanics
+// (Keplerian elements + Kepler's equation + heliocentric-to-geocentric
+// correction + sidereal time) rather than the Sun/Moon's simpler
+// declination+hour-angle model, and for how that file's own final
+// altitude/azimuth step was checked against this export's own already-
+// verified Sun azimuth before being trusted.
+//
 // DELIBERATELY UTC-NATIVE, UNLIKE EVERY OTHER DATE/TIME SITE IN THIS
 // APP: SHADE_HOUR_ANGLE (shadeViewport3D.pde) - the HourAngleOrigin
 // every *other* SunPosition()/MoonPosition() call site in this app
@@ -578,6 +588,56 @@ void exportEphemerisUtcCore (int startYear, int startMonth, int startDay, int en
       p6xmlAddChildFloat(moonEl, "azimuth", moonAzimuth);
       p6xmlAddChildFloat(moonEl, "phase_angle", moonPhaseAngle);
       p6xmlAddChildFloat(moonEl, "illuminated_fraction", illuminatedFraction);
+
+      // Planets (STEP 5) - see exportEphemerisPlanets.pde for the full
+      // Keplerian-elements pipeline this calls into; one more
+      // "<xxx_estimate>" sibling per body, same shape idea as sun/moon
+      // above but with right_ascension/declination added (see that
+      // file's own header comment for why). planetsD is this exact
+      // sample instant's own day-number (independent of this file's
+      // fractionalEpochDay - see exportEphemerisPlanets.pde), computed
+      // once per sample and reused for all five bodies.
+      double planetsD = ephemerisUtcPlanetsDayNumber(ymd.year, ymd.month, ymd.day, utcHourFrac);
+
+      float[] mercuryR = ephemerisUtcPlanetPosition(ephemerisUtcMercuryElements(planetsD), planetsD, latF, lonF, utcHourFrac, 0.0);
+      XML mercuryEl = sample.addChild("mercury_estimate");
+      p6xmlAddChildFloat(mercuryEl, "right_ascension", mercuryR[0]);
+      p6xmlAddChildFloat(mercuryEl, "declination", mercuryR[1]);
+      p6xmlAddChildFloat(mercuryEl, "altitude", mercuryR[2]);
+      p6xmlAddChildFloat(mercuryEl, "azimuth", mercuryR[3]);
+      p6xmlAddChildFloat(mercuryEl, "distance_au", mercuryR[4]);
+
+      float[] venusR = ephemerisUtcPlanetPosition(ephemerisUtcVenusElements(planetsD), planetsD, latF, lonF, utcHourFrac, 0.0);
+      XML venusEl = sample.addChild("venus_estimate");
+      p6xmlAddChildFloat(venusEl, "right_ascension", venusR[0]);
+      p6xmlAddChildFloat(venusEl, "declination", venusR[1]);
+      p6xmlAddChildFloat(venusEl, "altitude", venusR[2]);
+      p6xmlAddChildFloat(venusEl, "azimuth", venusR[3]);
+      p6xmlAddChildFloat(venusEl, "distance_au", venusR[4]);
+
+      float[] marsR = ephemerisUtcPlanetPosition(ephemerisUtcMarsElements(planetsD), planetsD, latF, lonF, utcHourFrac, 0.0);
+      XML marsEl = sample.addChild("mars_estimate");
+      p6xmlAddChildFloat(marsEl, "right_ascension", marsR[0]);
+      p6xmlAddChildFloat(marsEl, "declination", marsR[1]);
+      p6xmlAddChildFloat(marsEl, "altitude", marsR[2]);
+      p6xmlAddChildFloat(marsEl, "azimuth", marsR[3]);
+      p6xmlAddChildFloat(marsEl, "distance_au", marsR[4]);
+
+      float[] jupiterR = ephemerisUtcPlanetPosition(ephemerisUtcJupiterElements(planetsD), planetsD, latF, lonF, utcHourFrac, ephemerisUtcJupiterLongitudeCorrection(planetsD));
+      XML jupiterEl = sample.addChild("jupiter_estimate");
+      p6xmlAddChildFloat(jupiterEl, "right_ascension", jupiterR[0]);
+      p6xmlAddChildFloat(jupiterEl, "declination", jupiterR[1]);
+      p6xmlAddChildFloat(jupiterEl, "altitude", jupiterR[2]);
+      p6xmlAddChildFloat(jupiterEl, "azimuth", jupiterR[3]);
+      p6xmlAddChildFloat(jupiterEl, "distance_au", jupiterR[4]);
+
+      float[] saturnR = ephemerisUtcPlanetPosition(ephemerisUtcSaturnElements(planetsD), planetsD, latF, lonF, utcHourFrac, ephemerisUtcSaturnLongitudeCorrection(planetsD));
+      XML saturnEl = sample.addChild("saturn_estimate");
+      p6xmlAddChildFloat(saturnEl, "right_ascension", saturnR[0]);
+      p6xmlAddChildFloat(saturnEl, "declination", saturnR[1]);
+      p6xmlAddChildFloat(saturnEl, "altitude", saturnR[2]);
+      p6xmlAddChildFloat(saturnEl, "azimuth", saturnR[3]);
+      p6xmlAddChildFloat(saturnEl, "distance_au", saturnR[4]);
 
       samplesWritten++;
     }
