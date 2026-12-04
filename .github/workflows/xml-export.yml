@@ -1,0 +1,399 @@
+name: NAEFS XML Export (solarchvision_bim)
+
+# Fires twice daily, 9h after each model cycle (the same post-cycle
+# delay policy scheduled-job.yml's own jobs rely on): 09:00 UTC for
+# the 00Z cycle, 21:00 UTC for the 12Z cycle. Every job below figures
+# out which cycle it's serving from the current UTC hour rather than
+# from two hardcoded workflow copies, since both triggers run the
+# same jobs.
+on:
+  schedule:
+    - cron: '0 9 * * *'
+    - cron: '0 21 * * *'
+  workflow_dispatch: # Allows triggering manually via the GitHub UI
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+      with:
+        fetch-depth: 0 # Fetches all history
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v6
+
+    - name: Make Gradle Wrapper Executable
+      working-directory: vendor/grib2_solarchvision
+      run: chmod +x gradlew
+
+    - name: Build and Run Gradle Tests
+      working-directory: vendor/grib2_solarchvision
+      run: ./gradlew build
+
+    - name: Upload Gradle Bundle Artifact
+      uses: actions/upload-artifact@v6
+      with:
+        name: gradle-build-output-xml-bim
+        path: vendor/grib2_solarchvision/build/
+        retention-days: 1
+
+
+  GEPS00Z12Z-006-048:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'UTC'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output-xml-bim
+        path: vendor/grib2_solarchvision/build/
+
+    - name: Determine current model cycle
+      id: cycle
+      run: |
+        hour=$(date -u +%H)
+        if [ "$hour" -lt 12 ]; then echo "run=00Z" >> "$GITHUB_OUTPUT"; else echo "run=12Z" >> "$GITHUB_OUTPUT"; fi
+
+    - name: Export GEPS XML
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          cd vendor/grib2_solarchvision
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=GEPS run=${{ steps.cycle.outputs.run }} \
+          begin=6 end=48 step=3 auto=XML \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: GEPS-xml-output-bim
+        path: vendor/grib2_solarchvision/output/**/*.xml
+        if-no-files-found: error
+        retention-days: 7
+
+
+  REPS00Z12Z-006-048:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'UTC'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output-xml-bim
+        path: vendor/grib2_solarchvision/build/
+
+    - name: Determine current model cycle
+      id: cycle
+      run: |
+        hour=$(date -u +%H)
+        if [ "$hour" -lt 12 ]; then echo "run=00Z" >> "$GITHUB_OUTPUT"; else echo "run=12Z" >> "$GITHUB_OUTPUT"; fi
+
+    - name: Export REPS XML
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          cd vendor/grib2_solarchvision
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=REPS run=${{ steps.cycle.outputs.run }} \
+          begin=6 end=48 step=3 auto=XML \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: REPS-xml-output-bim
+        path: vendor/grib2_solarchvision/output/**/*.xml
+        if-no-files-found: error
+        retention-days: 7
+
+
+  GDPS00Z12Z-006-048:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'UTC'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output-xml-bim
+        path: vendor/grib2_solarchvision/build/
+
+    - name: Determine current model cycle
+      id: cycle
+      run: |
+        hour=$(date -u +%H)
+        if [ "$hour" -lt 12 ]; then echo "run=00Z" >> "$GITHUB_OUTPUT"; else echo "run=12Z" >> "$GITHUB_OUTPUT"; fi
+
+    - name: Export GDPS XML
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          cd vendor/grib2_solarchvision
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=GDPS run=${{ steps.cycle.outputs.run }} \
+          begin=6 end=48 step=3 auto=XML \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: GDPS-xml-output-bim
+        path: vendor/grib2_solarchvision/output/**/*.xml
+        if-no-files-found: error
+        retention-days: 7
+
+
+  RDPS00Z12Z-006-048:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'UTC'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output-xml-bim
+        path: vendor/grib2_solarchvision/build/
+
+    - name: Determine current model cycle
+      id: cycle
+      run: |
+        hour=$(date -u +%H)
+        if [ "$hour" -lt 12 ]; then echo "run=00Z" >> "$GITHUB_OUTPUT"; else echo "run=12Z" >> "$GITHUB_OUTPUT"; fi
+
+    - name: Export RDPS XML
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          cd vendor/grib2_solarchvision
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=RDPS run=${{ steps.cycle.outputs.run }} \
+          begin=6 end=48 step=3 auto=XML \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: RDPS-xml-output-bim
+        path: vendor/grib2_solarchvision/output/**/*.xml
+        if-no-files-found: error
+        retention-days: 7
+
+
+  HRDPS00Z12Z-006-048:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'UTC'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output-xml-bim
+        path: vendor/grib2_solarchvision/build/
+
+    - name: Determine current model cycle
+      id: cycle
+      run: |
+        hour=$(date -u +%H)
+        if [ "$hour" -lt 12 ]; then echo "run=00Z" >> "$GITHUB_OUTPUT"; else echo "run=12Z" >> "$GITHUB_OUTPUT"; fi
+
+    - name: Export HRDPS XML
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          cd vendor/grib2_solarchvision
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=HRDPS run=${{ steps.cycle.outputs.run }} \
+          begin=6 end=48 step=1 auto=XML \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: HRDPS-xml-output-bim
+        path: vendor/grib2_solarchvision/output/**/*.xml
+        if-no-files-found: error
+        retention-days: 7
+
+
+  GFS00Z12Z-006-048:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'UTC'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output-xml-bim
+        path: vendor/grib2_solarchvision/build/
+
+    - name: Determine current model cycle
+      id: cycle
+      run: |
+        hour=$(date -u +%H)
+        if [ "$hour" -lt 12 ]; then echo "run=00Z" >> "$GITHUB_OUTPUT"; else echo "run=12Z" >> "$GITHUB_OUTPUT"; fi
+
+    - name: Export GFS XML
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          cd vendor/grib2_solarchvision
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=GFS run=${{ steps.cycle.outputs.run }} \
+          begin=6 end=48 step=3 auto=XML \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: GFS-xml-output-bim
+        path: vendor/grib2_solarchvision/output/**/*.xml
+        if-no-files-found: error
+        retention-days: 7
+
+
+  HRRR00Z12Z-006-048:
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      TZ: 'UTC'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output-xml-bim
+        path: vendor/grib2_solarchvision/build/
+
+    - name: Determine current model cycle
+      id: cycle
+      run: |
+        hour=$(date -u +%H)
+        if [ "$hour" -lt 12 ]; then echo "run=00Z" >> "$GITHUB_OUTPUT"; else echo "run=12Z" >> "$GITHUB_OUTPUT"; fi
+
+    - name: Export HRRR XML
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          cd vendor/grib2_solarchvision
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=HRRR run=${{ steps.cycle.outputs.run }} \
+          begin=6 end=48 step=1 auto=XML \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: HRRR-xml-output-bim
+        path: vendor/grib2_solarchvision/output/**/*.xml
+        if-no-files-found: error
+        retention-days: 7
