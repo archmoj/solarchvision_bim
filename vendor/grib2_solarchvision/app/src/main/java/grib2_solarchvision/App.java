@@ -10460,8 +10460,8 @@ public class App extends PApplet {
     if (levelName == null) levelName = "";
 
     return "  <parameter id=\"" + parameterCompositeId(layerID, levelID) +
-           "\" name=\"" + xmlEscape(name) +
            "\" level_name=\"" + xmlEscape(levelName) +
+           "\" name=\"" + xmlEscape(name) +
            "\" unit=\"" + xmlEscape(unit) + "\"/>";
   }
 
