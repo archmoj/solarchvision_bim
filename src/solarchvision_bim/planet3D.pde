@@ -1,23 +1,21 @@
 // STEP 8 (night-sky layers): sphere-based live markers for the five
 // classical naked-eye planets (Mercury, Venus, Mars, Jupiter, Saturn).
 //
-// WHY A REAL SPHERE MESH, DRAWN UNDER THE VIEWPORT'S REAL PROJECTION:
-// starfield3D.pde temporarily tightens the projection matrix (swapped
-// back to the viewport's real one immediately after) for its own
-// billboard-quad stars, for two reasons - Tropo3D's own cloud dome
-// overpainting anything drawn too early, and this app's own enormous
-// default zFar leaving no usable depth precision for a small
-// immediate-mode primitive way out at Sky3D.radius. That technique has
-// a real, confirmed bug: a billboard quad drawn under one projection
-// matrix and a real sphere (Moon3D's own disc) drawn under a DIFFERENT
-// one are not meaningfully depth-comparable via the shared Z-buffer -
-// their raw NDC depth values come from two different mappings. Proven
-// by hand: forcing a star onto the Moon's own exact direction,
-// enlarged and recolored for visibility, rendered ON TOP of the Moon's
-// disc despite nominally being placed farther away. A flat quad has no
-// real depth variation across its own four corners to begin with, so
-// under a saturated depth mapping it either all clips at once or none
-// of it does - no graceful degradation. A genuine sphere mesh (built
+// WHY A REAL SPHERE MESH, DRAWN UNDER THE VIEWPORT'S REAL PROJECTION
+// (not a billboard quad under some temporarily tightened projection,
+// swapped back right after): a billboard quad drawn under one
+// projection matrix and a real sphere (Moon3D's own disc) drawn under
+// a DIFFERENT one are not meaningfully depth-comparable via the shared
+// Z-buffer - their raw NDC depth values come from two different
+// mappings. Proven by hand with an earlier, since-removed decorative
+// starfield layer that used exactly that billboard-quad/tightened-
+// projection trick: forcing one of its stars onto the Moon's own exact
+// direction, enlarged and recolored for visibility, rendered ON TOP of
+// the Moon's disc despite nominally being placed farther away. A flat
+// quad has no real depth variation across its own four corners to
+// begin with, so under a saturated depth mapping it either all clips
+// at once or none of it does - no graceful degradation. A genuine
+// sphere mesh (built
 // the way Moon3D's own buildSubFace loop already does) has real depth
 // variation across its own surface and survives exactly the way
 // Moon3D's disc already does, so THIS class copies and adapts Moon3D's
@@ -213,8 +211,8 @@ class Planet3D {
     // as moon3D.pde's own Fx/Fy/Fz, built here from computeEphemeris()'s
     // own [5]/[6]/[7] (already in this app's internal apparent-sky
     // frame - see exportEphemerisPlanets.pde's own header comment) via
-    // the exact same negation starfield3D.pde uses for its own
-    // Fx = -xSunR etc.
+    // Fx = -xSunR etc, the same direction-into-F negation sun3D.pde's
+    // own computeFrame() uses.
     float Fx, Fy, Fz;
 
     // Rup/Rright: only meaningful (and only computed) when
@@ -372,9 +370,9 @@ class Planet3D {
       // Placed FARTHER than both the Sun's disc (Sky3D.radius * 1.0)
       // and the Moon's own disc (Sky3D.radius * 0.975) - matches the
       // "1.01 * Sky3D.radius" scale already used elsewhere for the
-      // sun-path overlay and starfield3D.pde, specifically so the
-      // Moon - drawn earlier in drawSceneContents() - correctly
-      // occludes a planet passing behind it.
+      // sun-path overlay, specifically so the Moon - drawn earlier in
+      // drawSceneContents() - correctly occludes a planet passing
+      // behind it.
       d *= 1.01;
       r *= 1.01;
     }
@@ -493,7 +491,7 @@ class Planet3D {
 
   void draw () {
     if (!this.displaySurface) return;
-    if (!Sky3D.sunIsBelowHorizon()) return; // planets, like Starfield3D's own stars, are only a night-sky layer here.
+    if (!Sky3D.sunIsBelowHorizon()) return; // planets are only a night-sky layer here.
 
     if (!this.win3DCache_isValid()) {
       this.win3DCache = this.build_win3DCache(); // also rebuilds win3DCache_ring, when hasRing

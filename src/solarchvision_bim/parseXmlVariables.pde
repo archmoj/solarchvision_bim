@@ -284,7 +284,6 @@ void parse_XML_variables (XML xml, boolean desired_diag, boolean restoreViewport
 
   Sun3D.from_XML(environmentGroup);
 
-  Starfield3D.from_XML(environmentGroup);
   AllPlanets3D.from_XML(environmentGroup);
 
   if (restoreViewport) WIN3D.from_XML(viewGroup);

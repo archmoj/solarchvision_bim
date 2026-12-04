@@ -9,9 +9,8 @@ class Sky3D {
   // solar-shaded) draw is happening - cacheWriteDomeFlat() below picks
   // between the two. Static: mapped onto the dome's own fixed
   // direction vectors with a plain longitude/latitude formula, not
-  // tied to SHADE_HOUR_ANGLE or the station's sidereal time the way
-  // Starfield3D's own procedural points are - a decorative backdrop,
-  // not a real star field.
+  // tied to SHADE_HOUR_ANGLE or the station's sidereal time - a
+  // decorative backdrop, not a real star field.
   boolean displayStarsTexture = true;
   String Filename;
   PImage Map;
@@ -179,7 +178,7 @@ class Sky3D {
   // strictly closer to the origin than that, since a chord/flat patch
   // through points on a sphere always dips inward between them. Any
   // other celestial content meant to render as sitting "inside" this
-  // dome (Starfield3D/AllPlanets3D, at least - Sun3D/Moon3D have their
+  // dome (AllPlanets3D, at least - Sun3D/Moon3D have their
   // own fitInSkyDome scheme) has to stay inside the WORST-CASE dip,
   // not just inside the vertex sphere itself, or it can poke through
   // the dome's own mesh at exactly the directions where the camera

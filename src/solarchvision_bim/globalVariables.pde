@@ -696,8 +696,6 @@ Sun3D Sun3D = new Sun3D();
 
 Moon3D Moon3D = new Moon3D();
 
-Starfield3D Starfield3D = new Starfield3D();
-
 // Five separate Planet3D instances (one body each, independently
 // configurable - fitInSkyDome/displayTexture/displayShadow all live
 // per-instance), real physical radii in meters (Mercury 2,439,700;

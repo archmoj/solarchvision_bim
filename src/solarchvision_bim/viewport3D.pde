@@ -232,7 +232,6 @@ class WIN3D {
     Earth3D.draw(TypeWindow.WIN3D);
     Terrain.draw(TypeWindow.WIN3D);
     Tropo3D.draw(TypeWindow.WIN3D);
-    Starfield3D.draw();
     AllPlanets3D.draw();
     allFaces.draw(TypeWindow.WIN3D);
     allPolylines.draw(TypeWindow.WIN3D);

@@ -4659,24 +4659,6 @@ class ValueModifier {
     }
     return out;
   }
-  boolean Starfield3DDisplay (int created) {
-    int u1 = 0; // updateSTUDY
-    int u2 = 1; // updateWIN3D
-    int u3 = 0; // updateWORLD
-
-    boolean out = false;
-    String command = "Starfield3D Display";
-    if (created == 0) {
-      putValueAction(command,
-        () -> (Starfield3D.display ? 1f : 0f),
-        (v) -> { Starfield3D.display = (v >= 0.5f); },
-        0, 1, 1,
-        u1, u2, u3);
-    } else {
-      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, Starfield3D.display);
-    }
-    return out;
-  }
   boolean AllPlanets3DDisplay (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 1; // updateWIN3D
