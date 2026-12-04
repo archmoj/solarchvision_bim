@@ -53,7 +53,18 @@ HashSet<String> bypassAllActionsFor = new HashSet<String>(Arrays.asList(
   "new", "open", "save", "save as",
   "import obj", "import ifc", "import gbxml", "import glb",
   "import stl", "import dxf", "import ply", "import las",
-  "import dae", "import commands"
+  "import dae", "import commands",
+  // These 7 were missing from this set until now (see __IMPORT__'s own
+  // comment in extraCommands.pde) - each one's own bare menu action was
+  // still reachable via matchTrailingWordRemoved for a line like "Import
+  // SVG some/file.svg" (removing the path leaves exactly "import svg",
+  // which IS a registered bare action - unlike "import obj" and the
+  // other 9 above, which happened to reach the switch already only
+  // because resolveAction's matchFirstToken has nothing registered under
+  // the single word "import" alone), so the path was silently discarded
+  // and that format's dialog opened instead, every time.
+  "import svg", "import kml", "import citygml", "import geojson",
+  "import topojson", "import shapefile", "import p6 xml"
 ));
 
 // One resolved allActions match: which key resolved it, the Action

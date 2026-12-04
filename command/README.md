@@ -11,36 +11,21 @@ Commands are **not** case-sensitive - `SETLAT 45.5`, `setlat 45.5` and
 `/` as part of their name (e.g. `SAVE.AS`, `SHADE.WIRE`) - that's a
 literal part of the name, not punctuation to skip.
 
-**Known issue:** for several commands whose own menu caption has spaces
-in it (`Import OBJ`, `Import SVG`, `Attempt Revise Schedule From
-Candidate`, ...), typing that caption followed by a path does **not**
-reliably reach the path-taking form - only the dotted, single-token
-spelling (`IMPORT.OBJ <path>`,
-`ATTEMPT.REVISE.SCHEDULE.FROM.CANDIDATE <path>`, ...) does. `Save As
-<path>` used to have the same problem (it was misread as the
-single-word `Save` command with `<path>`'s first word, "As", as the
-filename, silently writing to a wrongly-named file and sometimes
-hanging) - this one is now fixed, and `Save As <path>` works correctly
-alongside `SAVE.AS <path>`. For the commands still affected, what
-happens if you type the caption form with a path varies by command:
-  - `Import OBJ <path>`, `Import IFC <path>`, `Import gbXML <path>`,
-    `Import GLB <path>`, `Import STL <path>`, `Import DXF <path>`,
-    `Import PLY <path>`, `Import LAS <path>`, `Import DAE <path>`, and
-    `Import Commands <path>` fail cleanly with "Unrecognized command!"
-    - nothing is imported, but nothing is corrupted either.
-  - `Import SVG <path>`, `Import KML <path>`, `Import CityGML <path>`,
-    `Import GeoJSON <path>`, `Import TopoJSON <path>`,
-    `Import Shapefile <path>`, `Import P6 XML <path>`, and
-    `Attempt Revise Schedule From Candidate <path>` silently open that
-    command's own file-picker dialog instead (discarding the typed
-    path), which under `USER=AUTO` fails fast rather than hanging in a
-    sandbox with no window manager to host the dialog, but still never
-    does the import/apply.
+A few commands have both a dotted, single-token spelling (`SAVE.AS`,
+`IMPORT.OBJ`, ...) and their own on-screen menu caption with spaces in
+it (`Save As`, `Import OBJ`, ...) - typing either form with a path now
+reaches the same path-taking behavior; see this doc's own note under
+"Core commands" for the one remaining case where the caption
+deliberately stays bare/dialog-only instead (`Attempt Revise Schedule
+From Candidate`).
 
-Until this is fixed, always use the dotted form - never a caption - to
-give any of the above a path from a script or the command line. A bare
-caption with no path (opening that command's dialog, exactly like
-clicking the matching menu item) is unaffected and safe either way.
+Previously, typing a spaced caption followed by a path did **not**
+reliably work - `Save As <path>` was misread as the single-word `Save`
+command with `<path>`'s first word ("As") as the filename, and every
+`Import X <path>` caption either failed with "Unrecognized command!" or
+silently opened that format's file dialog instead, discarding the typed
+path. Both are now fixed - every caption form behaves the same as its
+dotted counterpart, path included.
 
 You can also run a whole file of commands, one per line, with
 `RUN.SCRIPT <file>`; a few example scripts are included in this folder
@@ -549,15 +534,14 @@ This page has two parts:
 -   `QUIT`: Exits the software
 
 Several of these are also reachable by their on-screen menu caption, if
-you prefer that form: `Open`, `Save As`, `Import OBJ`,
-`Import Commands`, `Export 3D > OBJ` (and
-`> OBJ (time-series)`, `> OBJ (date-series)`, `> HTML`, `> RAD`, `> SCR`) -
-but only bare, with no arguments: each caption always opens its own
-native file dialog, the same as clicking the actual menu item would,
-whether or not a path is typed after it. To act on a path directly, with
-no dialog - the only form that works unattended (`USER=AUTO`, a CI run,
-...) - use the dotted command above instead, never the caption with a
-path appended to it.
+you prefer that form: `Open`, `Save As`, `Import OBJ` (and every other
+`Import *` format), `Import Commands`, `Export 3D > OBJ` (and
+`> OBJ (time-series)`, `> OBJ (date-series)`, `> HTML`, `> RAD`, `> SCR`).
+Typed bare, with no arguments, the caption opens its own native file
+dialog, the same as clicking the actual menu item would. Typed with a
+path after it, the caption now acts on that path directly, with no
+dialog - the same as its dotted command above - so either form works
+unattended (`USER=AUTO`, a CI run, ...).
 
 ------------------------------------------------------------------------
 

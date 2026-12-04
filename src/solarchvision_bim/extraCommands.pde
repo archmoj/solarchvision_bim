@@ -177,6 +177,73 @@ String __SAVE__ (String[] parts) {
     return hint;
 }
 
+// Builds the args array an IMPORT.X-style function expects (its own
+// command name at [0], then whatever real arguments followed the format
+// word(s) in the original "Import X ..." line) out of the tail of that
+// original line. dropCount is how many leading tokens to discard -
+// "Import" plus however many words the format name itself took up (1
+// for "Import OBJ", 2 for "Import P6 XML"). When nothing is left after
+// dropping those, the result is just {newFirst} alone (length 1) - the
+// same shape a bare dotted command (e.g. "IMPORT.OBJ" with no path) has,
+// so the delegated-to function's own "parts.length > 1" dialog-or-path
+// check does the right thing either way.
+String[] __shiftImportArgs__ (String[] parts, int dropCount, String newFirst) {
+    int remaining = max(parts.length - dropCount, 0);
+    String[] result = new String[1 + remaining];
+    result[0] = newFirst;
+    for (int i = 0; i < remaining; i++) result[1 + i] = parts[dropCount + i];
+    return result;
+}
+
+// The dotted IMPORT.X cases below (and RUN.SCRIPT) are each reachable
+// on their own, single-token spelling - but every "Import X" MENU
+// CAPTION also starts with the same first token, "Import", so the
+// legacy switch's own parts[0]-only key (runScript.pde) can never tell
+// "Import OBJ ..." apart from "Import SVG ..." or "Import Commands ..."
+// by parts[0] alone the way IMPORT.OBJ/IMPORT.SVG/RUN.SCRIPT each can.
+// This is that one shared entry point: it reads parts[1] (the format
+// word - two words for "P6 XML" specifically) to work out which real
+// command was meant, reshapes the remaining tokens into that command's
+// own expected args (via __shiftImportArgs__ above), and delegates.
+// Without this, "Import OBJ <path>" and friends either silently
+// discarded the path and opened that format's own file dialog instead
+// (whichever of the 16 already had a same-named bare, no-args menu
+// action reached via allActions' own trailing-word-removed match -
+// runScriptDispatch.pde), or - for the rest, already listed in
+// bypassAllActionsFor specifically so they'd reach this switch instead -
+// failed outright with "Unrecognized command!" (parts[0] alone is
+// "Import", and there was no case "IMPORT" at all until now). See
+// command/README.md's own note on this for the full, previously-
+// documented list of which commands hit which of those two symptoms.
+String __IMPORT__ (String[] parts) {
+    if (parts.length < 2) return "Unrecognized command!";
+    String format = parts[1].toUpperCase();
+
+    if (format.equals("COMMANDS")) return __RUN_SCRIPT__(__shiftImportArgs__(parts, 2, "RUN.SCRIPT"));
+    if (format.equals("P6") && parts.length > 2 && parts[2].equalsIgnoreCase("XML")) {
+      return __IMPORT_P6XML__(__shiftImportArgs__(parts, 3, "IMPORT.P6XML"));
+    }
+
+    switch (format) {
+      case "OBJ": return __IMPORT_OBJ__(__shiftImportArgs__(parts, 2, "IMPORT.OBJ"));
+      case "IFC": return __IMPORT_IFC__(__shiftImportArgs__(parts, 2, "IMPORT.IFC"));
+      case "GBXML": return __IMPORT_GBXML__(__shiftImportArgs__(parts, 2, "IMPORT.GBXML"));
+      case "GLB": return __IMPORT_GLB__(__shiftImportArgs__(parts, 2, "IMPORT.GLB"));
+      case "STL": return __IMPORT_STL__(__shiftImportArgs__(parts, 2, "IMPORT.STL"));
+      case "DXF": return __IMPORT_DXF__(__shiftImportArgs__(parts, 2, "IMPORT.DXF"));
+      case "PLY": return __IMPORT_PLY__(__shiftImportArgs__(parts, 2, "IMPORT.PLY"));
+      case "LAS": return __IMPORT_LAS__(__shiftImportArgs__(parts, 2, "IMPORT.LAS"));
+      case "DAE": return __IMPORT_DAE__(__shiftImportArgs__(parts, 2, "IMPORT.DAE"));
+      case "SVG": return __IMPORT_SVG__(__shiftImportArgs__(parts, 2, "IMPORT.SVG"));
+      case "KML": return __IMPORT_KML__(__shiftImportArgs__(parts, 2, "IMPORT.KML"));
+      case "CITYGML": return __IMPORT_CITYGML__(__shiftImportArgs__(parts, 2, "IMPORT.CITYGML"));
+      case "GEOJSON": return __IMPORT_GEOJSON__(__shiftImportArgs__(parts, 2, "IMPORT.GEOJSON"));
+      case "TOPOJSON": return __IMPORT_TOPOJSON__(__shiftImportArgs__(parts, 2, "IMPORT.TOPOJSON"));
+      case "SHAPEFILE": return __IMPORT_SHAPEFILE__(__shiftImportArgs__(parts, 2, "IMPORT.SHAPEFILE"));
+      default: return "Unrecognized command!";
+    }
+}
+
 String __IMPORT_OBJ__ (String[] parts) {
     String hint = "";
     if (parts.length > 1) _fileSelected_ImportObj(new File(parts[1]));

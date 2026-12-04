@@ -196,6 +196,13 @@ String ___executeScriptLine___ (String lineSTR) {
     case "HOUSE1": return  __HOUSE1__(parts);
     case "HOUSE2": return  __HOUSE2__(parts);
     case "HOUSE3": return  __HOUSE3__(parts);
+    // "Import OBJ <path>", "Import SVG <path>", "Import Commands <path>",
+    // etc. all share this one case - parts[0].toUpperCase() alone can't
+    // tell "Import" apart from which format follows it, so __IMPORT__()
+    // itself looks at parts[1] (and, for "Import P6 XML", parts[2] too)
+    // to pick which of the IMPORT.X cases below to delegate to. See
+    // __IMPORT__'s own comment for why this is needed at all.
+    case "IMPORT": return  __IMPORT__(parts);
     case "ORBITZ": return  __ORBITZ__(parts);
     case "PERSON": return  __PERSON__(parts);
     case "ROTATE": return  __ROTATE__(parts);
