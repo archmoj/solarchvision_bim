@@ -25,7 +25,7 @@ class GeoReferencesTest {
   void record_firstCall_startsHistoryAtId1 () {
     solarchvision_bim.GeoReferences refs = app.new GeoReferences();
 
-    int id = refs.record(-79.4f, 43.7f);
+    int id = refs.recordPosition(-79.4f, 43.7f);
 
     assertEquals(1, id);
     assertEquals(1, refs.num);
@@ -38,8 +38,8 @@ class GeoReferencesTest {
   void record_sameLonLatAsLatest_doesNotAppend_returnsSameId () {
     solarchvision_bim.GeoReferences refs = app.new GeoReferences();
 
-    int id1 = refs.record(-79.4f, 43.7f);
-    int id2 = refs.record(-79.4f, 43.7f); // nothing moved
+    int id1 = refs.recordPosition(-79.4f, 43.7f);
+    int id2 = refs.recordPosition(-79.4f, 43.7f); // nothing moved
 
     assertEquals(id1, id2);
     assertEquals(1, refs.num); // no second entry
@@ -49,8 +49,8 @@ class GeoReferencesTest {
   void record_differentLonLat_appendsANewId_keepsTheOldOneIntact () {
     solarchvision_bim.GeoReferences refs = app.new GeoReferences();
 
-    int id1 = refs.record(-79.4f, 43.7f);
-    int id2 = refs.record(-79.5f, 43.8f);
+    int id1 = refs.recordPosition(-79.4f, 43.7f);
+    int id2 = refs.recordPosition(-79.5f, 43.8f);
 
     assertEquals(1, id1);
     assertEquals(2, id2);
@@ -67,9 +67,9 @@ class GeoReferencesTest {
   void record_movedAwayAndBack_reusesTheOriginalId_doesNotAppendADuplicate () {
     solarchvision_bim.GeoReferences refs = app.new GeoReferences();
 
-    int id1 = refs.record(-79.4f, 43.7f);
-    int id2 = refs.record(-79.5f, 43.8f);
-    int id3 = refs.record(-79.4f, 43.7f); // back to the first position
+    int id1 = refs.recordPosition(-79.4f, 43.7f);
+    int id2 = refs.recordPosition(-79.5f, 43.8f);
+    int id3 = refs.recordPosition(-79.4f, 43.7f); // back to the first position
 
     assertEquals(1, id1);
     assertEquals(2, id2);
@@ -86,9 +86,9 @@ class GeoReferencesTest {
     // The property record_movedAwayAndBack_... above depends on:
     // "current" isn't always the last array index once reuse exists.
     solarchvision_bim.GeoReferences refs = app.new GeoReferences();
-    refs.record(-79.4f, 43.7f); // id 1
-    refs.record(-79.5f, 43.8f); // id 2 - this is refs.num
-    refs.record(-79.4f, 43.7f); // reuses id 1
+    refs.recordPosition(-79.4f, 43.7f); // id 1
+    refs.recordPosition(-79.5f, 43.8f); // id 2 - this is refs.num
+    refs.recordPosition(-79.4f, 43.7f); // reuses id 1
 
     assertEquals(2, refs.num);
     assertEquals(1, refs.currentId);
@@ -98,7 +98,7 @@ class GeoReferencesTest {
   @Test
   void getLon_getLat_outOfRangeId_returnZero () {
     solarchvision_bim.GeoReferences refs = app.new GeoReferences();
-    refs.record(-79.4f, 43.7f);
+    refs.recordPosition(-79.4f, 43.7f);
 
     assertEquals(0, refs.getLon(0), EPS);
     assertEquals(0, refs.getLat(0), EPS);
@@ -111,13 +111,13 @@ class GeoReferencesTest {
     solarchvision_bim.GeoReferences original = app.new GeoReferences();
     app.locationLongitude = -79.4f;
     app.locationLatitude = 43.7f;
-    original.record(app.locationLongitude, app.locationLatitude);
+    original.recordPosition((float) app.locationLongitude, (float) app.locationLatitude);
     app.locationLongitude = -79.5f;
     app.locationLatitude = 43.8f;
-    original.record(app.locationLongitude, app.locationLatitude);
+    original.recordPosition((float) app.locationLongitude, (float) app.locationLatitude);
     app.locationLongitude = -79.6f;
     app.locationLatitude = 43.9f;
-    original.record(app.locationLongitude, app.locationLatitude);
+    original.recordPosition((float) app.locationLongitude, (float) app.locationLatitude);
 
     processing.data.XML root = new processing.data.XML("root");
     original.to_XML(root); // saves the array AND today's current lon/lat (-79.6/43.9)
@@ -150,13 +150,13 @@ class GeoReferencesTest {
     solarchvision_bim.GeoReferences original = app.new GeoReferences();
     app.locationLongitude = -79.4f;
     app.locationLatitude = 43.7f;
-    original.record(app.locationLongitude, app.locationLatitude); // id 1
+    original.recordPosition((float) app.locationLongitude, (float) app.locationLatitude); // id 1
     app.locationLongitude = -79.5f;
     app.locationLatitude = 43.8f;
-    original.record(app.locationLongitude, app.locationLatitude); // id 2
+    original.recordPosition((float) app.locationLongitude, (float) app.locationLatitude); // id 2
     app.locationLongitude = -79.4f;
     app.locationLatitude = 43.7f;
-    original.record(app.locationLongitude, app.locationLatitude); // reuses id 1 - back to it
+    original.recordPosition((float) app.locationLongitude, (float) app.locationLatitude); // reuses id 1 - back to it
 
     processing.data.XML root = new processing.data.XML("root");
     original.to_XML(root);

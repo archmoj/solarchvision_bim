@@ -552,14 +552,23 @@ class Planets3D {
 
   boolean display = true;
 
-  // NOT initialized inline here (e.g. "= {Mercury3D, ...}") - that
-  // would read those globals' own field initializers at whatever point
-  // THIS field's own initializer runs, which depends on declaration
-  // order across globalVariables.pde and is fragile to reorder-by-
-  // accident. Instead set explicitly, once, right after all six
-  // objects exist - see globalVariables.pde's own comment at the
-  // assignment.
-  Planet3D[] all;
+  // Passed in through the constructor (see globalVariables.pde's own
+  // "new Planets3D(new Planet3D[]{...})" call) rather than assigned as
+  // a separate statement in setup() - a test or any other code path
+  // that builds a solarchvision_bim() without ever calling setup()
+  // (several in test/ do exactly this) would otherwise find this null
+  // and NPE the moment draw()/to_XML()/from_XML() touched it. The
+  // constructor runs at field-initializer time, right where this
+  // object itself is constructed, so there's no window where it's
+  // missing. Safe regardless of declaration order across tabs, since
+  // the five Planet3D globals it's built from are declared earlier in
+  // the very same file (globalVariables.pde), and instance field
+  // initializers within one file run top-to-bottom.
+  final Planet3D[] all;
+
+  Planets3D (Planet3D[] all) {
+    this.all = all;
+  }
 
   void draw () {
     if (!this.display) return;

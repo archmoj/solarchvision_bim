@@ -148,7 +148,7 @@ class Moon3DTest {
     app.SHADE_DATE_ANGLE = 30; // aren't forced near-perpendicular by symmetry.
     solarchvision_bim.Moon3D.SkyFrame frame = app.Moon3D.computeFrame();
 
-    float stationLat = app.STATION.getLatitude();
+    float stationLat = ((float) app.STATION.getLatitude());
     float[] northish = app.funcs.SunPosition(stationLat, 90, 12);
     float[] southish = app.funcs.SunPosition(stationLat, 270, 12);
     float nx = northish[1] - southish[1];

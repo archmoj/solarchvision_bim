@@ -41,7 +41,7 @@ class LandGridTest {
     // should offset purely in latitude.
     double stationLon = app.STATION.getLongitude();
     double stationLat = app.STATION.getLatitude();
-    double stpLon = STP_LAT / app.funcs.cos_ang(app.STATION.getLatitude());
+    double stpLon = STP_LAT / app.funcs.cos_ang(((float) app.STATION.getLatitude()));
 
     double[] atAngle0 = app.Terrain.getLandGrid(1, 0);
     assertEquals(stationLon + stpLon, atAngle0[0], EPS);

@@ -446,7 +446,7 @@ class UI_consoleBarTest {
     // script straight into the console, ending with a trailing blank
     // line (as a real multi-line paste from a file normally would).
     app.allActions = new java.util.HashMap<>(); // fresh app never runs build_allActions() itself
-    float defaultLatitude = app.STATION.getLatitude(); // STATION starts at a real default city, not 0,0
+    float defaultLatitude = ((float) app.STATION.getLatitude()); // STATION starts at a real default city, not 0,0
 
     app.UI_consoleBar.pasteLines(new String[]{
       "SETLAT 10", "=======", "SETLAT 20", "=======", "SETLAT 30", ""

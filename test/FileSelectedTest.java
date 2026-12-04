@@ -89,7 +89,7 @@ class FileSelectedTest {
     // selectInput()'s callback is invoked with null when the user cancels
     // the dialog - must not throw, and must not touch STATION or anything
     // else.
-    float latitudeBefore = app.STATION.getLatitude();
+    float latitudeBefore = ((float) app.STATION.getLatitude());
 
     assertDoesNotThrow(() -> app._fileSelected_RunScript(null));
 

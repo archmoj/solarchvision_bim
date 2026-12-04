@@ -138,7 +138,7 @@ class UndoRedoStationTest {
     // on several back-to-back frames - the whole continuous gesture
     // should fold into one history entry, not one per frame.
     seed();
-    float baselineLatitude = app.STATION.getLatitude();
+    float baselineLatitude = ((float) app.STATION.getLatitude());
 
     recordStationStep(10, baselineLatitude + 1);
     assertEquals(2, app.stationHistory.size(), "the first frame of the drag starts a new entry");
@@ -157,7 +157,7 @@ class UndoRedoStationTest {
   @Test
   void trackStationChange_separateGesturesWithAQuietFrameBetween_recordsTwoEntries () {
     seed();
-    float baselineLatitude = app.STATION.getLatitude();
+    float baselineLatitude = ((float) app.STATION.getLatitude());
 
     recordStationStep(10, baselineLatitude + 1); // gesture 1 (e.g. a map click)
     assertEquals(2, app.stationHistory.size());
@@ -175,7 +175,7 @@ class UndoRedoStationTest {
   @Test
   void trackStationChange_boundsHistoryToMaxUndoStationSteps () {
     seed();
-    float baselineLatitude = app.STATION.getLatitude();
+    float baselineLatitude = ((float) app.STATION.getLatitude());
 
     int frame = 10;
     for (int i = 0; i < app.MAX_UNDO_STATION + 10; i++) {
@@ -202,7 +202,7 @@ class UndoRedoStationTest {
   @Test
   void redo_atTheNewestEntry_doesNothing () {
     seed();
-    recordStationStep(10, app.STATION.getLatitude() + 5);
+    recordStationStep(10, ((float) app.STATION.getLatitude()) + 5);
 
     app.redoStationChange();
 
@@ -212,7 +212,7 @@ class UndoRedoStationTest {
   @Test
   void undo_movesHistoryIndexBackOneStep () {
     seed();
-    float baselineLatitude = app.STATION.getLatitude();
+    float baselineLatitude = ((float) app.STATION.getLatitude());
     recordStationStep(10, baselineLatitude + 1);
     recordStationStep(20, baselineLatitude + 2);
     assertEquals(2, app.stationHistoryIndex);
@@ -225,7 +225,7 @@ class UndoRedoStationTest {
   @Test
   void redo_movesHistoryIndexForwardOneStepAfterAnUndo () {
     seed();
-    float baselineLatitude = app.STATION.getLatitude();
+    float baselineLatitude = ((float) app.STATION.getLatitude());
     recordStationStep(10, baselineLatitude + 1);
     recordStationStep(20, baselineLatitude + 2);
     app.undoStationChange();
@@ -239,7 +239,7 @@ class UndoRedoStationTest {
   @Test
   void aFreshGestureAfterAnUndo_discardsTheRedoBranchBeforeAppending () {
     seed(); // history[0]
-    float baselineLatitude = app.STATION.getLatitude();
+    float baselineLatitude = ((float) app.STATION.getLatitude());
     recordStationStep(10, baselineLatitude + 1); // history[1]
     recordStationStep(20, baselineLatitude + 2); // history[2]
     assertEquals(3, app.stationHistory.size());
@@ -255,8 +255,8 @@ class UndoRedoStationTest {
   @Test
   void undoThenRedo_roundTripsSTATIONFieldsExactly () {
     seed(); // baseline: Toronto (lat 43.67, lon -79.63 - see globalVariables.pde's own STATION construction)
-    float baselineLatitude = app.STATION.getLatitude();
-    float baselineLongitude = app.STATION.getLongitude();
+    float baselineLatitude = ((float) app.STATION.getLatitude());
+    float baselineLongitude = ((float) app.STATION.getLongitude());
 
     app.frameCount = 10;
     app.STATION.setLatitude(baselineLatitude + 1);
@@ -295,7 +295,7 @@ class UndoRedoStationTest {
     // is what actually proves update_station() ran at all - a plain
     // STATION.from_XML() alone wouldn't touch it.
     seed();
-    float baselineLatitude = app.STATION.getLatitude();
+    float baselineLatitude = ((float) app.STATION.getLatitude());
     recordStationStep(10, baselineLatitude + 5);
 
     // trackStationChange() itself never calls update_station() - only a
@@ -327,7 +327,7 @@ class UndoRedoStationTest {
     // before the undo/redo, even though STATION's own data is already
     // correct underneath.
     seed();
-    recordStationStep(10, app.STATION.getLatitude() + 5);
+    recordStationStep(10, ((float) app.STATION.getLatitude()) + 5);
     app.UI_rollout.updated(); // simulate "already drawn this frame" (update = false)
 
     app.undoStationChange();
@@ -340,7 +340,7 @@ class UndoRedoStationTest {
   @Test
   void restoreProjectStationSnapshot_clearsTheGuardOnceDone () {
     seed();
-    recordStationStep(10, app.STATION.getLatitude() + 5);
+    recordStationStep(10, ((float) app.STATION.getLatitude()) + 5);
 
     app.undoStationChange();
 
@@ -356,7 +356,7 @@ class UndoRedoStationTest {
     // recorded as a brand new gesture, turning every undo into a
     // redo-able "change" of its own.
     seed();
-    recordStationStep(10, app.STATION.getLatitude() + 5);
+    recordStationStep(10, ((float) app.STATION.getLatitude()) + 5);
     int sizeBeforeUndo = app.stationHistory.size();
 
     app.undoStationChange();
@@ -398,7 +398,7 @@ class UndoRedoStationTest {
     app.seedViewport3DHistory();
     seed();
 
-    recordStationStep(10, app.STATION.getLatitude() + 5);
+    recordStationStep(10, ((float) app.STATION.getLatitude()) + 5);
 
     assertEquals(1, app.viewport3DHistory.size(), "a station change alone must not touch the viewport history");
   }
@@ -409,7 +409,7 @@ class UndoRedoStationTest {
     seed();
 
     app.WIN3D.cameraX = 42;
-    recordStationStep(10, app.STATION.getLatitude() + 5);
+    recordStationStep(10, ((float) app.STATION.getLatitude()) + 5);
 
     app.undoStationChange();
 
@@ -424,7 +424,7 @@ class UndoRedoStationTest {
     app.build_allActions();
 
     seed();
-    float baselineLatitude = app.STATION.getLatitude();
+    float baselineLatitude = ((float) app.STATION.getLatitude());
     recordStationStep(10, baselineLatitude + 5);
 
     app.callAction("Undo Station Change");
@@ -439,7 +439,7 @@ class UndoRedoStationTest {
     app.build_allActions();
 
     seed();
-    float baselineLatitude = app.STATION.getLatitude();
+    float baselineLatitude = ((float) app.STATION.getLatitude());
     recordStationStep(10, baselineLatitude + 5);
     app.undoStationChange();
 

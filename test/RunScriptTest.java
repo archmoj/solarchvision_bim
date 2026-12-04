@@ -1375,7 +1375,7 @@ class RunScriptTest {
       checkedCount++;
     }
 
-    assertEquals(310, checkedCount, "expected exactly 310 value-modifier methods"); // +2 for creatorTorusOuterRadius/creatorTorusInnerRadius (Torus parametric-surface preset, replacing the old single creatorTorusRatio), +2 for creatorParametricStepsU/V (shared u/v grid resolution, every parametric-surface preset), +1 for modifierCorrugateBumpAmount (Corrugate Selected Faces), +1 for exporterExtraParams (write-side mirror of importExtraParams, User3D.exporterExtraParams), +13 for the per-shape F(x,y) creator defaults promoted from named top-of-function constants (creatorParaboloidDomeDepthScale, creatorHyperboloidHeightScale, creatorHelicoidTurns, creatorCatenoidHeightScale, creatorTractricoidTMax, creatorScherkHalfWidth, creatorDiniTMax, creatorDiniTwistPitch, creatorSeashellTurns, creatorSeashellGrowth, creatorSeashellHeightScale, creatorSeashellOuterRadius, creatorSeashellInnerRadius - this last pair replacing the old single creatorSeashellTubeRatio, same net +1 as Torus's own radius pair above), +5 for the second tier promoted from bare unnamed inline literals (creatorDomeFrequency, creatorEggCrateAmplitude, creatorMonkeySaddleCoefficient, creatorConoidLineY, creatorConoidArchY), +3 for Faces_areaColorScaleIndex/Direction/Factor (SHADE.Face_Area shading mode's own colorScale triple), +3 for Faces_phaseRatioColorScaleIndex/Direction/Factor (SHADE.Face_PhaseRatio shading mode's own colorScale triple), +15 for creatorBoxPowerX/Y/Z, creatorOctahedronPowerX/Y/Z, creatorSpherePowerX/Y/Z, creatorCylinderPowerX/Y/Z, creatorCushionPowerX/Y/Z (per-shape SuperOBJ power presets, replacing the shared ones that used to get clobbered on every click), +10 for the n==19/20/21 Torus Knot/Supertoroid/Enneper Surface presets (creatorTorusKnotP, creatorTorusKnotQ, creatorTorusKnotOuterRadius, creatorTorusKnotInnerRadius, creatorTorusKnotTubeRadius, creatorSupertoroidOuterRadius, creatorSupertoroidInnerRadius, creatorSupertoroidTubeRoundness, creatorSupertoroidRingRoundness, creatorEnneperExtent), +2 for selectActivityIndex/selectWbsNodeIndex (Select Activity <N>/Select WBS <N>, by-index Schedule Activity/WBS reselect)
+    assertEquals(312, checkedCount, "expected exactly 312 value-modifier methods"); // +2 for creatorTorusOuterRadius/creatorTorusInnerRadius (Torus parametric-surface preset, replacing the old single creatorTorusRatio), +2 for creatorParametricStepsU/V (shared u/v grid resolution, every parametric-surface preset), +1 for modifierCorrugateBumpAmount (Corrugate Selected Faces), +1 for exporterExtraParams (write-side mirror of importExtraParams, User3D.exporterExtraParams), +13 for the per-shape F(x,y) creator defaults promoted from named top-of-function constants (creatorParaboloidDomeDepthScale, creatorHyperboloidHeightScale, creatorHelicoidTurns, creatorCatenoidHeightScale, creatorTractricoidTMax, creatorScherkHalfWidth, creatorDiniTMax, creatorDiniTwistPitch, creatorSeashellTurns, creatorSeashellGrowth, creatorSeashellHeightScale, creatorSeashellOuterRadius, creatorSeashellInnerRadius - this last pair replacing the old single creatorSeashellTubeRatio, same net +1 as Torus's own radius pair above), +5 for the second tier promoted from bare unnamed inline literals (creatorDomeFrequency, creatorEggCrateAmplitude, creatorMonkeySaddleCoefficient, creatorConoidLineY, creatorConoidArchY), +3 for Faces_areaColorScaleIndex/Direction/Factor (SHADE.Face_Area shading mode's own colorScale triple), +3 for Faces_phaseRatioColorScaleIndex/Direction/Factor (SHADE.Face_PhaseRatio shading mode's own colorScale triple), +15 for creatorBoxPowerX/Y/Z, creatorOctahedronPowerX/Y/Z, creatorSpherePowerX/Y/Z, creatorCylinderPowerX/Y/Z, creatorCushionPowerX/Y/Z (per-shape SuperOBJ power presets, replacing the shared ones that used to get clobbered on every click), +10 for the n==19/20/21 Torus Knot/Supertoroid/Enneper Surface presets (creatorTorusKnotP, creatorTorusKnotQ, creatorTorusKnotOuterRadius, creatorTorusKnotInnerRadius, creatorTorusKnotTubeRadius, creatorSupertoroidOuterRadius, creatorSupertoroidInnerRadius, creatorSupertoroidTubeRoundness, creatorSupertoroidRingRoundness, creatorEnneperExtent), +2 for selectActivityIndex/selectWbsNodeIndex (Select Activity <N>/Select WBS <N>, by-index Schedule Activity/WBS reselect), +1 for Starfield3DDisplay (Starfield3D layer's own display spinner), +1 for Planets3DDisplay (Planets3D layer's own shared display spinner, now driving all five Planet3D instances)
   }
 
   // ================= parseParams / getF / getI ================================
@@ -1465,7 +1465,7 @@ class RunScriptTest {
 
   @Test
   void runScriptLines_stopsAtASectionDivider_andQueuesTheRemainingLines () {
-    float defaultLongitude = app.STATION.getLongitude(); // STATION starts at a real default city, not 0,0
+    float defaultLongitude = ((float) app.STATION.getLongitude()); // STATION starts at a real default city, not 0,0
 
     app.runScriptLines(new String[]{"SETLAT 10", "=======", "SETLON 20"});
 
@@ -1491,7 +1491,7 @@ class RunScriptTest {
 
   @Test
   void runPendingScriptLines_drainsOneSectionPerCall_matchingOneDrawFramePerSection () {
-    float defaultLongitude = app.STATION.getLongitude(); // STATION starts at a real default city, not 0,0
+    float defaultLongitude = ((float) app.STATION.getLongitude()); // STATION starts at a real default city, not 0,0
 
     // Three "frames" worth of work, queued the way a RUN.SCRIPT'd file
     // with two "=" dividers would be - exactly command/test/views.svs's
@@ -1528,8 +1528,8 @@ class RunScriptTest {
     // divider": every section, including the first, needs its own
     // runPendingScriptLines() call (standing in for a draw() frame) in
     // this test, exactly like every section after it.
-    float defaultLatitude = app.STATION.getLatitude();   // STATION starts at a real default city, not 0,0
-    float defaultLongitude = app.STATION.getLongitude();
+    float defaultLatitude = ((float) app.STATION.getLatitude());   // STATION starts at a real default city, not 0,0
+    float defaultLongitude = ((float) app.STATION.getLongitude());
 
     java.nio.file.Path script = java.nio.file.Files.createTempFile("runscript-sections-test", ".svs");
     java.nio.file.Files.writeString(script, "SETLAT 10\n=======\nSETLON 20\n");

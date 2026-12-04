@@ -393,7 +393,7 @@ class UndoRedoViewport2DTest {
     seed();
 
     app.WIN3D.cameraX = 42;
-    float stationLatitude = app.STATION.getLatitude();
+    float stationLatitude = ((float) app.STATION.getLatitude());
     recordViewport2DStep(10, app.STUDY.endDay + 5);
 
     app.undoViewport2DChange();

@@ -712,12 +712,10 @@ Planet3D Mars3D     = new Planet3D("planet3D_mars",     "Mars",     2, 3389500.0
 Planet3D Jupiter3D = new Planet3D("planet3D_jupiter", "Jupiter", 3, 69911000.0, 223, 207, 178);
 Planet3D Saturn3D   = new Planet3D("planet3D_saturn",   "Saturn",   4, 58232000.0, 206, 184, 120);
 
-Planets3D Planets3D = new Planets3D();
-// Planets3D.all itself is wired up in setup() (solarchvision_bim.pde),
-// not here - a bare statement (as opposed to a field DECLARATION)
-// isn't valid directly in this file's own top-level scope, which
-// Processing turns into class-field position, not method-body
-// position.
+// The array is passed straight into the constructor rather than
+// assigned afterward, so Planets3D.all is never null - see
+// planet3D.pde's own comment on that field.
+Planets3D Planets3D = new Planets3D(new Planet3D[]{ Mercury3D, Venus3D, Mars3D, Jupiter3D, Saturn3D });
 
 Earth3D Earth3D = new Earth3D();
 

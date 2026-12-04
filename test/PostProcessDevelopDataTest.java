@@ -98,7 +98,7 @@ class PostProcessDevelopDataTest {
 
   private float expectedSolarAtSurface (float R_dir, float R_dif, float alpha, float beta) {
     float DATE_ANGLE = (360 * ((286 + DAY) % 366) / 366.0f);
-    float[] SunR = app.funcs.SunPosition(app.STATION.getLatitude(), DATE_ANGLE, (float) HOUR);
+    float[] SunR = app.funcs.SunPosition(((float) app.STATION.getLatitude()), DATE_ANGLE, (float) HOUR);
     return app.SolarAtSurface(SunR[1], SunR[2], SunR[3], R_dir, R_dif, alpha, beta, app.globalAlbedo);
   }
 
