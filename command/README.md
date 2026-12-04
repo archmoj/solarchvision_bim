@@ -1526,12 +1526,12 @@ the user interface.
 | `Climate Typical Year Display Near` | Toggle: highlight the nearest EPW/TMY station on the map | 0 or 1 |
 | `Climate Engineering Display Near` | Toggle: highlight the nearest Climate Engineering station on the map | 0 or 1 |
 | `CLMREC Display Near` | Toggle: highlight the nearest Climate Archive station on the map | 0 or 1 |
-| `NAEFS Display Near` | Toggle: highlight the nearest Ensemble Forecast forecast point on the map | 0 or 1 |
+| `NAEFS Forecast Display Near` | Toggle: highlight the nearest NAEFS Forecast point on the map | 0 or 1 |
 | `SWOB Display Near` | Toggle: highlight the nearest Ensemble Observation station on the map | 0 or 1 |
 | `Climate Typical Year Display All` | 0 = hide, 1 = show, 2 = show with labels - all EPW/TMY stations | 0 to 2 |
 | `Climate Engineering Display All` | 0 = hide, 1 = show, 2 = show with labels - all Climate Engineering stations | 0 to 2 |
 | `CLMREC Display All` | 0 = hide, 1 = show, 2 = show with labels - all Climate Archive stations | 0 to 2 |
-| `NAEFS Display All` | 0 = hide, 1 = show, 2 = show with labels - all Ensemble Forecast points | 0 to 2 |
+| `NAEFS Forecast Display All` | 0 = hide, 1 = show, 2 = show with labels - all NAEFS Forecast points | 0 to 2 |
 | `SWOB Display All` | 0 = hide, 1 = show, 2 = show with labels - all Ensemble Observation stations | 0 to 2 |
 
 ### Camera
@@ -2799,9 +2799,9 @@ to working by a season:
     with nothing in it) is left unblocked, not an error
 -   `RefineCalendarSeasonWithEnsembleForecast <calendarIndex> <seasonIndex> [TwoWay|OneWay]`:
     re-evaluates a `GenerateClimateSeason` season's own stored
-    layer/stat/comparison/threshold rule against whatever NAEFS Ensemble
-    Forecast data is currently loaded (`Download Ensemble Forecast`/
-    `Update Ensemble Forecast` above), for just the days inside that
+    layer/stat/comparison/threshold rule against whatever NAEFS Forecast
+    data is currently loaded (`Download NAEFS Forecast`/
+    `Update NAEFS Forecast` above), for just the days inside that
     forecast's own horizon - pooling across the `Sample Member
     Start`/`Sample Member End` ensemble members instead of across CWEEDS
     years, via the same stat. Lets a live forecast refine a long-run
@@ -3052,7 +3052,7 @@ Most viewable elements have up to three related commands: `Show <X>`
 `Cameras`, `CLMREC nearest`, `CLMREC stations`, `Climate Engineering nearest`,
 `Climate Engineering stations`, `Earth Surface`, `Edges`, `Faces`, `Terrain Depth`,
 `Terrain Mesh`, `Terrain Vertices`, `Terrain Texture`, `Leaves`, `Model1Ds`,
-`Model2Ds`, `Moon Surface`, `NAEFS nearest`, `NAEFS stations`, `Normals`,
+`Model2Ds`, `Moon Surface`, `NAEFS Forecast nearest`, `NAEFS Forecast stations`, `Normals`,
 `Planets`, `Polylines`, `Sections`, `Selected 1D Edges`, `Selected 2D Edges`,
 `Selected Cameras`, `Selected Faces Edges`, `Selected Faces Vertex Count`,
 `Selected Group Box`, `Selected Group Edges`, `Selected Group Pivot`,
@@ -3238,10 +3238,10 @@ around.
 
 ### Weather and climate data
 
--   `Download Climate Typical Year`, `Download Climate Engineering`, `Download Ensemble Forecast`,
+-   `Download Climate Typical Year`, `Download Climate Engineering`, `Download NAEFS Forecast`,
     `Download Ensemble Observation`, `Download Climate Archive`, `Download Terrain Mesh`,
     `Download Terrain Texture`
--   `Update Climate Typical Year`, `Update Climate Engineering`, `Update Ensemble Forecast`, `Update Ensemble Observation`,
+-   `Update Climate Typical Year`, `Update Climate Engineering`, `Update NAEFS Forecast`, `Update Ensemble Observation`,
     `Update Climate Archive`, `Update Station`
 -   `SetClimateEngineeringFilename <name>`: picks a specific real CWEEDS
     station file by its own exact filename (no `.WY3`), e.g.
@@ -3258,7 +3258,7 @@ around.
 -   `Load Terrain Mesh`, `Load Terrain Texture`, `Load Troposphere`
 -   `Use Climate Typical Year`, `Use Climate Engineering`,
     `Use Climate Archive`, `Use Ensemble Observation`,
-    `Use Ensemble Forecast`: choose which data source feeds the
+    `Use NAEFS Forecast`: choose which data source feeds the
     current study
 -   `Advance Troposphere Time`, `Rewind Troposphere Time`: step the
     troposphere map's displayed hour forward/backward
