@@ -57,7 +57,7 @@ Earth3D Display Surface 0
 
 # The real NAEFS fixture's own filenames are all timestamped
 # 2026111300 (year/month/day/hour) - matching that here is what lets
-# "Use Ensemble Forecast" below actually find and load them (its own
+# "Use NAEFS Forecast" below actually find and load them (its own
 # update_NAEFS() builds each file's name from TIME.year/
 # month/day/hour directly), and is also what selectedDayHasForecastAvailable()
 # (see this file's own header comment on RUN.NOW) compares against.
@@ -83,9 +83,9 @@ Hour 10
 # MSLP/RELH-SFC/APCP-SFC - projects/test/data/NAEFS/) AND switches
 # STUDY's own current data source to it in the same step (currentDataSource/
 # STUDY.daysMergedCount/the WORLD ensemble-forecast display flags - see
-# actions.pde's own "Use Ensemble Forecast" action) - loading and
+# actions.pde's own "Use NAEFS Forecast" action) - loading and
 # showing in one real command, not two.
-Use Ensemble Forecast
+Use NAEFS Forecast
 
 # Loads the real GEOMET troposphere tile from the now-correctly-
 # resolved Folder_GEOMET (RUN.STAMP above) - already-downloaded files

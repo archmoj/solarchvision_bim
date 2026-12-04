@@ -699,7 +699,7 @@ class ValueModifier {
     int s3 = 1; //step
 
     int out = 0;
-    String command = "Ensemble Forecast Display All";
+    String command = "NAEFS Forecast Display All";
     if (created == 0) {
       putValueAction(command,
         () -> (float) WORLD.ensembleForecastDisplayAll,
@@ -717,7 +717,7 @@ class ValueModifier {
     int u3 = 1; // updateWORLD
 
     boolean out = false;
-    String command = "Ensemble Forecast Display Near";
+    String command = "NAEFS Forecast Display Near";
     if (created == 0) {
       putValueAction(command,
         () -> (WORLD.ensembleForecastDisplayNear ? 1f : 0f),

@@ -18,7 +18,7 @@
 # the Gantt chart below, the same Baseline-vs-live-bar divergence
 # technique that script already established.
 
-# Two real-clock overrides, needed before "Use Ensemble Forecast"
+# Two real-clock overrides, needed before "Use NAEFS Forecast"
 # below can find the real bundled fixture by name
 # (update_NAEFS() builds the filename from TIME.year/month/
 # day/hour directly) - see terrain.svs's own header comment on
@@ -93,7 +93,7 @@ GenerateClimateSeason 0 Surface Air Temperature Well-tempered below 0 Freeze Ris
 # terrain.svs's own image test already loads) - refines the season
 # above for the specific real dates this one file covers, two-way (its
 # own default).
-Use Ensemble Forecast
+Use NAEFS Forecast
 RefineCalendarSeasonWithEnsembleForecast 0 0
 
 # Assigns the Calendar above to Pour Footings (still the currently

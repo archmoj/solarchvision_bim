@@ -83,8 +83,8 @@ class ValueModifierAllActionsTest {
       "Climate Archive Display Near", // climateArchiveDisplayNear
       "Ensemble Observation Display All", // ensembleObservationDisplayAll
       "Ensemble Observation Display Near", // ensembleObservationDisplayNear
-      "Ensemble Forecast Display All", // ensembleForecastDisplayAll
-      "Ensemble Forecast Display Near", // ensembleForecastDisplayNear
+      "NAEFS Forecast Display All", // ensembleForecastDisplayAll
+      "NAEFS Forecast Display Near", // ensembleForecastDisplayNear
       "Add To Last Group", // addToLastGroup
       "Creator Material", // creatorMaterial
       "Creator Tessellation", // creatorTessellation

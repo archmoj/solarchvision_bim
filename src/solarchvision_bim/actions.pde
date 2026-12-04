@@ -1706,7 +1706,7 @@ void build_allActions() {
     download_ensembleObservation(TIME.year, TIME.month, TIME.day, TIME.hour);;
   });
 
-  putAction("Download Ensemble Forecast", () -> {
+  putAction("Download NAEFS Forecast", () -> {
     download_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
   });
 
@@ -1773,7 +1773,7 @@ void build_allActions() {
     update_ensembleObservation(TIME.year, TIME.month, TIME.day, TIME.hour);
   });
 
-  putAction("Update Ensemble Forecast", () -> {
+  putAction("Update NAEFS Forecast", () -> {
     currentDataSource = dataID_ensembleForecast;
 
     ensembleForecastShouldLoad = true;
@@ -1851,7 +1851,7 @@ void build_allActions() {
     WORLD.ensembleObservationDisplayNear = true;
   });
 
-  putAction("Use Ensemble Forecast", () -> {
+  putAction("Use NAEFS Forecast", () -> {
     currentDataSource = dataID_ensembleForecast;
     STUDY.daysMergedCount = 1;
 
@@ -2252,13 +2252,13 @@ void build_allActions() {
     WORLD.revise();
   });
 
-  putAction("Show/Hide Ensemble Forecast Stations", () -> {
+  putAction("Show/Hide NAEFS Forecast Stations", () -> {
     WORLD.ensembleForecastDisplayAll = (WORLD.ensembleForecastDisplayAll + 1) % 2;
 
     WORLD.revise();
   });
 
-  putAction("Show/Hide Ensemble Forecast Nearest", () -> {
+  putAction("Show/Hide NAEFS Forecast Nearest", () -> {
     WORLD.ensembleForecastDisplayNear = !WORLD.ensembleForecastDisplayNear;
 
     WORLD.revise();
@@ -4045,8 +4045,8 @@ void build_allActions() {
 
   putAction("Show Ensemble Observation stations",   () -> {WORLD.ensembleObservationDisplayAll = 1; WORLD.revise();});
   putAction("Show Ensemble Observation nearest",    () -> {WORLD.ensembleObservationDisplayNear = true; WORLD.revise();});
-  putAction("Show Ensemble Forecast stations",  () -> {WORLD.ensembleForecastDisplayAll = 1; WORLD.revise();});
-  putAction("Show Ensemble Forecast nearest",   () -> {WORLD.ensembleForecastDisplayNear = true; WORLD.revise();});
+  putAction("Show NAEFS Forecast stations",  () -> {WORLD.ensembleForecastDisplayAll = 1; WORLD.revise();});
+  putAction("Show NAEFS Forecast nearest",   () -> {WORLD.ensembleForecastDisplayNear = true; WORLD.revise();});
   putAction("Show Climate Engineering stations", () -> {WORLD.climateEngineeringDisplayAll = 1; WORLD.revise();});
   putAction("Show Climate Engineering nearest",  () -> {WORLD.climateEngineeringDisplayNear = true; WORLD.revise();});
   putAction("Show Climate Archive stations", () -> {WORLD.climateArchiveDisplayAll = 1; WORLD.revise();});
@@ -4056,8 +4056,8 @@ void build_allActions() {
 
   putAction("Hide Ensemble Observation stations",   () -> {WORLD.ensembleObservationDisplayAll = 0; WORLD.revise();});
   putAction("Hide Ensemble Observation nearest",    () -> {WORLD.ensembleObservationDisplayNear = false; WORLD.revise();});
-  putAction("Hide Ensemble Forecast stations",  () -> {WORLD.ensembleForecastDisplayAll = 0; WORLD.revise();});
-  putAction("Hide Ensemble Forecast nearest",   () -> {WORLD.ensembleForecastDisplayNear = false; WORLD.revise();});
+  putAction("Hide NAEFS Forecast stations",  () -> {WORLD.ensembleForecastDisplayAll = 0; WORLD.revise();});
+  putAction("Hide NAEFS Forecast nearest",   () -> {WORLD.ensembleForecastDisplayNear = false; WORLD.revise();});
   putAction("Hide Climate Engineering stations", () -> {WORLD.climateEngineeringDisplayAll = 0; WORLD.revise();});
   putAction("Hide Climate Engineering nearest",  () -> {WORLD.climateEngineeringDisplayNear = false; WORLD.revise();});
   putAction("Hide Climate Archive stations", () -> {WORLD.climateArchiveDisplayAll = 0; WORLD.revise();});

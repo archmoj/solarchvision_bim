@@ -104,7 +104,7 @@ class ReloadClimateDataIfStationMovedAwayTest {
     app.reloadClimateDataIfStationMovedAway(oldLon, oldLat);
 
     assertEquals("NEW_CITY", app.STATION.getClimateTypicalYearFilename(), "move is far enough for Climate Typical Year's own (tighter) threshold");
-    assertEquals("ORIGINAL_GRID", app.STATION.getEnsembleForecastFilename(), "but not far enough for Ensemble Forecast's own (coarser) threshold");
+    assertEquals("ORIGINAL_GRID", app.STATION.getEnsembleForecastFilename(), "but not far enough for NAEFS Forecast's own (coarser) threshold");
   }
 
   @Test

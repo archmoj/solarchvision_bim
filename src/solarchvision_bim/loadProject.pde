@@ -98,7 +98,7 @@ void load_project (String myFile) {
     //
     // ensembleObservationShouldLoad/ensembleForecastShouldLoad's own reload
     // calls use TIME.year/month/day/hour exactly like "Use Ensemble
-    // Observation"/"Use Ensemble Forecast" already do (actions.pde) - TIME
+    // Observation"/"Use NAEFS Forecast" already do (actions.pde) - TIME
     // itself is a live "what moment is the schedule being viewed as of"
     // setting, intentionally not part of the saved project (no TIME.to_XML/
     // from_XML exists), so this correctly asks for an observation/forecast
@@ -107,7 +107,7 @@ void load_project (String myFile) {
     // bundled ensemble-forecast fixture back after reload (rather than
     // today's real one) needs to set Year/Month/Day/Hour or RUN.STAMP/
     // RUN.NOW to that fixture's own date again after Open/Fetch, exactly as
-    // it did before the original "Use Ensemble Forecast" call.
+    // it did before the original "Use NAEFS Forecast" call.
     if (climateTypicalYearShouldLoad) update_climateTypicalYear();
     if (climateEngineeringShouldLoad) update_climateEngineering();
     if (climateArchiveShouldLoad) updateClimateArchive();

@@ -254,13 +254,13 @@ class UI_menuBar {
       "Use Climate Engineering",
       "Use Climate Archive",
       "Use Ensemble Observation",
-      "Use Ensemble Forecast",
+      "Use NAEFS Forecast",
       ___divider___,
       "Update Climate Typical Year",
       "Update Climate Engineering",
       "Update Climate Archive",
       "Update Ensemble Observation",
-      "Update Ensemble Forecast",
+      "Update NAEFS Forecast",
       ___divider___,
       "Load Troposphere",
       "Load Terrain Mesh",
@@ -271,7 +271,7 @@ class UI_menuBar {
       "Download Climate Typical Year",
       "Download Climate Archive",
       "Download Ensemble Observation",
-      "Download Ensemble Forecast",
+      "Download NAEFS Forecast",
       ___divider___,
       "Show/Hide Climate Typical Year Stations",
       "Show/Hide Climate Typical Year Nearest",
@@ -281,8 +281,8 @@ class UI_menuBar {
       "Show/Hide Climate Archive Nearest",
       "Show/Hide Ensemble Observation Stations",
       "Show/Hide Ensemble Observation Nearest",
-      "Show/Hide Ensemble Forecast Stations",
-      "Show/Hide Ensemble Forecast Nearest"
+      "Show/Hide NAEFS Forecast Stations",
+      "Show/Hide NAEFS Forecast Nearest"
     },
     {
       PARENT_SETUP,
@@ -1129,8 +1129,8 @@ class UI_menuBar {
     // "Location" menu
     map.put(toggleKey(PARENT_LOCATION, "Show/Hide Ensemble Observation Stations"),   () -> WORLD.ensembleObservationDisplayAll == 0);
     map.put(toggleKey(PARENT_LOCATION, "Show/Hide Ensemble Observation Nearest"),    () -> !WORLD.ensembleObservationDisplayNear);
-    map.put(toggleKey(PARENT_LOCATION, "Show/Hide Ensemble Forecast Stations"),  () -> WORLD.ensembleForecastDisplayAll == 0);
-    map.put(toggleKey(PARENT_LOCATION, "Show/Hide Ensemble Forecast Nearest"),   () -> !WORLD.ensembleForecastDisplayNear);
+    map.put(toggleKey(PARENT_LOCATION, "Show/Hide NAEFS Forecast Stations"),  () -> WORLD.ensembleForecastDisplayAll == 0);
+    map.put(toggleKey(PARENT_LOCATION, "Show/Hide NAEFS Forecast Nearest"),   () -> !WORLD.ensembleForecastDisplayNear);
     map.put(toggleKey(PARENT_LOCATION, "Show/Hide Climate Engineering Stations"), () -> WORLD.climateEngineeringDisplayAll == 0);
     map.put(toggleKey(PARENT_LOCATION, "Show/Hide Climate Engineering Nearest"),  () -> !WORLD.climateEngineeringDisplayNear);
     map.put(toggleKey(PARENT_LOCATION, "Show/Hide Climate Archive Stations"), () -> WORLD.climateArchiveDisplayAll == 0);

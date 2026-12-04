@@ -1,6 +1,6 @@
 void download_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
 
-  println("\nDownloading Ensemble Forecast. Please wait...");
+  println("\nDownloading NAEFS Forecast. Please wait...");
 
   boolean new_files_downloaded = false;
 
@@ -12,7 +12,7 @@ void download_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
   // here over allLayers network downloads instead of file lines/entities,
   // on the calling thread, so the only way to show progress during it is
   // this same manual throttle-and-paint trick.
-  ProgressWindow ensembleForecastProgressWindow = (showEnsembleForecastDownloadProgress && canShowProgressWindow()) ? new ProgressWindow("\nDownloading Ensemble Forecast") : null;
+  ProgressWindow ensembleForecastProgressWindow = (showEnsembleForecastDownloadProgress && canShowProgressWindow()) ? new ProgressWindow("\nDownloading NAEFS Forecast") : null;
   if (ensembleForecastProgressWindow != null) ensembleForecastProgressWindow.setVisible(true);
 
   try {
@@ -118,5 +118,5 @@ void download_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
     update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
   }
 
-  if (!aborted) println("Ensemble Forecast downloaded.");
+  if (!aborted) println("NAEFS Forecast downloaded.");
 }

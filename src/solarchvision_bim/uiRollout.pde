@@ -4682,7 +4682,7 @@ class UI_rollout {
   boolean calendarSeasonComparisonBelow = true;
   float calendarSeasonThreshold = 0;
 
-  // "Refine with Ensemble Forecast"'s own TwoWay/OneWay mode toggle
+  // "Refine with NAEFS Forecast"'s own TwoWay/OneWay mode toggle
   // (RefineCalendarSeasonWithEnsembleForecast's own 3rd argument;
   // CalendarSeason's own header comment, calendars.pde, on what each
   // mode means) - shared across every Calendar/season row rather than

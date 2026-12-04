@@ -8,7 +8,7 @@ void downloadClimateArchive () {
   // had ever triggered that branch once: the check right below silently
   // skipped the whole download. Calling it here too, unconditionally,
   // means this action finds (or re-finds, if STATION has since moved) the
-  // nearest station on its own, the same way "Download Ensemble Forecast"/
+  // nearest station on its own, the same way "Download NAEFS Forecast"/
   // "Download Ensemble Observation" (actions.pde) don't need a prior "Use
   // ..." action either.
   findClimateArchiveNearestStation();

@@ -292,7 +292,7 @@ boolean showTropoDownloadProgress = true;
 boolean showClimateArchiveDownloadProgress = true;
 
 // Same idea again, for download_NAEFS() (downloadEnsemble
-// Forecast.pde) - "Download Ensemble Forecast" (actions.pde). Plain
+// Forecast.pde) - "Download NAEFS Forecast" (actions.pde). Plain
 // single-threaded loop over allLayers of network downloads on the calling
 // thread itself, same shape as import_objects_OBJ()'s own (importObj.pde)
 // above.

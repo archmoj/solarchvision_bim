@@ -69,7 +69,7 @@ void update_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
 // exceeds ensembleForecastPicker's own "nearby" threshold (mouseClicked
 // .pde). An earlier version of this fix (ebaeecd4aa92, reverted in
 // a9ddae2c93cd) called this unconditionally on every load instead - which
-// also fires at ordinary startup, on the "Load Ensemble Forecast" action,
+// also fires at ordinary startup, on the "Load NAEFS Forecast" action,
 // after a completed download, and on an explicit NAEFS marker click,
 // none of which represent an actual relocation, and each of which
 // already has the right filename set some other way (STATION's own

@@ -1498,7 +1498,7 @@ StationPicker climateEngineeringPicker = new StationPicker("Climate Engineering 
   void select (int f, float lon, float lat) { selectClimateEngineeringStation(f, lon, lat); }
 };
 
-StationPicker ensembleForecastPicker = new StationPicker("Ensemble Forecast (NAEFS)", 50000, 50, dataID_ensembleForecast) {
+StationPicker ensembleForecastPicker = new StationPicker("NAEFS Forecast", 50000, 50, dataID_ensembleForecast) {
   STATION[] getCoords () { return ensembleForecastCoordinates; }
   String getLabel (int f) { return ensembleForecastCoordinates[f].getEnsembleForecastFilename(); }
   void select (int f, float lon, float lat) { selectEnsembleForecastStation(f, lon, lat); }
