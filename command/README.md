@@ -532,7 +532,18 @@ This page has two parts:
     that same intermediate quantity (harmless there - a private value
     feeding straight into their own self-consistent x/y/z math - but
     not the convention an external reader of a field literally named
-    "declination" would expect). Written to
+    "declination" would expect). Alongside the `<sample>` blocks, one
+    `<day>` block per calendar day in the range carries that day's
+    `dawn_astronomical`/`dawn_nautical`/`dawn_civil`/`sunrise`/
+    `sunset`/`dusk_civil`/`dusk_nautical`/`dusk_astronomical` as UTC
+    `yyyy-MM-ddTHH:mm` strings (sun altitude -18/-12/-6/0/0/-6/-12/-18
+    degrees respectively) - independent of `stepMinutes`, since these
+    are once-a-day events, not samples. Each `<day>` also carries
+    `darkness_hours`/`moonlit_hours`/`moonless_hours`: the astronomical-
+    night length (this day's `dusk_astronomical` to the *following*
+    day's `dawn_astronomical`) split into hours the Moon is above the
+    horizon during that night versus genuinely moonless, as decimal
+    hours. Written to
     `Folder_Export3D/ephemeris_<date>.xml` (or
     `ephemeris_<startDate>_<endDate>.xml` for a multi-day range), or
     `..._<lat>N|S_<lon>E|W.xml` when an explicit lat/lon override is

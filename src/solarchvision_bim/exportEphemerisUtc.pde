@@ -13,6 +13,27 @@
 // command name describe only today's Sun+Moon scope while planets
 // were already being actively planned.
 //
+// STEP 2 OF THAT SAME ROADMAP (added after the rename): one <day>
+// block per calendar day, alongside the existing per-sample <sample>
+// blocks, carrying civil/nautical/astronomical dawn and dusk plus
+// sunrise/sunset - all UTC date+time strings, independent of
+// stepMinutes, since these are once-a-day events rather than samples.
+// See ephemerisUtcAltitudeHourAngleRaw/ephemerisUtcFormatEventFromOrigin
+// below for the formula (a direct generalization of functions.pde's
+// own Sunrise()/Sunset(), to an arbitrary target altitude) and its
+// known limitations.
+//
+// STEP 3: each <day> block also carries darkness_hours/moonlit_hours/
+// moonless_hours - the astronomical-night length (dusk_astronomical to
+// the FOLLOWING day's dawn_astronomical) split into the hours the Moon
+// is above the horizon during that night versus genuinely moonless.
+// This is the concrete "how much of tonight will actually be dark"
+// answer the twilight fields alone don't give - the whole point of
+// this roadmap being to surface environmental factors (here, ambient
+// night light from the Moon) that design/planning tends to leave out.
+// See ephemerisUtcMoonlitHours below for the numeric (not closed-form)
+// integration this needed and why.
+//
 // DELIBERATELY UTC-NATIVE, UNLIKE EVERY OTHER DATE/TIME SITE IN THIS
 // APP: SHADE_HOUR_ANGLE (shadeViewport3D.pde) - the HourAngleOrigin
 // every *other* SunPosition()/MoonPosition() call site in this app
@@ -110,6 +131,152 @@ String ephemerisUtcFilename (String startDate, String endDate, boolean isOverrid
   return Folder_Export3D + "/ephemeris_" + dateTag + suffix + ".xml";
 }
 
+// Generalizes functions.pde's own sunriseHourAngle_Raw(Latitude,
+// DateAngle) - which is hardcoded to altitude 0 (true horizon) - to an
+// arbitrary target altitude, for the civil/nautical/astronomical
+// twilight boundaries sunriseHourAngle_Raw itself has no way to
+// express. Same derivation, one step earlier: sunriseHourAngle_Raw's
+// own "q = -(tan(Declination)*tan(Latitude))" is exactly this
+// formula's altitude=0 case (sin(0) = 0 cancels the numerator's first
+// term), so this is a strict generalization, not a different model -
+// confirmed algebraically before writing it, not just by inspection.
+// Same edge-case handling as sunriseHourAngle_Raw (q > 1: sun never
+// reaches this altitude from below; q < -1: sun never drops below it)
+// - and the same known simplification at extreme latitudes that
+// sunriseHourAngle_Raw/Sunrise()/Sunset() already have (a polar-day and
+// a polar-night both collapse to the same 0/24 boundary values here,
+// since neither distinguishes "always above" from "always below" any
+// further downstream) - not fixed here, since fixing it would mean
+// touching the existing Sunrise/Sunset/DayTime functions this
+// generalization deliberately leaves untouched.
+float ephemerisUtcAltitudeHourAngleRaw (float Latitude, float DateAngle, float altitudeDeg) {
+  float declination = 23.5 * funcs.sin_ang(DateAngle - 180.0);
+  float numerator = funcs.sin_ang(altitudeDeg) - funcs.sin_ang(Latitude) * funcs.sin_ang(declination);
+  float denominator = funcs.cos_ang(Latitude) * funcs.cos_ang(declination);
+  float q = numerator / denominator;
+  if (q > 1.0) return 0.0;
+  if (q < -1.0) return 24.0;
+  return funcs.acos_ang(q) / 15.0;
+}
+
+// Converts a "HourAngleOrigin"-space value (the same space
+// Sunrise()/Sunset()/ephemerisUtcAltitudeHourAngleRaw's derived rise/
+// set origins live in - local mean solar time, pre longitude-shift)
+// into this command's own UTC calendar date+time, by inverting this
+// file's own "hourAngleOrigin = UTC_hour + longitude/15" convention:
+// UTC_hour = originValue - longitude/15. A dawn/dusk near UTC midnight
+// at an extreme longitude can land on the previous or next UTC
+// calendar day (the same International-Date-Line-adjacent case this
+// command's own header comment already calls out for samples), so this
+// re-derives the event's own calendar date from dayOffset rather than
+// assuming it always falls on the same UTC day as the <day> block's
+// own "date" field.
+// Split out of what was originally the whole of
+// ephemerisUtcFormatEventFromOrigin, so the plain fractional-epoch-day
+// NUMBER (needed by the moonlit/darkness-hours integration below,
+// which has to do arithmetic on event instants, not just print them)
+// and its formatting into a UTC calendar string are two separate
+// steps rather than one function that only ever produced text.
+double ephemerisUtcEventFractionalEpochDay (float originValue, long baseEpochDay, float lonF) {
+  float utcDecimalHour = originValue - lonF / 15.0;
+  return baseEpochDay + utcDecimalHour / 24.0;
+}
+
+String ephemerisUtcFormatFractionalEpochDay (double fractionalEpochDay) {
+  long eventEpochDay = (long) Math.floor(fractionalEpochDay);
+  double hourDecimal = (fractionalEpochDay - eventEpochDay) * 24.0;
+  int hh = (int) hourDecimal;
+  int mm = (int) Math.round((hourDecimal - hh) * 60.0);
+  if (mm == 60) {
+    mm = 0;
+    hh++;
+  }
+  if (hh == 24) {
+    hh = 0;
+    eventEpochDay++;
+  }
+  TIME.RealDate eventYmd = TIME.realDateFromEpochDay(eventEpochDay);
+  return nf(eventYmd.year, 4) + "-" + nf(eventYmd.month, 2) + "-" + nf(eventYmd.day, 2)
+    + "T" + nf(hh, 2) + ":" + nf(mm, 2);
+}
+
+// Converts a "HourAngleOrigin"-space value (the same space
+// Sunrise()/Sunset()/ephemerisUtcAltitudeHourAngleRaw's derived rise/
+// set origins live in - local mean solar time, pre longitude-shift)
+// into this command's own UTC calendar date+time, by inverting this
+// file's own "hourAngleOrigin = UTC_hour + longitude/15" convention:
+// UTC_hour = originValue - longitude/15. A dawn/dusk near UTC midnight
+// at an extreme longitude can land on the previous or next UTC
+// calendar day (the same International-Date-Line-adjacent case this
+// command's own header comment already calls out for samples), so this
+// re-derives the event's own calendar date from dayOffset rather than
+// assuming it always falls on the same UTC day as the <day> block's
+// own "date" field.
+String ephemerisUtcFormatEventFromOrigin (float originValue, long baseEpochDay, float lonF) {
+  return ephemerisUtcFormatFractionalEpochDay(ephemerisUtcEventFractionalEpochDay(originValue, baseEpochDay, lonF));
+}
+
+// Moon altitude (degrees) at an arbitrary UTC instant, expressed as a
+// continuous fractional EpochDay exactly like this file's own per-
+// sample loop below - the fractional part of fractionalEpochDay is
+// the UTC hour-of-day that hourAngleOrigin needs; MoonPosition() takes
+// fractionalEpochDay itself directly, same as every sample already
+// does. Factored out so the moonlit-hours integration below (which
+// needs many altitude evaluations across a night, at a finer step than
+// any stepMinutes a caller might have asked for) and the per-sample
+// loop share one formula that can never drift apart.
+float ephemerisUtcMoonAltitudeAt (float latF, float lonF, double fractionalEpochDay) {
+  double hourOfDay = (fractionalEpochDay - Math.floor(fractionalEpochDay)) * 24.0;
+  float hourAngleOrigin = (float) hourOfDay + lonF / 15.0;
+  float[] moonR = funcs.MoonPosition(latF, (float) fractionalEpochDay, hourAngleOrigin);
+  return 90 - funcs.acos_ang(moonR[3]);
+}
+
+// Hours the Moon spends above the horizon within [startFractionalEpochDay,
+// endFractionalEpochDay) - meant to be called with astronomical dusk and
+// the following astronomical dawn, to get "moonlit hours of this
+// night" for the darkness/moonlight summary below. Numeric, not
+// closed-form, unlike the dawn/dusk formulas above: the Moon's hour
+// angle depends on its own phase (which itself drifts continuously),
+// so unlike the Sun's "treat declination as constant for the whole
+// day, solve one cosine" approach, there is no comparably simple
+// closed form here. A fixed 5-minute internal sampling step (finer
+// than any stepMinutes a caller might request, since accuracy of this
+// summary shouldn't depend on the sample grid the caller happens to
+// want) with linear interpolation at altitude=0 crossings keeps this
+// simple and directly checkable against the per-sample moon_estimate
+// altitudes already in the file, at the cost of being an approximation
+// rather than an exact moonrise/moonset solve.
+double ephemerisUtcMoonlitHours (float latF, float lonF, double startFractionalEpochDay, double endFractionalEpochDay) {
+  double stepFrac = (1.0 / 12.0) / 24.0; // 5 minutes, in fractional days
+  double t = startFractionalEpochDay;
+  float prevAlt = ephemerisUtcMoonAltitudeAt(latF, lonF, t);
+  double moonlitFractionalDays = 0.0;
+
+  while (t < endFractionalEpochDay) {
+    double tNext = Math.min(t + stepFrac, endFractionalEpochDay);
+    float nextAlt = ephemerisUtcMoonAltitudeAt(latF, lonF, tNext);
+    double dt = tNext - t;
+
+    if (prevAlt >= 0 && nextAlt >= 0) {
+      moonlitFractionalDays += dt;
+    } else if (prevAlt < 0 && nextAlt < 0) {
+      // fully below the horizon for this sub-interval - nothing to add
+    } else {
+      // Sign change within this sub-interval - linearly interpolate
+      // the altitude=0 crossing point and count only the above-horizon
+      // portion of dt.
+      double crossFrac = (0.0 - prevAlt) / (nextAlt - prevAlt);
+      moonlitFractionalDays += (prevAlt >= 0) ? (crossFrac * dt) : ((1.0 - crossFrac) * dt);
+    }
+
+    t = tNext;
+    prevAlt = nextAlt;
+  }
+
+  return moonlitFractionalDays * 24.0;
+}
+
 // The real exporter - every argument already validated by its two
 // callers below (the bare menu default, and __EXPORT_EPHEMERIS_UTC__'s
 // own parsed/checked arguments). Written as child ELEMENTS
@@ -140,6 +307,64 @@ void exportEphemerisUtcCore (int startYear, int startMonth, int startDay, int en
 
     TIME.RealDate ymd = TIME.realDateFromEpochDay(epochDay);
     float dateAngle = TIME.dateAngleFromRealDate(ymd.year, ymd.month, ymd.day);
+
+    // One <day> block per calendar day in the range - independent of
+    // stepMinutes, since dawn/dusk/sunrise/sunset are once-a-day
+    // events, not samples. Civil/nautical/astronomical dawn and dusk
+    // (sun altitude -6/-12/-18 degrees) use
+    // ephemerisUtcAltitudeHourAngleRaw above; sunrise/sunset (altitude
+    // 0) reuse functions.pde's own Sunrise()/Sunset() directly rather
+    // than duplicating them, since those two are already exactly this
+    // formula's altitude=0 case.
+    XML dayEl = root.addChild("day");
+    p6xmlAddChildText(dayEl, "date", nf(ymd.year, 4) + "-" + nf(ymd.month, 2) + "-" + nf(ymd.day, 2));
+
+    float astroRaw = ephemerisUtcAltitudeHourAngleRaw(latF, dateAngle, -18.0);
+    float nauticalRaw = ephemerisUtcAltitudeHourAngleRaw(latF, dateAngle, -12.0);
+    float civilRaw = ephemerisUtcAltitudeHourAngleRaw(latF, dateAngle, -6.0);
+    float eot = funcs.EquationOfTime(dateAngle);
+
+    p6xmlAddChildText(dayEl, "dawn_astronomical", ephemerisUtcFormatEventFromOrigin(astroRaw - eot, epochDay, lonF));
+    p6xmlAddChildText(dayEl, "dawn_nautical", ephemerisUtcFormatEventFromOrigin(nauticalRaw - eot, epochDay, lonF));
+    p6xmlAddChildText(dayEl, "dawn_civil", ephemerisUtcFormatEventFromOrigin(civilRaw - eot, epochDay, lonF));
+    p6xmlAddChildText(dayEl, "sunrise", ephemerisUtcFormatEventFromOrigin(funcs.Sunrise(latF, dateAngle), epochDay, lonF));
+    p6xmlAddChildText(dayEl, "sunset", ephemerisUtcFormatEventFromOrigin(funcs.Sunset(latF, dateAngle), epochDay, lonF));
+    p6xmlAddChildText(dayEl, "dusk_civil", ephemerisUtcFormatEventFromOrigin(24.0 - civilRaw - eot, epochDay, lonF));
+    p6xmlAddChildText(dayEl, "dusk_nautical", ephemerisUtcFormatEventFromOrigin(24.0 - nauticalRaw - eot, epochDay, lonF));
+    p6xmlAddChildText(dayEl, "dusk_astronomical", ephemerisUtcFormatEventFromOrigin(24.0 - astroRaw - eot, epochDay, lonF));
+
+    // Darkness/moonlight-hours summary for the NIGHT starting at this
+    // day's own astronomical dusk and ending at the FOLLOWING calendar
+    // day's astronomical dawn - deliberately computed even when that
+    // following day falls outside [startDate, endDate] (the last day
+    // of a requested range still gets a real answer for its own
+    // night, not a truncated one just because the caller's range
+    // happened to end there). "Darkness" here means astronomical
+    // night (Sun below -18 degrees) throughout, same threshold as
+    // dawn_astronomical/dusk_astronomical above, not merely "after
+    // sunset" - true darkness is the thing this summary exists to
+    // flag, per this feature's own environmental-awareness goal.
+    TIME.RealDate nextYmd = TIME.realDateFromEpochDay(epochDay + 1);
+    float nextDateAngle = TIME.dateAngleFromRealDate(nextYmd.year, nextYmd.month, nextYmd.day);
+    float nextAstroRaw = ephemerisUtcAltitudeHourAngleRaw(latF, nextDateAngle, -18.0);
+    float nextEot = funcs.EquationOfTime(nextDateAngle);
+
+    double nightStart = ephemerisUtcEventFractionalEpochDay(24.0 - astroRaw - eot, epochDay, lonF);
+    double nightEnd = ephemerisUtcEventFractionalEpochDay(nextAstroRaw - nextEot, epochDay + 1, lonF);
+
+    // Clamped at 0 for the perpetual-twilight edge case (high-latitude
+    // summer, sun never quite reaching -18 degrees on either the
+    // "dusk" or "dawn" side) - the raw nightEnd-nightStart difference
+    // there is a tiny equation-of-time artifact, not a real negative
+    // night length, and reporting it as a small negative number would
+    // be misleading rather than merely imprecise.
+    double darknessHours = Math.max(0.0, (nightEnd - nightStart) * 24.0);
+    double moonlitHours = (darknessHours > 0) ? ephemerisUtcMoonlitHours(latF, lonF, nightStart, nightEnd) : 0.0;
+    double moonlessHours = darknessHours - moonlitHours;
+
+    p6xmlAddChildFloat(dayEl, "darkness_hours", (float) darknessHours);
+    p6xmlAddChildFloat(dayEl, "moonlit_hours", (float) moonlitHours);
+    p6xmlAddChildFloat(dayEl, "moonless_hours", (float) moonlessHours);
 
     for (int minuteOfDay = 0; minuteOfDay < 1440; minuteOfDay += stepMinutes) {
       int hh = minuteOfDay / 60;

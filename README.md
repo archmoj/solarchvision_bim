@@ -528,7 +528,7 @@ Use the application's project save/load functions to retain supported scene and 
 - **Shapefile:** Export scene faces as a PolygonZ shapefile and, if any polylines are present, a second PolyLineZ shapefile, both geo-referenced like the GeoJSON export above and accompanied by a WGS84 `.prj` file.
 - **TopoJSON:** Export scene faces and polylines the same way the GeoJSON export above does, each as its own named object with its own arc(s) in a shared topology (no arc sharing between objects, since this app keeps no boundary-adjacency data to exploit for it).
 - **HTML:** Export through the available HTML workflow.
-- **Sun/Moon ephemeris (EPHEMERIS):** Not scene geometry—a UTC time series of computed Sun and Moon positions (declination, hour angle, altitude, azimuth, plus Moon phase and illuminated fraction) over a date range, at the station's own position or an explicit latitude/longitude, written as an `<ephemeris>` XML file.
+- **Sun/Moon ephemeris (EPHEMERIS):** Not scene geometry—a UTC time series of computed Sun and Moon positions (declination, hour angle, altitude, azimuth, plus Moon phase and illuminated fraction) over a date range, at the station's own position or an explicit latitude/longitude, plus one daily summary of civil/nautical/astronomical dawn and dusk, sunrise/sunset, and a darkness/moonlit-hours breakdown of each night, written as an `<ephemeris>` XML file.
 - **Image capture:** Record viewport frames in PNG, JPG, TIF, or BMP formats using the command interface.
 
 These formats serve different purposes; check the target application's documentation before relying on an export for downstream production work.
