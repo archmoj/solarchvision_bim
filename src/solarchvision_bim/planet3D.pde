@@ -244,8 +244,26 @@ class Planet3D {
     // functions are UTC-native, the live viewport's own clock
     // (SHADE_HOUR_ANGLE) is the station's local civil clock hour, so
     // this converts from one to the other.
+    //
+    // WHICH CALENDAR DATE: TIME.year/month/day is only the anchor date
+    // the "Day N"/impact-day system measures from - the actual
+    // currently-selected calendar day is impactDisplayDay steps away
+    // from that anchor (STUDY.dayIncrement per step), exactly what
+    // sync_SHADE_DATE_ANGLE() already resolves for Sun3D/Moon3D via
+    // SHADE_DATE_ANGLE/SHADE_EPOCH_DAY. Using raw TIME.year/month/day
+    // here instead used to leave Planet3D frozen on the anchor date
+    // whenever impactDisplayDay != its baseline (e.g. after pressing
+    // 'd'/'D', which only updates impactDisplayDay and calls
+    // sync_SHADE_DATE_ANGLE() - it never touches TIME.year/month/day
+    // itself) - stepping hours ('t'/'T') from there then advanced the
+    // WRONG day's planets, which could easily look like a planet
+    // stepping backward relative to where Sun/Moon (correctly on the
+    // new day) put the horizon. impactDayToRealDate() is the same
+    // real-date resolution sync_SHADE_DATE_ANGLE() itself uses, so this
+    // keeps Planet3D on the exact date the rest of the sky is showing.
+    TIME.RealDate planetsRealDate = impactDayToRealDate(impactDisplayDay);
     double utcHourFrac = ((double) SHADE_HOUR_ANGLE) - (stationLon / 15.0);
-    double planetsD = ephemerisUtcPlanetsDayNumber(TIME.year, TIME.month, TIME.day, utcHourFrac);
+    double planetsD = ephemerisUtcPlanetsDayNumber(planetsRealDate.year, planetsRealDate.month, planetsRealDate.day, utcHourFrac);
 
     float[] R = this.computeEphemeris(planetsD, stationLat, stationLon, utcHourFrac);
     f.distanceAu = R[4];
