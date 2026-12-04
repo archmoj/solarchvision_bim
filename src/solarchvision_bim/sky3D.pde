@@ -20,6 +20,19 @@ class Sky3D {
   String Filename;
   PImage Map;
 
+  // Fixed, decorative tilt applied to the night-sky texture's own
+  // mapping (see starsTextureLonLat() below) - NOT a real galactic<->
+  // equatorial coordinate transform, just a single fixed rotation so
+  // the texture's own Milky Way band crosses the sky at roughly the
+  // real ~60 degree angle the galactic plane makes with the ecliptic/
+  // celestial equator, rather than running flat along the equator (the
+  // default outcome of mapping declination/hour-angle straight onto
+  // the texture with no tilt at all). This texture ships with no real
+  // alignment data of its own (see starsTextureLonLat()'s own header
+  // comment), so, same as the old Starfield3D's own bandTilt/bandPhase
+  // constants, this is a fixed, documented, deliberately approximate
+  // choice around one arbitrary axis, not a rigorous astronomical fit.
+  final static float STARS_TEXTURE_TILT_DEG = 60.2;
 
   void load_images () {
     if (this.Filename != null) this.Map = loadImage(this.Filename);
@@ -521,27 +534,42 @@ class Sky3D {
   }
 
   // This texture's own final (longitude, latitude), in degrees, for
-  // one fixed dome-vertex direction - REAL DIURNAL ROTATION: equatorialOf()
-  // above gives this fixed direction's current (declination,
-  // hourAngleNow) - subtracting the live hourAngleNow (the caller's own
-  // SHADE_HOUR_ANGLE) leaves a FIXED, time-invariant hourAngleOffset for
-  // this vertex, playing exactly the role a star's own fixed
-  // hourAngleOffsetHours[i] played for the old Starfield3D: a "sky-texel"
-  // coordinate, fixed in the sky's own rotating frame, not in this dome's
-  // fixed local-alt-az one. Re-deriving (declination, hourAngleOffset +
-  // hourAngleNow) back into a unit vector (eqX/eqY/eqZ below, in the
-  // standard RA/dec-style convention eqX=cos(dec)cos(lon),
-  // eqY=cos(dec)sin(lon), eqZ=sin(dec)) and sampling the texture from
-  // THAT instead of the raw fixed (x,y,z) is what makes the sky visibly
-  // turn over the course of a night: as hourAngleNow advances, a given
-  // vertex's hourAngleOffset is unchanged, so the eqX/eqY/eqZ fed into
-  // the texture lookup sweeps around the pole - the real diurnal motion,
-  // computed here instead of baked into a second geometry. At
-  // declination +-90 (the celestial pole) hourAngleOffset is degenerate
-  // (every hour angle maps to the same point) exactly the way a real
-  // pole does, so whatever texel sits there reads as a fixed "north
-  // star" regardless of the time of night - no special-casing needed,
-  // the same equirectangular pole-pinch any texture has at its poles.
+  // one fixed dome-vertex direction - the two effects layered in a
+  // deliberate order:
+  //
+  // 1. REAL DIURNAL ROTATION: equatorialOf() above gives this fixed
+  //    direction's current (declination, hourAngleNow) - subtracting
+  //    the live hourAngleNow (the caller's own SHADE_HOUR_ANGLE)
+  //    leaves a FIXED, time-invariant hourAngleOffset for this vertex,
+  //    playing exactly the role a star's own fixed
+  //    hourAngleOffsetHours[i] played for the old Starfield3D: a
+  //    "sky-texel" coordinate, fixed in the sky's own rotating frame,
+  //    not in this dome's fixed local-alt-az one. Re-deriving
+  //    (declination, hourAngleOffset + hourAngleNow) back into a unit
+  //    vector (eqX/eqY/eqZ below, in the standard RA/dec-style
+  //    convention eqX=cos(dec)cos(lon), eqY=cos(dec)sin(lon),
+  //    eqZ=sin(dec)) and sampling the texture from THAT instead of the
+  //    raw fixed (x,y,z) is what makes the sky visibly turn over the
+  //    course of a night: as hourAngleNow advances, a given vertex's
+  //    hourAngleOffset is unchanged, so the eqX/eqY/eqZ fed into the
+  //    texture lookup sweeps around the pole - the real diurnal
+  //    motion, computed here instead of baked into a second geometry.
+  //    At declination +-90 (the celestial pole) hourAngleOffset is
+  //    degenerate (every hour angle maps to the same point) exactly
+  //    the way a real pole does, so whatever texel sits there reads as
+  //    a fixed "north star" regardless of the time of night - no
+  //    special-casing needed, the same equirectangular pole-pinch any
+  //    texture has at its poles.
+  //
+  // 2. FIXED DECORATIVE TILT: STARS_TEXTURE_TILT_DEG (this file's own
+  //    header comment) rotates eqX/eqY/eqZ - the real, already time-
+  //    corrected equatorial direction - about the X axis by one fixed,
+  //    arbitrary angle, into this texture's OWN native frame. Applying
+  //    it here, AFTER the real diurnal correction above rather than to
+  //    the raw (x,y,z), keeps the diurnal motion itself exact; the
+  //    tilt only changes where the texture's own band ends up relative
+  //    to the (correctly rotating) equator, not how fast or around
+  //    what point things turn.
   //
   // Working off the TESSELLATED subfaces (same ones
   // cacheWriteFaceWIN3DShaded uses), not the coarse base skyFaces -
@@ -556,8 +584,11 @@ class Sky3D {
     float eqY = funcs.cos_ang(declinationDeg) * funcs.sin_ang(hourAngleOffset * 15.0);
     float eqZ = funcs.sin_ang(declinationDeg);
 
-    float lonDeg = funcs.atan2_ang(eqY, eqX);
-    float latDeg = funcs.asin_ang(constrain(eqZ, -1, 1));
+    float tiltY = eqY * funcs.cos_ang(STARS_TEXTURE_TILT_DEG) - eqZ * funcs.sin_ang(STARS_TEXTURE_TILT_DEG);
+    float tiltZ = eqY * funcs.sin_ang(STARS_TEXTURE_TILT_DEG) + eqZ * funcs.cos_ang(STARS_TEXTURE_TILT_DEG);
+
+    float lonDeg = funcs.atan2_ang(tiltY, eqX);
+    float latDeg = funcs.asin_ang(constrain(tiltZ, -1, 1));
     return new float[]{lonDeg, latDeg};
   }
 
