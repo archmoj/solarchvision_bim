@@ -110,6 +110,12 @@ more on that work and its continuation.
 - **[NASA](https://www.nasa.gov/)** and **NASA's Scientific Visualization
   Studio** for the Earth, Moon, and Sun imagery.
 
+- **[Solar System Scope](https://www.solarsystemscope.com/textures/)**,
+  for the planet (Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune)
+  and Milky Way night-sky textures, based on NASA elevation and imagery
+  data and distributed under a Creative Commons Attribution 4.0
+  International license.
+
 - **[OpenStreetMap](https://www.openstreetmap.org/) contributors** and the
   **[Overture Maps Foundation](https://overturemaps.org/)** for the
   building/terrain data the optional 3D import scripts can pull in.

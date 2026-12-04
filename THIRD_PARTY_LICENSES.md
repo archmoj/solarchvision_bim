@@ -147,6 +147,21 @@ U.S. government work), though NASA still asks for credit — which these
 `credit.md` files already give. Nothing new needed here; worth knowing they
 exist.
 
+### Planet and Milky Way imagery — Solar System Scope (CC BY 4.0)
+
+`input/images/planets/` (Mercury, Venus, Mars, Jupiter, Saturn and its
+ring, Uranus, Neptune), `input/images/universe/` (the Milky Way night-sky
+texture)
+
+Both folders already carry their own `credit.md` naming
+[Solar System Scope](https://www.solarsystemscope.com/textures/) as the
+source, noting the textures are based on NASA elevation and imagery data.
+Solar System Scope distributes this texture library under the
+[Creative Commons Attribution 4.0 International license](https://creativecommons.org/licenses/by/4.0/)
+— free to use, adapt, and share, including commercially, with attribution.
+These `credit.md` files already give that attribution. Nothing new needed
+here; worth knowing they exist.
+
 ### Scale-figure silhouettes — Dezignus "People Silhouettes" (vector freebie)
 
 `input/images/people/` (43 PNG files)
