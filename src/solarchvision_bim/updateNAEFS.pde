@@ -1,4 +1,4 @@
-void update_ensembleForecast (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
+void update_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
 
   ensembleForecastValues = new float [24][366][allLayers.length][(1 + ensembleForecastEnd - ensembleForecastStart)];
   ensembleForecastFlags = new boolean [24][366][allLayers.length][(1 + ensembleForecastEnd - ensembleForecastStart)]; // true: direct input , false: no-input, interpolated or post-processed
@@ -24,7 +24,7 @@ void update_ensembleForecast (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_
         String the_source = Folder_ensembleForecast + "/" + FN;
 
         File dir = new File(the_source);
-        if (dir.isFile()) load_ensembleForecast(the_source, f);
+        if (dir.isFile()) load_NAEFS(the_source, f);
         else println("\nFILE NOT FOUND:", the_source);
       }
     }
@@ -56,13 +56,13 @@ void update_ensembleForecast (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_
 
 // Keeps STATION's own ensembleForecastFilename (the NAEFS grid-point name
 // its download/load filenames are built from, above and in
-// downloadEnsembleForecast.pde) tracking STATION's actual current lon/lat,
+// downloadNAEFS.pde) tracking STATION's actual current lon/lat,
 // instead of whatever was last set by a map click. findNearestStation()
 // (mouseClicked.pde) is the same plain nearest-of-coords lookup already
 // used for every other dataset's own "quiet nearest station" bookkeeping
 // there.
 //
-// NOT called from update_ensembleForecast() above, and not on every
+// NOT called from update_NAEFS() above, and not on every
 // load - only from reloadClimateDataIfStationMovedAway() (extraCommands
 // .pde), itself only called right after a command-line SETLAT/SETLON/
 // SETLATLON/SETLONLAT move, and only once that move's own distance
@@ -88,10 +88,10 @@ void update_ensembleForecast (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_
 // relocation still re-derives and reloads, same as intended.
 //
 // Guarded against ensembleForecastCoordinates still being null/empty -
-// loadEnsembleForecastCoordinates() (inputEnsembleForecastCoordinates.pde)
+// loadNAEFSCoordinates() (inputNAEFSCoordinates.pde)
 // populates it once at real startup, but any code path that drives this
 // without that having run yet would otherwise NPE on coords.length.
-void findEnsembleForecastNearestStation () {
+void findNAEFSNearestStation () {
   if (ensembleForecastCoordinates == null || ensembleForecastCoordinates.length == 0) return;
 
   NearestStation nearest = findNearestStation(ensembleForecastCoordinates, ((float) STATION.getLongitude()), ((float) STATION.getLatitude()));

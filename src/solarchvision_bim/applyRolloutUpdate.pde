@@ -206,7 +206,7 @@ void applyRolloutUpdate() {
   if (pre_climateEngineeringShouldLoad != climateEngineeringShouldLoad) update_climateEngineering();
   if (pre_climateArchiveShouldLoad != climateArchiveShouldLoad) updateClimateArchive();
   if (pre_ensembleObservationShouldLoad != ensembleObservationShouldLoad) update_ensembleObservation(TIME.year, TIME.month, TIME.day, TIME.hour);
-  if (pre_ensembleForecastShouldLoad != ensembleForecastShouldLoad) update_ensembleForecast(TIME.year, TIME.month, TIME.day, TIME.hour);
+  if (pre_ensembleForecastShouldLoad != ensembleForecastShouldLoad) update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
 
   if (pre_WORLD_autoView != WORLD.autoView) {
     WORLD.VIEW_id = WORLD.FindGoodViewport((float) locationLongitude, (float) locationLatitude);

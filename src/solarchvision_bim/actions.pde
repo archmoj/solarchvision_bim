@@ -1707,7 +1707,7 @@ void build_allActions() {
   });
 
   putAction("Download Ensemble Forecast", () -> {
-    download_ensembleForecast(TIME.year, TIME.month, TIME.day, TIME.hour);
+    download_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
   });
 
   putAction("Download Climate Archive", () -> {
@@ -1777,7 +1777,7 @@ void build_allActions() {
     currentDataSource = dataID_ensembleForecast;
 
     ensembleForecastShouldLoad = true;
-    update_ensembleForecast(TIME.year, TIME.month, TIME.day, TIME.hour);
+    update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
   });
 
 
@@ -1856,7 +1856,7 @@ void build_allActions() {
     STUDY.daysMergedCount = 1;
 
     ensembleForecastShouldLoad = true;
-    update_ensembleForecast(TIME.year, TIME.month, TIME.day, TIME.hour);
+    update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
 
     WIN3D.revise();
     STUDY.revise();

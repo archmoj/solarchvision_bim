@@ -1,6 +1,6 @@
 STATION[] ensembleForecastCoordinates;
 
-void loadEnsembleForecastCoordinates () {
+void loadNAEFSCoordinates () {
 
   String[] FileALL = loadStrings(Folder_Coordinates + "/NAEFS.txt");
 

@@ -1,4 +1,4 @@
-void load_ensembleForecast (String FileName, int Load_Layer) {
+void load_NAEFS (String FileName, int Load_Layer) {
   String lineSTR;
   String[] input;
 

@@ -112,7 +112,7 @@ void load_project (String myFile) {
     if (climateEngineeringShouldLoad) update_climateEngineering();
     if (climateArchiveShouldLoad) updateClimateArchive();
     if (ensembleObservationShouldLoad) update_ensembleObservation(TIME.year, TIME.month, TIME.day, TIME.hour);
-    if (ensembleForecastShouldLoad) update_ensembleForecast(TIME.year, TIME.month, TIME.day, TIME.hour);
+    if (ensembleForecastShouldLoad) update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
 
     // loading only weather data //
     update_station(1);

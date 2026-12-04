@@ -1,4 +1,4 @@
-void download_ensembleForecast (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
+void download_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
 
   println("\nDownloading Ensemble Forecast. Please wait...");
 
@@ -115,7 +115,7 @@ void download_ensembleForecast (int THE_YEAR, int THE_MONTH, int THE_DAY, int TH
     }
 
     ensembleForecastShouldLoad = true;
-    update_ensembleForecast(TIME.year, TIME.month, TIME.day, TIME.hour);
+    update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
   }
 
   if (!aborted) println("Ensemble Forecast downloaded.");

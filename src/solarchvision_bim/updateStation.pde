@@ -40,7 +40,7 @@ void update_station (int Step) {
 
   if ((Step == -1) || (Step == 4)) update_ensembleObservation(TIME.year, TIME.month, TIME.day, TIME.hour);
 
-  if ((Step == -1) || (Step == 5)) update_ensembleForecast(TIME.year, TIME.month, TIME.day, TIME.hour);
+  if ((Step == -1) || (Step == 5)) update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
 
   if ((Step == -1) || (Step == 6)) Terrain.update_mesh();
 
@@ -101,7 +101,7 @@ void reloadClimateDataIfStationMovedAway (float oldLon, float oldLat) {
   }
 
   if (moved > ensembleForecastPicker.maxDist) {
-    findEnsembleForecastNearestStation();
+    findNAEFSNearestStation();
     update_station(5);
   }
 }

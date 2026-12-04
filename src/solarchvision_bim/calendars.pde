@@ -62,7 +62,7 @@
 // mask is indexed by TIME.convert2Date()'s own generic, Jan-1-is-0,
 // 0..365 day-of-year index - the SAME indexing every climate/ensemble
 // layer in this codebase already keys off (loadClimateEngineering.pde,
-// loadEnsembleForecast.pde, ...), so a day-count is converted to it via
+// loadNAEFS.pde, ...), so a day-count is converted to it via
 // allActivities.ymdFromDays() + TIME.convert2Date(), never a separately
 // invented index space.
 //
@@ -334,7 +334,7 @@ class Calendars {
   // values - read directly out of a [hour][dayOfYear][layer][k] array
   // (climateEngineeringValues and ensembleForecastValues share exactly
   // this shape, confirmed in updateClimateEngineering.pde/
-  // updateEnsembleForecast.pde, so one method serves both; k is a
+  // updateNAEFS.pde, so one method serves both; k is a
   // specific CWEEDS year's own index for the former, a specific NAEFS
   // member's own index for the latter) - down to ONE number: the
   // MINIMUM hourly value when comparisonBelow (a "below X" rule cares

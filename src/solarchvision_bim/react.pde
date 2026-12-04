@@ -21,7 +21,7 @@ class react {
     TIME.date = (TIME.hour / 24.0) + (286 + TIME.convert2Date(TIME.month, TIME.day)) % 366;
     sync_SHADE_DATE_ANGLE();
     println("\nDATE:", TIME.date, "\tHOUR:", TIME.hour);
-    update_ensembleForecast(TIME.year, TIME.month, TIME.day, TIME.hour);
+    update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
   };
 
   // GUI-driven change: locationLatitude/locationLongitude already hold the new
@@ -115,7 +115,7 @@ class react {
   // Spinner(), which draw() is already in the middle of calling.
   OnChange applyTimeDate = (o, n) -> {
     TIME.updateDate();
-    update_ensembleForecast(TIME.year, TIME.month, TIME.day, TIME.hour);
+    update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
 
     find_which_bakings_to_regenerate();
     sync_SHADE_DATE_ANGLE();
@@ -125,12 +125,12 @@ class react {
   // UI_caseBar's "Days" tab left-click handler nudges TIME.beginDay by
   // the same delta it just moved TIME.date by (see handleDaysClick), so
   // year/month/day/hour are already current by the time this fires -
-  // update_ensembleForecast reuses them as-is. find_which_bakings_to_regenerate
+  // update_NAEFS reuses them as-is. find_which_bakings_to_regenerate
   // flags any prebaked shading images as stale; the WIN3D refresh
   // view_changed() would otherwise do here is already covered by this
   // command's own update2 (updateWIN3D) flag.
   OnChange applyBeginDayChange = (o, n) -> {
-    update_ensembleForecast(TIME.year, TIME.month, TIME.day, TIME.hour);
+    update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
 
     find_which_bakings_to_regenerate();
     sync_SHADE_DATE_ANGLE();

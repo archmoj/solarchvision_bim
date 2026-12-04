@@ -1701,7 +1701,7 @@ void selectEnsembleForecastStation (int f, float mouse_lon, float mouse_lat) {
 
     update_station(0);
 
-    download_ensembleForecast(TIME.year, TIME.month, TIME.day, TIME.hour);
+    download_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
 
     boolean keep_ensembleForecastShouldLoad = ensembleForecastShouldLoad;
 
@@ -1715,7 +1715,7 @@ void selectEnsembleForecastStation (int f, float mouse_lon, float mouse_lat) {
       ensembleForecastShouldLoad = false;
       STATION.setEnsembleForecastFilename("?");
     }
-    update_ensembleForecast(TIME.year, TIME.month, TIME.day, TIME.hour);
+    update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
     ensembleForecastShouldLoad = keep_ensembleForecastShouldLoad;
   }
 }
