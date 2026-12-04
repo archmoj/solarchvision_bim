@@ -578,7 +578,13 @@ This page has two parts:
     standard linearized rate shortcut, which is numerically unsound
     this close to the celestial pole) and carried through the same
     sidereal-time/hour-angle pipeline the planets above already use.
-    Written to
+    Five more bright naked-eye stars get the same treatment (ordinary,
+    non-near-pole precession, so no special-casing needed there):
+    `<sirius_estimate>`/`<vega_estimate>`/`<arcturus_estimate>`/
+    `<betelgeuse_estimate>`/`<rigel_estimate>`, each with the same
+    `right_ascension`/`declination`/`altitude`/`azimuth` shape as
+    `<polaris_estimate>`, from that same star's own J2000.0 catalog
+    position. Written to
     `Folder_Export3D/ephemeris_<date>.xml` (or
     `ephemeris_<startDate>_<endDate>.xml` for a multi-day range), or
     `..._<lat>N|S_<lon>E|W.xml` when an explicit lat/lon override is

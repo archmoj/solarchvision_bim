@@ -2,9 +2,31 @@
 // Polaris (alpha Ursae Minoris, the pole star) as one more
 // "<xxx_estimate>" sibling inside <sample>, same shape idea as the
 // Sun/Moon/planets before it. Scope deliberately kept to just this one
-// star, per this feature's own roadmap discussion (offered as one of
-// three options - Polaris alone / the 20 brightest stars / a short
-// curated list - and Polaris alone is what was asked for).
+// star at first, per this feature's own roadmap discussion (offered as
+// one of three options - Polaris alone / the 20 brightest stars / a
+// short curated list - and Polaris alone is what was asked for).
+//
+// EXTENDED right after this step first shipped, on explicit request,
+// with five more of the brightest naked-eye stars - Sirius, Vega,
+// Arcturus, Betelgeuse, Rigel - the same "add it on request" pattern
+// Step 5's own Uranus/Neptune extension already used. These five were
+// picked deliberately to exercise this file's own precession/sidereal
+// pipeline across a spread of declinations and hemispheres a single
+// near-pole star like Polaris can't: Sirius (-16.7 degrees) and Rigel
+// (-8.2 degrees) are only visible from mid-northern latitudes south-
+// ward and never circumpolar; Vega (+38.8) and Arcturus (+19.2) are
+// ordinary northern-sky stars, nothing like Polaris's own near-pole
+// behavior; Betelgeuse (+7.4) sits close to the celestial equator,
+// visible from nearly every inhabited latitude. Each gets the exact
+// same treatment Polaris already has - precess its own J2000 catalog
+// position (sourced from and cross-checked against Wikipedia, the same
+// verification practice as Polaris's own catalog position below) to
+// the date, then the same already-verified sidereal-time/altitude-
+// azimuth pipeline - via the newly-generalized ephemerisUtcStarPosition
+// below (Polaris's own call site, ephemerisUtcPolarisPosition, is now a
+// one-line wrapper around it, kept for the existing call site's own
+// readability rather than renaming it at exportEphemerisUtc.pde's own
+// call site for no functional reason).
 //
 // WHY A STAR NEEDS ITS OWN FILE, NOT JUST ANOTHER CALL INTO
 // exportEphemerisPlanets.pde's PIPELINE: a star has no orbital
@@ -63,6 +85,31 @@
 double POLARIS_RA_J2000_DEG = (2.0 + 31.0 / 60.0 + 49.09 / 3600.0) * 15.0;
 double POLARIS_DEC_J2000_DEG = 89.0 + 15.0 / 60.0 + 50.8 / 3600.0;
 
+// Five more bright, well-known naked-eye stars, added right after
+// Polaris first shipped (see this file's own header comment above for
+// why these five specifically). Each catalog position below is this
+// star's own J2000.0 RA/Dec, found via web search against Wikipedia's
+// own article for that star (arcsecond-precision figures, same
+// precision class as Polaris's own catalog position above) - not
+// derived or approximated, the same "verify a reference, don't rely on
+// memory for a specific numeric constant" practice this session has
+// held itself to throughout (the planets' own orbital elements and
+// perturbation terms, and Polaris's own precession coefficients).
+double SIRIUS_RA_J2000_DEG = (6.0 + 45.0 / 60.0 + 8.917 / 3600.0) * 15.0;
+double SIRIUS_DEC_J2000_DEG = -(16.0 + 42.0 / 60.0 + 58.02 / 3600.0);
+
+double VEGA_RA_J2000_DEG = (18.0 + 36.0 / 60.0 + 56.33635 / 3600.0) * 15.0;
+double VEGA_DEC_J2000_DEG = 38.0 + 47.0 / 60.0 + 1.2802 / 3600.0;
+
+double ARCTURUS_RA_J2000_DEG = (14.0 + 15.0 / 60.0 + 39.7 / 3600.0) * 15.0;
+double ARCTURUS_DEC_J2000_DEG = 19.0 + 10.0 / 60.0 + 56.0 / 3600.0;
+
+double BETELGEUSE_RA_J2000_DEG = (5.0 + 55.0 / 60.0 + 10.3053 / 3600.0) * 15.0;
+double BETELGEUSE_DEC_J2000_DEG = 7.0 + 24.0 / 60.0 + 25.426 / 3600.0;
+
+double RIGEL_RA_J2000_DEG = (5.0 + 14.0 / 60.0 + 32.27210 / 3600.0) * 15.0;
+double RIGEL_DEC_J2000_DEG = -(8.0 + 12.0 / 60.0 + 5.8981 / 3600.0);
+
 // Precesses a J2000.0 equatorial position (ra0Deg, dec0Deg) to the
 // equinox of date, given d = days since 2000 Jan 0.0 UT (the exact
 // same day-number convention ephemerisUtcPlanetsDayNumber already
@@ -95,7 +142,10 @@ double[] ephemerisUtcPrecessJ2000ToDate (double ra0Deg, double dec0Deg, double d
   return new double[]{raOfDate, decOfDate};
 }
 
-// Full pipeline for Polaris at one instant: precess its J2000 catalog
+// Full pipeline for ANY one star at one instant (generalized from what
+// first shipped as Polaris's own one-off function, once a second real
+// star needed the exact same steps - see this file's own header
+// comment on the five-star extension): precess its own J2000 catalog
 // position to the date, then feed it through exactly the same
 // sidereal-time/hour-angle/altitude-azimuth steps
 // ephemerisUtcPlanetPosition (exportEphemerisPlanets.pde) already uses
@@ -109,8 +159,8 @@ double[] ephemerisUtcPrecessJ2000ToDate (double ra0Deg, double dec0Deg, double d
 // something this low-precision model computes or that this export's
 // altitude/azimuth pipeline needs, so it is simply omitted rather than
 // filled with a placeholder.
-float[] ephemerisUtcPolarisPosition (double d, float latF, float lonF, double utcHourFraction) {
-  double[] dateCoords = ephemerisUtcPrecessJ2000ToDate(POLARIS_RA_J2000_DEG, POLARIS_DEC_J2000_DEG, d);
+float[] ephemerisUtcStarPosition (double ra0Deg, double dec0Deg, double d, float latF, float lonF, double utcHourFraction) {
+  double[] dateCoords = ephemerisUtcPrecessJ2000ToDate(ra0Deg, dec0Deg, d);
   double rightAscension = dateCoords[0];
   double declination = dateCoords[1];
 
@@ -131,4 +181,11 @@ float[] ephemerisUtcPolarisPosition (double d, float latF, float lonF, double ut
   float azimuth = 180 - funcs.atan2_ang((float) x, (float) y);
 
   return new float[]{(float) rightAscension, (float) declination, altitude, azimuth};
+}
+
+// Polaris's own existing call site (exportEphemerisUtc.pde) is kept
+// unchanged - this is now a one-line wrapper around the generalized
+// function above rather than its own separate pipeline.
+float[] ephemerisUtcPolarisPosition (double d, float latF, float lonF, double utcHourFraction) {
+  return ephemerisUtcStarPosition(POLARIS_RA_J2000_DEG, POLARIS_DEC_J2000_DEG, d, latF, lonF, utcHourFraction);
 }

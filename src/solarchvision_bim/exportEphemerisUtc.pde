@@ -79,6 +79,14 @@
 // documented declination at two different real epochs before being
 // trusted here.
 //
+// Extended right after this step first shipped, on explicit request,
+// with five more bright naked-eye stars - Sirius, Vega, Arcturus,
+// Betelgeuse, Rigel - one more <xxx_estimate> sibling each, same shape,
+// via the same exportEphemerisStars.pde pipeline (now generalized to
+// take any star's own catalog position, with Polaris's own call site
+// kept as a thin wrapper around it) - see that file's own header
+// comment for why these five specifically.
+//
 // DELIBERATELY UTC-NATIVE, UNLIKE EVERY OTHER DATE/TIME SITE IN THIS
 // APP: SHADE_HOUR_ANGLE (shadeViewport3D.pde) - the HourAngleOrigin
 // every *other* SunPosition()/MoonPosition() call site in this app
@@ -691,6 +699,46 @@ void exportEphemerisUtcCore (int startYear, int startMonth, int startDay, int en
       p6xmlAddChildFloat(polarisEl, "declination", polarisR[1]);
       p6xmlAddChildFloat(polarisEl, "altitude", polarisR[2]);
       p6xmlAddChildFloat(polarisEl, "azimuth", polarisR[3]);
+
+      // Five more bright stars, added right after Polaris first
+      // shipped (see exportEphemerisStars.pde's own header comment for
+      // why these five) - same generalized ephemerisUtcStarPosition
+      // pipeline Polaris's own wrapper now calls into, just with each
+      // star's own J2000 catalog position.
+      float[] siriusR = ephemerisUtcStarPosition(SIRIUS_RA_J2000_DEG, SIRIUS_DEC_J2000_DEG, planetsD, latF, lonF, utcHourFrac);
+      XML siriusEl = sample.addChild("sirius_estimate");
+      p6xmlAddChildFloat(siriusEl, "right_ascension", siriusR[0]);
+      p6xmlAddChildFloat(siriusEl, "declination", siriusR[1]);
+      p6xmlAddChildFloat(siriusEl, "altitude", siriusR[2]);
+      p6xmlAddChildFloat(siriusEl, "azimuth", siriusR[3]);
+
+      float[] vegaR = ephemerisUtcStarPosition(VEGA_RA_J2000_DEG, VEGA_DEC_J2000_DEG, planetsD, latF, lonF, utcHourFrac);
+      XML vegaEl = sample.addChild("vega_estimate");
+      p6xmlAddChildFloat(vegaEl, "right_ascension", vegaR[0]);
+      p6xmlAddChildFloat(vegaEl, "declination", vegaR[1]);
+      p6xmlAddChildFloat(vegaEl, "altitude", vegaR[2]);
+      p6xmlAddChildFloat(vegaEl, "azimuth", vegaR[3]);
+
+      float[] arcturusR = ephemerisUtcStarPosition(ARCTURUS_RA_J2000_DEG, ARCTURUS_DEC_J2000_DEG, planetsD, latF, lonF, utcHourFrac);
+      XML arcturusEl = sample.addChild("arcturus_estimate");
+      p6xmlAddChildFloat(arcturusEl, "right_ascension", arcturusR[0]);
+      p6xmlAddChildFloat(arcturusEl, "declination", arcturusR[1]);
+      p6xmlAddChildFloat(arcturusEl, "altitude", arcturusR[2]);
+      p6xmlAddChildFloat(arcturusEl, "azimuth", arcturusR[3]);
+
+      float[] betelgeuseR = ephemerisUtcStarPosition(BETELGEUSE_RA_J2000_DEG, BETELGEUSE_DEC_J2000_DEG, planetsD, latF, lonF, utcHourFrac);
+      XML betelgeuseEl = sample.addChild("betelgeuse_estimate");
+      p6xmlAddChildFloat(betelgeuseEl, "right_ascension", betelgeuseR[0]);
+      p6xmlAddChildFloat(betelgeuseEl, "declination", betelgeuseR[1]);
+      p6xmlAddChildFloat(betelgeuseEl, "altitude", betelgeuseR[2]);
+      p6xmlAddChildFloat(betelgeuseEl, "azimuth", betelgeuseR[3]);
+
+      float[] rigelR = ephemerisUtcStarPosition(RIGEL_RA_J2000_DEG, RIGEL_DEC_J2000_DEG, planetsD, latF, lonF, utcHourFrac);
+      XML rigelEl = sample.addChild("rigel_estimate");
+      p6xmlAddChildFloat(rigelEl, "right_ascension", rigelR[0]);
+      p6xmlAddChildFloat(rigelEl, "declination", rigelR[1]);
+      p6xmlAddChildFloat(rigelEl, "altitude", rigelR[2]);
+      p6xmlAddChildFloat(rigelEl, "azimuth", rigelR[3]);
 
       samplesWritten++;
     }
