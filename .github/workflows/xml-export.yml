@@ -1,4 +1,4 @@
-name: NAEFS XML Export (solarchvision_bim)
+name: Multi-Model Forecast XML Export (solarchvision_bim)
 
 # Fires twice daily, 9h after each model cycle (the same post-cycle
 # delay policy scheduled-job.yml's own jobs rely on): 09:00 UTC for
@@ -49,7 +49,7 @@ jobs:
         retention-days: 1
 
 
-  GEPS00Z12Z-006-048:
+  GEPS00Z12Z-006-012:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -86,7 +86,7 @@ jobs:
           cd vendor/grib2_solarchvision
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GEPS run=${{ steps.cycle.outputs.run }} \
-          begin=6 end=48 step=3 auto=XML \
+          begin=6 end=12 step=3 auto=XML \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -99,7 +99,7 @@ jobs:
         retention-days: 7
 
 
-  REPS00Z12Z-006-048:
+  REPS00Z12Z-006-012:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -136,7 +136,7 @@ jobs:
           cd vendor/grib2_solarchvision
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=REPS run=${{ steps.cycle.outputs.run }} \
-          begin=6 end=48 step=3 auto=XML \
+          begin=6 end=12 step=3 auto=XML \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -149,7 +149,7 @@ jobs:
         retention-days: 7
 
 
-  GDPS00Z12Z-006-048:
+  GDPS00Z12Z-006-012:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -186,7 +186,7 @@ jobs:
           cd vendor/grib2_solarchvision
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GDPS run=${{ steps.cycle.outputs.run }} \
-          begin=6 end=48 step=3 auto=XML \
+          begin=6 end=12 step=3 auto=XML \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -199,7 +199,7 @@ jobs:
         retention-days: 7
 
 
-  RDPS00Z12Z-006-048:
+  RDPS00Z12Z-006-012:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -236,7 +236,7 @@ jobs:
           cd vendor/grib2_solarchvision
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=RDPS run=${{ steps.cycle.outputs.run }} \
-          begin=6 end=48 step=3 auto=XML \
+          begin=6 end=12 step=3 auto=XML \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -249,7 +249,7 @@ jobs:
         retention-days: 7
 
 
-  HRDPS00Z12Z-006-048:
+  HRDPS00Z12Z-006-012:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -286,7 +286,7 @@ jobs:
           cd vendor/grib2_solarchvision
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRDPS run=${{ steps.cycle.outputs.run }} \
-          begin=6 end=48 step=1 auto=XML \
+          begin=6 end=12 step=3 auto=XML \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -299,7 +299,7 @@ jobs:
         retention-days: 7
 
 
-  GFS00Z12Z-006-048:
+  GFS00Z12Z-006-012:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -336,7 +336,7 @@ jobs:
           cd vendor/grib2_solarchvision
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GFS run=${{ steps.cycle.outputs.run }} \
-          begin=6 end=48 step=3 auto=XML \
+          begin=6 end=12 step=3 auto=XML \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -349,7 +349,7 @@ jobs:
         retention-days: 7
 
 
-  HRRR00Z12Z-006-048:
+  HRRR00Z12Z-006-012:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -386,7 +386,7 @@ jobs:
           cd vendor/grib2_solarchvision
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRRR run=${{ steps.cycle.outputs.run }} \
-          begin=6 end=48 step=1 auto=XML \
+          begin=6 end=12 step=3 auto=XML \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
