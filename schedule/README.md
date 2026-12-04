@@ -77,8 +77,8 @@ in a tidal zone, or flood/storm-surge exposure carry the most risk.
 <daysBefore> <daysAfter>` blocks every day within that window of each
 spring tide it finds between the two dates, computed from the same
 lunar-phase model that already drives the Moon's own sky position (see
-[Design, construction, and operation's](../README.md) own sun/moon
-rendering) — not a separate, disconnected tide calculation.
+the main README's [Visualization](../README.md#visualization) section)
+— not a separate, disconnected tide calculation.
 
 This is deliberately *not* a Calendar Season the way
 `GenerateClimateSeason` is: a season always recurs on the same
