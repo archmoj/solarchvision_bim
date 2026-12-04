@@ -44,7 +44,7 @@ By combining spatial models with time-varying environmental data, SOLARCHVISION-
 
 Many design questions are spatial and time-dependent: When does a façade receive useful solar radiation? When does the same exposure contribute to overheating? How do neighboring buildings and trees change shade in a public space? How might these effects vary across seasons, years, or forecast scenarios?
 
-The SOLARCHVISION approach encourages **early, integrated environmental analysis**. Evaluating orientation, dimensions, layout, and form while design options are still flexible can reveal opportunities that may be harder to address later. Climate-aware design does not automatically mean higher construction costs: some improvements can come from adjusting core design parameters, although project costs and feasibility must be assessed individually.
+The SOLARCHVISION approach encourages **integrated design** through early, continuous environmental analysis. Evaluating orientation, dimensions, layout, and form while design options are still flexible can reveal opportunities that may be harder to address later. Climate-aware design does not automatically mean higher construction costs: some improvements can come from adjusting core design parameters, although project costs and feasibility must be assessed individually.
 
 The goal is not simply to maximize sunlight or minimize shade. It is to understand how design choices influence the natural and built environment across **space, time, and energy**, and to identify trade-offs before decisions are fixed.
 
@@ -59,7 +59,7 @@ SOLARCHVISION-BIM brings several parts of that investigation into one workspace:
 - **Consider benefits and risks:** Explore when solar exposure may be useful and when shade, overheating, or seasonal environmental conditions may create design concerns.
 - **Connect design to location:** Use geographic views, map imagery, station locations, terrain context, and available building and tree data.
 - **Explore time and variability:** Compare hours, days, years, and supported forecast scenarios; inspect statistical summaries and percentiles where available.
-- **Plan the build, not just the design:** Derive a schedule directly from the geometry itself, check 4D spatio-temporal clashes between scheduled work and nearby structures, and let real climate and forecast data shape working seasons and tide-driven blackouts.
+- **Plan the build, not just the design:** Derive a schedule directly from the geometry itself, check 4D spatio-temporal clashes between scheduled work and nearby structures, and build climate resilience and adaptation into the plan by letting real climate and forecast data shape working seasons and tide-driven blackouts.
 - **Support design-team discussions:** Use 3D views, graphs, and supported exports to communicate how proposed changes may affect buildings and outdoor spaces.
 - **Build repeatable workflows:** Use the graphical interface, command bar, scripts, and supported export formats.
 - **Use and extend open-source software:** Inspect the code, report issues, and adapt the application to your needs.
@@ -140,7 +140,7 @@ The initial layout can vary. Use the `Setup` menu to switch among available 3D m
 ### Urban planning and public space
 
 - Examine relationships among building massing, open space, and surrounding context.
-- Explore solar access and shadow patterns in streets, courtyards, parks, and other public spaces.
+- Explore solar access, shadow patterns, and other microclimate effects in streets, courtyards, parks, and other public spaces.
 - Investigate the influence of neighboring buildings, trees, and shading structures.
 - Use geographic and weather context to inform early-stage comparisons.
 - Build contextual massing from available OpenStreetMap or Overture Maps data using the supplied import scripts.
@@ -157,6 +157,7 @@ The initial layout can vary. Use the `Setup` menu to switch among available 3D m
 - Work with supported weather, climate, observation, and ensemble forecast datasets.
 - Compare selected hours, days, years, and forecast scenarios.
 - Inspect statistical summaries such as minimum, average, maximum, and percentiles where supported.
+- Study microclimate effects such as wind-flow patterns and solid-impact shading among nearby structures.
 - Visualize selected environmental fields and export geometry or model states for other workflows.
 
 <p align="center">
@@ -174,7 +175,7 @@ The initial layout can vary. Use the `Setup` menu to switch among available 3D m
 
 See the [scheduling documentation](schedule/README.md) for the full picture.
 
-These analyses can inform early design, option comparison, and design refinement. Depending on the project and the data available, they may help teams identify locations that warrant closer review for uncomfortable solar exposure, excessive shade, overheating, or seasonal energy and safety concerns—including under selected extreme-weather conditions.
+These analyses can inform early design, option comparison, and design refinement. Depending on the project and the data available, they may help teams identify locations that warrant closer review for uncomfortable solar exposure, excessive shade, overheating or urban-heat-island risk, or seasonal energy and safety concerns—including under selected extreme-weather conditions.
 
 ## Model interoperability and imports
 
@@ -683,7 +684,7 @@ Most items here call into the same named-action system behind the [command bar](
 
 **Solar-climatic vision means looking at architecture and urban space from the perspectives of the sun and climate.** Rather than treating sunlight as an unqualified benefit or relying only on a sun-path diagram, investigate where radiation reaches a surface or space, when it arrives, and whether its effect is desirable under local climatic conditions.
 
-The approach treats solar design as an integrated problem spanning building form, orientation, the building skin, outdoor space, urban fabric, and renewable-energy systems. It considers both immediate design decisions and longer-term performance across seasons and changing weather conditions.
+The approach treats solar design as an integrated problem spanning building form, orientation, the building skin, outdoor space, urban fabric, and renewable-energy systems. It considers both immediate design decisions and longer-term building performance across seasons and changing weather conditions.
 
 The analysis is most useful when introduced early enough to influence fundamental choices—such as orientation, dimensions, layout, façade proportions, landscape placement, and shading—rather than being used only to check a nearly finished design.
 
