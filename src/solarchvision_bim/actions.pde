@@ -1139,6 +1139,20 @@ void build_allActions() {
     scheduleAttemptWriteReduceOverallocationCandidatesFromSelectedWbs();
   });
 
+  // Bare menu caption, no arguments - same shape as every other dialog-
+  // opening caption in this file (New/Open/Save As/Import */Import
+  // Commands). A path argument is NOT taken here: this app's own
+  // established convention (see e.g. SAVE.AS/IMPORT.OBJ, documented
+  // under command/README.md's "Core commands") is that a caption with
+  // spaces stays bare/dialog-only, and the dotted single-token spelling
+  // is the one that accepts a trailing path - see
+  // ATTEMPT.REVISE.SCHEDULE.FROM.CANDIDATE's own switch-case entry
+  // (runScript.pde) for that form, which is what actually makes this
+  // command runnable under USER=AUTO. Confirmed empirically (not just
+  // by reading the dialog code) that this bare form really is a no-op,
+  // not a hang, when there's no window manager to host the dialog: it
+  // just silently does nothing, which is also why a script meaning to
+  // apply a candidate must use the dotted form, never this one.
   putAction("Attempt Revise Schedule From Candidate", () -> {
     selectFile_AttemptReviseScheduleFromCandidate();
   });

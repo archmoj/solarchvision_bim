@@ -520,7 +520,13 @@ This page has two parts:
 Several of these are also reachable by their on-screen menu caption, if
 you prefer that form: `Open`, `Save As`, `Import OBJ`,
 `Import Commands`, `Export 3D > OBJ` (and
-`> OBJ (time-series)`, `> OBJ (date-series)`, `> HTML`, `> RAD`, `> SCR`).
+`> OBJ (time-series)`, `> OBJ (date-series)`, `> HTML`, `> RAD`, `> SCR`) -
+but only bare, with no arguments: each caption always opens its own
+native file dialog, the same as clicking the actual menu item would,
+whether or not a path is typed after it. To act on a path directly, with
+no dialog - the only form that works unattended (`USER=AUTO`, a CI run,
+...) - use the dotted command above instead, never the caption with a
+path appended to it.
 
 ------------------------------------------------------------------------
 
@@ -2210,7 +2216,13 @@ click can't supply any extra target/text/number of its own:
     Activity no longer found (since deleted) is silently skipped, not
     an error on its own - only reported if nothing in the file could be
     applied at all. One undo step for the whole file, same granularity
-    `Draft Schedule From Selected Faces`'s own apply step already uses
+    `Draft Schedule From Selected Faces`'s own apply step already uses.
+    The caption itself stays bare/dialog-only, consistent with every
+    other file-picker caption's own convention (see this doc's own note
+    under "Core commands" on `Open`/`Save As`/`Import OBJ` etc.) - to
+    apply a candidate from a script or the command line, use the dotted
+    form instead, which takes the candidate file's path directly with
+    no dialog: `ATTEMPT.REVISE.SCHEDULE.FROM.CANDIDATE <path>`
 -   `Attempt Write Reduce Overallocation Candidates From Selected WBS`:
     the second "Reduce X" strategy, sharing the exact same
     `Attempt Revise Schedule From Candidate` apply step above rather

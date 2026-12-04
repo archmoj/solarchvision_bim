@@ -130,6 +130,24 @@ String __OPEN__ (String[] parts) {
     return hint;
 }
 
+// The dotted, single-token path-taking counterpart to "Attempt Revise
+// Schedule From Candidate"'s own bare menu-caption action (actions.pde) -
+// same shape as __OPEN__/__SAVE__/__SAVE_AS__/every __IMPORT_X__ above
+// and below: this is the ONLY spelling of this command that ever takes
+// a path (the caption itself stays bare/dialog-only, consistent with
+// SAVE.AS/IMPORT.OBJ's own documented convention). parts.length>1 is
+// safe here specifically because this is the single-token switch-case
+// spelling (parts[0] alone is the whole command name) - unlike a
+// (args)->putAction registered under the 5-word caption itself would
+// be, where a bare call's own args already has more than one element
+// (one per word of the caption) with nothing to do with a path.
+String __ATTEMPT_REVISE_SCHEDULE_FROM_CANDIDATE__ (String[] parts) {
+    String hint = "";
+    if (parts.length > 1) _fileSelected_AttemptReviseScheduleFromCandidate(new File(parts[1]));
+    else selectFile_AttemptReviseScheduleFromCandidate();
+    return hint;
+}
+
 String __SAVE_AS__ (String[] parts) {
     String hint = "";
     if (parts.length > 1) _fileSelected_SaveAs(new File(parts[1]));
