@@ -370,6 +370,7 @@ String ___executeScriptLine___ (String lineSTR) {
     case "+MOVETOWARDSSELECTION": return  __$MOVETOWARDSSELECTION__(parts);
     case "EXPORT.OBJ.DATESERIES": return  __EXPORT_OBJ_DATESERIES__(parts);
     case "EXPORT.OBJ.TIMESERIES": return  __EXPORT_OBJ_TIMESERIES__(parts);
+    case "EXPORT.SUNMOON.UTC": return  __EXPORT_SUNMOON_UTC__(parts);
     case "ATTEMPT.REVISE.SCHEDULE.FROM.CANDIDATE": return  __ATTEMPT_REVISE_SCHEDULE_FROM_CANDIDATE__(parts);
 
     // EXTRAPARAMS.SET is a deliberate, documented exception to every

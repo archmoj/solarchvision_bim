@@ -505,6 +505,46 @@ This page has two parts:
     a deleted (tombstoned) Activity is skipped, and so is any
     Relationship that touches one. Written to
     `Folder_Export3D/<ProjectName>_schedule.xml`; no path argument
+-   `EXPORT.SUNMOON.UTC <startDate:yyyy-MM-dd> [endDate:yyyy-MM-dd]
+    [stepMinutes] [latitude] [longitude]`: Exports a time series of
+    computed Sun/Moon apparent positions to an `<ephemeris>` XML file -
+    not scene geometry, unlike every other `EXPORT.*` command above.
+    Deliberately UTC-native throughout (unlike every other date/time
+    command in this app, which runs on the station's own simulated
+    local civil clock): `startDate`/`endDate` are UTC calendar dates
+    (`endDate` defaults to `startDate`; must not be before `startDate`),
+    and each sample's `HourAngleOrigin` is computed as
+    `UTC_hour + longitude/15` directly - exact local mean solar time
+    from the exact longitude, with no civil/political timezone involved
+    anywhere, for the station's own position or an explicit override
+    alike. `stepMinutes` defaults to `60` and must divide 60 evenly (1,
+    2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60) or be a whole multiple of it
+    (up to `1440`, once a day) - no fractional-minute steps.
+    `latitude`/`longitude` are optional and must both be given or both
+    omitted; omitted, they default to the station's own position.
+    Each `<sample>` carries `utc_hour` (`yyyyMMddHH`) and `utc_minute`,
+    then nested `sun_estimate`/`moon_estimate` blocks with
+    `declination`/`hour_angle`/`altitude`/`azimuth` (the Moon's also
+    adding `phase_angle`/`illuminated_fraction`) - every value written
+    in real-world signed-declination convention (positive north of the
+    celestial equator), corrected from the sign functions.pde's own
+    internal `SunPosition()`/`MoonPosition()` formulas happen to use for
+    that same intermediate quantity (harmless there - a private value
+    feeding straight into their own self-consistent x/y/z math - but
+    not the convention an external reader of a field literally named
+    "declination" would expect). Written to
+    `Folder_Export3D/sunmoon_<date>.xml` (or
+    `sunmoon_<startDate>_<endDate>.xml` for a multi-day range), or
+    `..._<lat>N|S_<lon>E|W.xml` when an explicit lat/lon override is
+    given (the station-default case needs no such suffix, and
+    `<ProjectName>` is deliberately left out entirely - unlike
+    `EXPORT.P6XML` above, `Folder_Export3D` is already project-and-run-
+    scoped by its own path, so repeating the project name in the
+    filename would be pure redundancy). With no arguments at all
+    (equivalently, the **Export 3D > SUNMOON** menu item), defaults to
+    today's UTC date, hourly, at the station's own position - the same
+    regardless of whether a climate file happens to be loaded, since
+    Climate data and Sun/Moon geometry are entirely unrelated subsystems
 -   `RUN.SCRIPT`: Executes a script file (commonly `.svs`) containing
     multiple commands, one per line - see the `=` section-divider note
     near the top of this page

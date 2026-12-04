@@ -1450,6 +1450,18 @@ void build_allActions() {
     exportTopojson();
   });
 
+  // No-arg default (today's UTC date, hourly, station position) - see
+  // exportSunMoonUtc.pde's own header comment. EXPORT.SUNMOON.UTC
+  // (runScript.pde/extraCommands.pde) is the full, argument-taking
+  // version of the same command, dispatched through the switch-case
+  // the way every other dotted-caps EXPORT.* command is, not through
+  // allActions - no bypassAllActionsFor entry is needed here since
+  // this bare caption's own key ("export 3d > sunmoon") can never
+  // match EXPORT.SUNMOON.UTC's single first token either way.
+  putAction("Export 3D > SUNMOON", () -> {
+    exportSunMoonUtc();
+  });
+
   putAction("Quit", () -> {
     println();
     exit();
