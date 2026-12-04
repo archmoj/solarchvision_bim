@@ -37,13 +37,15 @@
 // albedo texture needs daytime-sky-scattering context to read as the
 // pale body the naked eye actually sees; these five are tiny, mostly a
 // night-sky layer (see draw()'s own night-only gate, kept from the old
-// Planets3D), and displayTexture defaults off below since no texture
-// image ships for any of them yet - displayTexture/Filename/Map/
-// load_images() are all still here, unused until a texture is actually
-// assigned, so "move in close in a future session" has somewhere to
-// plug in rather than needing this class rebuilt first. No eclipse-
-// specific useSkyColorForNightSide either - these five never pass in
-// front of the Sun at this app's own scale, unlike the real Moon.
+// Planets3D). displayTexture defaults on - real texture images now
+// ship for all five (input/images/planets/, wired up in
+// updateFolders.pde: Mercury/Mars/Jupiter/Saturn each their own real
+// photo, Venus its atmosphere map rather than its radar-mapped surface
+// one, since the atmosphere is the only one actually visible at
+// optical wavelengths) - but with no sky-color baking on top of them,
+// unlike Moon3D's own texture. No eclipse-specific
+// useSkyColorForNightSide either - these five never pass in front of
+// the Sun at this app's own scale, unlike the real Moon.
 //
 // REAL-POSITION FALLBACK (fitInSkyDome=false): same trick Moon3D/Sun3D
 // already use when NOT fitting into the dome - place the body at its
@@ -110,7 +112,7 @@ class Planet3D {
   float lon_step = 5; // in degrees
 
   boolean displaySurface = true;
-  boolean displayTexture = false; // off by default - no texture image ships for any of these five yet; the plumbing (Filename/Map/load_images(), the tidal-locking texture lock in computeFrame()/buildSubFace()) is kept so assigning one later (e.g. for a future close-up view) needs no further rework here.
+  boolean displayTexture = true; // real texture images now ship for all five (input/images/planets/, wired up in updateFolders.pde) - the tidal-locking texture lock in computeFrame()/buildSubFace() and the Map/Filename/load_images() plumbing this class kept around for exactly this are now actually in use.
   boolean displayShadow = true; // real planetary phases - the one Moon3D technique this class exists specifically to reuse (see this file's own header comment); off shows the planet fully lit.
   boolean displayNightSide = true; // off hides faces in total darkness outright instead of just dimming them to DARK_SIDE_AMBIENT - same meaning as Moon3D's own flag.
   boolean illuminateDaySide = true; // same square-root lit-side boost Moon3D applies, for the same reason: flatter/brighter across the lit disk than plain Lambertian shading, not just a sharp peak at the sub-solar point.

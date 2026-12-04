@@ -79,6 +79,17 @@ void update_input_folders () {
 
   Moon3D.Filename = Folder_Input + "/images/moon/Moon.jpg";
   Sun3D.Filename = Folder_Input + "/images/sun/Sun.jpg";
+
+  // Venus uses its own atmosphere texture, not its surface one - the
+  // surface map is a radar composite (its real cloud deck is opaque at
+  // visible wavelengths), so the atmosphere texture is the one that
+  // actually matches what a sphere lit by the Sun and viewed at
+  // visible wavelengths should show.
+  Mercury3D.Filename = Folder_Input + "/images/planets/2k_mercury.jpg";
+  Venus3D.Filename   = Folder_Input + "/images/planets/2k_venus_atmosphere.jpg";
+  Mars3D.Filename     = Folder_Input + "/images/planets/2k_mars.jpg";
+  Jupiter3D.Filename = Folder_Input + "/images/planets/2k_jupiter.jpg";
+  Saturn3D.Filename   = Folder_Input + "/images/planets/2k_saturn.jpg";
   WORLD.ViewFolder = Folder_Input + "/images/worldmap";
   Earth3D.Path = Folder_Input +
       "/images/earth";
