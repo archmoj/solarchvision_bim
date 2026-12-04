@@ -203,10 +203,19 @@ class Planets3D {
 
       WIN3D.graphics.fill(this.colorsRGB[p][0], this.colorsRGB[p][1], this.colorsRGB[p][2]);
       WIN3D.graphics.beginShape(QUADS);
-      WIN3D.graphics.vertex(ax, ay, az);
-      WIN3D.graphics.vertex(bx, by, bz);
-      WIN3D.graphics.vertex(ex, ey, ez);
-      WIN3D.graphics.vertex(dx, dy, dz);
+      // -Y, not plain Y - see starfield3D.pde's own comment at its
+      // matching vertex() calls for the full story: every other
+      // celestial-sphere vertex write in this app (Sky3D's dome,
+      // Sun3D's/Moon3D's own discs, the sun-path grid) negates its own
+      // second coordinate at exactly this final hand-off, and this
+      // file's billboard quads were missing that same negation - a
+      // real mirror-across-the-X-Z-plane bug, not a cosmetic one,
+      // caught by comparing these markers against the sun-path
+      // diagram's own very recognizable shape.
+      WIN3D.graphics.vertex(ax, -ay, az);
+      WIN3D.graphics.vertex(bx, -by, bz);
+      WIN3D.graphics.vertex(ex, -ey, ez);
+      WIN3D.graphics.vertex(dx, -dy, dz);
       WIN3D.graphics.endShape();
     }
 

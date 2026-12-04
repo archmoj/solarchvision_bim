@@ -348,10 +348,24 @@ class Starfield3D {
 
       WIN3D.graphics.fill(this.grayLevel[i]);
       WIN3D.graphics.beginShape(QUADS);
-      WIN3D.graphics.vertex(ax, ay, az);
-      WIN3D.graphics.vertex(bx, by, bz);
-      WIN3D.graphics.vertex(ex, ey, ez);
-      WIN3D.graphics.vertex(dx, dy, dz);
+      // -Y, not plain Y, on every vertex here - the same convention
+      // every other celestial-sphere vertex write in this app already
+      // follows (sky3D.pde's dome, sun3D.pde's disc, moon3D.pde's
+      // disc, and the sun-path grid/line segments all negate their own
+      // second coordinate at exactly this final hand-off to
+      // WIN3D.graphics, never upstream in their own direction-vector
+      // math). This file's own Fx/Fy/Fz/Px/Py/Pz math upstream is
+      // unchanged and still correct on its own terms - missing this
+      // last negation was a real bug, not a cosmetic one: without it,
+      // every star here rendered as a mirror image of where it should
+      // be, reflected across the X-Z plane (found by comparing against
+      // Planets3D's own placement next to the sun-path diagram, whose
+      // very recognizable shape made a left/right mirror visible in a
+      // way a scattered, symmetric-looking starfield alone never would).
+      WIN3D.graphics.vertex(ax, -ay, az);
+      WIN3D.graphics.vertex(bx, -by, bz);
+      WIN3D.graphics.vertex(ex, -ey, ez);
+      WIN3D.graphics.vertex(dx, -dy, dz);
       WIN3D.graphics.endShape();
     }
 
