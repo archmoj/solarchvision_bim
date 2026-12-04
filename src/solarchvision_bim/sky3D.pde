@@ -7,13 +7,19 @@ class Sky3D {
   // Real night-sky photo backdrop, shown in place of the plain flat
   // nightFlatColor whenever skyIsBlack() is true and a flat (non-
   // solar-shaded) draw is happening - cacheWriteDomeFlat() below picks
-  // between the two. Static: mapped onto the dome's own fixed
-  // direction vectors with a plain longitude/latitude formula, not
-  // tied to SHADE_HOUR_ANGLE or the station's sidereal time - a
-  // decorative backdrop, not a real star field.
+  // between the two. Rotates with real sidereal motion - see
+  // equatorialOf()/starsTextureLonLat() below - rather than being
+  // locked to the dome's own fixed vertex directions, so the sky
+  // visibly turns around a fixed celestial pole over the course of a
+  // night, the same way it does for real. Only this flat/night branch
+  // is touched by any of that - the shaded solar-palette branch
+  // (cacheWriteFaceWIN3DShaded) still works off the dome's own
+  // unrotated vertex positions, exactly as before, so none of this
+  // affects diffuse solar calculations.
   boolean displayStarsTexture = true;
   String Filename;
   PImage Map;
+
 
   void load_images () {
     if (this.Filename != null) this.Map = loadImage(this.Filename);
@@ -73,6 +79,15 @@ class Sky3D {
   boolean win3DCache_skyIsBlack = false;
   boolean win3DCache_displayStarsTexture = true;
 
+  // Only actually matters while the night-texture branch is in play
+  // (cacheWriteFaceWIN3DNightTexture's own per-vertex UV now depends
+  // on SHADE_HOUR_ANGLE - see starsTextureLonLat()) - tracked
+  // unconditionally anyway, same as skyIsBlack()/displayStarsTexture
+  // above, rather than only when useTexture is true, to keep this key
+  // simple; harmless the rest of the time; the shaded branch already
+  // has its own PAL_*-driven invalidation whenever the hour changes.
+  int win3DCache_starsTextureHourAngle = Integer.MIN_VALUE;
+
   boolean win3DCache_isValid (int PAL_type, int PAL_direction, float PAL_multiplier) {
     return this.win3DCache != null &&
       this.win3DCache_builtGeneration     == this.winCacheGeneration &&
@@ -84,7 +99,8 @@ class Sky3D {
       this.win3DCache_PAL_multiplier      == PAL_multiplier &&
       this.win3DCache_impactDisplayDay    == impactDisplayDay &&
       this.win3DCache_skyIsBlack          == this.skyIsBlack() &&
-      this.win3DCache_displayStarsTexture == this.displayStarsTexture;
+      this.win3DCache_displayStarsTexture == this.displayStarsTexture &&
+      this.win3DCache_starsTextureHourAngle == SHADE_HOUR_ANGLE;
   }
 
   void win3DCache_recordState (int PAL_type, int PAL_direction, float PAL_multiplier) {
@@ -98,6 +114,7 @@ class Sky3D {
     this.win3DCache_impactDisplayDay    = impactDisplayDay;
     this.win3DCache_skyIsBlack          = this.skyIsBlack();
     this.win3DCache_displayStarsTexture = this.displayStarsTexture;
+    this.win3DCache_starsTextureHourAngle = SHADE_HOUR_ANGLE;
   }
 
   // Whether the Sun is at or below the horizon right now - same
@@ -455,12 +472,13 @@ class Sky3D {
     boolean useTexture = this.displayStarsTexture && this.skyIsBlack() && this.Map != null;
 
     if (useTexture) {
+      float stationLat = ((float) STATION.getLatitude());
       shape.noTint();
       shape.texture(this.Map);
       for (int f = 0; f < skyFaces.length; f++) {
         float[][][] subFaces = getTessellatedSubFaces(f, this.displayTessellation);
         for (int n = 0; n < subFaces.length; n++) {
-          cacheWriteFaceWIN3DNightTexture(shape, subFaces[n]);
+          cacheWriteFaceWIN3DNightTexture(shape, subFaces[n], stationLat, SHADE_HOUR_ANGLE);
         }
       }
       return;
@@ -478,25 +496,76 @@ class Sky3D {
     }
   }
 
-  // Plain equirectangular mapping of each (already unit-length, see
-  // computeTessellatedSubFaces()'s own vec3_unit call) vertex direction
-  // straight onto Map - longitude = atan2(z, x), latitude = asin(y),
-  // an arbitrary but fixed choice (this texture carries no real-world
-  // orientation to align to) that stays internally consistent frame to
-  // frame since the dome's own vertex directions never change. Static,
-  // not tied to SHADE_HOUR_ANGLE - see this file's own header comment
-  // on displayStarsTexture.
+  // Inverts the exact same (declination, hourAngle, latitude) ->
+  // (x,y,z) transform functions.pde's own SunPosition() (and the now-
+  // removed Starfield3D.positionOf(), same formula) uses, given one of
+  // this dome's own FIXED vertex directions (x,y,z - these never move;
+  // see computeTessellatedSubFaces()'s own vec3_unit call) and the
+  // (effectively constant for a given project) station latitude:
+  // returns the one (declination, hourAngle) pair that currently
+  // projects onto that fixed direction. hourAngle here is the TRUE,
+  // current hour angle - the exact quantity the old Starfield3D's own
+  // hourAngleOffsetHours[i] + SHADE_HOUR_ANGLE used to compute - not
+  // yet corrected for the live clock (starsTextureLonLat() below does
+  // that). Derived by solving the forward formula's own
+  // [z;-y] = [[-sin(lat),cos(lat)];[cos(lat),sin(lat)]] * [a;b] for its
+  // inverse (an orthogonal matrix - its transpose IS its inverse),
+  // then back out declination = asin(a) and hourAngle from
+  // atan2(x, -b)/15 (the two terms cos(dec) scales both x and -b by,
+  // so it cancels inside atan2 and never needs dividing out).
+  float[] equatorialOf (float x, float y, float z, float stationLat) {
+    float b = funcs.cos_ang(stationLat) * z - funcs.sin_ang(stationLat) * y;
+    float declinationDeg = funcs.asin_ang(constrain(-(funcs.sin_ang(stationLat) * z + funcs.cos_ang(stationLat) * y), -1, 1));
+    float hourAngleNowHours = funcs.atan2_ang(x, -b) / 15.0;
+    return new float[]{declinationDeg, hourAngleNowHours};
+  }
+
+  // This texture's own final (longitude, latitude), in degrees, for
+  // one fixed dome-vertex direction - REAL DIURNAL ROTATION: equatorialOf()
+  // above gives this fixed direction's current (declination,
+  // hourAngleNow) - subtracting the live hourAngleNow (the caller's own
+  // SHADE_HOUR_ANGLE) leaves a FIXED, time-invariant hourAngleOffset for
+  // this vertex, playing exactly the role a star's own fixed
+  // hourAngleOffsetHours[i] played for the old Starfield3D: a "sky-texel"
+  // coordinate, fixed in the sky's own rotating frame, not in this dome's
+  // fixed local-alt-az one. Re-deriving (declination, hourAngleOffset +
+  // hourAngleNow) back into a unit vector (eqX/eqY/eqZ below, in the
+  // standard RA/dec-style convention eqX=cos(dec)cos(lon),
+  // eqY=cos(dec)sin(lon), eqZ=sin(dec)) and sampling the texture from
+  // THAT instead of the raw fixed (x,y,z) is what makes the sky visibly
+  // turn over the course of a night: as hourAngleNow advances, a given
+  // vertex's hourAngleOffset is unchanged, so the eqX/eqY/eqZ fed into
+  // the texture lookup sweeps around the pole - the real diurnal motion,
+  // computed here instead of baked into a second geometry. At
+  // declination +-90 (the celestial pole) hourAngleOffset is degenerate
+  // (every hour angle maps to the same point) exactly the way a real
+  // pole does, so whatever texel sits there reads as a fixed "north
+  // star" regardless of the time of night - no special-casing needed,
+  // the same equirectangular pole-pinch any texture has at its poles.
   //
   // Working off the TESSELLATED subfaces (same ones
   // cacheWriteFaceWIN3DShaded uses), not the coarse base skyFaces -
   // longitude/latitude distort badly interpolated across a face as
   // large as this dome's own base icosahedron quads.
-  //
-  // SEAM FIX, done relative to a FIXED reference (raw atan2 longitude,
-  // no per-face offset) rather than each quad's own first vertex: an
-  // earlier version unwrapped relative to subFace[0]'s own longitude
-  // (the same Earth3D.unwrapLon() trick earth3D.pde's own texture
-  // mapping uses for the antimeridian), but that reference is
+  float[] starsTextureLonLat (float x, float y, float z, float stationLat, float hourAngleNow) {
+    float[] eq = equatorialOf(x, y, z, stationLat);
+    float declinationDeg = eq[0];
+    float hourAngleOffset = eq[1] - hourAngleNow;
+
+    float eqX = funcs.cos_ang(declinationDeg) * funcs.cos_ang(hourAngleOffset * 15.0);
+    float eqY = funcs.cos_ang(declinationDeg) * funcs.sin_ang(hourAngleOffset * 15.0);
+    float eqZ = funcs.sin_ang(declinationDeg);
+
+    float lonDeg = funcs.atan2_ang(eqY, eqX);
+    float latDeg = funcs.asin_ang(constrain(eqZ, -1, 1));
+    return new float[]{lonDeg, latDeg};
+  }
+
+  // SEAM FIX, done relative to a FIXED reference (this face's own raw
+  // longitudes, no per-face offset) rather than each quad's own first
+  // vertex: an earlier version unwrapped relative to subFace[0]'s own
+  // longitude (the same Earth3D.unwrapLon() trick earth3D.pde's own
+  // texture mapping uses for the antimeridian), but that reference is
   // arbitrary and differs quad to quad, so neighboring quads along
   // almost any base-icosahedron-face boundary could independently
   // decide to wrap a SHARED vertex's longitude by a different multiple
@@ -504,23 +573,29 @@ class Sky3D {
   // not just the texture's own true +-180 seam. Checking each quad's
   // own four RAW longitudes for a >180 spread (the standard fix for a
   // quad straddling an atan2 branch cut) and shifting only the
-  // negative corners by +360 is deterministic from the raw vertex
-  // directions alone - two quads sharing a vertex that ISN'T near the
-  // true seam always compute the same raw longitude for it and apply
-  // the same (null) correction, so those boundaries line up exactly.
-  // Only quads actually straddling the texture's own true seam still
+  // negative corners by +360 is deterministic from the raw longitude
+  // values alone - two quads sharing a vertex that ISN'T near the true
+  // seam always compute the same raw longitude for it and apply the
+  // same (null) correction, so those boundaries line up exactly. Only
+  // quads actually straddling the texture's own true seam still
   // disagree with their non-straddling neighbor there, which is why
-  // build_win3DCache() also turns on REPEAT texture wrapping before
-  // drawing this dome - an equirectangular sky photo's own left and
-  // right edges are the same sky, so sampling past 0 or 1 there reads
-  // the correct neighboring pixels instead of smearing the edge
-  // column, and that one real seam all but disappears into the
-  // texture's own starfield.
-  void cacheWriteFaceWIN3DNightTexture (PShape shape, float[][] subFace) {
+  // drawWIN3D() also turns on REPEAT texture wrapping before drawing
+  // this dome - an equirectangular sky photo's own left and right
+  // edges are the same sky, so sampling past 0 or 1 there reads the
+  // correct neighboring pixels instead of smearing the edge column,
+  // and that one real seam all but disappears into the texture's own
+  // starfield. This still works unchanged on top of starsTextureLonLat
+  // ()'s now-rotating longitude - the straddle check only ever reads
+  // this face's own four (already fully computed) longitudes, never
+  // caring how they themselves were derived.
+  void cacheWriteFaceWIN3DNightTexture (PShape shape, float[][] subFace, float stationLat, float hourAngleNow) {
     float[] lonDeg = new float[subFace.length];
+    float[] latDeg = new float[subFace.length];
     float minLon = Float.MAX_VALUE, maxLon = -Float.MAX_VALUE;
     for (int s = 0; s < subFace.length; s++) {
-      lonDeg[s] = funcs.atan2_ang(subFace[s][2], subFace[s][0]);
+      float[] ll = starsTextureLonLat(subFace[s][0], subFace[s][1], subFace[s][2], stationLat, hourAngleNow);
+      lonDeg[s] = ll[0];
+      latDeg[s] = ll[1];
       minLon = min(minLon, lonDeg[s]);
       maxLon = max(maxLon, lonDeg[s]);
     }
@@ -529,10 +604,9 @@ class Sky3D {
     for (int s = 0; s < subFace.length; s++) {
       float lon = lonDeg[s];
       if (straddlesSeam && lon < 0) lon += 360;
-      float latDeg = funcs.asin_ang(constrain(subFace[s][1], -1, 1));
 
       float u = (lon + 180) / 360.0;
-      float v = 0.5 - (latDeg / 180.0);
+      float v = 0.5 - (latDeg[s] / 180.0);
 
       shape.vertex(
         subFace[s][0] * this.radius * this.scale * WIN3D.scale,
