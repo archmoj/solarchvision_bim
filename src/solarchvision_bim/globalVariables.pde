@@ -696,6 +696,8 @@ Sun3D Sun3D = new Sun3D();
 
 Moon3D Moon3D = new Moon3D();
 
+Starfield3D Starfield3D = new Starfield3D();
+
 Earth3D Earth3D = new Earth3D();
 
 Terrain Terrain = new Terrain();

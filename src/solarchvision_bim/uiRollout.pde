@@ -546,6 +546,7 @@ class UI_rollout {
     vm.Sun3DDisplaySurface(0);
     vm.Sun3DDisplayTexture(0);
     vm.Sun3DFitInSkyDome(0);
+    vm.Starfield3DDisplay(0);
     vm.celestialMagnification(0);
     vm.overallScale(0);
     vm.faceToSectionLift(0);
@@ -1094,6 +1095,7 @@ class UI_rollout {
         Moon3D.displaySurface = vm.Moon3DDisplaySurface(1);
         Moon3D.displayTexture = vm.Moon3DDisplayTexture(1);
         Moon3D.fitInSkyDome = vm.Moon3DFitInSkyDome(1);
+        Starfield3D.display = vm.Starfield3DDisplay(1);
       }
 
       // Split out of the old CHILD_GEOMETRY_ENVIRONMENT: that one panel
