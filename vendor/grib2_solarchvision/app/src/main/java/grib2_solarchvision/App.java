@@ -257,6 +257,7 @@ public class App extends PApplet {
   static int automated = USER_INT;
 
   static String dataCentre = "";
+  static int dataCentreID = 0; // raw GRIB2 Section 1 originating/generating centre code (e.g. 54=CMC, 7=NOAA)
 
   static int DATA_ModelYear = year();
   static int DATA_ModelMonth = month();
@@ -4575,6 +4576,8 @@ public class App extends PApplet {
 
                     myGrid.readGrib2Members(DATA_numMembers);
 
+                    dataCentreID = myGrid.IdentificationOfCentre;
+
                     gridTypeOfProjection = myGrid.TypeOfProjection;
 
                     gridLa1 = myGrid.La1;
@@ -4627,6 +4630,11 @@ public class App extends PApplet {
                     }
 
                     allParameterNamesAndUnits[layerID][levelID] = myGrid.ParameterNameAndUnit;
+
+                    allParameterDiscipline[layerID][levelID]  = myGrid.DisciplineOfProcessedData;
+                    allParameterCategory[layerID][levelID]    = myGrid.CategoryOfParametersByProductDiscipline;
+                    allParameterNumber[layerID][levelID]      = myGrid.ParameterNumberByProductDisciplineAndParameterCategory;
+                    allParameterSurfaceType[layerID][levelID] = myGrid.TypeOfFirstFixedSurface;
                   }
 
                   if ((DATA_allLayers[layerID] == LAYER_drybulb) ||
@@ -6274,6 +6282,16 @@ public class App extends PApplet {
   String[][][][] allDataTitles = new String [DATA_numTimes][DATA_numLayers][DATA_numLevels][DATA_numMembers];
 
   String[][] allParameterNamesAndUnits = new String [DATA_numLayers][DATA_numLevels];
+
+  // Raw GRIB2 identity codes behind each layer/level slot's decoded
+  // values, retained for the XML point-sample export (not otherwise
+  // read anywhere - allParameterNamesAndUnits above is the existing,
+  // human-readable sibling of these). Composite "param" id for a
+  // slot is "discipline|category|paramNumber|surfaceType".
+  int[][] allParameterDiscipline   = new int [DATA_numLayers][DATA_numLevels];
+  int[][] allParameterCategory     = new int [DATA_numLayers][DATA_numLevels];
+  int[][] allParameterNumber       = new int [DATA_numLayers][DATA_numLevels];
+  int[][] allParameterSurfaceType  = new int [DATA_numLayers][DATA_numLevels];
 
   class GRIB2CLASS {
     String ParameterNameAndUnit;
@@ -10283,5 +10301,250 @@ public class App extends PApplet {
 
   static void _println(Object... variables) {
     if (debug > 0) println(variables);
+  }
+
+  // ============================================================
+  // XML point-sample export (new grib2_solarchvision/solarchvision_bim
+  // multi-model export schema). Phase 1 draft: the sampler itself,
+  // callable directly with a station name/lon/lat and an output
+  // path. Not yet wired to a CLI "auto=" mode or to the GitHub
+  // Actions job matrix - that's the next step, deliberately kept
+  // separate so this piece can be reviewed/built on its own first.
+  //
+  // Root: <grib2_solarchvision station="...">
+  //   <parameter id="discipline|category|paramNumber|surfaceType"
+  //              name="..." level_name="..." unit="..."/> (one per
+  //              distinct layer/level actually present)
+  //   <sample param="..." level_value="..." forecast_hour="..."
+  //           valid_time="..." lon="..." lat="..." dist_km="..."
+  //           dist_ring="..." data_center_id="..." model_id="..."
+  //           run_time="..." [model="..." member="..."]>value</sample>
+  // ============================================================
+
+  float Sample_StationLon = 0;
+  float Sample_StationLat = 0;
+
+  String xmlEscape (String s) {
+    if (s == null) return "";
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+  }
+
+  String formatYYYYMMDDHH (int y, int mo, int d, int h) {
+    return nf(y, 4) + nf(mo, 2) + nf(d, 2) + nf(h, 2);
+  }
+
+  String runTimeString () {
+    return formatYYYYMMDDHH(DATA_ModelYear, DATA_ModelMonth, DATA_ModelDay, DATA_ModelRun);
+  }
+
+  int forecastHourForTimeID (int timeID) {
+    return DATA_ModelBegin + timeID * DATA_ModelStep;
+  }
+
+  String validTimeString (int forecastHour) {
+    Calendar cal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+    cal.clear();
+    cal.set(DATA_ModelYear, DATA_ModelMonth - 1, DATA_ModelDay, DATA_ModelRun, 0, 0);
+    cal.add(Calendar.HOUR_OF_DAY, forecastHour);
+    return formatYYYYMMDDHH(
+      cal.get(Calendar.YEAR),
+      cal.get(Calendar.MONTH) + 1,
+      cal.get(Calendar.DAY_OF_MONTH),
+      cal.get(Calendar.HOUR_OF_DAY)
+    );
+  }
+
+  // Underlying NWP engine for an ensemble's "model" attribute. Only
+  // GEPS/REPS are in scope for pass 1, and both are GEM-based.
+  String underlyingNWPEngine () {
+    String modelId = DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01];
+    if (modelId.equals("GEPS") || modelId.equals("REPS")) return "GEM";
+    return modelId;
+  }
+
+  // Parses the AGL height in meters embedded in a DATA_ParameterLevel
+  // label, e.g. "TMP_AGL-2m" -> 2, "UGRD_AGL-10m" -> 10. Returns 0 for
+  // a surface-only label with no AGL height (MSLP, cloud cover,
+  // accumulated precip, etc.), since those have no vertical offset.
+  int levelValueMeters (int layerID, int levelID) {
+    String label = DATA_ParameterLevel[DATA_allLayers[layerID]][DATA_allLevels[levelID]];
+    if (label == null) return 0;
+    int dash = label.indexOf("AGL-");
+    if (dash < 0) return 0;
+    int mPos = label.indexOf('m', dash);
+    if (mPos < 0) return 0;
+    String digits = label.substring(dash + 4, mPos);
+    try {
+      return PApplet.parseInt(digits);
+    } catch (Exception e) {
+      return 0;
+    }
+  }
+
+  // Composite "param" id shared by the header legend entry and every
+  // sample that references it.
+  String parameterCompositeId (int layerID, int levelID) {
+    return allParameterDiscipline[layerID][levelID] + "|" +
+           allParameterCategory[layerID][levelID] + "|" +
+           allParameterNumber[layerID][levelID] + "|" +
+           allParameterSurfaceType[layerID][levelID];
+  }
+
+  // Builds one <parameter> legend line. allParameterNamesAndUnits
+  // slots follow the existing on-screen "Name(unit)" convention
+  // (e.g. "Temperature(C)"); split that back into name/unit here.
+  String buildParameterLegendXML (int layerID, int levelID) {
+    String nameAndUnit = allParameterNamesAndUnits[layerID][levelID];
+    if (nameAndUnit == null) nameAndUnit = "";
+
+    String name = nameAndUnit;
+    String unit = "";
+    int openParen = nameAndUnit.lastIndexOf('(');
+    if ((openParen >= 0) && nameAndUnit.endsWith(")")) {
+      name = nameAndUnit.substring(0, openParen);
+      unit = nameAndUnit.substring(openParen + 1, nameAndUnit.length() - 1);
+    }
+
+    String levelName = DATA_ParameterLevel[DATA_allLayers[layerID]][DATA_allLevels[levelID]];
+    if (levelName == null) levelName = "";
+
+    return "  <parameter id=\"" + parameterCompositeId(layerID, levelID) +
+           "\" name=\"" + xmlEscape(name) +
+           "\" level_name=\"" + xmlEscape(levelName) +
+           "\" unit=\"" + xmlEscape(unit) + "\"/>";
+  }
+
+  // Returns every integer grid-offset within square ring 0..maxRing
+  // (Chebyshev distance) as {dx, dy, ring} triples - ring 0 is the
+  // center point itself, ring 1 is the 8 surrounding cells, ring 2
+  // the 16 cells one further out, and so on.
+  int[][] buildRingOffsets (int maxRing) {
+    java.util.ArrayList<int[]> offsets = new java.util.ArrayList<int[]>();
+    for (int dy = -maxRing; dy <= maxRing; dy++) {
+      for (int dx = -maxRing; dx <= maxRing; dx++) {
+        int ring = PApplet.max(abs(dx), abs(dy));
+        offsets.add(new int[] { dx, dy, ring });
+      }
+    }
+    return offsets.toArray(new int[0][]);
+  }
+
+  // How many rings out to sample around a station's nearest grid
+  // point. 0 collapses every source, ensembles included, down to
+  // just the single ring0 interpolated point. Otherwise ensembles
+  // are hard-capped at ring0+ring1 regardless of the requested
+  // radius (applied independently per member); deterministic
+  // sources convert the radius to a ring count using the live-
+  // decoded grid spacing.
+  int ringCountFor (boolean isEnsemble, float ringWindowRadiusKm) {
+    if (ringWindowRadiusKm <= 0) return 0;
+    if (isEnsemble) return 1;
+    float cellKm = PApplet.min(abs(gridDx), abs(gridDy));
+    if (cellKm <= 0) return 0;
+    return PApplet.max(0, PApplet.round(ringWindowRadiusKm / cellKm));
+  }
+
+  // Samples one grid point's already-decoded, already-unit-converted
+  // value and formats it as one self-contained <sample> element.
+  // Returns null if the point falls outside the grid or the value is
+  // undefined there (e.g. a bitmap-masked land/sea point), so the
+  // caller just skips it.
+  String buildSampleXML (
+    int timeID, int layerID, int levelID, int memberID,
+    int ix, int iy, int distRing, boolean isEnsemble
+  ) {
+    if ((ix < 0) || (ix >= gridNx) || (iy < 0) || (iy >= gridNy)) return null;
+
+    int q = iy * gridNx + ix;
+    float value = allDataValues[timeID][layerID][levelID][memberID][q];
+    if (is_undefined_FLOAT(value)) return null;
+
+    float[] gridLonLat = getLonLat((float) ix, (float) iy);
+    float gridLon = gridLonLat[0];
+    float gridLat = gridLonLat[1];
+
+    float distKm = dist_lon_lat(Sample_StationLon, Sample_StationLat, gridLon, gridLat);
+
+    int forecastHour = forecastHourForTimeID(timeID);
+
+    StringBuilder s = new StringBuilder();
+    s.append("  <sample");
+    s.append(" param=\"").append(parameterCompositeId(layerID, levelID)).append("\"");
+    s.append(" level_value=\"").append(levelValueMeters(layerID, levelID)).append("\"");
+    s.append(" forecast_hour=\"").append(forecastHour).append("\"");
+    s.append(" valid_time=\"").append(validTimeString(forecastHour)).append("\"");
+    s.append(" lon=\"").append(String.format("%.7f", gridLon)).append("\"");
+    s.append(" lat=\"").append(String.format("%.7f", gridLat)).append("\"");
+    s.append(" dist_km=\"").append(String.format("%.3f", distKm)).append("\"");
+    s.append(" dist_ring=\"").append(distRing).append("\"");
+    s.append(" data_center_id=\"").append(dataCentreID).append("\"");
+    s.append(" model_id=\"").append(xmlEscape(DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01])).append("\"");
+    s.append(" run_time=\"").append(runTimeString()).append("\"");
+    if (isEnsemble) {
+      s.append(" model=\"").append(xmlEscape(underlyingNWPEngine())).append("\"");
+      s.append(" member=\"").append(nf(memberID, 3)).append("\"");
+    }
+    s.append(">").append(String.format("%.2f", value)).append("</sample>");
+
+    return s.toString();
+  }
+
+  // Exports one station's samples - across every time/layer/level/
+  // member currently loaded for this domain/run - to one self-
+  // contained XML file. stationName is only used for the root
+  // element's own station attribute (a human-readable label; it is
+  // not part of the merge-safety identity, which lives entirely in
+  // each <sample>'s own attributes).
+  void exportStationSamplesXML (
+    String stationName, float stationLon, float stationLat,
+    float ringWindowRadiusKm, String outFile
+  ) {
+    Sample_StationLon = stationLon;
+    Sample_StationLat = stationLat;
+
+    boolean isEnsemble = (DATA_numMembers > 1);
+    int maxRing = ringCountFor(isEnsemble, ringWindowRadiusKm);
+    int[][] offsets = buildRingOffsets(maxRing);
+
+    float[] P = getIxIy(stationLon, stationLat);
+    int centerIx = PApplet.round(P[0]);
+    int centerIy = PApplet.round(P[1]);
+
+    java.util.LinkedHashSet<String> legendLines = new java.util.LinkedHashSet<String>();
+    StringBuilder body = new StringBuilder();
+
+    for (int layerID = 0; layerID < DATA_numLayers; layerID++) {
+      for (int levelID = 0; levelID < DATA_numLevels; levelID++) {
+        if (allParameterNamesAndUnits[layerID][levelID] == null) continue; // not loaded this run
+
+        legendLines.add(buildParameterLegendXML(layerID, levelID));
+
+        for (int timeID = 0; timeID < DATA_numTimes; timeID++) {
+          for (int memberID = 0; memberID < DATA_numMembers; memberID++) {
+            for (int[] offset : offsets) {
+              int ix = centerIx + offset[0];
+              int iy = centerIy + offset[1];
+              int distRing = offset[2];
+
+              String sample = buildSampleXML(timeID, layerID, levelID, memberID, ix, iy, distRing, isEnsemble);
+              if (sample != null) {
+                body.append(sample).append("\n");
+              }
+            }
+          }
+        }
+      }
+    }
+
+    StringBuilder xml = new StringBuilder();
+    xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+    xml.append("<grib2_solarchvision station=\"").append(xmlEscape(stationName)).append("\">\n");
+    for (String legend : legendLines) {
+      xml.append(legend).append("\n");
+    }
+    xml.append(body);
+    xml.append("</grib2_solarchvision>\n");
+
+    saveStrings(outFile, new String[] { xml.toString() });
   }
 }
