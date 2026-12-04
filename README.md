@@ -814,6 +814,8 @@ SOLARCHVISION-BIM is one of a small family of related tools from the same author
 
   A planned integration would let this project's own ensemble-forecast and Calendar-season scheduling features (see [Weather, climate, and geographic data](#weather-climate-and-geographic-data) and [Design, construction, and operation](#design-construction-and-operation)) draw on that richer, multi-model, grid-sampled data directly at the project's own coordinates and its immediate neighborhood, pooling several models into one forecast picture instead of relying on a single nearest NAEFS bulletin station as today. This is still at the design stage—NAEFS support stays exactly as it is today regardless of how or when it lands.
 
+  While that integration is being designed and built, a full copy of grib2_solarchvision—its complete git history included—is vendored at [`vendor/grib2_solarchvision/`](vendor/grib2_solarchvision/), so both sides can be developed and tested together in one place. It keeps its own independent Gradle build there rather than becoming part of this project's own Processing build, and it's expected to be split back out into its own repository once the integration lands.
+
 ## Technical overview
 
 ### Modeling and visualization
