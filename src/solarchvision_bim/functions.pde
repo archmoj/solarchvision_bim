@@ -845,7 +845,28 @@ class Functions {
   // deliberately not reused here - this function computes the Moon's own
   // hour angle directly instead.
   float[] MoonPosition (float Latitude, float EpochDay, float HourAngleOrigin) {
-    float phaseAngle = (360.0 * EpochDay / 29.53) % 360.0;
+    // Calibration anchor for phaseAngle below: a real, well-documented
+    // New Moon - 2000-01-06, 18:13:42 UTC (Brown Lunation Number 953) -
+    // expressed as an EpochDay (the same Unix-epoch-anchored day count
+    // TIME.daysFromRealCivilEpoch produces, where 2000-01-01 00:00 UTC
+    // is EpochDay 10957, so 2000-01-06 is EpochDay 10962, plus the
+    // 18:13:42 time-of-day as a day fraction). Independent sources
+    // (e.g. moonblink.info, theskylive.com) agree on this date/time.
+    // Without this anchor, phaseAngle was computed straight from the
+    // raw EpochDay count with no tie to any actual new moon, so the
+    // simulated lunar phase - and therefore the Moon's simulated hour
+    // angle/position, which is driven entirely by phaseAngle below -
+    // could be off from reality by an arbitrary, roughly constant
+    // offset (one checked moment was off by about 288 degrees of
+    // phase, a ~45 degree altitude / ~65 degree azimuth real-world
+    // positional error). This does not anchor declinationDateAngle's
+    // ~27.3-day cycle below, which has the same unanchored-epoch
+    // structure and so can carry a comparable (if smaller) offset; a
+    // similarly solid, commonly-cited reference date for that cycle is
+    // harder to source, and - per this function's own comment above -
+    // its amplitude was already a deliberate simplification.
+    final float REFERENCE_NEW_MOON_EPOCH_DAY = 10962.0 + (18.0 + 13.0 / 60.0 + 42.0 / 3600.0) / 24.0;
+    float phaseAngle = (((360.0 * (EpochDay - REFERENCE_NEW_MOON_EPOCH_DAY) / 29.53) % 360.0) + 360.0) % 360.0;
     float declinationDateAngle = (360.0 * EpochDay / 27.3) % 360.0;
 
     float HourAngle = HourAngleOrigin - (phaseAngle / 360.0) * 24.0;

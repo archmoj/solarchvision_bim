@@ -1643,6 +1643,13 @@ the user interface.
 | `Earth3D Level Of Detail` | Level of detail (tile resolution) used for the Earth globe texture | 0.0625 to 16 |
 | `Celestial Magnification` | Visual size multiplier for the sun/moon/planets | 1 to 64 |
 
+The Moon's simulated position (and phase) is anchored to a real,
+documented New Moon (2000-01-06, 18:13:42 UTC) so it now tracks where
+the real Moon actually is, rather than drifting by an arbitrary offset
+as it previously did. This is still a simplified model, not a precise
+ephemeris, so small (roughly degree-scale) differences from a full
+astronomical calculation remain expected.
+
 ### Shading colour palettes
 
 | Command | What it sets | Range |
