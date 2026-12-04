@@ -11,6 +11,40 @@ Commands are **not** case-sensitive - `SETLAT 45.5`, `setlat 45.5` and
 `/` as part of their name (e.g. `SAVE.AS`, `SHADE.WIRE`) - that's a
 literal part of the name, not punctuation to skip.
 
+**Known issue:** for a command whose own menu caption has spaces in it
+(`Save As`, `Import OBJ`, `Import SVG`, `Attempt Revise Schedule From
+Candidate`, ...), typing that caption followed by a path does **not**
+reliably reach the path-taking form - only the dotted, single-token
+spelling (`SAVE.AS <path>`, `IMPORT.OBJ <path>`,
+`ATTEMPT.REVISE.SCHEDULE.FROM.CANDIDATE <path>`, ...) does. What
+actually happens if you type the caption form with a path varies by
+command, and one case is actively harmful rather than just inert:
+  - `Save As <path>` is misread as the single-word `Save` command with
+    `<path>`'s *first word* ("As") as the filename - it silently writes
+    the project to a wrongly-named file instead of the path you gave,
+    and the broken write can hang the app under `USER=AUTO` (seen when
+    the path has no further `/` for `saveProject()` to split on, e.g.
+    `Save As out.xml` writes to a file literally named `out.xml` only
+    by coincidence - a path like `Save As /tmp/out.xml` instead hangs).
+  - `Import OBJ <path>`, `Import IFC <path>`, `Import gbXML <path>`,
+    `Import GLB <path>`, `Import STL <path>`, `Import DXF <path>`,
+    `Import PLY <path>`, `Import LAS <path>`, `Import DAE <path>`, and
+    `Import Commands <path>` fail cleanly with "Unrecognized command!"
+    - nothing is imported, but nothing is corrupted either.
+  - `Import SVG <path>`, `Import KML <path>`, `Import CityGML <path>`,
+    `Import GeoJSON <path>`, `Import TopoJSON <path>`,
+    `Import Shapefile <path>`, `Import P6 XML <path>`, and
+    `Attempt Revise Schedule From Candidate <path>` silently open that
+    command's own file-picker dialog instead (discarding the typed
+    path), which under `USER=AUTO` fails fast rather than hanging in a
+    sandbox with no window manager to host the dialog, but still never
+    does the import/apply.
+
+Until this is fixed, always use the dotted form - never a caption - to
+give any of the above a path from a script or the command line. A bare
+caption with no path (opening that command's dialog, exactly like
+clicking the matching menu item) is unaffected and safe either way.
+
 You can also run a whole file of commands, one per line, with
 `RUN.SCRIPT <file>`; a few example scripts are included in this folder
 (`primitives.svs`, ...). For proper
