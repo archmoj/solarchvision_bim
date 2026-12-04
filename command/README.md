@@ -556,18 +556,20 @@ This page has two parts:
     per-sample `low_angle_glare` flag traces out) and `glare_hours`,
     their combined decimal-hour width. Each `<sample>` also carries one
     `<mercury_estimate>`/`<venus_estimate>`/`<mars_estimate>`/
-    `<jupiter_estimate>`/`<saturn_estimate>` block - the five
-    classically naked-eye planets, each with `right_ascension`/
-    `declination`/`altitude`/`azimuth` (same convention as
-    `sun_estimate`/`moon_estimate`) plus `distance_au` (geocentric
-    distance, astronomical units) - computed via real Keplerian orbital
-    mechanics (not the Sun/Moon's simpler declination+hour-angle model,
-    since a planet's apparent position also depends on Earth's own
-    position on its orbit), using the standard, widely-published
-    low-precision method and orbital elements from Paul Schlyter's
-    "How to compute planetary positions"
+    `<jupiter_estimate>`/`<saturn_estimate>`/`<uranus_estimate>`/
+    `<neptune_estimate>` block - all eight planets, each with
+    `right_ascension`/`declination`/`altitude`/`azimuth` (same
+    convention as `sun_estimate`/`moon_estimate`) plus `distance_au`
+    (geocentric distance, astronomical units) - computed via real
+    Keplerian orbital mechanics (not the Sun/Moon's simpler
+    declination+hour-angle model, since a planet's apparent position
+    also depends on Earth's own position on its orbit), using the
+    standard, widely-published low-precision method and orbital
+    elements from Paul Schlyter's "How to compute planetary positions"
     (https://stjarnhimlen.se/comp/ppcomp.html), ~1 arcminute accuracy,
-    no perturbation terms. Written to
+    including that reference's own longitude perturbation corrections
+    for Jupiter, Saturn, and Uranus (Neptune needs none per that same
+    reference). Written to
     `Folder_Export3D/ephemeris_<date>.xml` (or
     `ephemeris_<startDate>_<endDate>.xml` for a multi-day range), or
     `..._<lat>N|S_<lon>E|W.xml` when an explicit lat/lon override is

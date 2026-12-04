@@ -51,10 +51,12 @@
 // bug this generalization step turned up in that formula, found and
 // fixed before this feature was built on top of it.
 //
-// STEP 5: Mercury/Venus/Mars/Jupiter/Saturn, one <xxx_estimate>
-// sibling per body per <sample>, via a genuinely different (not
-// reused/duplicated) calculation - see exportEphemerisPlanets.pde's
-// own header comment for why a planet needs real orbital mechanics
+// STEP 5: all eight planets (Mercury through Neptune - Uranus/Neptune
+// added right after this step first shipped with just the five
+// naked-eye ones, on explicit request), one <xxx_estimate> sibling per
+// body per <sample>, via a genuinely different (not reused/
+// duplicated) calculation - see exportEphemerisPlanets.pde's own
+// header comment for why a planet needs real orbital mechanics
 // (Keplerian elements + Kepler's equation + heliocentric-to-geocentric
 // correction + sidereal time) rather than the Sun/Moon's simpler
 // declination+hour-angle model, and for how that file's own final
@@ -638,6 +640,25 @@ void exportEphemerisUtcCore (int startYear, int startMonth, int startDay, int en
       p6xmlAddChildFloat(saturnEl, "altitude", saturnR[2]);
       p6xmlAddChildFloat(saturnEl, "azimuth", saturnR[3]);
       p6xmlAddChildFloat(saturnEl, "distance_au", saturnR[4]);
+
+      // Added on explicit request right after Step 5 first shipped
+      // with only the five naked-eye planets - same pipeline, same
+      // element source, no different treatment.
+      float[] uranusR = ephemerisUtcPlanetPosition(ephemerisUtcUranusElements(planetsD), planetsD, latF, lonF, utcHourFrac, ephemerisUtcUranusLongitudeCorrection(planetsD));
+      XML uranusEl = sample.addChild("uranus_estimate");
+      p6xmlAddChildFloat(uranusEl, "right_ascension", uranusR[0]);
+      p6xmlAddChildFloat(uranusEl, "declination", uranusR[1]);
+      p6xmlAddChildFloat(uranusEl, "altitude", uranusR[2]);
+      p6xmlAddChildFloat(uranusEl, "azimuth", uranusR[3]);
+      p6xmlAddChildFloat(uranusEl, "distance_au", uranusR[4]);
+
+      float[] neptuneR = ephemerisUtcPlanetPosition(ephemerisUtcNeptuneElements(planetsD), planetsD, latF, lonF, utcHourFrac, 0.0);
+      XML neptuneEl = sample.addChild("neptune_estimate");
+      p6xmlAddChildFloat(neptuneEl, "right_ascension", neptuneR[0]);
+      p6xmlAddChildFloat(neptuneEl, "declination", neptuneR[1]);
+      p6xmlAddChildFloat(neptuneEl, "altitude", neptuneR[2]);
+      p6xmlAddChildFloat(neptuneEl, "azimuth", neptuneR[3]);
+      p6xmlAddChildFloat(neptuneEl, "distance_au", neptuneR[4]);
 
       samplesWritten++;
     }

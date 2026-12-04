@@ -1,18 +1,22 @@
 // EXPORT.EPHEMERIS.UTC - STEP 5 of this feature's own roadmap: adds
 // Mercury, Venus, Mars, Jupiter, and Saturn (the five classically
-// naked-eye planets - Uranus/Neptune left out, since they need a
-// telescope and aren't part of the "notice this in your south window"
-// awareness this whole roadmap is about) as one more sibling per body
-// inside each <sample>, exactly as this file's own header comment
-// always intended ("each new body is just one more <xxx_estimate>
-// sibling"). <mercury_estimate>/<venus_estimate>/<mars_estimate>/
-// <jupiter_estimate>/<saturn_estimate> each carry right_ascension,
-// declination, altitude, azimuth, and distance_au - the same altitude/
-// azimuth convention sun_estimate/moon_estimate already use (verified
-// below, not assumed), with right_ascension/declination added since a
-// planet (unlike the Sun/Moon, which only ever needed altitude/
-// azimuth here before) moves on its own independent orbit and a
-// consumer may want the underlying celestial-sphere position, not
+// naked-eye planets) plus, on explicit request right after this step
+// first shipped, Uranus and Neptune too (added below with the exact
+// same pipeline and element source - see
+// ephemerisUtcUranusElements/ephemerisUtcNeptuneElements - even though
+// neither is a practical naked-eye object, for completeness of "all
+// eight planets" once asked) as one more sibling per body inside each
+// <sample>, exactly as this file's own header comment always intended
+// ("each new body is just one more <xxx_estimate> sibling").
+// <mercury_estimate>/<venus_estimate>/<mars_estimate>/
+// <jupiter_estimate>/<saturn_estimate>/<uranus_estimate>/
+// <neptune_estimate> each carry right_ascension, declination,
+// altitude, azimuth, and distance_au - the same altitude/azimuth
+// convention sun_estimate/moon_estimate already use (verified below,
+// not assumed), with right_ascension/declination added since a planet
+// (unlike the Sun/Moon, which only ever needed altitude/azimuth here
+// before) moves on its own independent orbit and a consumer may want
+// the underlying celestial-sphere position, not
 // just where it happens to appear from one station right now.
 //
 // THIS IS A GENUINELY DIFFERENT CALCULATION FROM SUN/MOON, NOT A
@@ -148,10 +152,32 @@ double[] ephemerisUtcSaturnElements (double d) {
   };
 }
 
+double[] ephemerisUtcUranusElements (double d) {
+  return new double[]{
+    74.0005 + 1.3978E-5 * d,
+    0.7733 + 1.9E-8 * d,
+    96.6612 + 3.0565E-5 * d,
+    19.18171 - 1.55E-8 * d,
+    0.047318 + 7.45E-9 * d,
+    142.5905 + 0.011725806 * d
+  };
+}
+
+double[] ephemerisUtcNeptuneElements (double d) {
+  return new double[]{
+    131.7806 + 3.0173E-5 * d,
+    1.7700 - 2.55E-7 * d,
+    272.8461 - 6.027E-6 * d,
+    30.05826 + 3.313E-8 * d,
+    0.008606 + 2.15E-9 * d,
+    260.2471 + 0.005995147 * d
+  };
+}
+
 // Solves Kepler's equation M = E - e*sin(E) for the eccentric anomaly
 // E (degrees), given the mean anomaly M (degrees) and eccentricity e.
 // Newton-Raphson, starting from the standard first-order guess; all
-// five planets here have modest eccentricity (Mercury's 0.206 is the
+// seven planets here have modest eccentricity (Mercury's 0.206 is the
 // largest), so a handful of iterations comfortably clears the
 // reference's own 0.001-degree convergence target.
 double ephemerisUtcSolveKepler (double M, double e) {
@@ -218,6 +244,21 @@ double ephemerisUtcSaturnLongitudeCorrection (double d) {
     + 0.119 * Math.sin(Math.toRadians(Mj - 2 * Ms - 3))
     + 0.046 * Math.sin(Math.toRadians(2 * Mj - 6 * Ms - 69))
     + 0.014 * Math.sin(Math.toRadians(Mj - 3 * Ms + 32));
+}
+
+// Uranus-only longitude perturbation correction, same reference,
+// section 10 - three smaller terms involving Jupiter's, Saturn's, and
+// Uranus's own mean anomalies. Neptune gets no correction here: the
+// reference states its only significant perturbation is already
+// folded into the orbital elements above, so adding nothing for
+// Neptune is the documented behavior, not an oversight.
+double ephemerisUtcUranusLongitudeCorrection (double d) {
+  double Mj = 19.8950 + 0.0830853001 * d;
+  double Ms = 316.9670 + 0.0334442282 * d;
+  double Mu = 142.5905 + 0.011725806 * d;
+  return 0.040 * Math.sin(Math.toRadians(Ms - 2 * Mu + 6))
+    + 0.035 * Math.sin(Math.toRadians(Ms - 3 * Mu + 33))
+    - 0.015 * Math.sin(Math.toRadians(Mj - Mu + 20));
 }
 
 // Full pipeline for one planet at one instant: orbital elements (of
