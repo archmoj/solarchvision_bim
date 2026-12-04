@@ -253,6 +253,7 @@ public class App extends PApplet {
   static final int AUTO_JPG = 4; // Auto JPG
   static final int AUTO_PNG = 5; // Auto PNG
   static final int AUTO_TIF = 6; // Auto TIF
+  static final int AUTO_XML = 7; // Auto XML point-sample export
 
   static int automated = USER_INT;
 
@@ -577,6 +578,12 @@ public class App extends PApplet {
   static int[] DATA_allLayers = new int[0];
   static int[] DATA_allLevels = new int[0];
 
+  // XML export request centers (auto=XML), one triple per centers+=
+  // occurrence: KM search radius, then the center's own lat/lon.
+  static float[] DATA_allCenterKm  = new float[0];
+  static float[] DATA_allCenterLat = new float[0];
+  static float[] DATA_allCenterLon = new float[0];
+
   // cash for ECMWF index files
   static String prev_indexLink = "";
   static String[] prev_indexLines = new String[0];
@@ -688,6 +695,32 @@ public class App extends PApplet {
 
           if (newLevel[0] != -1) {
             DATA_allLevels = (int[]) concat (DATA_allLevels, newLevel);
+          }
+        }
+      }
+
+      // centers+=KM,LAT,LON - one XML export request center per
+      // occurrence. KM first (not LAT,LON,KM) so it can't be misread
+      // as an elevation third field. KM=0 collapses that center to
+      // its single nearest grid point (see ringCountFor).
+      _at = CAP_arg.indexOf("CENTERS+");
+      if (_at == 0) {
+        _tokens = split(args[i], '='); // args[i], not CAP_arg: keep original case/sign of the numbers
+        if (_tokens.length > 1) {
+          String[] centerTokens = split(_tokens[1], ',');
+          if (centerTokens.length == 3) {
+            float[] newCenterKm  = { PApplet.parseFloat(centerTokens[0]) };
+            float[] newCenterLat = { PApplet.parseFloat(centerTokens[1]) };
+            float[] newCenterLon = { PApplet.parseFloat(centerTokens[2]) };
+
+            DATA_allCenterKm  = (float[]) concat(DATA_allCenterKm,  newCenterKm);
+            DATA_allCenterLat = (float[]) concat(DATA_allCenterLat, newCenterLat);
+            DATA_allCenterLon = (float[]) concat(DATA_allCenterLon, newCenterLon);
+
+            println("Added center: km=" + newCenterKm[0] + " lat=" + newCenterLat[0] + " lon=" + newCenterLon[0]);
+          }
+          else {
+            println("centers+= expects exactly 3 comma-separated values (KM,LAT,LON), got: " + _tokens[1]);
           }
         }
       }
@@ -1044,6 +1077,7 @@ public class App extends PApplet {
           else if (input_str.equals("JPG")) automated = AUTO_JPG;
           else if (input_str.equals("PNG")) automated = AUTO_PNG;
           else if (input_str.equals("TIF")) automated = AUTO_TIF;
+          else if (input_str.equals("XML")) automated = AUTO_XML;
         }
       }
 
@@ -2091,6 +2125,23 @@ public class App extends PApplet {
         }
         if (Current_levelID == DATA_numLevels) exit();
 
+      }
+
+      else if (automated == AUTO_XML) {
+        // Unlike the image AUTO_* modes above, this doesn't need to
+        // advance Current_timeID/layerID/levelID frame by frame -
+        // exportRunSamplesXML loops every loaded time/layer/level/
+        // member itself in one pass. By the time this branch is
+        // reachable, DATA_Downloaded and DATA_Postprocessed are both
+        // already true (same gate the image AUTO_* modes rely on),
+        // so allDataValues is fully populated. Fire once and exit.
+        String outFile = OutputFolder +
+          runTimeString() + "_" +
+          DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01] + ".xml";
+
+        exportRunSamplesXML(DATA_allCenterKm, DATA_allCenterLat, DATA_allCenterLon, outFile);
+
+        exit();
       }
 
       if (UI_BAR_d_Update == true) {
@@ -10489,46 +10540,51 @@ public class App extends PApplet {
     return s.toString();
   }
 
-  // Exports one station's samples - across every time/layer/level/
-  // member currently loaded for this domain/run - to one self-
-  // contained XML file. stationName is only used for the root
-  // element's own station attribute (a human-readable label; it is
-  // not part of the merge-safety identity, which lives entirely in
-  // each <sample>'s own attributes).
-  void exportStationSamplesXML (
-    String stationName, float stationLon, float stationLat,
-    float ringWindowRadiusKm, String outFile
+  // Exports every requested center's samples - across every time/
+  // layer/level/member currently loaded for this domain/run - into
+  // one shared, self-contained XML file (one file per model-run, per
+  // the locked-in file convention). There is no name/id for a center
+  // anywhere in this file: a center's own ring0 sample's lon/lat *is*
+  // its identity, and every ring1 sample is grid-adjacent to exactly
+  // one ring0 point, so grouping falls out of the data itself with
+  // no extra field needed - as long as requested centers are spaced
+  // further apart than one ring, true for any real station network.
+  void exportRunSamplesXML (
+    float[] centerKm, float[] centerLat, float[] centerLon, String outFile
   ) {
-    Sample_StationLon = stationLon;
-    Sample_StationLat = stationLat;
-
     boolean isEnsemble = (DATA_numMembers > 1);
-    int maxRing = ringCountFor(isEnsemble, ringWindowRadiusKm);
-    int[][] offsets = buildRingOffsets(maxRing);
-
-    float[] P = getIxIy(stationLon, stationLat);
-    int centerIx = PApplet.round(P[0]);
-    int centerIy = PApplet.round(P[1]);
 
     java.util.LinkedHashSet<String> legendLines = new java.util.LinkedHashSet<String>();
     StringBuilder body = new StringBuilder();
 
-    for (int layerID = 0; layerID < DATA_numLayers; layerID++) {
-      for (int levelID = 0; levelID < DATA_numLevels; levelID++) {
-        if (allParameterNamesAndUnits[layerID][levelID] == null) continue; // not loaded this run
+    for (int c = 0; c < centerLat.length; c++) {
+      Sample_StationLon = centerLon[c];
+      Sample_StationLat = centerLat[c];
 
-        legendLines.add(buildParameterLegendXML(layerID, levelID));
+      int maxRing = ringCountFor(isEnsemble, centerKm[c]);
+      int[][] offsets = buildRingOffsets(maxRing);
 
-        for (int timeID = 0; timeID < DATA_numTimes; timeID++) {
-          for (int memberID = 0; memberID < DATA_numMembers; memberID++) {
-            for (int[] offset : offsets) {
-              int ix = centerIx + offset[0];
-              int iy = centerIy + offset[1];
-              int distRing = offset[2];
+      float[] P = getIxIy(centerLon[c], centerLat[c]);
+      int centerIx = PApplet.round(P[0]);
+      int centerIy = PApplet.round(P[1]);
 
-              String sample = buildSampleXML(timeID, layerID, levelID, memberID, ix, iy, distRing, isEnsemble);
-              if (sample != null) {
-                body.append(sample).append("\n");
+      for (int layerID = 0; layerID < DATA_numLayers; layerID++) {
+        for (int levelID = 0; levelID < DATA_numLevels; levelID++) {
+          if (allParameterNamesAndUnits[layerID][levelID] == null) continue; // not loaded this run
+
+          legendLines.add(buildParameterLegendXML(layerID, levelID));
+
+          for (int timeID = 0; timeID < DATA_numTimes; timeID++) {
+            for (int memberID = 0; memberID < DATA_numMembers; memberID++) {
+              for (int[] offset : offsets) {
+                int ix = centerIx + offset[0];
+                int iy = centerIy + offset[1];
+                int distRing = offset[2];
+
+                String sample = buildSampleXML(timeID, layerID, levelID, memberID, ix, iy, distRing, isEnsemble);
+                if (sample != null) {
+                  body.append(sample).append("\n");
+                }
               }
             }
           }
@@ -10538,7 +10594,7 @@ public class App extends PApplet {
 
     StringBuilder xml = new StringBuilder();
     xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-    xml.append("<grib2_solarchvision station=\"").append(xmlEscape(stationName)).append("\">\n");
+    xml.append("<grib2_solarchvision>\n");
     for (String legend : legendLines) {
       xml.append(legend).append("\n");
     }
