@@ -702,7 +702,7 @@ public class App extends PApplet {
       // centers+=KM,LAT,LON - one XML export request center per
       // occurrence. KM first (not LAT,LON,KM) so it can't be misread
       // as an elevation third field. KM=0 collapses that center to
-      // its single nearest grid point (see ringCountFor).
+      // its single nearest grid point (see exportRunSamplesXML).
       _at = CAP_arg.indexOf("CENTERS+");
       if (_at == 0) {
         _tokens = split(args[i], '='); // args[i], not CAP_arg: keep original case/sign of the numbers
@@ -10467,8 +10467,10 @@ public class App extends PApplet {
 
   // Returns every integer grid-offset within square ring 0..maxRing
   // (Chebyshev distance) as {dx, dy, ring} triples - ring 0 is the
-  // center point itself, ring 1 is the 8 surrounding cells, ring 2
-  // the 16 cells one further out, and so on.
+  // center point itself, ring 1 is the 8 surrounding cells. Always
+  // called with maxRing=1: ring1 is the only grid-index-based ring:
+  // ring2 is instead 8 true-circle points placed at the requested km
+  // distance via destinationPoint, see exportRunSamplesXML.
   int[][] buildRingOffsets (int maxRing) {
     java.util.ArrayList<int[]> offsets = new java.util.ArrayList<int[]>();
     for (int dy = -maxRing; dy <= maxRing; dy++) {
@@ -10480,62 +10482,25 @@ public class App extends PApplet {
     return offsets.toArray(new int[0][]);
   }
 
-  // How many rings out to sample around a station's nearest grid
-  // point. 0 collapses every source, ensembles included, down to
-  // just the single ring0 interpolated point. Otherwise ensembles
-  // are hard-capped at ring0+ring1 regardless of the requested
-  // radius (applied independently per member); deterministic
-  // sources convert the radius to a ring count using the live-
-  // decoded grid spacing.
-  int ringCountFor (boolean isEnsemble, float ringWindowRadiusKm, float centerLatDeg) {
-    if (ringWindowRadiusKm <= 0) return 0;
-    if (isEnsemble) return 1;
+  // Great-circle destination point: given a start lon/lat, a bearing
+  // (degrees clockwise from north) and a distance in km, returns the
+  // [lon, lat] reached. Used for ring2's 8 circle points, which are
+  // placed at the actual requested km distance - independent of grid
+  // spacing or projection, unlike ring1 (grid-index neighbors).
+  float[] destinationPoint (float lon1, float lat1, float bearingDeg, float distanceKm) {
+    float angularDistanceDeg = (distanceKm / FLOAT_r_Earth_km) * (180.0f / PI);
 
-    float cellKm;
-    if ((gridTypeOfProjection == 20) || (gridTypeOfProjection == 30)) {
-      // Polar stereographic / Lambert conformal (HRDPS, HRRR): Dx/Dy
-      // are already in km - confirmed by the existing projection math
-      // elsewhere in this file, which divides km-scale distances by
-      // gridDx/gridDy directly.
-      cellKm = PApplet.min(abs(gridDx), abs(gridDy));
-    }
-    else {
-      // Lat/lon or rotated lat/lon (GEPS, REPS, GDPS, RDPS, GFS): this
-      // decoder never actually populates Dx/Dy for these two grid
-      // types - confirmed by reading the decode code, which only ever
-      // assigns Dx/Dy inside the polar-stereographic/Lambert branches;
-      // for lat/lon and rotated lat/lon, Dx/Dy silently stay at their
-      // unused class default of 1. Treating that 1 as "1 degree" (or
-      // worse, "1 km") produced a wrong ring size either way - that was
-      // the actual bug behind the 125MB RDPS output, not simply a
-      // degrees-vs-km mixup as first diagnosed. Derive the real degree
-      // spacing instead from the grid's own bounding box and point
-      // count (La1/La2/Lo1/Lo2/Nx/Ny - all reliably decoded for every
-      // grid type), then convert to km using the center's own latitude
-      // for the longitude conversion (longitude degrees shrink toward
-      // the poles).
-      float degSpacingLat = (gridNy > 1) ? (abs(gridLa2 - gridLa1) / (gridNy - 1)) : 0;
-      float degSpacingLon = (gridNx > 1) ? (abs(gridLo2 - gridLo1) / (gridNx - 1)) : 0;
+    float lat2 = asin_ang(
+      sin_ang(lat1) * cos_ang(angularDistanceDeg) +
+      cos_ang(lat1) * sin_ang(angularDistanceDeg) * cos_ang(bearingDeg)
+    );
 
-      float kmPerDegLat = (PI / 180.0f) * FLOAT_r_Earth_km;
-      float kmPerDegLon = kmPerDegLat * PApplet.max(0.1f, cos_ang(centerLatDeg));
+    float lon2 = lon1 + atan2_ang(
+      sin_ang(bearingDeg) * sin_ang(angularDistanceDeg) * cos_ang(lat1),
+      cos_ang(angularDistanceDeg) - sin_ang(lat1) * sin_ang(lat2)
+    );
 
-      cellKm = PApplet.min(degSpacingLat * kmPerDegLat, degSpacingLon * kmPerDegLon);
-    }
-
-    if (cellKm <= 0) return 0;
-
-    int ringCount = PApplet.max(0, PApplet.round(ringWindowRadiusKm / cellKm));
-
-    // Safety net: whatever the cause, a request should never be able
-    // to blow up memory/output size by demanding a huge ring.
-    int MAX_RING = 50;
-    if (ringCount > MAX_RING) {
-      println("WARNING: requested ring (" + ringCount + ") exceeds safety cap " + MAX_RING + " - clamping.");
-      ringCount = MAX_RING;
-    }
-
-    return ringCount;
+    return new float[] { lon2, lat2 };
   }
 
   // Samples one grid point's already-decoded, already-unit-converted
@@ -10583,15 +10548,26 @@ public class App extends PApplet {
     return s.toString();
   }
 
+  // Bearings for ring2's 8 circle points (degrees clockwise from
+  // north): N, NE, E, SE, S, SW, W, NW.
+  float[] CIRCLE_BEARINGS = { 0, 45, 90, 135, 180, 225, 270, 315 };
+
   // Exports every requested center's samples - across every time/
   // layer/level/member currently loaded for this domain/run - into
   // one shared, self-contained XML file (one file per model-run, per
   // the locked-in file convention). There is no name/id for a center
   // anywhere in this file: a center's own ring0 sample's lon/lat *is*
-  // its identity, and every ring1 sample is grid-adjacent to exactly
-  // one ring0 point, so grouping falls out of the data itself with
-  // no extra field needed - as long as requested centers are spaced
+  // its identity, and every ring1/ring2 sample is near exactly one
+  // ring0 point, so grouping falls out of the data itself with no
+  // extra field needed - as long as requested centers are spaced
   // further apart than one ring, true for any real station network.
+  //
+  // Point count is fixed and small regardless of the requested km:
+  // ring0 (1 point) always; ring1 (8 grid-index neighbors) and ring2
+  // (8 true-circle points at the requested km, deterministic sources
+  // only) added when km > 0. Ensembles never get ring2 - each point
+  // already costs ~DATA_numMembers samples, so they stay capped at
+  // ring0+ring1 (9 points) regardless of km.
   void exportRunSamplesXML (
     float[] centerKm, float[] centerLat, float[] centerLon, String outFile
   ) {
@@ -10604,12 +10580,28 @@ public class App extends PApplet {
       Sample_StationLon = centerLon[c];
       Sample_StationLat = centerLat[c];
 
-      int maxRing = ringCountFor(isEnsemble, centerKm[c], centerLat[c]);
-      int[][] offsets = buildRingOffsets(maxRing);
-
       float[] P = getIxIy(centerLon[c], centerLat[c]);
       int centerIx = PApplet.round(P[0]);
       int centerIy = PApplet.round(P[1]);
+
+      // Each entry is {ix, iy, ring}.
+      java.util.ArrayList<int[]> points = new java.util.ArrayList<int[]>();
+      points.add(new int[] { centerIx, centerIy, 0 });
+
+      if (centerKm[c] > 0) {
+        for (int[] offset : buildRingOffsets(1)) {
+          if (offset[2] == 0) continue; // ring0 already added above
+          points.add(new int[] { centerIx + offset[0], centerIy + offset[1], 1 });
+        }
+
+        if (!isEnsemble) {
+          for (float bearing : CIRCLE_BEARINGS) {
+            float[] dest = destinationPoint(centerLon[c], centerLat[c], bearing, centerKm[c]);
+            float[] Pd = getIxIy(dest[0], dest[1]);
+            points.add(new int[] { PApplet.round(Pd[0]), PApplet.round(Pd[1]), 2 });
+          }
+        }
+      }
 
       for (int layerID = 0; layerID < DATA_numLayers; layerID++) {
         for (int levelID = 0; levelID < DATA_numLevels; levelID++) {
@@ -10619,12 +10611,8 @@ public class App extends PApplet {
 
           for (int timeID = 0; timeID < DATA_numTimes; timeID++) {
             for (int memberID = 0; memberID < DATA_numMembers; memberID++) {
-              for (int[] offset : offsets) {
-                int ix = centerIx + offset[0];
-                int iy = centerIy + offset[1];
-                int distRing = offset[2];
-
-                String sample = buildSampleXML(timeID, layerID, levelID, memberID, ix, iy, distRing, isEnsemble);
+              for (int[] pt : points) {
+                String sample = buildSampleXML(timeID, layerID, levelID, memberID, pt[0], pt[1], pt[2], isEnsemble);
                 if (sample != null) {
                   body.append(sample).append("\n");
                 }
