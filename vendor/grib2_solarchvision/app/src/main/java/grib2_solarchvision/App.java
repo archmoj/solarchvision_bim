@@ -10487,12 +10487,44 @@ public class App extends PApplet {
   // radius (applied independently per member); deterministic
   // sources convert the radius to a ring count using the live-
   // decoded grid spacing.
-  int ringCountFor (boolean isEnsemble, float ringWindowRadiusKm) {
+  int ringCountFor (boolean isEnsemble, float ringWindowRadiusKm, float centerLatDeg) {
     if (ringWindowRadiusKm <= 0) return 0;
     if (isEnsemble) return 1;
-    float cellKm = PApplet.min(abs(gridDx), abs(gridDy));
+
+    float cellKm;
+    if ((gridTypeOfProjection == 20) || (gridTypeOfProjection == 30)) {
+      // Polar stereographic / Lambert conformal (HRDPS, HRRR): Dx/Dy
+      // are already in km - confirmed by the existing projection math
+      // elsewhere in this file, which divides km-scale distances by
+      // gridDx/gridDy directly.
+      cellKm = PApplet.min(abs(gridDx), abs(gridDy));
+    }
+    else {
+      // Lat/lon or rotated lat/lon (GEPS, REPS, GDPS, RDPS, GFS): Dx/Dy
+      // are in DEGREES, not km. Dividing a km radius by a degree
+      // spacing silently produces a wildly oversized ring (e.g. 50km /
+      // 0.09deg = ~556 rings instead of ~5) - that was the actual bug
+      // behind the 125MB RDPS output. Convert degrees to km first,
+      // using the center's own latitude for the longitude-degree
+      // conversion (longitude degrees shrink toward the poles).
+      float kmPerDegLat = (PI / 180.0f) * FLOAT_r_Earth_km;
+      float kmPerDegLon = kmPerDegLat * PApplet.max(0.1f, cos_ang(centerLatDeg));
+      cellKm = PApplet.min(abs(gridDy) * kmPerDegLat, abs(gridDx) * kmPerDegLon);
+    }
+
     if (cellKm <= 0) return 0;
-    return PApplet.max(0, PApplet.round(ringWindowRadiusKm / cellKm));
+
+    int ringCount = PApplet.max(0, PApplet.round(ringWindowRadiusKm / cellKm));
+
+    // Safety net: whatever the cause, a request should never be able
+    // to blow up memory/output size by demanding a huge ring.
+    int MAX_RING = 50;
+    if (ringCount > MAX_RING) {
+      println("WARNING: requested ring (" + ringCount + ") exceeds safety cap " + MAX_RING + " - clamping.");
+      ringCount = MAX_RING;
+    }
+
+    return ringCount;
   }
 
   // Samples one grid point's already-decoded, already-unit-converted
@@ -10561,7 +10593,7 @@ public class App extends PApplet {
       Sample_StationLon = centerLon[c];
       Sample_StationLat = centerLat[c];
 
-      int maxRing = ringCountFor(isEnsemble, centerKm[c]);
+      int maxRing = ringCountFor(isEnsemble, centerKm[c], centerLat[c]);
       int[][] offsets = buildRingOffsets(maxRing);
 
       float[] P = getIxIy(centerLon[c], centerLat[c]);
