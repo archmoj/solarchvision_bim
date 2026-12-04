@@ -332,6 +332,8 @@ The 3D environment supports perspective and orthographic views, surface and edge
 
 <p align="center"><sub><code>Shade.Viewport</code>—the pre-baked per-pixel render applied back as the model's own shading, cast shadows included (<code>command/test/views.svs</code>).</sub></p>
 
+Once the sun sets, the sky dome shows a real night sky rather than a procedural pattern: a Milky Way photo texture that rotates correctly through the night around the celestial pole—fixed stars overhead, everything else turning with them—tilted to the real ~60.2° angle between the galactic and ecliptic planes. Mercury, Venus, Mars, Jupiter, and Saturn appear individually in that same sky, each at its own real orbital position for the project's current date and time, and can be shown or hidden together from the **Visibility** menu's **Show/Hide Planets**. It's the same astronomy driving the Sun/Moon/planets ephemeris export and the Moon-phase-based spring-tide scheduling described elsewhere in this document—not a separate decorative layer.
+
 ### Calibrated shading at multiple levels
 
 SOLARCHVISION-BIM provides complementary shading and solar-impact calculations at several spatial and display levels. These include global calculations based on surface orientation and inclination, vertex-level evaluation, pixel-level evaluation in a camera render, and calculations on model sections. The methods are calibrated to produce results that agree across these representations, allowing a study to be inspected at different levels of detail without treating each display method as an unrelated analysis.
@@ -798,7 +800,7 @@ The application includes a 3D geometry system for points, faces, solids, groups,
 
 Import workflows support IFC, gbXML, OBJ, DAE, DXF, GLB, PLY, LAS, and STL files. The exact geometry and information retained depend on the format and source file. LAS point clouds can be meshed into surfaces during import, with options available through the import dialog.
 
-The interface provides 3D, world/geographic, and study/time views. Rendering supports perspective and orthographic cameras, surface and edge display, analytical overlays, and cached or clipped rendering for interactive performance. Dedicated SOLARCHVISION render actions combine pre-bake and post-processing for the current viewport or all sections. Calibrated solar/shading workflows operate at global orientation/inclination, vertex, pixel (camera-render), and section levels. Separate undo/redo histories support the 3D scene, 3D viewport, geographic station state, and 2D study graph.
+The interface provides 3D, world/geographic, and study/time views. Rendering supports perspective and orthographic cameras, surface and edge display, analytical overlays, and cached or clipped rendering for interactive performance. The night sky renders a Milky Way photo texture with real diurnal rotation and galactic-plane tilt, plus Mercury through Saturn individually positioned and independently toggleable. Dedicated SOLARCHVISION render actions combine pre-bake and post-processing for the current viewport or all sections. Calibrated solar/shading workflows operate at global orientation/inclination, vertex, pixel (camera-render), and section levels. Separate undo/redo histories support the 3D scene, 3D viewport, geographic station state, and 2D study graph.
 
 ### Solar, shade, and environmental analysis
 
