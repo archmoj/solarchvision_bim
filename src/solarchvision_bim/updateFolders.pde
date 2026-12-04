@@ -79,6 +79,7 @@ void update_input_folders () {
 
   Moon3D.Filename = Folder_Input + "/images/moon/Moon.jpg";
   Sun3D.Filename = Folder_Input + "/images/sun/Sun.jpg";
+  Sky3D.Filename = Folder_Input + "/images/universe/8k_stars_milky_way.jpg";
 
   // Venus uses its own atmosphere texture, not its surface one - the
   // surface map is a radar composite (its real cloud deck is opaque at

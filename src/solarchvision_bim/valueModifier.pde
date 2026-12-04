@@ -3724,6 +3724,24 @@ class ValueModifier {
     }
     return out;
   }
+  boolean Sky3DDisplayStarsTexture (int created) {
+    int u1 = 0; // updateSTUDY
+    int u2 = 1; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    boolean out = false;
+    String command = "Sky3D Display Stars Texture";
+    if (created == 0) {
+      putValueAction(command,
+        () -> (Sky3D.displayStarsTexture ? 1f : 0f),
+        (v) -> { Sky3D.displayStarsTexture = (v >= 0.5f); },
+        0, 1, 1,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, Sky3D.displayStarsTexture);
+    }
+    return out;
+  }
   boolean Sun3DDisplayPath (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 1; // updateWIN3D

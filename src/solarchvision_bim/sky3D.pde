@@ -4,6 +4,22 @@ class Sky3D {
 
   boolean displaySurface = true;
 
+  // Real night-sky photo backdrop, shown in place of the plain flat
+  // nightFlatColor whenever skyIsBlack() is true and a flat (non-
+  // solar-shaded) draw is happening - cacheWriteDomeFlat() below picks
+  // between the two. Static: mapped onto the dome's own fixed
+  // direction vectors with a plain longitude/latitude formula, not
+  // tied to SHADE_HOUR_ANGLE or the station's sidereal time the way
+  // Starfield3D's own procedural points are - a decorative backdrop,
+  // not a real star field.
+  boolean displayStarsTexture = true;
+  String Filename;
+  PImage Map;
+
+  void load_images () {
+    if (this.Filename != null) this.Map = loadImage(this.Filename);
+  }
+
   int displayTessellation = 3;
 
   float radius = 50000; //10km:Troposphere 25km:Ozone layer 100km:Karman line.
@@ -56,6 +72,7 @@ class Sky3D {
   // the dome showing the wrong flat color until something else happened
   // to invalidate the cache for an unrelated reason.
   boolean win3DCache_skyIsBlack = false;
+  boolean win3DCache_displayStarsTexture = true;
 
   boolean win3DCache_isValid (int PAL_type, int PAL_direction, float PAL_multiplier) {
     return this.win3DCache != null &&
@@ -67,7 +84,8 @@ class Sky3D {
       this.win3DCache_PAL_direction       == PAL_direction &&
       this.win3DCache_PAL_multiplier      == PAL_multiplier &&
       this.win3DCache_impactDisplayDay    == impactDisplayDay &&
-      this.win3DCache_skyIsBlack          == this.skyIsBlack();
+      this.win3DCache_skyIsBlack          == this.skyIsBlack() &&
+      this.win3DCache_displayStarsTexture == this.displayStarsTexture;
   }
 
   void win3DCache_recordState (int PAL_type, int PAL_direction, float PAL_multiplier) {
@@ -80,6 +98,7 @@ class Sky3D {
     this.win3DCache_PAL_multiplier      = PAL_multiplier;
     this.win3DCache_impactDisplayDay    = impactDisplayDay;
     this.win3DCache_skyIsBlack          = this.skyIsBlack();
+    this.win3DCache_displayStarsTexture = this.displayStarsTexture;
   }
 
   // Whether the Sun is at or below the horizon right now - same
@@ -349,7 +368,16 @@ class Sky3D {
       this.win3DCache_recordState(PAL_type, PAL_direction, PAL_multiplier);
     }
 
+    // REPEAT, bracketed right around this one shape - see
+    // cacheWriteFaceWIN3DNightTexture()'s own comment on why the dome's
+    // real texture seam needs it - then back to the renderer's default
+    // (CLAMP) immediately after, so this doesn't linger and affect any
+    // other texture (a planet's own globe, say) drawn later into this
+    // same WIN3D.graphics this frame.
+    boolean usingStarsTexture = this.displayStarsTexture && this.skyIsBlack() && this.Map != null;
+    if (usingStarsTexture) WIN3D.graphics.textureWrap(REPEAT);
     WIN3D.graphics.shape(this.win3DCache);
+    if (usingStarsTexture) WIN3D.graphics.textureWrap(CLAMP);
   }
 
   // Rebuilds the cached dome. Same two branches, same math and same
@@ -371,6 +399,8 @@ class Sky3D {
     shape.noStroke();
 
     boolean shaded = (WIN3D.shadingMode == SHADE.Global_Solar) || (WIN3D.shadingMode == SHADE.Vertex_Solar);
+
+    if (!shaded && this.displayStarsTexture && this.Map == null) this.load_images();
 
     if (shaded) {
       for (int f = 0; f < skyFaces.length; f++) {
@@ -423,6 +453,20 @@ class Sky3D {
   }
 
   void cacheWriteDomeFlat (PShape shape) {
+    boolean useTexture = this.displayStarsTexture && this.skyIsBlack() && this.Map != null;
+
+    if (useTexture) {
+      shape.noTint();
+      shape.texture(this.Map);
+      for (int f = 0; f < skyFaces.length; f++) {
+        float[][][] subFaces = getTessellatedSubFaces(f, this.displayTessellation);
+        for (int n = 0; n < subFaces.length; n++) {
+          cacheWriteFaceWIN3DNightTexture(shape, subFaces[n]);
+        }
+      }
+      return;
+    }
+
     color fillColor = this.currentFlatColor();
     for (int f = 0; f < skyFaces.length; f++) {
       shape.fill(fillColor); // same flat color regardless of shade mode here
@@ -432,6 +476,72 @@ class Sky3D {
                       -skyVertices[vNo][1] * this.radius * this.scale * WIN3D.scale,
                       skyVertices[vNo][2] * this.radius * this.scale * WIN3D.scale);
       }
+    }
+  }
+
+  // Plain equirectangular mapping of each (already unit-length, see
+  // computeTessellatedSubFaces()'s own vec3_unit call) vertex direction
+  // straight onto Map - longitude = atan2(z, x), latitude = asin(y),
+  // an arbitrary but fixed choice (this texture carries no real-world
+  // orientation to align to) that stays internally consistent frame to
+  // frame since the dome's own vertex directions never change. Static,
+  // not tied to SHADE_HOUR_ANGLE - see this file's own header comment
+  // on displayStarsTexture.
+  //
+  // Working off the TESSELLATED subfaces (same ones
+  // cacheWriteFaceWIN3DShaded uses), not the coarse base skyFaces -
+  // longitude/latitude distort badly interpolated across a face as
+  // large as this dome's own base icosahedron quads.
+  //
+  // SEAM FIX, done relative to a FIXED reference (raw atan2 longitude,
+  // no per-face offset) rather than each quad's own first vertex: an
+  // earlier version unwrapped relative to subFace[0]'s own longitude
+  // (the same Earth3D.unwrapLon() trick earth3D.pde's own texture
+  // mapping uses for the antimeridian), but that reference is
+  // arbitrary and differs quad to quad, so neighboring quads along
+  // almost any base-icosahedron-face boundary could independently
+  // decide to wrap a SHARED vertex's longitude by a different multiple
+  // of 360 - visible as thin seam lines along many base-face edges,
+  // not just the texture's own true +-180 seam. Checking each quad's
+  // own four RAW longitudes for a >180 spread (the standard fix for a
+  // quad straddling an atan2 branch cut) and shifting only the
+  // negative corners by +360 is deterministic from the raw vertex
+  // directions alone - two quads sharing a vertex that ISN'T near the
+  // true seam always compute the same raw longitude for it and apply
+  // the same (null) correction, so those boundaries line up exactly.
+  // Only quads actually straddling the texture's own true seam still
+  // disagree with their non-straddling neighbor there, which is why
+  // build_win3DCache() also turns on REPEAT texture wrapping before
+  // drawing this dome - an equirectangular sky photo's own left and
+  // right edges are the same sky, so sampling past 0 or 1 there reads
+  // the correct neighboring pixels instead of smearing the edge
+  // column, and that one real seam all but disappears into the
+  // texture's own starfield.
+  void cacheWriteFaceWIN3DNightTexture (PShape shape, float[][] subFace) {
+    float[] lonDeg = new float[subFace.length];
+    float minLon = Float.MAX_VALUE, maxLon = -Float.MAX_VALUE;
+    for (int s = 0; s < subFace.length; s++) {
+      lonDeg[s] = funcs.atan2_ang(subFace[s][2], subFace[s][0]);
+      minLon = min(minLon, lonDeg[s]);
+      maxLon = max(maxLon, lonDeg[s]);
+    }
+    boolean straddlesSeam = (maxLon - minLon) > 180;
+
+    for (int s = 0; s < subFace.length; s++) {
+      float lon = lonDeg[s];
+      if (straddlesSeam && lon < 0) lon += 360;
+      float latDeg = funcs.asin_ang(constrain(subFace[s][1], -1, 1));
+
+      float u = (lon + 180) / 360.0;
+      float v = 0.5 - (latDeg / 180.0);
+
+      shape.vertex(
+        subFace[s][0] * this.radius * this.scale * WIN3D.scale,
+        -subFace[s][1] * this.radius * this.scale * WIN3D.scale,
+        subFace[s][2] * this.radius * this.scale * WIN3D.scale,
+        u * this.Map.width,
+        v * this.Map.height
+      );
     }
   }
 
@@ -499,6 +609,7 @@ class Sky3D {
 
   public void to_XML (XML xml) {    XML parent = xml.addChild(this.CLASS_STAMP);
     XML_setBoolean(parent, "displaySurface", this.displaySurface);
+    XML_setBoolean(parent, "displayStarsTexture", this.displayStarsTexture);
     XML_setInt(parent, "displayTessellation", this.displayTessellation);
     XML_setFloat(parent, "radius", this.radius);
     XML_setInt(parent, "activeColorScaleIndex", this.activeColorScaleIndex);
@@ -516,6 +627,7 @@ class Sky3D {
 
   public void from_XML (XML xml) {    XML parent = xml.getChild(this.CLASS_STAMP);
     this.displaySurface = XML_getBoolean(parent, "displaySurface");
+    this.displayStarsTexture = XML_getBoolean(parent, "displayStarsTexture");
     this.displayTessellation = XML_getInt(parent, "displayTessellation");
     this.radius = XML_getFloat(parent, "radius");
     this.activeColorScaleIndex = XML_getInt(parent, "activeColorScaleIndex");

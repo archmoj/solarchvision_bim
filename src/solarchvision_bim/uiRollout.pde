@@ -500,6 +500,7 @@ class UI_rollout {
     vm.WindRoseDisplayImage(0);
     vm.WindRosePlaneSize(0);
     vm.Sky3DDisplaySurface(0);
+    vm.Sky3DDisplayStarsTexture(0);
     vm.Sun3DDisplayPath(0);
     vm.Sun3DDisplayPattern(0);
     vm.currentCameraIndex(0);
@@ -1110,6 +1111,7 @@ class UI_rollout {
       // plane, so each now gets its own tab.
       if (this.child == CHILD_GEOMETRY_SKY) {
         Sky3D.displaySurface = vm.Sky3DDisplaySurface(1);
+        Sky3D.displayStarsTexture = vm.Sky3DDisplayStarsTexture(1);
         Sky3D.displayTessellation = vm.Sky3DDisplayTessellation(1);
         Sky3D.radius = vm.Sky3DRadius(1);
         Tropo3D.displaySurface = vm.Tropo3DDisplaySurface(1);
