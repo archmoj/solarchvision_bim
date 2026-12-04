@@ -10500,16 +10500,27 @@ public class App extends PApplet {
       cellKm = PApplet.min(abs(gridDx), abs(gridDy));
     }
     else {
-      // Lat/lon or rotated lat/lon (GEPS, REPS, GDPS, RDPS, GFS): Dx/Dy
-      // are in DEGREES, not km. Dividing a km radius by a degree
-      // spacing silently produces a wildly oversized ring (e.g. 50km /
-      // 0.09deg = ~556 rings instead of ~5) - that was the actual bug
-      // behind the 125MB RDPS output. Convert degrees to km first,
-      // using the center's own latitude for the longitude-degree
-      // conversion (longitude degrees shrink toward the poles).
+      // Lat/lon or rotated lat/lon (GEPS, REPS, GDPS, RDPS, GFS): this
+      // decoder never actually populates Dx/Dy for these two grid
+      // types - confirmed by reading the decode code, which only ever
+      // assigns Dx/Dy inside the polar-stereographic/Lambert branches;
+      // for lat/lon and rotated lat/lon, Dx/Dy silently stay at their
+      // unused class default of 1. Treating that 1 as "1 degree" (or
+      // worse, "1 km") produced a wrong ring size either way - that was
+      // the actual bug behind the 125MB RDPS output, not simply a
+      // degrees-vs-km mixup as first diagnosed. Derive the real degree
+      // spacing instead from the grid's own bounding box and point
+      // count (La1/La2/Lo1/Lo2/Nx/Ny - all reliably decoded for every
+      // grid type), then convert to km using the center's own latitude
+      // for the longitude conversion (longitude degrees shrink toward
+      // the poles).
+      float degSpacingLat = (gridNy > 1) ? (abs(gridLa2 - gridLa1) / (gridNy - 1)) : 0;
+      float degSpacingLon = (gridNx > 1) ? (abs(gridLo2 - gridLo1) / (gridNx - 1)) : 0;
+
       float kmPerDegLat = (PI / 180.0f) * FLOAT_r_Earth_km;
       float kmPerDegLon = kmPerDegLat * PApplet.max(0.1f, cos_ang(centerLatDeg));
-      cellKm = PApplet.min(abs(gridDy) * kmPerDegLat, abs(gridDx) * kmPerDegLon);
+
+      cellKm = PApplet.min(degSpacingLat * kmPerDegLat, degSpacingLon * kmPerDegLon);
     }
 
     if (cellKm <= 0) return 0;
