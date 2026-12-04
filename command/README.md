@@ -532,7 +532,14 @@ This page has two parts:
     that same intermediate quantity (harmless there - a private value
     feeding straight into their own self-consistent x/y/z math - but
     not the convention an external reader of a field literally named
-    "declination" would expect). Alongside the `<sample>` blocks, one
+    "declination" would expect). `sun_estimate` also carries
+    `low_angle_glare` (`true`/`false`): the Sun is above the horizon
+    but below a 20-degree altitude threshold - a plausible low-sun
+    glare source through any west- or east-facing surface, regardless
+    of which way a given building actually faces, since this export
+    has no building-orientation input to narrow it further (cross-
+    check against `azimuth` in the same sample for a specific window).
+    Alongside the `<sample>` blocks, one
     `<day>` block per calendar day in the range carries that day's
     `dawn_astronomical`/`dawn_nautical`/`dawn_civil`/`sunrise`/
     `sunset`/`dusk_civil`/`dusk_nautical`/`dusk_astronomical` as UTC
@@ -543,7 +550,11 @@ This page has two parts:
     night length (this day's `dusk_astronomical` to the *following*
     day's `dawn_astronomical`) split into hours the Moon is above the
     horizon during that night versus genuinely moonless, as decimal
-    hours. Written to
+    hours. Each `<day>` also carries `glare_morning_start`/
+    `glare_morning_end`/`glare_evening_start`/`glare_evening_end` (UTC
+    `yyyy-MM-ddTHH:mm` strings bounding the two low-sun windows the
+    per-sample `low_angle_glare` flag traces out) and `glare_hours`,
+    their combined decimal-hour width. Written to
     `Folder_Export3D/ephemeris_<date>.xml` (or
     `ephemeris_<startDate>_<endDate>.xml` for a multi-day range), or
     `..._<lat>N|S_<lon>E|W.xml` when an explicit lat/lon override is

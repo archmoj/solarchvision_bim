@@ -34,6 +34,23 @@
 // See ephemerisUtcMoonlitHours below for the numeric (not closed-form)
 // integration this needed and why.
 //
+// STEP 4: solar glare-period flagging. Each <sample>'s sun_estimate
+// now also carries a "low_angle_glare" boolean (true when the Sun is
+// above the horizon but below GLARE_ALTITUDE_THRESHOLD_DEG - up, but
+// low enough to be a plausible glare source through any west- or
+// east-facing surface, regardless of which way a given building
+// actually faces, since this export has no building-orientation input
+// to narrow it further; azimuth is already in the same sample for a
+// consumer who wants to cross-check against a specific window). Each
+// <day> block also gets the morning/evening low-sun windows this flag
+// traces out (glare_morning_start/end, glare_evening_start/end) and
+// their combined glare_hours, using the SAME closed-form altitude
+// formula civil/nautical/astronomical twilight already use (just with
+// a positive target altitude instead of a negative one) - see the
+// STEP-4-FIX note on ephemerisUtcAltitudeHourAngleRaw below for a real
+// bug this generalization step turned up in that formula, found and
+// fixed before this feature was built on top of it.
+//
 // DELIBERATELY UTC-NATIVE, UNLIKE EVERY OTHER DATE/TIME SITE IN THIS
 // APP: SHADE_HOUR_ANGLE (shadeViewport3D.pde) - the HourAngleOrigin
 // every *other* SunPosition()/MoonPosition() call site in this app
@@ -81,6 +98,14 @@
 // function it mirrors - functions.pde's own SunPosition()/MoonPosition()
 // - so the two can never drift apart silently; a future change to
 // either belongs in both places.
+
+// Below what altitude a risen Sun counts as "low-angle glare" for
+// this export's own flagging (STEP 4). 20 degrees is a commonly cited
+// rule-of-thumb threshold for problematic low-sun glare in building/
+// driving contexts - picked as a reasonable, documented default, not
+// derived from any one standard; change this single constant to
+// retune it; nothing else in this file depends on its exact value.
+final float GLARE_ALTITUDE_THRESHOLD_DEG = 20.0;
 
 // Validates a candidate stepMinutes: must divide 60 evenly (a whole
 // number of samples per hour - 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30,
@@ -135,28 +160,88 @@ String ephemerisUtcFilename (String startDate, String endDate, boolean isOverrid
 // DateAngle) - which is hardcoded to altitude 0 (true horizon) - to an
 // arbitrary target altitude, for the civil/nautical/astronomical
 // twilight boundaries sunriseHourAngle_Raw itself has no way to
-// express. Same derivation, one step earlier: sunriseHourAngle_Raw's
-// own "q = -(tan(Declination)*tan(Latitude))" is exactly this
-// formula's altitude=0 case (sin(0) = 0 cancels the numerator's first
-// term), so this is a strict generalization, not a different model -
-// confirmed algebraically before writing it, not just by inspection.
-// Same edge-case handling as sunriseHourAngle_Raw (q > 1: sun never
-// reaches this altitude from below; q < -1: sun never drops below it)
-// - and the same known simplification at extreme latitudes that
-// sunriseHourAngle_Raw/Sunrise()/Sunset() already have (a polar-day and
-// a polar-night both collapse to the same 0/24 boundary values here,
-// since neither distinguishes "always above" from "always below" any
-// further downstream) - not fixed here, since fixing it would mean
-// touching the existing Sunrise/Sunset/DayTime functions this
-// generalization deliberately leaves untouched.
+// express, and (added for glare flagging below) arbitrary positive
+// altitudes too.
+//
+// BUG FOUND AND FIXED while deriving this same formula a second time
+// for glare flagging: the version first shipped with the twilight
+// feature computed "raw" as plain acos_ang(q)/15, with
+// q = sin(altitudeDeg) - sin(Latitude)*sin(Declination) over
+// cos(Latitude)*cos(Declination) - which only happens to be correct
+// at altitudeDeg=0 (where it reduces, sign and all, to
+// sunriseHourAngle_Raw's own formula - the "confirmed algebraically"
+// check this comment used to cite). For any OTHER altitude it has both
+// a sign error on the sin(Latitude)*sin(Declination) cross term AND is
+// missing a "12 minus" wrapper that sunriseHourAngle_Raw's own 0-degree
+// case gets for free from a coincidental acos(-x) = 180-acos(x)
+// identity, two separate mistakes that cancel out only when
+// altitudeDeg=0. The practical symptom: dawn_civil/dawn_nautical/
+// dawn_astronomical came out LATER than sunrise instead of earlier
+// (verified numerically for Toronto, 2026-12-21: the old formula put
+// dawn_astronomical at 15:22 UTC, nearly 2.5 hours AFTER sunrise at
+// 12:53 UTC, which is physically impossible - astronomical dawn must
+// precede sunrise). The corrected formula below puts it at 11:04 UTC
+// (6:04am local), matching real-world published values for that
+// date/latitude; sunrise/sunset themselves were never affected, since
+// they go through Sunrise()/Sunset() directly, not this function -
+// only the three twilight thresholds (and now the glare threshold)
+// were wrong. Because darkness_hours/moonlit_hours/moonless_hours
+// (below) are built from this same function's dusk_astronomical/
+// dawn_astronomical outputs, this single fix also corrects those -
+// no other code changes needed there, since the "evening crossing is
+// the mirror of the morning crossing around solar noon" relationship
+// those use ("24.0 - raw - eot") is a real symmetry of the underlying
+// physics (constant declination across one day, same approximation
+// Sunrise()/Sunset() already make) and holds at any altitude, not just
+// zero - it was only the morning raw value itself that was wrong.
+//
+// Corrected derivation: this app's own SunPosition()/MoonPosition()
+// internally use a Declination variable with the opposite sign from
+// real-world convention (the same sign flip this session's own
+// per-sample sun_estimate/moon_estimate declination fields already
+// correct for with a separate negation - see this file's header
+// comment). Working through SunPosition()'s own x/y/z formula
+// algebraically (not just pattern-matching sunriseHourAngle_Raw) shows
+// its "HourAngle" parameter is literally the local mean solar CLOCK
+// HOUR (noon = 12, midnight = 0/24) once EquationOfTime is folded in -
+// exactly the same quantity Sunrise()/Sunset() already return as "raw"
+// - and that the correct general altitude-crossing formula, in terms
+// of this file's own internal (sign-flipped) Declination, is
+// raw = 12 - acos(q)/15 with
+// q = [sin(altitudeDeg) + sin(Latitude)*sin(Declination)] /
+//     [cos(Latitude)*cos(Declination)]
+// (note the PLUS on the cross term, and the "12 minus" wrapper - both
+// missing from the original). At altitudeDeg=0 this reduces exactly to
+// sunriseHourAngle_Raw's own raw (verified both algebraically and
+// numerically), so Sunrise()/Sunset() still don't need to call this at
+// all; they're kept as direct calls to the unchanged original
+// function.
+//
+// Edge cases, re-derived for the corrected formula (not copied from
+// the old one, whose q had the opposite sign): q > 1 means this
+// altitude is unreachable from below anywhere in the day (the day's
+// own maximum, at solar noon, never reaches it) - returning 12.0
+// collapses both the "dawn" and (via the 24-raw mirror) "dusk" derived
+// from it onto solar noon, i.e. a zero-width "above this altitude"
+// window, correctly representing "never reaches it, even briefly, at
+// noon" for a target altitude that's out of reach. q < -1 means the
+// sun never drops below this altitude at all (even at its lowest,
+// local midnight) - returning 0.0 spans the derived dawn/dusk across
+// the full 0..24 range, correctly representing "above this altitude
+// all day and all night." Same known simplification as
+// sunriseHourAngle_Raw/Sunrise()/Sunset() at extreme latitudes (a
+// polar-day-like and a polar-night-like case for THIS altitude
+// threshold aren't told apart any further downstream) - not fixed
+// here, for the same reason as before: fixing it would mean touching
+// those existing, unrelated functions.
 float ephemerisUtcAltitudeHourAngleRaw (float Latitude, float DateAngle, float altitudeDeg) {
   float declination = 23.5 * funcs.sin_ang(DateAngle - 180.0);
-  float numerator = funcs.sin_ang(altitudeDeg) - funcs.sin_ang(Latitude) * funcs.sin_ang(declination);
+  float numerator = funcs.sin_ang(altitudeDeg) + funcs.sin_ang(Latitude) * funcs.sin_ang(declination);
   float denominator = funcs.cos_ang(Latitude) * funcs.cos_ang(declination);
   float q = numerator / denominator;
-  if (q > 1.0) return 0.0;
-  if (q < -1.0) return 24.0;
-  return funcs.acos_ang(q) / 15.0;
+  if (q > 1.0) return 12.0;
+  if (q < -1.0) return 0.0;
+  return 12.0 - funcs.acos_ang(q) / 15.0;
 }
 
 // Converts a "HourAngleOrigin"-space value (the same space
@@ -366,6 +451,37 @@ void exportEphemerisUtcCore (int startYear, int startMonth, int startDay, int en
     p6xmlAddChildFloat(dayEl, "moonlit_hours", (float) moonlitHours);
     p6xmlAddChildFloat(dayEl, "moonless_hours", (float) moonlessHours);
 
+    // Low-sun glare windows - same closed-form shape as the twilight
+    // fields above, just at a positive target altitude
+    // (GLARE_ALTITUDE_THRESHOLD_DEG) instead of a negative one: the
+    // morning window runs from sunrise until the Sun first climbs
+    // above that altitude, the evening window (the 24-raw mirror of
+    // the morning one, same symmetry dusk_*/dawn_* already rely on)
+    // from when it drops back below until sunset. sunriseRaw0 is
+    // ephemerisUtcAltitudeHourAngleRaw at altitude 0 - deliberately
+    // NOT funcs.Sunrise()/Sunset() here (unlike the twilight block
+    // above), because glare_hours below needs the plain RAW values
+    // (eot cancels in the subtraction) rather than the eot-corrected
+    // origin values ephemerisUtcFormatEventFromOrigin expects for the
+    // printed start/end times - both are derived from the same two
+    // raw numbers, just combined differently.
+    float sunriseRaw0 = ephemerisUtcAltitudeHourAngleRaw(latF, dateAngle, 0.0);
+    float glareRaw = ephemerisUtcAltitudeHourAngleRaw(latF, dateAngle, GLARE_ALTITUDE_THRESHOLD_DEG);
+
+    p6xmlAddChildText(dayEl, "glare_morning_start", ephemerisUtcFormatEventFromOrigin(sunriseRaw0 - eot, epochDay, lonF));
+    p6xmlAddChildText(dayEl, "glare_morning_end", ephemerisUtcFormatEventFromOrigin(glareRaw - eot, epochDay, lonF));
+    p6xmlAddChildText(dayEl, "glare_evening_start", ephemerisUtcFormatEventFromOrigin(24.0 - glareRaw - eot, epochDay, lonF));
+    p6xmlAddChildText(dayEl, "glare_evening_end", ephemerisUtcFormatEventFromOrigin(24.0 - sunriseRaw0 - eot, epochDay, lonF));
+
+    // Combined width of both windows. glareRaw >= sunriseRaw0 always
+    // (reaching a higher altitude can never take less time from
+    // sunrise than reaching the horizon does), so this is never
+    // negative by construction - the Math.max is only a float-
+    // precision safety net, not a sign of a real edge case like
+    // darkness_hours' own clamp above.
+    double glareHours = Math.max(0.0, 2.0 * (glareRaw - sunriseRaw0));
+    p6xmlAddChildFloat(dayEl, "glare_hours", (float) glareHours);
+
     for (int minuteOfDay = 0; minuteOfDay < 1440; minuteOfDay += stepMinutes) {
       int hh = minuteOfDay / 60;
       int mm = minuteOfDay % 60;
@@ -446,6 +562,14 @@ void exportEphemerisUtcCore (int startYear, int startMonth, int startDay, int en
       p6xmlAddChildFloat(sunEl, "hour_angle", sunHourAngle);
       p6xmlAddChildFloat(sunEl, "altitude", sunAltitude);
       p6xmlAddChildFloat(sunEl, "azimuth", sunAzimuth);
+      // Per-sample low-sun-glare flag (STEP 4) - true only while the
+      // Sun is actually up (altitude > 0) and still below
+      // GLARE_ALTITUDE_THRESHOLD_DEG; this is the same morning/evening
+      // window the <day> block's own glare_* fields trace out in
+      // closed form, just evaluated sample-by-sample for a consumer
+      // that wants the flag at whatever stepMinutes resolution it
+      // already asked for.
+      p6xmlAddChildText(sunEl, "low_angle_glare", (sunAltitude > 0 && sunAltitude < GLARE_ALTITUDE_THRESHOLD_DEG) ? "true" : "false");
 
       XML moonEl = sample.addChild("moon_estimate");
       p6xmlAddChildFloat(moonEl, "declination", moonDeclination);
