@@ -460,6 +460,7 @@ class UndoRedoViewport3DTest {
     app.Sun3D.displayPattern = !app.Sun3D.displayPattern;
     app.Sun3D.displaySurface = !app.Sun3D.displaySurface;
     app.Moon3D.displaySurface = !app.Moon3D.displaySurface;
+    app.AllPlanets3D.display = !app.AllPlanets3D.display;
     app.Earth3D.displaySurface = !app.Earth3D.displaySurface;
     app.Tropo3D.displaySurface = !app.Tropo3D.displaySurface;
     app.allSolarImpacts.displayImage = !app.allSolarImpacts.displayImage;
@@ -487,6 +488,7 @@ class UndoRedoViewport3DTest {
     boolean sunDisplayPattern = app.Sun3D.displayPattern;
     boolean sunDisplaySurface = app.Sun3D.displaySurface;
     boolean moonDisplaySurface = app.Moon3D.displaySurface;
+    boolean allPlanetsDisplay = app.AllPlanets3D.display;
     boolean earthDisplaySurface = app.Earth3D.displaySurface;
     boolean tropoDisplaySurface = app.Tropo3D.displaySurface;
     boolean solarImpactsDisplayImage = app.allSolarImpacts.displayImage;
@@ -519,6 +521,7 @@ class UndoRedoViewport3DTest {
     assertEquals(sunDisplayPattern, app.Sun3D.displayPattern);
     assertEquals(sunDisplaySurface, app.Sun3D.displaySurface);
     assertEquals(moonDisplaySurface, app.Moon3D.displaySurface);
+    assertEquals(allPlanetsDisplay, app.AllPlanets3D.display);
     assertEquals(earthDisplaySurface, app.Earth3D.displaySurface);
     assertEquals(tropoDisplaySurface, app.Tropo3D.displaySurface);
     assertEquals(solarImpactsDisplayImage, app.allSolarImpacts.displayImage);

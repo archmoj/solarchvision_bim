@@ -2094,6 +2094,12 @@ void build_allActions() {
     view_changed();
   });
 
+  putAction("Show/Hide Planets", () -> {
+    AllPlanets3D.display = !AllPlanets3D.display;
+
+    view_changed();
+  });
+
   putAction("Show/Hide Earth Surface", () -> {
     Earth3D.displaySurface = !Earth3D.displaySurface;
 

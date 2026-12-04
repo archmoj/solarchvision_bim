@@ -437,6 +437,7 @@ class UI_menuBar {
       "Show/Hide Sun Pattern",
       "Show/Hide Sun Surface",
       "Show/Hide Moon Surface",
+      "Show/Hide Planets",
       "Show/Hide Troposphere",
       "Show/Hide Earth Surface",
       ___divider___,
@@ -1159,6 +1160,7 @@ class UI_menuBar {
     map.put(toggleKey(PARENT_VISIBILITY, "Show/Hide Sun Pattern"),   () -> !Sun3D.displayPattern);
     map.put(toggleKey(PARENT_VISIBILITY, "Show/Hide Sun Surface"),   () -> !Sun3D.displaySurface);
     map.put(toggleKey(PARENT_VISIBILITY, "Show/Hide Moon Surface"),  () -> !Moon3D.displaySurface);
+    map.put(toggleKey(PARENT_VISIBILITY, "Show/Hide Planets"),      () -> !AllPlanets3D.display);
     map.put(toggleKey(PARENT_VISIBILITY, "Show/Hide Earth Surface"), () -> !Earth3D.displaySurface);
     map.put(toggleKey(PARENT_VISIBILITY, "Show/Hide Troposphere"),   () -> !Tropo3D.displaySurface);
     map.put(toggleKey(PARENT_VISIBILITY, "Show/Hide Solar Section"), () -> !allSolarImpacts.displayImage);

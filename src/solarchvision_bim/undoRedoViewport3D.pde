@@ -132,6 +132,7 @@ void writeVisibilityToggleState (XML parent) {
   XML_setBoolean(xml, "sunDisplayPattern", Sun3D.displayPattern);
   XML_setBoolean(xml, "sunDisplaySurface", Sun3D.displaySurface);
   XML_setBoolean(xml, "moonDisplaySurface", Moon3D.displaySurface);
+  XML_setBoolean(xml, "allPlanetsDisplay", AllPlanets3D.display);
   XML_setBoolean(xml, "earthDisplaySurface", Earth3D.displaySurface);
   XML_setBoolean(xml, "tropoDisplaySurface", Tropo3D.displaySurface);
   XML_setBoolean(xml, "solarImpactsDisplayImage", allSolarImpacts.displayImage);
@@ -172,6 +173,7 @@ void readVisibilityToggleState (XML parent) {
   Sun3D.displayPattern = XML_getBoolean(xml, "sunDisplayPattern");
   Sun3D.displaySurface = XML_getBoolean(xml, "sunDisplaySurface");
   Moon3D.displaySurface = XML_getBoolean(xml, "moonDisplaySurface");
+  AllPlanets3D.display = XML_getBoolean(xml, "allPlanetsDisplay");
   Earth3D.displaySurface = XML_getBoolean(xml, "earthDisplaySurface");
   Tropo3D.displaySurface = XML_getBoolean(xml, "tropoDisplaySurface");
   allSolarImpacts.displayImage = XML_getBoolean(xml, "solarImpactsDisplayImage");
