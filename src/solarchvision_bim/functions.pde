@@ -845,26 +845,47 @@ class Functions {
   // deliberately not reused here - this function computes the Moon's own
   // hour angle directly instead.
   float[] MoonPosition (float Latitude, float EpochDay, float HourAngleOrigin) {
-    // Calibration anchor for phaseAngle below: a real, well-documented
-    // New Moon - 2000-01-06, 18:13:42 UTC (Brown Lunation Number 953) -
+    // Calibration anchor for phaseAngle below: a real New Moon,
     // expressed as an EpochDay (the same Unix-epoch-anchored day count
-    // TIME.daysFromRealCivilEpoch produces, where 2000-01-01 00:00 UTC
-    // is EpochDay 10957, so 2000-01-06 is EpochDay 10962, plus the
-    // 18:13:42 time-of-day as a day fraction). Independent sources
-    // (e.g. moonblink.info, theskylive.com) agree on this date/time.
-    // Without this anchor, phaseAngle was computed straight from the
-    // raw EpochDay count with no tie to any actual new moon, so the
-    // simulated lunar phase - and therefore the Moon's simulated hour
-    // angle/position, which is driven entirely by phaseAngle below -
-    // could be off from reality by an arbitrary, roughly constant
-    // offset (one checked moment was off by about 288 degrees of
-    // phase, a ~45 degree altitude / ~65 degree azimuth real-world
-    // positional error). This does not anchor declinationDateAngle's
-    // ~27.3-day cycle below, which has the same unanchored-epoch
-    // structure and so can carry a comparable (if smaller) offset; a
-    // similarly solid, commonly-cited reference date for that cycle is
-    // harder to source, and - per this function's own comment above -
-    // its amplitude was already a deliberate simplification.
+    // TIME.daysFromRealCivilEpoch produces) plus its time-of-day as a
+    // day fraction - currently 2026-12-09, 00:51 UTC (moongiant.com's
+    // lunar-phase calendar for December 2026, corroborated to the
+    // minute by almanac.com's own New Moon time for the same date).
+    // Without an anchor like this, phaseAngle was computed straight
+    // from the raw EpochDay count with no tie to any actual new moon,
+    // so the simulated lunar phase - and therefore the Moon's
+    // simulated hour angle/position, which is driven entirely by
+    // phaseAngle below - could be off from reality by an arbitrary,
+    // roughly constant offset (one originally-checked moment, in 2000,
+    // was off by about 288 degrees of phase, a ~45 degree altitude /
+    // ~65 degree azimuth real-world positional error).
+    //
+    // Re-anchored here (and originally anchored, in the same way, to
+    // 2000-01-06 18:13:42 UTC / Brown Lunation Number 953) rather than
+    // left on that first anchor indefinitely: this is a fixed-rate
+    // (SYNODIC_MONTH_DAYS) approximation of a cycle that is not
+    // actually uniform - real synodic months vary roughly 29.18-29.93
+    // days, cycle to cycle, from orbital eccentricity - so error
+    // accumulates the further EpochDay gets from whichever date is
+    // anchored here. This session's own EXPORT.SUNMOON.UTC
+    // verification found an ~11.7 degree (~1-day-equivalent) phase lag
+    // using the 2000 anchor, checked against real-world illumination
+    // data for 2026-12-03 from multiple independent sources
+    // (calendardate.com, calendar-12.com, theskylive.com,
+    // almanac.com) - consistent with ~26 years and 320+ cycles of
+    // exactly this kind of drift. Re-anchoring near the dates this app
+    // is actually used against resets that drift close to zero for the
+    // foreseeable future, at the cost of it starting to accumulate
+    // again, the same way, as further years pass - worth revisiting
+    // again in turn, rather than a permanent fix (which would need
+    // actual lunar perturbation terms, not just a different constant).
+    //
+    // This does not anchor declinationDateAngle's ~27.3-day cycle
+    // below, which has the same unanchored-epoch structure and so can
+    // carry a comparable (if smaller) offset; a similarly solid,
+    // commonly-cited reference date for that cycle is harder to
+    // source, and - per this function's own comment above - its
+    // amplitude was already a deliberate simplification.
     // REFERENCE_NEW_MOON_EPOCH_DAY/SYNODIC_MONTH_DAYS are shared globals
     // (globalVariables.pde) rather than local constants here -
     // Calendars.generateSpringTideExceptionDays() (calendars.pde,

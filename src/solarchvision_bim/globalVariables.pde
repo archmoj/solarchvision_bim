@@ -785,7 +785,34 @@ float Shades_offsetY;
 // going through MoonPosition()'s own Altitude/Azimuth machinery. Kept
 // here, as plain globals, rather than duplicated as local constants in
 // each - one real-world reference value, one place to revisit it.
-final float SYNODIC_MONTH_DAYS = 29.53;
-final float REFERENCE_NEW_MOON_EPOCH_DAY = 10962.0 + (18.0 + 13.0 / 60.0 + 42.0 / 3600.0) / 24.0;
+//
+// SYNODIC_MONTH_DAYS carries one extra digit of the standard mean
+// synodic month (29.530588853 days, vs. the previous 29.53) - free
+// precision, same well-known constant, no formula change - which
+// slows, but does not eliminate, how fast this model's single-anchor,
+// constant-rate approximation drifts away from the real (non-uniform -
+// individual synodic months vary roughly 29.18-29.93 days, due to
+// orbital eccentricity) lunar cycle as time passes from whichever date
+// REFERENCE_NEW_MOON_EPOCH_DAY is anchored to.
+//
+// REFERENCE_NEW_MOON_EPOCH_DAY itself is re-anchored from 2000-01-06
+// 18:13:42 UTC to 2026-12-09 00:51:00 UTC (moongiant.com's lunar-phase
+// calendar for December 2026; corroborated to the minute by
+// almanac.com's own New Moon time for the same date) - this session's
+// own EXPORT.SUNMOON.UTC verification found an ~11.7 degree
+// (~1-day-equivalent) phase lag using the 2000 anchor, checked against
+// real-world illumination data for 2026-12-03 from multiple
+// independent sources (calendardate.com, calendar-12.com,
+// theskylive.com, almanac.com), consistent with ~26 years and 320+
+// cycles of exactly this kind of unavoidable fixed-rate drift having
+// accumulated since that anchor. Re-anchoring here near the dates this
+// app is actually being used against brings that drift back close to
+// zero for the foreseeable future, at the cost of the model starting
+// to drift again, the same way, as further years pass from this new
+// anchor - a deliberate trade for near-term accuracy now, not a fix to
+// the underlying constant-rate approximation itself (which would need
+// actual lunar perturbation terms - out of scope here).
+final float SYNODIC_MONTH_DAYS = 29.530588853;
+final float REFERENCE_NEW_MOON_EPOCH_DAY = 20796.0 + (0.0 + 51.0 / 60.0 + 0.0 / 3600.0) / 24.0;
 
 float[] SunR_Rotated;
