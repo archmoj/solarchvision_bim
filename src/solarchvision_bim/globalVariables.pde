@@ -776,4 +776,16 @@ float Shades_scaleY;
 float Shades_offsetX;
 float Shades_offsetY;
 
+// Shared lunar-cycle constants - used by Functions.MoonPosition()
+// (functions.pde, where REFERENCE_NEW_MOON_EPOCH_DAY's own derivation
+// is documented) for its phaseAngle calibration, and by
+// Calendars.generateSpringTideExceptionDays() (calendars.pde,
+// GenerateSpringTideExceptionDays command) to locate the same syzygies
+// (new/full moon) directly from an EpochDay/absolute-day-count, without
+// going through MoonPosition()'s own Altitude/Azimuth machinery. Kept
+// here, as plain globals, rather than duplicated as local constants in
+// each - one real-world reference value, one place to revisit it.
+final float SYNODIC_MONTH_DAYS = 29.53;
+final float REFERENCE_NEW_MOON_EPOCH_DAY = 10962.0 + (18.0 + 13.0 / 60.0 + 42.0 / 3600.0) / 24.0;
+
 float[] SunR_Rotated;

@@ -1590,6 +1590,42 @@ void scheduleRemoveCalendarExceptionDay (int calendarIndex, String date) {
   UI_rollout.revise();
 }
 
+// GenerateSpringTideExceptionDays - see Calendars.generateSpringTideExceptionDays()
+// (calendars.pde) for why this generates plain exception days rather
+// than a CalendarSeason the way GenerateClimateSeason below does.
+// startDate/endDate reuse scheduleParseCalendarExceptionDateArg() above
+// (same yyyy-MM-dd convention as AddCalendarExceptionDay/
+// RemoveCalendarExceptionDay) for the absolute date range to scan.
+void scheduleGenerateSpringTideExceptionDays (int calendarIndex, String startDate, String endDate, int daysBefore, int daysAfter) {
+  if (calendarIndex < 0 || calendarIndex >= allCalendars.num) {
+    printError("GenerateSpringTideExceptionDays: invalid Calendar index " + calendarIndex + ".");
+    return;
+  }
+  int startDays = scheduleParseCalendarExceptionDateArg(startDate);
+  if (startDays == SCHEDULE_DATE_ARG_INVALID) {
+    printError("GenerateSpringTideExceptionDays: invalid start date \"" + startDate + "\" - use yyyy-MM-dd.");
+    return;
+  }
+  int endDays = scheduleParseCalendarExceptionDateArg(endDate);
+  if (endDays == SCHEDULE_DATE_ARG_INVALID) {
+    printError("GenerateSpringTideExceptionDays: invalid end date \"" + endDate + "\" - use yyyy-MM-dd.");
+    return;
+  }
+  if (endDays < startDays) {
+    printError("GenerateSpringTideExceptionDays: end date \"" + endDate + "\" is before start date \"" + startDate + "\".");
+    return;
+  }
+  if (daysBefore < 0 || daysAfter < 0) {
+    printError("GenerateSpringTideExceptionDays: daysBefore/daysAfter must be 0 or more.");
+    return;
+  }
+  int added = allCalendars.generateSpringTideExceptionDays(calendarIndex, startDays, endDays, daysBefore, daysAfter);
+  println("GenerateSpringTideExceptionDays: added " + added + " exception day(s).");
+  UI_rollout.invalidateCriticalPathResult();
+  UI_rollout.invalidateResourceOverallocationResult();
+  UI_rollout.revise();
+}
+
 // ================= Calendar Seasons ==========================================
 // AddCalendarSeason/GenerateClimateSeason/
 // RefineCalendarSeasonWithEnsembleForecast/RemoveCalendarSeason -

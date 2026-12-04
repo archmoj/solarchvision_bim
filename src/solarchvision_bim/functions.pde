@@ -865,8 +865,12 @@ class Functions {
     // similarly solid, commonly-cited reference date for that cycle is
     // harder to source, and - per this function's own comment above -
     // its amplitude was already a deliberate simplification.
-    final float REFERENCE_NEW_MOON_EPOCH_DAY = 10962.0 + (18.0 + 13.0 / 60.0 + 42.0 / 3600.0) / 24.0;
-    float phaseAngle = (((360.0 * (EpochDay - REFERENCE_NEW_MOON_EPOCH_DAY) / 29.53) % 360.0) + 360.0) % 360.0;
+    // REFERENCE_NEW_MOON_EPOCH_DAY/SYNODIC_MONTH_DAYS are shared globals
+    // (globalVariables.pde) rather than local constants here -
+    // Calendars.generateSpringTideExceptionDays() (calendars.pde,
+    // GenerateSpringTideExceptionDays command) needs this exact same
+    // syzygy calibration to locate spring tide dates.
+    float phaseAngle = (((360.0 * (EpochDay - REFERENCE_NEW_MOON_EPOCH_DAY) / SYNODIC_MONTH_DAYS) % 360.0) + 360.0) % 360.0;
     float declinationDateAngle = (360.0 * EpochDay / 27.3) % 360.0;
 
     float HourAngle = HourAngleOrigin - (phaseAngle / 360.0) * 24.0;

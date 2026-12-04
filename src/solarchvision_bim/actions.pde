@@ -1262,6 +1262,19 @@ void build_allActions() {
     scheduleRemoveCalendarExceptionDay(idx, args[2]);
   });
 
+  putAction("GenerateSpringTideExceptionDays", (args) -> {
+    String usage = "GenerateSpringTideExceptionDays <calendarIndex> <startDate:yyyy-MM-dd> <endDate:yyyy-MM-dd> <daysBefore> <daysAfter>";
+    if (args.length < 6) { printError(usage); return; }
+    int idx, daysBefore, daysAfter;
+    try { idx = Integer.parseInt(args[1]); }
+    catch (Exception ex) { printError("Invalid Calendar index for GenerateSpringTideExceptionDays: " + args[1]); return; }
+    try { daysBefore = Integer.parseInt(args[4]); }
+    catch (Exception ex) { printError("GenerateSpringTideExceptionDays: invalid daysBefore \"" + args[4] + "\"."); return; }
+    try { daysAfter = Integer.parseInt(args[5]); }
+    catch (Exception ex) { printError("GenerateSpringTideExceptionDays: invalid daysAfter \"" + args[5] + "\"."); return; }
+    scheduleGenerateSpringTideExceptionDays(idx, args[2], args[3], daysBefore, daysAfter);
+  });
+
   // Calendar Seasons - climate/forecast-aware recurring blackouts on
   // top of the plain weekday mask/exceptionDays above. Single
   // camelCase tokens, not the multi-word captions discussed while

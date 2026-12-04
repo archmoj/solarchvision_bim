@@ -465,6 +465,52 @@ class Calendars {
     return this.seasons[n].size() - 1;
   }
 
+  // GenerateSpringTideExceptionDays command. Spring tides - the
+  // largest tidal range, when the Sun and Moon align at syzygy (new or
+  // full moon) and their pull adds together - are a CalendarSeason
+  // mask's exact wrong fit: a season recurs on the SAME day-of-year
+  // every year (buildRangeMask()'s/buildClimateMask()'s own header
+  // comments), which is true of climate and of a fixed shutdown window,
+  // but not of spring tides - 12 synodic months (~354.37 days,
+  // 12 * SYNODIC_MONTH_DAYS) run about 11 days short of one solar year,
+  // so each year's own spring tide dates land about 11 days earlier
+  // than the year before, never repeating on a fixed calendar date.
+  // This instead adds plain, one-off absolute exception days (like
+  // AddCalendarExceptionDay), computed directly across
+  // [startDays, endDays] rather than stored as a recurring rule.
+  //
+  // Syzygies fall exactly half a synodic month (~14.765 days) apart,
+  // alternating new/full - this doesn't need to know which is which,
+  // only where the nearest one is - anchored to the same real new moon
+  // functions.pde's MoonPosition() itself is calibrated against
+  // (REFERENCE_NEW_MOON_EPOCH_DAY, globalVariables.pde). For each
+  // whole day in range, this locates the nearest syzygy (by rounding
+  // that day's offset from the reference, in half-synodic-month units,
+  // to the nearest whole half-cycle) and blocks it if it falls within
+  // <daysBefore> days before, or <daysAfter> days after, that syzygy -
+  // asymmetric on purpose, since real tide/operational risk doesn't
+  // have to be symmetric around the exact moment of syzygy. Returns how
+  // many NEW exception days were actually added (a day already an
+  // exception isn't double counted - addExceptionDay()'s own HashSet
+  // already dedups, this just reports it); -1 on an out-of-range
+  // Calendar.
+  int generateSpringTideExceptionDays (int n, int startDays, int endDays, int daysBefore, int daysAfter) {
+    if (n < 0 || n >= this.num) return -1;
+    float halfSynodic = SYNODIC_MONTH_DAYS / 2.0;
+    int added = 0;
+    for (int days = startDays; days <= endDays; days++) {
+      float cyclesFromReference = (((float) days) - REFERENCE_NEW_MOON_EPOCH_DAY) / halfSynodic;
+      float nearestSyzygyDays = REFERENCE_NEW_MOON_EPOCH_DAY + round(cyclesFromReference) * halfSynodic;
+      float offset = ((float) days) - nearestSyzygyDays; // negative = before syzygy, positive = at/after
+      boolean blocked = (offset < 0) ? (-offset <= daysBefore) : (offset <= daysAfter);
+      if (!blocked) continue;
+      if (this.exceptionDays[n].contains(days)) continue;
+      this.exceptionDays[n].add(days);
+      added++;
+    }
+    return added;
+  }
+
   // Re-derives a climate-generated season's own forecastOverride map
   // from whatever Ensemble Forecast data is currently loaded, for just
   // the days inside the forecast's own horizon (TIME.beginDay .. +

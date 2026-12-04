@@ -2625,6 +2625,28 @@ Calendar has no "currently selected" concept of its own):
     Calendar, regardless of its weekday. One-directional - there's no
     way to mark a day that would normally be non-working (e.g. a
     Saturday) as working instead
+-   `GenerateSpringTideExceptionDays <calendarIndex> <startDate:yyyy-MM-dd> <endDate:yyyy-MM-dd> <daysBefore> <daysAfter>`:
+    bulk-adds non-working exception days around every spring tide
+    (the largest tidal range, at new/full moon, when the Sun and Moon
+    align) between `<startDate>` and `<endDate>` inclusive - useful for
+    blocking out a coastal or waterfront site's own schedule around
+    dates with elevated tide/flood risk. For each spring tide found,
+    blocks every day from `<daysBefore>` days before it through
+    `<daysAfter>` days after it (either can be `0`; they don't have to
+    match - real tide/operational risk isn't necessarily symmetric
+    around the exact moment of syzygy). Deliberately generates plain
+    exception days, not a Calendar Season (`GenerateClimateSeason`
+    below) - a season always recurs on the same day-of-year every
+    year, which fits climate but not spring tides: 12 synodic months
+    run about 11 days short of a solar year, so each year's own spring
+    tide dates land about 11 days earlier than the year before, never
+    repeating on a fixed calendar date. Built on the same lunar-phase
+    calibration `Moon3D`'s own sky position uses (a real, documented
+    New Moon reference - see `functions.pde`'s `MoonPosition()`), so
+    it's only as accurate as that simplified model - expect dates
+    accurate to within roughly a day, not a precise tide-table
+    forecast. Already-blocked days aren't double counted; re-running
+    the same range is harmless
 -   `SetActivityCalendar <calendarIndex|default>`: overrides which
     Calendar applies to the currently selected Activity; `default`
     clears the override back to "use the project's own default

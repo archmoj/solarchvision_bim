@@ -67,6 +67,31 @@ pattern didn't see coming, or lift one it wrongly predicted for this
 particular year, without retyping anything. The long-run record sets
 the baseline; the forecast sharpens it as better data arrives.
 
+## Spring tide blackouts, from the same Moon the sky already models
+
+A coastal or waterfront site's own schedule can care about the Moon too
+— spring tides (the largest tidal range, when the Sun and Moon align at
+new or full moon) are when barge/material deliveries, below-grade work
+in a tidal zone, or flood/storm-surge exposure carry the most risk.
+`GenerateSpringTideExceptionDays <calendarIndex> <startDate> <endDate>
+<daysBefore> <daysAfter>` blocks every day within that window of each
+spring tide it finds between the two dates, computed from the same
+lunar-phase model that already drives the Moon's own sky position (see
+[Design, construction, and operation's](../README.md) own sun/moon
+rendering) — not a separate, disconnected tide calculation.
+
+This is deliberately *not* a Calendar Season the way
+`GenerateClimateSeason` is: a season always recurs on the same
+day-of-year, every year, which fits climate but not the Moon — 12
+synodic months run about 11 days short of a solar year, so each year's
+spring tides land roughly 11 days earlier than the year before and
+never repeat on a fixed calendar date. So this adds plain, one-off
+Calendar exception days across the exact date range given, instead. And
+because it's built on a deliberately simplified lunar model, not a real
+tide table, treat its dates as accurate to within roughly a day — good
+enough to flag a schedule risk window, not a substitute for an actual
+marine tide forecast.
+
 ## Tessellating the plan, not just the geometry
 
 The `Make` menu can tessellate and tile a Face into pieces. Two schedule
