@@ -170,7 +170,7 @@ class MeshWriter {
   constructor(lat = undefined, lon = undefined) {
     this.lines = [];
     if (lat !== undefined && lon !== undefined) {
-      this.lines.push(`SetLatLon ${lat.toFixed(6)} ${lon.toFixed(6)}`);
+      this.lines.push(`SetLatLon ${lat.toFixed(7)} ${lon.toFixed(7)}`);
       this.lines.push("BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0 geo=1");
     } else {
       this.lines.push("BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0");

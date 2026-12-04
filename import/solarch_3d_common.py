@@ -253,7 +253,7 @@ class MeshWriter:
     def __init__(self, lat=None, lon=None):
         self.lines = []
         if lat is not None and lon is not None:
-            self.lines.append(f"SetLatLon {lat:.6f} {lon:.6f}")
+            self.lines.append(f"SetLatLon {lat:.7f} {lon:.7f}")
             self.lines.append("BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0 geo=1")
         else:
             self.lines.append("BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0")
@@ -440,7 +440,7 @@ def write_more_info_svs(path, lat, lon, radius, ground_radius, trees=(), include
     """
     with open(path, "w") as f:
         f.write(f"# --lat {lat} --lon {lon} --radius {radius}\n")
-        f.write(f"SetLatLon {lat:.6f} {lon:.6f}\n")
+        f.write(f"SetLatLon {lat:.7f} {lon:.7f}\n")
 
         if include_ground:
             f.write("BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0 geo=1\n")
