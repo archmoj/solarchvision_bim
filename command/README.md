@@ -11,21 +11,18 @@ Commands are **not** case-sensitive - `SETLAT 45.5`, `setlat 45.5` and
 `/` as part of their name (e.g. `SAVE.AS`, `SHADE.WIRE`) - that's a
 literal part of the name, not punctuation to skip.
 
-**Known issue:** for a command whose own menu caption has spaces in it
-(`Save As`, `Import OBJ`, `Import SVG`, `Attempt Revise Schedule From
+**Known issue:** for several commands whose own menu caption has spaces
+in it (`Import OBJ`, `Import SVG`, `Attempt Revise Schedule From
 Candidate`, ...), typing that caption followed by a path does **not**
 reliably reach the path-taking form - only the dotted, single-token
-spelling (`SAVE.AS <path>`, `IMPORT.OBJ <path>`,
-`ATTEMPT.REVISE.SCHEDULE.FROM.CANDIDATE <path>`, ...) does. What
-actually happens if you type the caption form with a path varies by
-command, and one case is actively harmful rather than just inert:
-  - `Save As <path>` is misread as the single-word `Save` command with
-    `<path>`'s *first word* ("As") as the filename - it silently writes
-    the project to a wrongly-named file instead of the path you gave,
-    and the broken write can hang the app under `USER=AUTO` (seen when
-    the path has no further `/` for `saveProject()` to split on, e.g.
-    `Save As out.xml` writes to a file literally named `out.xml` only
-    by coincidence - a path like `Save As /tmp/out.xml` instead hangs).
+spelling (`IMPORT.OBJ <path>`,
+`ATTEMPT.REVISE.SCHEDULE.FROM.CANDIDATE <path>`, ...) does. `Save As
+<path>` used to have the same problem (it was misread as the
+single-word `Save` command with `<path>`'s first word, "As", as the
+filename, silently writing to a wrongly-named file and sometimes
+hanging) - this one is now fixed, and `Save As <path>` works correctly
+alongside `SAVE.AS <path>`. For the commands still affected, what
+happens if you type the caption form with a path varies by command:
   - `Import OBJ <path>`, `Import IFC <path>`, `Import gbXML <path>`,
     `Import GLB <path>`, `Import STL <path>`, `Import DXF <path>`,
     `Import PLY <path>`, `Import LAS <path>`, `Import DAE <path>`, and

@@ -157,6 +157,21 @@ String __SAVE_AS__ (String[] parts) {
 
 String __SAVE__ (String[] parts) {
     String hint = "";
+    // The legacy switch (runScript.pde) keys on parts[0].toUpperCase()
+    // alone, so "Save As" (and "Save As <path>") lands on case "SAVE"
+    // exactly like bare "Save" does - "As" is parts[1] either way.
+    // Without this check, "As" (or whatever path follows it) gets
+    // treated as this command's own filename and handed straight to
+    // saveProject(), which crashes/hangs: "As" has no "/" for
+    // saveProject()'s own folder split to find (saveProject.pde). Catch
+    // the collision here and dispatch to the real "Save As" behavior -
+    // same as __SAVE_AS__ above - rather than ever letting "As" reach
+    // saveProject() as a filename.
+    if (parts.length > 1 && parts[1].equalsIgnoreCase("As")) {
+        if (parts.length > 2) _fileSelected_SaveAs(new File(parts[2]));
+        else selectFile_SaveAs();
+        return hint;
+    }
     if (parts.length > 1) saveProject(parts[1]);
     else saveProject(Folder_Project + "/" + ProjectName + ".xml");
     return hint;

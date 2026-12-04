@@ -11,7 +11,13 @@ void saveProject (String myFile) {
 
   myFile = myFile.replace(char(92), '/');
 
-  save_folder = myFile.substring(0, myFile.lastIndexOf("/"));
+  // A bare filename with no "/" at all (lastIndexOf returns -1) used to
+  // throw here (substring(0,-1)) - uncaught, that wedges the whole
+  // script-queue/draw loop rather than just failing this one save. "."
+  // (the current/sketch directory) is the correct fallback: it's what
+  // every relative, no-directory path on disk already resolves against.
+  int lastSlash = myFile.lastIndexOf("/");
+  save_folder = (lastSlash >= 0) ? myFile.substring(0, lastSlash) : ".";
 
   XML xml = buildProjectSnapshot(true);
 
