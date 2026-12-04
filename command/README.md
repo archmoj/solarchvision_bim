@@ -3053,7 +3053,7 @@ Most viewable elements have up to three related commands: `Show <X>`
 `Climate Engineering stations`, `Earth Surface`, `Edges`, `Faces`, `Terrain Depth`,
 `Terrain Mesh`, `Terrain Vertices`, `Terrain Texture`, `Leaves`, `Model1Ds`,
 `Model2Ds`, `Moon Surface`, `NAEFS nearest`, `NAEFS stations`, `Normals`,
-`Polylines`, `Sections`, `Selected 1D Edges`, `Selected 2D Edges`,
+`Planets`, `Polylines`, `Sections`, `Selected 1D Edges`, `Selected 2D Edges`,
 `Selected Cameras`, `Selected Faces Edges`, `Selected Faces Vertex Count`,
 `Selected Group Box`, `Selected Group Edges`, `Selected Group Pivot`,
 `Selected Terrain Vertices`, `Selected Polylines Vertices`,

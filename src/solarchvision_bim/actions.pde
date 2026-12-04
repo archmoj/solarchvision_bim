@@ -4086,6 +4086,7 @@ void build_allActions() {
   putAction("Show Sun Pattern",   () -> {Sun3D.displayPattern = true; view_changed();});
   putAction("Show Sun Surface",   () -> {Sun3D.displaySurface = true; view_changed();});
   putAction("Show Moon Surface",  () -> {Moon3D.displaySurface = true; view_changed();});
+  putAction("Show Planets",       () -> {AllPlanets3D.display = true; view_changed();});
   putAction("Show Earth Surface", () -> {Earth3D.displaySurface = true; view_changed();});
   putAction("Show Troposphere",   () -> {Tropo3D.displaySurface = true; view_changed();});
   putAction("Show Solar Section", () -> {allSolarImpacts.displayImage = true; view_changed();});
@@ -4113,6 +4114,7 @@ void build_allActions() {
   putAction("Hide Sun Pattern",   () -> {Sun3D.displayPattern = false; view_changed();});
   putAction("Hide Sun Surface",   () -> {Sun3D.displaySurface = false; view_changed();});
   putAction("Hide Moon Surface",  () -> {Moon3D.displaySurface = false; view_changed();});
+  putAction("Hide Planets",       () -> {AllPlanets3D.display = false; view_changed();});
   putAction("Hide Earth Surface", () -> {Earth3D.displaySurface = false; view_changed();});
   putAction("Hide Troposphere",   () -> {Tropo3D.displaySurface = false; view_changed();});
   putAction("Hide Solar Section", () -> {allSolarImpacts.displayImage = false; view_changed();});
