@@ -569,7 +569,16 @@ This page has two parts:
     (https://stjarnhimlen.se/comp/ppcomp.html), ~1 arcminute accuracy,
     including that reference's own longitude perturbation corrections
     for Jupiter, Saturn, and Uranus (Neptune needs none per that same
-    reference). Written to
+    reference). Each `<sample>` also carries one `<polaris_estimate>`
+    block (the pole star, alpha Ursae Minoris) with
+    `right_ascension`/`declination`/`altitude`/`azimuth` (same
+    convention as above; no `distance_au` - not applicable to a star
+    at this export's precision) - its J2000.0 catalog position
+    precessed to the date (full rotation-based precession, not the
+    standard linearized rate shortcut, which is numerically unsound
+    this close to the celestial pole) and carried through the same
+    sidereal-time/hour-angle pipeline the planets above already use.
+    Written to
     `Folder_Export3D/ephemeris_<date>.xml` (or
     `ephemeris_<startDate>_<endDate>.xml` for a multi-day range), or
     `..._<lat>N|S_<lon>E|W.xml` when an explicit lat/lon override is

@@ -63,6 +63,22 @@
 // altitude/azimuth step was checked against this export's own already-
 // verified Sun azimuth before being trusted.
 //
+// STEP 6: Polaris (one star, the pole star, per this roadmap step's
+// own explicit scope choice - offered as one of three options, with
+// "Polaris alone" the one picked). One more <xxx_estimate> sibling
+// ("<polaris_estimate>") per <sample>, with right_ascension/
+// declination/altitude/azimuth (no distance_au - not applicable to a
+// star at this export's precision). See exportEphemerisStars.pde's
+// own header comment for why a star needs genuinely different
+// handling from a planet (no orbital elements or Kepler's equation at
+// all - just a catalog position) yet is not simply "free": Polaris
+// sits unusually close to the celestial pole, which makes the
+// standard linearized precession-rate shortcut numerically unsound
+// there, so that file applies the full rotation-based precession
+// instead, verified numerically against Polaris's own independently-
+// documented declination at two different real epochs before being
+// trusted here.
+//
 // DELIBERATELY UTC-NATIVE, UNLIKE EVERY OTHER DATE/TIME SITE IN THIS
 // APP: SHADE_HOUR_ANGLE (shadeViewport3D.pde) - the HourAngleOrigin
 // every *other* SunPosition()/MoonPosition() call site in this app
@@ -659,6 +675,22 @@ void exportEphemerisUtcCore (int startYear, int startMonth, int startDay, int en
       p6xmlAddChildFloat(neptuneEl, "altitude", neptuneR[2]);
       p6xmlAddChildFloat(neptuneEl, "azimuth", neptuneR[3]);
       p6xmlAddChildFloat(neptuneEl, "distance_au", neptuneR[4]);
+
+      // Polaris (STEP 6) - see exportEphemerisStars.pde for the
+      // precession + sidereal-time pipeline a fixed star needs (no
+      // orbital elements/Kepler's equation, unlike the planets above -
+      // just a J2000 catalog position precessed to the date). Reuses
+      // the same planetsD this sample already computed for the
+      // planets above, since it is the same "days since 2000 Jan 0.0
+      // UT" quantity exportEphemerisStars.pde's own precession step
+      // needs. No distance_au field - see that file's own header
+      // comment for why.
+      float[] polarisR = ephemerisUtcPolarisPosition(planetsD, latF, lonF, utcHourFrac);
+      XML polarisEl = sample.addChild("polaris_estimate");
+      p6xmlAddChildFloat(polarisEl, "right_ascension", polarisR[0]);
+      p6xmlAddChildFloat(polarisEl, "declination", polarisR[1]);
+      p6xmlAddChildFloat(polarisEl, "altitude", polarisR[2]);
+      p6xmlAddChildFloat(polarisEl, "azimuth", polarisR[3]);
 
       samplesWritten++;
     }
