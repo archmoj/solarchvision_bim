@@ -2,7 +2,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import static org.junit.jupiter.api.Assertions.*;
 
-// load_ensembleForecast() (loadEnsembleForecast.pde) was untested - 165
+// load_NAEFS() (loadNAEFS.pde) was untested - 165
 // instructions - and parses a real NAEFS (North American Ensemble
 // Forecast System) file: projects/test/data/NAEFS/2026111300_GEPS-NAEFS-RAW_
 // TORONTO_PEARSON_INTL_ON_CA_TMP-SFC_000-384.xml, matching STATION's own
@@ -15,10 +15,10 @@ import static org.junit.jupiter.api.Assertions.*;
 // Unlike SWOB's single current observation, a NAEFS file holds many
 // <forecast> blocks (one per forecast hour, spanning 000-384), each
 // with a real <model id="N">value</model> per ensemble member - the
-// "k" (id - 1) dimension load_ensembleForecast() writes into.
+// "k" (id - 1) dimension load_NAEFS() writes into.
 // "TMP-SFC" is surface air temperature (°C) - the file's own <forecast_
 // element> header confirms this - mapped to LAYER_drybulb here, the
-// same way a real caller (update_ensembleForecast(), not used directly
+// same way a real caller (update_NAEFS(), not used directly
 // by this test - see this file's own header reasoning on
 // LoadEnsembleObservationTest.java's analogous choice) would pick the
 // layer per filename.
@@ -32,7 +32,7 @@ class LoadEnsembleForecastTest {
     app = new solarchvision_bim();
     app.sketchPath(); // see LoadClimateTypicalYearTest.java's own comment on why
 
-    // The real production allocation (updateEnsembleForecast.pde) -
+    // The real production allocation (updateNAEFS.pde) -
     // ensembleForecastStart/End's own bare-construction defaults (1, 43)
     // give a 43-member-wide k dimension, comfortably covering this
     // file's own 24 real ensemble members.
@@ -54,12 +54,12 @@ class LoadEnsembleForecastTest {
 
   @Test
   void loadsTheRealNaefsFile_withoutThrowing () {
-    assertDoesNotThrow(() -> app.load_ensembleForecast(realNaefsTmpPath(), app.LAYER_drybulb.id));
+    assertDoesNotThrow(() -> app.load_NAEFS(realNaefsTmpPath(), app.LAYER_drybulb.id));
   }
 
   @Test
   void parsesTheFirstForecastHour_everyRealEnsembleMember () {
-    app.load_ensembleForecast(realNaefsTmpPath(), app.LAYER_drybulb.id);
+    app.load_NAEFS(realNaefsTmpPath(), app.LAYER_drybulb.id);
 
     // The file's own first <forecast> block: forecast_hour="6",
     // valid_time="2026111306" -> THE_YEAR=2026,MONTH=11,DAY=13,HOUR=6.
@@ -87,6 +87,6 @@ class LoadEnsembleForecastTest {
     // chance.
     app.ensembleForecastEnd = app.ensembleForecastStart; // 1-member-wide range - every real id here is now out of range
 
-    assertDoesNotThrow(() -> app.load_ensembleForecast(realNaefsTmpPath(), app.LAYER_drybulb.id));
+    assertDoesNotThrow(() -> app.load_NAEFS(realNaefsTmpPath(), app.LAYER_drybulb.id));
   }
 }

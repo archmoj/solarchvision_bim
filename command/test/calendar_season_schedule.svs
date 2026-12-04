@@ -20,7 +20,7 @@
 
 # Two real-clock overrides, needed before "Use Ensemble Forecast"
 # below can find the real bundled fixture by name
-# (update_ensembleForecast() builds the filename from TIME.year/month/
+# (update_NAEFS() builds the filename from TIME.year/month/
 # day/hour directly) - see terrain.svs's own header comment on
 # RUN.STAMP/RUN.NOW for the full reasoning. Not needed here for Tropo3D
 # (not used in this script), but costs nothing extra.

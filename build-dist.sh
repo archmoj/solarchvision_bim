@@ -230,7 +230,7 @@ for VARIANT in "${VARIANTS[@]}"; do
   # subpackages neither this sketch nor anything it depends on actually
   # uses (compare solarchvision_bim.pde's own, much narrower explicit
   # import list - just one commons-compress class, BZip2CompressorInputStream,
-  # genuinely gets used, in downloadEnsembleForecast.pde). --export's
+  # genuinely gets used, in downloadNAEFS.pde). --export's
   # dependency resolution follows those wildcard imports literally,
   # bundling entire unrelated libraries (plus, in commons-io/commons-
   # compress's case, fetching a redundant newer copy alongside an older

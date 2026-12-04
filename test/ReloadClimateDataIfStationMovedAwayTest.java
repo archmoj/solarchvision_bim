@@ -36,10 +36,10 @@ class ReloadClimateDataIfStationMovedAwayTest {
   void setUp () {
     app = new solarchvision_bim();
 
-    // Keeps update_ensembleForecast()'s own per-layer loop (triggered
+    // Keeps update_NAEFS()'s own per-layer loop (triggered
     // when the move is big enough) from doing anything beyond a single
     // harmless "FILE NOT FOUND" println - same empty-name "skip this
-    // layer" convention download_ensembleForecast()/update_ensemble
+    // layer" convention download_NAEFS()/update_ensemble
     // Forecast() themselves already use.
     app.allLayers = new solarchvision_bim.LAYER[] {
       app.new LAYER(1, 0, 0, "", "", "", "")

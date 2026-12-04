@@ -58,7 +58,7 @@ Earth3D Display Surface 0
 # The real NAEFS fixture's own filenames are all timestamped
 # 2026111300 (year/month/day/hour) - matching that here is what lets
 # "Use Ensemble Forecast" below actually find and load them (its own
-# update_ensembleForecast() builds each file's name from TIME.year/
+# update_NAEFS() builds each file's name from TIME.year/
 # month/day/hour directly), and is also what selectedDayHasForecastAvailable()
 # (see this file's own header comment on RUN.NOW) compares against.
 # TIME.hour's own bare-construction default is already 0 (TIME.modelRun's
