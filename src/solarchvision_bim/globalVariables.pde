@@ -706,11 +706,16 @@ Starfield3D Starfield3D = new Starfield3D();
 // whenever displayTexture is off. AllPlanets3D itself (below) is just
 // a thin shared-"Display"-spinner manager - see planet3D.pde's own
 // header comment.
-Planet3D Mercury3D = new Planet3D("planet3D_mercury", "Mercury", 0, 2439700.0, 168, 162, 158);
-Planet3D Venus3D   = new Planet3D("planet3D_venus",   "Venus",   1, 6051800.0, 235, 225, 180);
-Planet3D Mars3D     = new Planet3D("planet3D_mars",     "Mars",     2, 3389500.0, 226, 123, 88);
-Planet3D Jupiter3D = new Planet3D("planet3D_jupiter", "Jupiter", 3, 69911000.0, 223, 207, 178);
-Planet3D Saturn3D   = new Planet3D("planet3D_saturn",   "Saturn",   4, 58232000.0, 206, 184, 120);
+//
+// Saturn alone also passes its ring system's own inner/outer radii,
+// meters - roughly the C ring's own inner edge (74,500 km) out to the
+// F ring's own outer edge (140,220 km); every other instance passes
+// 0,0, which Planet3D's own constructor reads as hasRing=false.
+Planet3D Mercury3D = new Planet3D("planet3D_mercury", "Mercury", 0, 2439700.0, 168, 162, 158, 0, 0);
+Planet3D Venus3D   = new Planet3D("planet3D_venus",   "Venus",   1, 6051800.0, 235, 225, 180, 0, 0);
+Planet3D Mars3D     = new Planet3D("planet3D_mars",     "Mars",     2, 3389500.0, 226, 123, 88, 0, 0);
+Planet3D Jupiter3D = new Planet3D("planet3D_jupiter", "Jupiter", 3, 69911000.0, 223, 207, 178, 0, 0);
+Planet3D Saturn3D   = new Planet3D("planet3D_saturn",   "Saturn",   4, 58232000.0, 206, 184, 120, 74500000.0, 140220000.0);
 
 // The array is passed straight into the constructor rather than
 // assigned afterward, so AllPlanets3D.all is never null - see

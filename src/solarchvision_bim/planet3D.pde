@@ -84,6 +84,16 @@ class Planet3D {
   final float trueRadius; // real physical radius, meters - used directly (celestialMagnification aside) in the fitInSkyDome=false real-position fallback, and as the basis for the fitInSkyDome=true rescale either way.
   final int colorR, colorG, colorB; // flat per-planet color - shown whenever displayTexture is off (its own default - see this file's own header comment).
 
+  // Ring system - only Saturn passes nonzero radii into the
+  // constructor (see globalVariables.pde); every other instance has
+  // hasRing false and these at 0. Real physical radii, meters: the
+  // visible main ring system runs roughly from the C ring's own inner
+  // edge (~74,658 km) out to the A ring's own outer edge (~136,775
+  // km).
+  final boolean hasRing;
+  final float ringInnerRadius;
+  final float ringOuterRadius;
+
   final static float ASTRONOMICAL_UNIT_METERS = 149597870700.0;
 
   // All five of these bodies' own TRUE angular size (even after the
@@ -106,8 +116,8 @@ class Planet3D {
   final static float DARK_SIDE_AMBIENT = 0.12; // faint floor for the unlit side - not true black, even though in practice the night-only draw() gate below means Sky3D.skyIsBlack() is usually also true whenever this is reached, which already forces the floor to 0 (see buildSubFace's own comment) - kept anyway, same as Moon3D, so this still degrades correctly if that gate is ever relaxed.
   final static float TERMINATOR_SOFTNESS = 0.15; // half-width, in dot-product units, of the lit/dark transition band - avoids a visibly faceted terminator at this sphere's own tessellation.
 
-  float lat_step = 5; // in degrees - same default as moon3D.pde's own, kept as-is per request (these are tiny dots at this resolution; coarsening it is a later option, not this pass's)
-  float lon_step = 5; // in degrees
+  float lat_step = 10; // in degrees
+  float lon_step = 10; // in degrees
 
   boolean displaySurface = true;
   boolean displayTexture = true; // real texture images now ship for all five (input/images/planets/, wired up in updateFolders.pde) - the tidal-locking texture lock in computeFrame()/buildSubFace() and the Map/Filename/load_images() plumbing this class kept around for exactly this are now actually in use.
@@ -117,12 +127,17 @@ class Planet3D {
 
   boolean fitInSkyDome = true;
 
+  boolean displayRing = true; // only meaningful when hasRing - no effect on the other four instances
+
   String Filename; // unused until displayTexture is turned on and this is set (see this file's own header comment)
   PImage Map;
 
+  String RingFilename; // only set (updateFolders.pde) and used when hasRing is true
+  PImage RingMap;
+
   void load_images () {
-    if (this.Filename == null) return;
-    this.Map = loadImage(this.Filename);
+    if (this.Filename != null) this.Map = loadImage(this.Filename);
+    if (this.hasRing && this.RingFilename != null) this.RingMap = loadImage(this.RingFilename);
   }
 
   class FaceVertex {
@@ -132,7 +147,7 @@ class Planet3D {
     float facing; // dot(this point's own outward normal, frame.F) - >0 faces the station, <=0 faces away; used by shouldDrawSubFace()'s one-sided culling.
   }
 
-  Planet3D (String classStamp, String name, int planetIndex, float trueRadius, int colorR, int colorG, int colorB) {
+  Planet3D (String classStamp, String name, int planetIndex, float trueRadius, int colorR, int colorG, int colorB, float ringInnerRadius, float ringOuterRadius) {
     this.CLASS_STAMP = classStamp;
     this.name = name;
     this.planetIndex = planetIndex;
@@ -140,6 +155,9 @@ class Planet3D {
     this.colorR = colorR;
     this.colorG = colorG;
     this.colorB = colorB;
+    this.hasRing = (ringOuterRadius > ringInnerRadius) && (ringInnerRadius > 0);
+    this.ringInnerRadius = ringInnerRadius;
+    this.ringOuterRadius = ringOuterRadius;
   }
 
   // This instant's own {right_ascension, declination, altitude,
@@ -255,7 +273,11 @@ class Planet3D {
       f.Gupz = gridRightUp[5];
     }
 
-    if (this.displayTexture) {
+    // Also doubles as the ring plane's own basis when hasRing &&
+    // displayRing - the ring sits in the plane whose normal is Rup,
+    // spanned by Rright and the third vector buildRingVertex() derives
+    // from it (see that method).
+    if (this.displayTexture || (this.hasRing && this.displayRing)) {
       float[] textureRightUp = buildRightUp(f.Fx, f.Fy, f.Fz, stationLat);
       f.Rrightx = textureRightUp[0];
       f.Rrighty = textureRightUp[1];
@@ -272,6 +294,7 @@ class Planet3D {
   // Same shape as moon3D.pde's own cache - draw() is WIN3D-only
   // already, so a straight build-once-and-replay.
   PShape win3DCache = null;
+  PShape win3DCache_ring = null; // only ever non-null when hasRing is true
   float win3DCache_stationLat = Float.NaN;
   int win3DCache_SHADE_DATE_ANGLE = Integer.MIN_VALUE;
   int win3DCache_SHADE_HOUR_ANGLE = Integer.MIN_VALUE;
@@ -281,6 +304,7 @@ class Planet3D {
   boolean win3DCache_displayNightSide = true;
   boolean win3DCache_illuminateDaySide = true;
   boolean win3DCache_fitInSkyDome = true;
+  boolean win3DCache_displayRing = true;
   float win3DCache_celestialMagnification = Float.NaN;
   float win3DCache_skyRadius = Float.NaN;
   boolean win3DCache_skyIsBlack = false;
@@ -296,6 +320,7 @@ class Planet3D {
       this.win3DCache_displayNightSide           == this.displayNightSide &&
       this.win3DCache_illuminateDaySide          == this.illuminateDaySide &&
       this.win3DCache_fitInSkyDome               == this.fitInSkyDome &&
+      this.win3DCache_displayRing                == this.displayRing &&
       this.win3DCache_celestialMagnification     == celestialMagnification &&
       this.win3DCache_skyRadius                  == Sky3D.radius &&
       this.win3DCache_skyIsBlack                 == Sky3D.skyIsBlack();
@@ -311,13 +336,14 @@ class Planet3D {
     this.win3DCache_displayNightSide           = this.displayNightSide;
     this.win3DCache_illuminateDaySide          = this.illuminateDaySide;
     this.win3DCache_fitInSkyDome               = this.fitInSkyDome;
+    this.win3DCache_displayRing                = this.displayRing;
     this.win3DCache_celestialMagnification     = celestialMagnification;
     this.win3DCache_skyRadius                  = Sky3D.radius;
     this.win3DCache_skyIsBlack                 = Sky3D.skyIsBlack();
   }
 
   PShape build_win3DCache () {
-    if (this.displayTexture && this.Map == null) this.load_images();
+    if ((this.displayTexture && this.Map == null) || (this.hasRing && this.displayRing && this.RingMap == null)) this.load_images();
 
     PShape shape = createShape();
     shape.beginShape(QUADS);
@@ -365,7 +391,75 @@ class Planet3D {
     }
 
     shape.endShape();
+
+    this.win3DCache_ring = (this.hasRing && this.displayRing) ? build_win3DCache_ring(frame, r, d) : null;
+
     return shape;
+  }
+
+  // A flat, two-sided annulus - the ring system is thin enough at this
+  // app's own scale that no real thickness or tilt-dependent shading
+  // is worth modeling. Lies in the plane whose normal is Rup (the same
+  // "pole" direction already built for the globe's own texture grid in
+  // computeFrame() - reused here rather than derived separately, so
+  // the ring and the globe's own equator line up), spanned by Rright
+  // and a third vector perpendicular to both. No facing/one-sided
+  // culling like shouldDrawSubFace() applies to the globe - visible
+  // from above and below, same as the real rings are. Textured with
+  // RingMap (radial strip image: U runs 0 at the inner edge to 1 at
+  // the outer edge, V is irrelevant - see that texture's own header
+  // comment in updateFolders.pde), left fully lit (tint 255) since the
+  // alpha channel alone already carries the rings' own banded
+  // appearance and gaps; no Sun-relative shading, unlike the globe.
+  PShape build_win3DCache_ring (SkyFrame frame, float globeR, float d) {
+    PShape shape = createShape();
+    shape.beginShape(QUADS);
+    shape.noStroke();
+    shape.tint(255);
+    if (this.RingMap != null) shape.texture(this.RingMap);
+
+    // Same visual scale the globe itself just got rescaled to
+    // (celestialMagnification * VISIBILITY_BOOST, and the
+    // fitInSkyDome rescale if that's on) - ringInnerRadius/
+    // ringOuterRadius are real meters, exactly like trueRadius.
+    float scale = globeR / this.trueRadius;
+    float innerR = this.ringInnerRadius * scale;
+    float outerR = this.ringOuterRadius * scale;
+
+    float exX = frame.Rrightx, exY = frame.Rrighty, exZ = frame.Rrightz;
+    float eyX = frame.Rupy * exZ - frame.Rupz * exY;
+    float eyY = frame.Rupz * exX - frame.Rupx * exZ;
+    float eyZ = frame.Rupx * exY - frame.Rupy * exX;
+
+    float ringStep = 10; // degrees per angular segment
+    for (float theta = 0; theta < 360; theta += ringStep) {
+      ringVertex(shape, innerR, theta,            exX, exY, exZ, eyX, eyY, eyZ, d, frame, 0.0);
+      ringVertex(shape, outerR, theta,            exX, exY, exZ, eyX, eyY, eyZ, d, frame, 1.0);
+      ringVertex(shape, outerR, theta + ringStep, exX, exY, exZ, eyX, eyY, eyZ, d, frame, 1.0);
+      ringVertex(shape, innerR, theta + ringStep, exX, exY, exZ, eyX, eyY, eyZ, d, frame, 0.0);
+    }
+
+    shape.endShape();
+    return shape;
+  }
+
+  void ringVertex (PShape shape, float radius, float theta,
+                    float exX, float exY, float exZ, float eyX, float eyY, float eyZ,
+                    float d, SkyFrame frame, float u) {
+    float cx = radius * funcs.cos_ang(theta);
+    float cy = radius * funcs.sin_ang(theta);
+
+    float x = cx * exX + cy * eyX - d * frame.Fx;
+    float y = cx * exY + cy * eyY - d * frame.Fy;
+    float z = cx * exZ + cy * eyZ - d * frame.Fz;
+
+    shape.vertex(
+      x * overallScale * WIN3D.scale,
+      -y * overallScale * WIN3D.scale,
+      z * overallScale * WIN3D.scale,
+      u * (this.RingMap != null ? this.RingMap.width : 1),
+      0.5 * (this.RingMap != null ? this.RingMap.height : 1)
+    );
   }
 
   void cacheWriteFaceWIN3D (PShape shape, FaceVertex[] subFace) {
@@ -402,11 +496,12 @@ class Planet3D {
     if (!Sky3D.sunIsBelowHorizon()) return; // planets, like Starfield3D's own stars, are only a night-sky layer here.
 
     if (!this.win3DCache_isValid()) {
-      this.win3DCache = this.build_win3DCache();
+      this.win3DCache = this.build_win3DCache(); // also rebuilds win3DCache_ring, when hasRing
       this.win3DCache_recordState();
     }
 
     WIN3D.graphics.shape(this.win3DCache);
+    if (this.win3DCache_ring != null) WIN3D.graphics.shape(this.win3DCache_ring);
 
     WIN3D.graphics.noTint();
     WIN3D.graphics.fill(255);
@@ -521,6 +616,7 @@ class Planet3D {
     XML_setBoolean(parent, "displayTexture", this.displayTexture);
     XML_setBoolean(parent, "displayShadow", this.displayShadow);
     XML_setBoolean(parent, "fitInSkyDome", this.fitInSkyDome);
+    XML_setBoolean(parent, "displayRing", this.displayRing); // unused when hasRing is false, saved anyway for a uniform per-instance element
   }
 
   public void from_XML (XML xml) {
@@ -529,6 +625,7 @@ class Planet3D {
     this.displayTexture = XML_getBoolean(child, "displayTexture");
     this.displayShadow = XML_getBoolean(child, "displayShadow");
     this.fitInSkyDome = XML_getBoolean(child, "fitInSkyDome");
+    this.displayRing = XML_getBoolean(child, "displayRing");
   }
 }
 

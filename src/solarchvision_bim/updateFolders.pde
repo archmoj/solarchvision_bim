@@ -90,6 +90,17 @@ void update_input_folders () {
   Mars3D.Filename     = Folder_Input + "/images/planets/2k_mars.jpg";
   Jupiter3D.Filename = Folder_Input + "/images/planets/2k_jupiter.jpg";
   Saturn3D.Filename   = Folder_Input + "/images/planets/2k_saturn.jpg";
+
+  // A radial strip (2048x125) rather than a map of the ring's own
+  // surface - the horizontal axis alone runs from the ring system's
+  // inner edge (U=0) to its outer edge (U=1), carrying each band's own
+  // color AND alpha (the gaps between bands, like the Cassini
+  // Division, are genuinely transparent here, not just dark); the
+  // vertical axis barely varies, so Planet3D's own ring geometry reads
+  // one fixed row throughout (see that file's own comment on
+  // build_win3DCache_ring()).
+  Saturn3D.RingFilename = Folder_Input + "/images/planets/2k_saturn_ring_alpha.png";
+
   WORLD.ViewFolder = Folder_Input + "/images/worldmap";
   Earth3D.Path = Folder_Input +
       "/images/earth";
