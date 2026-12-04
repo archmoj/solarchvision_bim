@@ -27,14 +27,23 @@
 // same reason - there is exactly one unambiguous "which day" everywhere
 // on Earth at a given UTC instant, which is the whole point.
 //
-// EpochDay (Moon's own input, MoonPosition() in functions.pde) is kept
-// as a whole UTC day count, not a continuously fractional one, mirroring
-// every existing call site (SHADE_EPOCH_DAY, a long) - MoonPosition()'s
-// own phaseAngle/declinationDateAngle cycles are already a once-per-day-
-// resolution simplification (see that function's own header comment),
-// so a fractional EpochDay would add false sub-day precision the model
-// doesn't actually have; all of the Moon's own intraday motion here, as
-// everywhere else in this app, comes entirely through HourAngleOrigin.
+// EpochDay (Moon's own input, MoonPosition() in functions.pde) IS kept
+// continuously fractional here (epochDay + minuteOfDay/1440.0, inside
+// the per-sample loop below) - unlike every existing call site
+// (SHADE_EPOCH_DAY, a long, floored to a whole UTC day, with all
+// intraday motion left to HourAngleOrigin alone). That floored
+// approach was tried first and is a fine approximation for the live
+// 3D viewport's own ~once-a-frame refresh cadence, but this session's
+// own EXPORT.SUNMOON.UTC verification against real-world lunar-phase
+// timestamps found it alone accounted for about 5.5 degrees of a ~9
+// degree real-world phase/illumination gap - nearly half a day of
+// unaccounted phase motion from discarding a sample's own time-of-day
+// before computing phaseAngle/declinationDateAngle. MoonPosition()'s
+// EpochDay parameter is already a float, so feeding it a continuous
+// value needed no change to that function at all - only to how this
+// file's own samples call it. Deliberately NOT changed at either of
+// the other, live-viewport call sites (shadeViewport3D.pde/
+// moon3D.pde) - this fix is scoped to this export alone.
 //
 // declination/hour_angle/phase_angle/illuminated_fraction are not
 // returned by SunPosition()/MoonPosition() (both return only the final
@@ -127,54 +136,74 @@ void exportSunMoonUtcCore (int startYear, int startMonth, int startDay, int endY
     TIME.RealDate ymd = TIME.realDateFromEpochDay(epochDay);
     float dateAngle = TIME.dateAngleFromRealDate(ymd.year, ymd.month, ymd.day);
 
-    // Moon's own phase/declination cycles are keyed off the whole
-    // UTC day alone (see this file's own header comment) - computed
-    // once per day, outside the per-sample minute loop below, exactly
-    // mirroring how MoonPosition() itself only takes EpochDay once per
-    // call and leaves all intraday motion to HourAngleOrigin.
-    float moonPhaseAngle = (((360.0 * (epochDay - REFERENCE_NEW_MOON_EPOCH_DAY) / SYNODIC_MONTH_DAYS) % 360.0) + 360.0) % 360.0;
-    float moonDeclinationDateAngle = (360.0 * epochDay / 27.3) % 360.0;
-    // Sign-flipped from the formula it mirrors (functions.pde's own
-    // MoonPosition()/SunPosition(), same structure for both bodies) -
-    // verified numerically (DateAngle=90, this app's own Jun-solstice
-    // alignment) that "23.45 * sin_ang(X - 180)" alone gives -23.45 in
-    // June and +23.45 in December, backwards from real-world signed
-    // declination (+N of the celestial equator in June, -S in
-    // December). Harmless there: Declination is a private intermediate
-    // feeding straight into that function's own x/y/z unit-vector
-    // formula, which stays self-consistent (and already verified
-    // correct - this session's own Moon-position calibration fix
-    // against Heavens-Above) regardless of which sign convention its
-    // own internal variable happens to use. It matters here, the first
-    // place either body's own "declination" is ever written out under
-    // that exact name for an external reader to take at face value.
-    float moonDeclination = -23.45 * funcs.sin_ang(moonDeclinationDateAngle - 180.0);
-    float illuminatedFraction = (1.0 - funcs.cos_ang(moonPhaseAngle)) / 2.0;
-
     for (int minuteOfDay = 0; minuteOfDay < 1440; minuteOfDay += stepMinutes) {
       int hh = minuteOfDay / 60;
       int mm = minuteOfDay % 60;
       float utcHourFrac = hh + mm / 60.0;
       float hourAngleOrigin = utcHourFrac + lonF / 15.0;
 
+      // The continuous fractional EpochDay for this exact sample
+      // instant, not the floored whole day. MoonPosition()'s own
+      // EpochDay parameter is already a float - it only ever LOOKS
+      // like a whole-day quantity because every other call site (the
+      // live 3D viewport, shadeViewport3D.pde/moon3D.pde's
+      // SHADE_EPOCH_DAY) passes a floored whole day and leaves all
+      // intraday motion to HourAngleOrigin alone, which is a fine
+      // approximation at that call site's own ~once-a-frame refresh
+      // cadence. It is NOT fine here: this session's own
+      // EXPORT.SUNMOON.UTC verification against real-world lunar-
+      // phase timestamps found that flooring to midnight UTC alone
+      // accounted for about 5.5 degrees of a ~9 degree real-world
+      // phase/illumination gap (at a sample roughly 11 hours into the
+      // day) - nearly half a day of unaccounted phase motion, simply
+      // from discarding the sample's own time-of-day before computing
+      // phaseAngle/declinationDateAngle below. Deliberately NOT
+      // changed at either of those other, live-viewport call sites -
+      // this fix is scoped to this export alone.
+      float fractionalEpochDay = epochDay + minuteOfDay / 1440.0;
+
+      // Moon's own phase/declination cycles, now keyed off this exact
+      // sample instant rather than once per day.
+      float moonPhaseAngle = (((360.0 * (fractionalEpochDay - REFERENCE_NEW_MOON_EPOCH_DAY) / SYNODIC_MONTH_DAYS) % 360.0) + 360.0) % 360.0;
+      float moonDeclinationDateAngle = (360.0 * fractionalEpochDay / 27.3) % 360.0;
+      // Sign-flipped from the formula it mirrors (functions.pde's own
+      // MoonPosition()/SunPosition(), same structure for both bodies) -
+      // verified numerically (DateAngle=90, this app's own Jun-solstice
+      // alignment) that "23.45 * sin_ang(X - 180)" alone gives -23.45 in
+      // June and +23.45 in December, backwards from real-world signed
+      // declination (+N of the celestial equator in June, -S in
+      // December). Harmless there: Declination is a private intermediate
+      // feeding straight into that function's own x/y/z unit-vector
+      // formula, which stays self-consistent (and already verified
+      // correct - this session's own Moon-position calibration fix
+      // against Heavens-Above) regardless of which sign convention its
+      // own internal variable happens to use. It matters here, the first
+      // place either body's own "declination" is ever written out under
+      // that exact name for an external reader to take at face value.
+      float moonDeclination = -23.45 * funcs.sin_ang(moonDeclinationDateAngle - 180.0);
+      float illuminatedFraction = (1.0 - funcs.cos_ang(moonPhaseAngle)) / 2.0;
+
       // Sun - funcs.SunPosition()'s own formula, mirrored here only for
       // the declination/hour_angle fields it doesn't itself return.
+      // (Unaffected by the fractional-EpochDay fix above - the Sun's
+      // own declination/hour_angle already use the exact sample
+      // instant via dateAngle/hourAngleOrigin, never a floored day.)
       float sunHourAngle = funcs.correctHourAngle(dateAngle, hourAngleOrigin);
       // Sign-flipped from SunPosition()'s own internal formula - see
-      // this file's moonDeclination (computed once per day, above the
-      // minute loop) for the full reasoning; identical fix, same
-      // underlying "23.45 * sin_ang(X - 180)" shape.
+      // moonDeclination above for the full reasoning; identical fix,
+      // same underlying "23.45 * sin_ang(X - 180)" shape.
       float sunDeclination = -23.45 * funcs.sin_ang(dateAngle - 180.0);
       float[] sunR = funcs.SunPosition(latF, dateAngle, hourAngleOrigin);
       float sunAltitude = 90 - funcs.acos_ang(sunR[3]);
       float sunAzimuth = 180 - funcs.atan2_ang(sunR[1], sunR[2]);
 
       // Moon - same mirroring, for the fields funcs.MoonPosition()
-      // doesn't itself return (declination/illuminatedFraction are
-      // already computed once per day above; hour_angle still needs
-      // this sample's own hourAngleOrigin).
+      // doesn't itself return. moonHourAngle uses exactly the formula
+      // MoonPosition() itself uses internally for its own HourAngle,
+      // fed the same fractionalEpochDay-derived moonPhaseAngle, so the
+      // two can never drift apart.
       float moonHourAngle = hourAngleOrigin - (moonPhaseAngle / 360.0) * 24.0;
-      float[] moonR = funcs.MoonPosition(latF, (float) epochDay, hourAngleOrigin);
+      float[] moonR = funcs.MoonPosition(latF, fractionalEpochDay, hourAngleOrigin);
       float moonAltitude = 90 - funcs.acos_ang(moonR[3]);
       float moonAzimuth = 180 - funcs.atan2_ang(moonR[1], moonR[2]);
 
