@@ -30,6 +30,16 @@ String runScriptFile (String FileName) {
 ArrayList<String> pendingScriptLines = new ArrayList<String>();
 
 void queuePendingScriptLines (String[] lines) {
+  // loadStrings() returns null (after printing its own message) rather
+  // than throwing for a missing/unreadable file, and both of this
+  // function's own file-reading callers (runScriptFile just above,
+  // RUN=<file> startup in parseArgs.pde) pass its result straight
+  // through. Left unguarded, the for-each below throws an uncaught
+  // NullPointerException that wedges the whole script-queue/draw loop
+  // (confirmed via a headless `Import Commands <path-to-nonexistent-
+  // file>`/`RUN.SCRIPT <path-to-nonexistent-file>` run) rather than just
+  // skipping this one, already-reported-as-missing file.
+  if (lines == null) return;
   for (String line : lines) pendingScriptLines.add(line);
 }
 

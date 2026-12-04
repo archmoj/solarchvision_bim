@@ -63,6 +63,21 @@ void import_objects_OBJ (String FileName, int m, int tes, int lyr, int vsb, int 
   String objCurrentGroupName = null;
 
   String[] FileALL = loadStrings(FileName);
+  // loadStrings() returns null (after printing its own message) rather
+  // than throwing for a missing/unreadable file - same gap importStl.
+  // pde's own ASCII path and importDxf.pde already guard against. Left
+  // unguarded, FileALL.length just below throws an uncaught
+  // NullPointerException that wedges the whole script-queue/draw loop
+  // (isImportingInProgress, set true above, is never cleared) rather
+  // than just failing this one import - confirmed via a headless
+  // `Import OBJ <path-to-nonexistent-file>` run (`timeout 90`, exit 124,
+  // nothing printed past "Importing OBJ. Please wait...").
+  if (FileALL == null) {
+    println("\nOBJ import: could not read '" + FileName + "'");
+    isImportingInProgress = false;
+    showArrowCursor();
+    return;
+  }
   importedObjectName = OPESYS.getFilenameFromPath(FileName);
 
   float totalLines = FileALL.length; // computed once, not every iteration

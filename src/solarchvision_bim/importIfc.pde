@@ -3709,7 +3709,23 @@ void import_objects_IFC (String FileName, int m, int tes, int lyr, int vsb, int 
   ifcBaseFaceCount = allFaces.nodes.length;
   ifcBaseModel2DCount = allModel2Ds.num;
 
-  String fullText = join(loadStrings(FileName), " ");
+  // loadStrings() returns null (after printing its own message) rather
+  // than throwing for a missing/unreadable file. Left unguarded, join()
+  // on that null array throws an uncaught NullPointerException right
+  // here that wedges the whole script-queue/draw loop (confirmed via a
+  // headless `Import IFC <path-to-nonexistent-file>` run) - and unlike
+  // importObj.pde's own equivalent guard, this function has no early-
+  // return path of its own to reuse (see the abort-handling comment
+  // further below on why: beginScene3DChange(), just above, always
+  // needs its matching endScene3DChange() at this function's own end).
+  // Defaulting to an empty array instead - same fallback importDxf.pde's
+  // own loadStrings() call already uses - means ents ends up empty and
+  // this function's normal, single exit path (reporting zero entities
+  // imported) runs exactly as if the file had been empty, rather than
+  // missing.
+  String[] FileALL = loadStrings(FileName);
+  if (FileALL == null) FileALL = new String[0];
+  String fullText = join(FileALL, " ");
   HashMap<Integer, StepEntity> ents = ifcParseEntities(fullText);
 
   // Computed up front, alongside the length-unit scale just below, since
