@@ -856,9 +856,29 @@ void ShadeViewport () {
 // Shade Next/Previous Hour now always lands on the literal next/
 // previous hour, one step at a time, regardless of what range the
 // study's own display is currently restricted to.
+//
+// SHADE_FIRST_HOUR/SHADE_LAST_HOUR = 0/24 is an INCLUSIVE display
+// range (e.g. the Hour spinner's own bounds, valueModifier.pde) - 0
+// and 24 are the same real moment, so a day has 24 distinct hours, not
+// 25. For Sun3D/Moon3D (whose own position formulas only ever use
+// SHADE_HOUR_ANGLE via sin(15*hour)/cos(15*hour), exactly periodic
+// over 24 hours) landing on both 0 and 24 is merely redundant,
+// harmless. Planet3D is NOT safe the same way: its own computeFrame()
+// feeds SHADE_HOUR_ANGLE into a true continuously-accumulating day
+// number (ephemerisUtcPlanetsDayNumber(), via utcHourFrac - never
+// itself wrapped) rather than a periodic trig term, so hour 24 of a
+// given date computes a real ~1-day-later orbital position than hour 0
+// of the nominally same date - stepping t/T straight across that
+// specific wrap (24 -> 0) used to show every planet visibly jump.
+// Never landing on 24 here (jumping straight from 23 to 0, and from 0
+// straight to 23) sidesteps the mismatch entirely, with no change
+// needed to Planet3D itself: SHADE_HOUR_ANGLE==24 remains a valid,
+// directly-settable value (typing "Hour 24" or the spinner's own
+// upper bound), just never a landing point for ordinary next/previous
+// stepping - exactly 24 steps per day, 0 through 23.
 void nextShadeHour () {
   SHADE_HOUR_ANGLE++;
-  if (SHADE_HOUR_ANGLE > SHADE_LAST_HOUR) {
+  if (SHADE_HOUR_ANGLE >= SHADE_LAST_HOUR) {
     SHADE_HOUR_ANGLE = SHADE_FIRST_HOUR;
   }
 }
@@ -866,7 +886,7 @@ void nextShadeHour () {
 void previousShadeHour () {
   SHADE_HOUR_ANGLE--;
   if (SHADE_HOUR_ANGLE < SHADE_FIRST_HOUR) {
-    SHADE_HOUR_ANGLE = SHADE_LAST_HOUR;
+    SHADE_HOUR_ANGLE = SHADE_LAST_HOUR - 1;
   }
 }
 

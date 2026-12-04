@@ -351,7 +351,7 @@ class WIN3DActionsTest {
   }
 
   @Test
-  void keyShiftT_wrapsBeforeTheFirstHourBackToTheLastHour_sameAsAltDown () {
+  void keyShiftT_wrapsBeforeTheFirstHourBackToTheLastRealHour_sameAsAltDown () {
     app.STUDY.startHour = 0;
     app.STUDY.endHour = 23;
     app.SHADE_HOUR_ANGLE = app.SHADE_FIRST_HOUR;
@@ -360,13 +360,21 @@ class WIN3DActionsTest {
 
     // previousShadeHour() no longer consults STUDY.isInHourlyRange() at
     // all (dropped on request), so stepping below SHADE_FIRST_HOUR (0)
-    // now lands straight on SHADE_LAST_HOUR (24) - the exact same wrap
-    // previousShadeHour()'s own existing WIN3DTest.java coverage already
-    // establishes for Alt+Down - rather than skipping past 24 down to 23.
-    // Tropo3D.i_Map() still comes out to SHADE_FIRST_HOUR (0), though:
-    // 24 % TROPO_timeSteps (24) == 0, same slot "midnight" already maps to.
-    assertEquals(app.SHADE_LAST_HOUR, app.SHADE_HOUR_ANGLE);
-    assertEquals(app.SHADE_FIRST_HOUR, app.Tropo3D.i_Map());
+    // wraps - but to SHADE_LAST_HOUR - 1 (23), not SHADE_LAST_HOUR (24)
+    // itself: 0 and 24 are the same real moment (the Hour spinner's own
+    // inclusive display range, SHADE_FIRST_HOUR/SHADE_LAST_HOUR), so a
+    // day has 24 distinct hours, not 25 - landing on both 0 and 24 while
+    // stepping was harmless for Sun3D/Moon3D (whose own position only
+    // ever depends on SHADE_HOUR_ANGLE periodically, exactly identical
+    // at 0 and 24) but NOT for Planet3D, whose own computeFrame() feeds
+    // SHADE_HOUR_ANGLE into a true continuously-accumulating day number
+    // - stepping across that specific wrap used to show every planet
+    // visibly jump by about a day's worth of orbital motion. Never
+    // landing on 24 during ordinary stepping (this test's own previous
+    // assertion) sidesteps the mismatch with no change needed to
+    // Planet3D itself.
+    assertEquals(app.SHADE_LAST_HOUR - 1, app.SHADE_HOUR_ANGLE);
+    assertEquals(app.SHADE_LAST_HOUR - 1, app.Tropo3D.i_Map());
   }
 
   // ================= WIN3D d / WIN3D Shift+D (impact display day) ========

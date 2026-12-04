@@ -1178,11 +1178,17 @@ class WIN3DTest {
 
     app.previousShadeHour(); // one step before the first hour of the day
 
-    // previousShadeHour() wraps straight to SHADE_LAST_HOUR (24) now -
-    // it no longer consults STUDY.isInHourlyRange() at all (dropped on
-    // request), so there's nothing left to skip 24 down to 23 for, the
-    // way it used to with the default STUDY.startHour=0/endHour=23.
-    assertEquals(app.SHADE_LAST_HOUR, app.SHADE_HOUR_ANGLE);
+    // previousShadeHour() wraps to SHADE_LAST_HOUR - 1 (23), not
+    // SHADE_LAST_HOUR (24) itself: 0 and 24 are the same real moment
+    // (the Hour spinner's own inclusive display range,
+    // SHADE_FIRST_HOUR/SHADE_LAST_HOUR), so a day has 24 distinct
+    // hours, not 25 - landing on both used to be harmless for Sun3D/
+    // Moon3D (periodic in SHADE_HOUR_ANGLE, identical at 0 and 24) but
+    // not for Planet3D (its own computeFrame() feeds SHADE_HOUR_ANGLE
+    // into a true continuously-accumulating day number), where
+    // stepping across that wrap used to show every planet visibly jump
+    // by about a day's worth of orbital motion.
+    assertEquals(app.SHADE_LAST_HOUR - 1, app.SHADE_HOUR_ANGLE);
     // The date is no longer touched by hour navigation.
     assertEquals(0, app.SHADE_DATE_ANGLE);
   }
