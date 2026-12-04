@@ -10604,6 +10604,8 @@ public class App extends PApplet {
       }
 
       for (int layerID = 0; layerID < DATA_numLayers; layerID++) {
+        if (!DATA_recLayers[layerID]) continue; // layers+= only - layers:= are input-only (e.g. windU/windV feeding a derived layer) and never reach the XML
+
         for (int levelID = 0; levelID < DATA_numLevels; levelID++) {
           if (allParameterNamesAndUnits[layerID][levelID] == null) continue; // not loaded this run
 
