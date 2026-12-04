@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 // the map") was originally going for: a command-line move has no station
 // selection of its own (unlike a map click, which always explicitly picks
 // its own exact TMYEPW/NAEFS station), so without re-deriving anything at
-// all, STATION's Climate Typical Year/Ensemble Forecast filenames just
+// all, STATION's Climate Typical Year/NAEFS Forecast filenames just
 // kept pointing at whichever station a prior click (or the untouched
 // startup default) had selected - however far the move actually was.
 //

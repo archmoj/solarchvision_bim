@@ -539,7 +539,7 @@ final int MAXIMUM_dataID = dataID_climateTypicalYear;
 int currentDataSource = dataID_climateTypicalYear;
 
 final String[] databaseString = {
-  "Ensemble Observation", "Ensemble Forecast", "Climate Engineering", "Climate Archive", "Climate Typical Year"
+  "Ensemble Observation", "NAEFS Forecast", "Climate Engineering", "Climate Archive", "Climate Typical Year"
 };
 
 int drawnFrame = 0;
