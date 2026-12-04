@@ -505,7 +505,7 @@ This page has two parts:
     a deleted (tombstoned) Activity is skipped, and so is any
     Relationship that touches one. Written to
     `Folder_Export3D/<ProjectName>_schedule.xml`; no path argument
--   `EXPORT.SUNMOON.UTC <startDate:yyyy-MM-dd> [endDate:yyyy-MM-dd]
+-   `EXPORT.EPHEMERIS.UTC <startDate:yyyy-MM-dd> [endDate:yyyy-MM-dd]
     [stepMinutes] [latitude] [longitude]`: Exports a time series of
     computed Sun/Moon apparent positions to an `<ephemeris>` XML file -
     not scene geometry, unlike every other `EXPORT.*` command above.
@@ -533,15 +533,15 @@ This page has two parts:
     feeding straight into their own self-consistent x/y/z math - but
     not the convention an external reader of a field literally named
     "declination" would expect). Written to
-    `Folder_Export3D/sunmoon_<date>.xml` (or
-    `sunmoon_<startDate>_<endDate>.xml` for a multi-day range), or
+    `Folder_Export3D/ephemeris_<date>.xml` (or
+    `ephemeris_<startDate>_<endDate>.xml` for a multi-day range), or
     `..._<lat>N|S_<lon>E|W.xml` when an explicit lat/lon override is
     given (the station-default case needs no such suffix, and
     `<ProjectName>` is deliberately left out entirely - unlike
     `EXPORT.P6XML` above, `Folder_Export3D` is already project-and-run-
     scoped by its own path, so repeating the project name in the
     filename would be pure redundancy). With no arguments at all
-    (equivalently, the **Export 3D > SUNMOON** menu item), defaults to
+    (equivalently, the **Export 3D > EPHEMERIS** menu item), defaults to
     today's UTC date, hourly, at the station's own position - the same
     regardless of whether a climate file happens to be loaded, since
     Climate data and Sun/Moon geometry are entirely unrelated subsystems

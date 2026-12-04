@@ -91,7 +91,7 @@ and under what terms; this is the human version of that list: thank you to
   **[CalendarDate.com](https://www.calendardate.com/)**, and
   **[Calendar-12](https://calendar-12.com/)**, for real-world
   Moon-illumination figures used to verify the resulting model against
-  — all via `EXPORT.SUNMOON.UTC`'s own verification run, December 2026.
+  — all via `EXPORT.EPHEMERIS.UTC`'s own verification run, December 2026.
 
 - **[Natural Resources Canada (NRCan)](https://natural-resources.canada.ca/)**
   and **Environment and Climate Change Canada (ECCC)** for the map

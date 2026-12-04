@@ -478,55 +478,57 @@ String __EXPORT_P6XML__ (String[] parts) {
     return hint;
 }
 
-// EXPORT.SUNMOON.UTC <startDate:yyyy-MM-dd> [endDate:yyyy-MM-dd]
-// [stepMinutes] [latitude] [longitude] - see exportSunMoonUtc.pde's own
-// header comment for the full design (UTC-native throughout, the
-// "ephemeris" XML shape, the filename convention). All parsing/
-// validation lives here (this file's own established "return a
-// descriptive hint string on failure" convention, not
-// scheduleMenuActions.pde's printError - this command is dispatched
-// through runScript.pde's switch-case, not putAction/allActions, same
-// as every other dotted-caps EXPORT.* command), so exportSunMoonUtcCore
-// itself can assume already-valid arguments.
-String __EXPORT_SUNMOON_UTC__ (String[] parts) {
-    String usage = "EXPORT.SUNMOON.UTC <startDate:yyyy-MM-dd> [endDate:yyyy-MM-dd] [stepMinutes] [latitude] [longitude]";
+// EXPORT.EPHEMERIS.UTC <startDate:yyyy-MM-dd> [endDate:yyyy-MM-dd]
+// [stepMinutes] [latitude] [longitude] - see exportEphemerisUtc.pde's
+// own header comment for the full design (UTC-native throughout, the
+// "ephemeris" XML shape, the filename convention; originally named
+// EXPORT.SUNMOON.UTC, renamed once planets were accepted onto this
+// feature's own roadmap). All parsing/validation lives here (this
+// file's own established "return a descriptive hint string on
+// failure" convention, not scheduleMenuActions.pde's printError - this
+// command is dispatched through runScript.pde's switch-case, not
+// putAction/allActions, same as every other dotted-caps EXPORT.*
+// command), so exportEphemerisUtcCore itself can assume already-valid
+// arguments.
+String __EXPORT_EPHEMERIS_UTC__ (String[] parts) {
+    String usage = "EXPORT.EPHEMERIS.UTC <startDate:yyyy-MM-dd> [endDate:yyyy-MM-dd] [stepMinutes] [latitude] [longitude]";
     if (parts.length < 2) return usage;
 
-    int[] startYmd = sunMoonUtcParseDate(parts[1]);
-    if (startYmd == null) return "EXPORT.SUNMOON.UTC: invalid start date \"" + parts[1] + "\" - use yyyy-MM-dd.";
+    int[] startYmd = ephemerisUtcParseDate(parts[1]);
+    if (startYmd == null) return "EXPORT.EPHEMERIS.UTC: invalid start date \"" + parts[1] + "\" - use yyyy-MM-dd.";
 
     String endDateStr = parts.length > 2 ? parts[2] : parts[1];
-    int[] endYmd = sunMoonUtcParseDate(endDateStr);
-    if (endYmd == null) return "EXPORT.SUNMOON.UTC: invalid end date \"" + endDateStr + "\" - use yyyy-MM-dd.";
+    int[] endYmd = ephemerisUtcParseDate(endDateStr);
+    if (endYmd == null) return "EXPORT.EPHEMERIS.UTC: invalid end date \"" + endDateStr + "\" - use yyyy-MM-dd.";
 
     long startEpochDay = TIME.daysFromRealCivilEpoch(startYmd[0], startYmd[1], startYmd[2]);
     long endEpochDay = TIME.daysFromRealCivilEpoch(endYmd[0], endYmd[1], endYmd[2]);
-    if (endEpochDay < startEpochDay) return "EXPORT.SUNMOON.UTC: end date \"" + endDateStr + "\" is before start date \"" + parts[1] + "\" - backward date ranges are not supported.";
+    if (endEpochDay < startEpochDay) return "EXPORT.EPHEMERIS.UTC: end date \"" + endDateStr + "\" is before start date \"" + parts[1] + "\" - backward date ranges are not supported.";
 
     int stepMinutes = 60;
     if (parts.length > 3) {
       try { stepMinutes = Integer.parseInt(parts[3]); }
-      catch (Exception ex) { return "EXPORT.SUNMOON.UTC: invalid stepMinutes \"" + parts[3] + "\"."; }
+      catch (Exception ex) { return "EXPORT.EPHEMERIS.UTC: invalid stepMinutes \"" + parts[3] + "\"."; }
     }
-    if (!sunMoonUtcStepMinutesIsValid(stepMinutes)) {
-      return "EXPORT.SUNMOON.UTC: stepMinutes must divide 60 evenly or be a whole multiple of 60 (got " + stepMinutes + ").";
+    if (!ephemerisUtcStepMinutesIsValid(stepMinutes)) {
+      return "EXPORT.EPHEMERIS.UTC: stepMinutes must divide 60 evenly or be a whole multiple of 60 (got " + stepMinutes + ").";
     }
 
     boolean isOverride = false;
     double latitude = STATION.getLatitude();
     double longitude = STATION.getLongitude();
     if (parts.length > 4) {
-      if (parts.length < 6) return "EXPORT.SUNMOON.UTC: latitude and longitude must both be given, or both omitted.";
+      if (parts.length < 6) return "EXPORT.EPHEMERIS.UTC: latitude and longitude must both be given, or both omitted.";
       try { latitude = Double.parseDouble(parts[4]); }
-      catch (Exception ex) { return "EXPORT.SUNMOON.UTC: invalid latitude \"" + parts[4] + "\"."; }
+      catch (Exception ex) { return "EXPORT.EPHEMERIS.UTC: invalid latitude \"" + parts[4] + "\"."; }
       try { longitude = Double.parseDouble(parts[5]); }
-      catch (Exception ex) { return "EXPORT.SUNMOON.UTC: invalid longitude \"" + parts[5] + "\"."; }
-      if (latitude < -90 || latitude > 90) return "EXPORT.SUNMOON.UTC: latitude must be between -90 and 90.";
-      if (longitude < -180 || longitude > 180) return "EXPORT.SUNMOON.UTC: longitude must be between -180 and 180.";
+      catch (Exception ex) { return "EXPORT.EPHEMERIS.UTC: invalid longitude \"" + parts[5] + "\"."; }
+      if (latitude < -90 || latitude > 90) return "EXPORT.EPHEMERIS.UTC: latitude must be between -90 and 90.";
+      if (longitude < -180 || longitude > 180) return "EXPORT.EPHEMERIS.UTC: longitude must be between -180 and 180.";
       isOverride = true;
     }
 
-    exportSunMoonUtcCore(startYmd[0], startYmd[1], startYmd[2], endYmd[0], endYmd[1], endYmd[2], stepMinutes, latitude, longitude, isOverride, parts[1], endDateStr);
+    exportEphemerisUtcCore(startYmd[0], startYmd[1], startYmd[2], endYmd[0], endYmd[1], endYmd[2], stepMinutes, latitude, longitude, isOverride, parts[1], endDateStr);
     return "";
 }
 

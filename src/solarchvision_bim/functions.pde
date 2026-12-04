@@ -867,7 +867,7 @@ class Functions {
     // actually uniform - real synodic months vary roughly 29.18-29.93
     // days, cycle to cycle, from orbital eccentricity - so error
     // accumulates the further EpochDay gets from whichever date is
-    // anchored here. This session's own EXPORT.SUNMOON.UTC
+    // anchored here. This session's own EXPORT.EPHEMERIS.UTC
     // verification found an ~11.7 degree (~1-day-equivalent) phase lag
     // using the 2000 anchor, checked against real-world illumination
     // data for 2026-12-03 from multiple independent sources

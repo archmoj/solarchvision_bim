@@ -799,7 +799,7 @@ float Shades_offsetY;
 // 18:13:42 UTC to 2026-12-09 00:51:00 UTC (moongiant.com's lunar-phase
 // calendar for December 2026; corroborated to the minute by
 // almanac.com's own New Moon time for the same date) - this session's
-// own EXPORT.SUNMOON.UTC verification found an ~11.7 degree
+// own EXPORT.EPHEMERIS.UTC verification found an ~11.7 degree
 // (~1-day-equivalent) phase lag using the 2000 anchor, checked against
 // real-world illumination data for 2026-12-03 from multiple
 // independent sources (calendardate.com, calendar-12.com,

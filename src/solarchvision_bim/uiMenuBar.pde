@@ -225,7 +225,7 @@ class UI_menuBar {
       "Export 3D > CityGML",
       "Export 3D > Shapefile",
       "Export 3D > TopoJSON",
-      "Export 3D > SUNMOON",
+      "Export 3D > EPHEMERIS",
       ___divider___,
       "Quit"
     },
