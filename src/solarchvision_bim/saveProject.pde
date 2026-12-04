@@ -226,6 +226,7 @@ XML buildProjectSnapshot (boolean copyTexturesAlongside) {
   Sun3D.to_XML(environmentGroup);
 
   Starfield3D.to_XML(environmentGroup);
+  Planets3D.to_XML(environmentGroup);
 
   WIN3D.to_XML(viewGroup);
 
