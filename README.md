@@ -25,9 +25,9 @@ By combining spatial models with time-varying environmental data, SOLARCHVISION-
 - [3D modeling, editing, and visualization](#3d-modeling-editing-and-visualization)
   - [Sections: the shape-exact cutting plane](#sections-the-shape-exact-cutting-plane)
   - [Render viewport: pixel-exact camera rendering](#render-viewport-pixel-exact-camera-rendering)
+- [Design, construction, and operation](#design-construction-and-operation)
 - [Geographic context and site modeling](#geographic-context-and-site-modeling)
 - [Weather, climate, and geographic data](#weather-climate-and-geographic-data)
-- [Design, construction, and operation](#design-construction-and-operation)
 - [Modeling and analysis workflow](#modeling-and-analysis-workflow)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Command bar, scripting, and exports](#command-bar-scripting-and-exports)
@@ -59,6 +59,7 @@ SOLARCHVISION-BIM brings several parts of that investigation into one workspace:
 - **Consider benefits and risks:** Explore when solar exposure may be useful and when shade, overheating, or seasonal environmental conditions may create design concerns.
 - **Connect design to location:** Use geographic views, map imagery, station locations, terrain context, and available building and tree data.
 - **Explore time and variability:** Compare hours, days, years, and supported forecast scenarios; inspect statistical summaries and percentiles where available.
+- **Plan the build, not just the design:** Derive a schedule directly from the geometry itself, check 4D spatio-temporal clashes between scheduled work and nearby structures, and let real climate and forecast data shape working seasons and tide-driven blackouts.
 - **Support design-team discussions:** Use 3D views, graphs, and supported exports to communicate how proposed changes may affect buildings and outdoor spaces.
 - **Build repeatable workflows:** Use the graphical interface, command bar, scripts, and supported export formats.
 - **Use and extend open-source software:** Inspect the code, report issues, and adapt the application to your needs.
@@ -163,6 +164,15 @@ The initial layout can vary. Use the `Setup` menu to switch among available 3D m
 </p>
 
 <p align="center"><sub>Wind-flow streamlines and solid-impact shading computed across three nearby structures (<code>command/test/solids.svs</code>).</sub></p>
+
+### Construction planning and scheduling
+
+- Derive Activity durations directly from the real-world area or length of selected Faces or Polylines, so the schedule moves when the design does.
+- Generate working/non-working calendar seasons from real long-term climate data, and sharpen near-term dates with live ensemble forecasts as they arrive.
+- Block a coastal schedule around spring tides, computed from the same lunar-phase model driving the Moon's own position in the sky.
+- Flag 4D spatio-temporal clashes—geometry close in space *and* overlapping in scheduled time—and review Critical, Delayed, Completed, Not Started, In Progress, or On Hold status at a glance.
+
+See the [scheduling documentation](schedule/README.md) for the full picture.
 
 These analyses can inform early design, option comparison, and design refinement. Depending on the project and the data available, they may help teams identify locations that warrant closer review for uncomfortable solar exposure, excessive shade, overheating, or seasonal energy and safety concerns—including under selected extreme-weather conditions.
 
@@ -380,6 +390,19 @@ It's the finest-grained of the four calibrated shading levels introduced above: 
 
 Its sibling action, **SOLARCHVISION all sections**, runs that same bake-and-process workflow across every prepared [Section](#sections-the-shape-exact-cutting-plane) instead of the camera view. Between the two, a one-click action is available for whichever representation a study needs—the current camera's exact view, or an arbitrary cut through the model—without hand-sequencing the separate preparation and processing steps each used to require.
 
+## Design, construction, and operation
+
+SOLARCHVISION-BIM's core purpose is solar-climatic design and analysis at every scale—but because geometry, site location, and long-term and forecast climate data already live in one model, that same model also carries a project across its design, planning, construction, and operation lifecycle, built fresh rather than bolted on from an outside project-management tool. A few highlights:
+
+- **Draft a schedule as you design.** Select Faces or Polylines and `Draft Schedule From Selected Faces`/`...From Selected Polylines` turn their own real-world area or length into Activity durations directly (via a project-wide production rate), so the schedule moves when the design does.
+- **Calendars that read real climate and forecast data.** `GenerateClimateSeason` derives working/non-working seasons from actual long-term CWEEDS or Typical-Year data by threshold (a real freeze-risk window, not a guess at "winter"), and `RefineCalendarSeasonWithEnsembleForecast` lets live NAEFS ensemble forecasts sharpen that long-run pattern for specific upcoming dates as better data arrives.
+- **Spring tide blackouts, from the same Moon the sky already models.** `GenerateSpringTideExceptionDays` blocks a coastal site's own schedule around each spring tide (new/full moon) in a date range, computed from the same lunar-phase model driving the Moon's own sky position—not a disconnected tide calculation bolted on afterward.
+- **Tessellating the plan, not just the geometry.** `ParallelizeActivity` forks an Activity into concurrent parallel branches, and `SplitActivity` splits one into pieces—the schedule-side counterpart to subdividing a Face, applied to a unit of work instead of a unit of geometry.
+- **4D spatio-temporal clash detection.** Flags geometry that's both close in space and overlapping in scheduled time, rather than checking either alone.
+- **Select and visualize status at a glance.** A dedicated, color-coded `%` menu puts one-click selection of every Critical, Delayed, Completed, Not Started, In Progress, or On Hold entity in the project right in the menu bar, tied to the schedule's own current date.
+
+See the [scheduling documentation](schedule/README.md) for the full picture, and the [command reference](command/README.md) for exact syntax.
+
 ## Geographic context and site modeling
 
 A design model is more meaningful when considered in its real geographic context. SOLARCHVISION-BIM provides a World view with geographic positioning, map imagery, station locations, and terrain visualization.
@@ -466,19 +489,6 @@ When comparing design alternatives, consider:
 5. **Variability and extremes.** Alongside averages, inspect relevant extremes and probabilities when the available dataset supports them.
 
 Before comparing results, record the site and orientation, dataset and period, whether solar values are measured or derived, temporal resolution, selected statistic or forecast members, and relevant assumptions. Compare like with like and state limitations when presenting findings.
-
-## Design, construction, and operation
-
-SOLARCHVISION-BIM's core purpose is solar-climatic design and analysis at every scale—but because geometry, site location, and long-term and forecast climate data already live in one model, that same model also carries a project across its design, planning, construction, and operation lifecycle, built fresh rather than bolted on from an outside project-management tool. A few highlights:
-
-- **Draft a schedule as you design.** Select Faces or Polylines and `Draft Schedule From Selected Faces`/`...From Selected Polylines` turn their own real-world area or length into Activity durations directly (via a project-wide production rate), so the schedule moves when the design does.
-- **Calendars that read real climate and forecast data.** `GenerateClimateSeason` derives working/non-working seasons from actual long-term CWEEDS or Typical-Year data by threshold (a real freeze-risk window, not a guess at "winter"), and `RefineCalendarSeasonWithEnsembleForecast` lets live NAEFS ensemble forecasts sharpen that long-run pattern for specific upcoming dates as better data arrives.
-- **Spring tide blackouts, from the same Moon the sky already models.** `GenerateSpringTideExceptionDays` blocks a coastal site's own schedule around each spring tide (new/full moon) in a date range, computed from the same lunar-phase model driving the Moon's own sky position—not a disconnected tide calculation bolted on afterward.
-- **Tessellating the plan, not just the geometry.** `ParallelizeActivity` forks an Activity into concurrent parallel branches, and `SplitActivity` splits one into pieces—the schedule-side counterpart to subdividing a Face, applied to a unit of work instead of a unit of geometry.
-- **4D spatio-temporal clash detection.** Flags geometry that's both close in space and overlapping in scheduled time, rather than checking either alone.
-- **Select and visualize status at a glance.** A dedicated, color-coded `%` menu puts one-click selection of every Critical, Delayed, Completed, Not Started, In Progress, or On Hold entity in the project right in the menu bar, tied to the schedule's own current date.
-
-See the [scheduling documentation](schedule/README.md) for the full picture, and the [command reference](command/README.md) for exact syntax.
 
 ## Modeling and analysis workflow
 
