@@ -8,10 +8,16 @@ name: Multi-Model Forecast XML Export (solarchvision_bim)
 #
 # Each domain job runs its export in two forecast-hour windows
 # (6-12, then 15-21) rather than one 6-21 pass, to keep per-job
-# memory down, then merges the two partial XML files into one -
-# see .github/scripts/merge_xml_samples.py. Once every domain job
-# has succeeded, collect-all-models merges all 7 per-domain files
-# into a single combined XML covering every source.
+# memory down. Both passes write to the same default output file;
+# exportRunSamplesXML in App.java merges the second pass into
+# whatever the first pass already wrote (see the comment there),
+# so there's no separate part1/part2 location or extra merge step
+# to keep in sync with how the app resolves its own output path.
+# Once every domain job has succeeded, collect-all-models merges
+# all 7 per-domain files into a single combined XML covering every
+# source - that merge genuinely needs to happen outside the app,
+# since each domain runs in its own job on its own runner with its
+# own filesystem.
 #
 # The scheduled 09:00 UTC trigger always targets a 00Z cycle that's
 # already 9h old, so its data is reliably published by the time any
@@ -102,7 +108,7 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GEPS run=00Z \
-          begin=6 end=12 step=3 auto=XML outdir=output/part1/ $DAY_ARG \
+          begin=6 end=12 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -117,24 +123,19 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GEPS run=00Z \
-          begin=15 end=21 step=3 auto=XML outdir=output/part2/ $DAY_ARG \
+          begin=15 end=21 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Merge GEPS hour windows into one file
-      working-directory: vendor/grib2_solarchvision/
-      run: |
-        PART1_FILE=$(ls output/part1/*.xml)
-        BASENAME=$(basename "$PART1_FILE")
-        mkdir -p output/merged
-        python3 .github/scripts/merge_xml_samples.py \
-          "output/merged/$BASENAME" output/part1/*.xml output/part2/*.xml
+        # Same output file both times (no outdir= override): App.java's
+        # exportRunSamplesXML reads the file this first pass wrote and
+        # folds its legend + samples in before writing again, so the
+        # second pass merges into the first rather than overwriting it.
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
         name: GEPS-xml-output-bim
-        path: vendor/grib2_solarchvision/output/merged/*.xml
+        path: vendor/grib2_solarchvision/output/**/*.xml
         if-no-files-found: error
         retention-days: 7
 
@@ -172,7 +173,7 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=REPS run=00Z \
-          begin=6 end=12 step=3 auto=XML outdir=output/part1/ $DAY_ARG \
+          begin=6 end=12 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -187,24 +188,19 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=REPS run=00Z \
-          begin=15 end=21 step=3 auto=XML outdir=output/part2/ $DAY_ARG \
+          begin=15 end=21 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Merge REPS hour windows into one file
-      working-directory: vendor/grib2_solarchvision/
-      run: |
-        PART1_FILE=$(ls output/part1/*.xml)
-        BASENAME=$(basename "$PART1_FILE")
-        mkdir -p output/merged
-        python3 .github/scripts/merge_xml_samples.py \
-          "output/merged/$BASENAME" output/part1/*.xml output/part2/*.xml
+        # Same output file both times (no outdir= override): App.java's
+        # exportRunSamplesXML reads the file this first pass wrote and
+        # folds its legend + samples in before writing again, so the
+        # second pass merges into the first rather than overwriting it.
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
         name: REPS-xml-output-bim
-        path: vendor/grib2_solarchvision/output/merged/*.xml
+        path: vendor/grib2_solarchvision/output/**/*.xml
         if-no-files-found: error
         retention-days: 7
 
@@ -242,7 +238,7 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GDPS run=00Z \
-          begin=6 end=12 step=3 auto=XML outdir=output/part1/ $DAY_ARG \
+          begin=6 end=12 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -257,24 +253,19 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GDPS run=00Z \
-          begin=15 end=21 step=3 auto=XML outdir=output/part2/ $DAY_ARG \
+          begin=15 end=21 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Merge GDPS hour windows into one file
-      working-directory: vendor/grib2_solarchvision/
-      run: |
-        PART1_FILE=$(ls output/part1/*.xml)
-        BASENAME=$(basename "$PART1_FILE")
-        mkdir -p output/merged
-        python3 .github/scripts/merge_xml_samples.py \
-          "output/merged/$BASENAME" output/part1/*.xml output/part2/*.xml
+        # Same output file both times (no outdir= override): App.java's
+        # exportRunSamplesXML reads the file this first pass wrote and
+        # folds its legend + samples in before writing again, so the
+        # second pass merges into the first rather than overwriting it.
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
         name: GDPS-xml-output-bim
-        path: vendor/grib2_solarchvision/output/merged/*.xml
+        path: vendor/grib2_solarchvision/output/**/*.xml
         if-no-files-found: error
         retention-days: 7
 
@@ -312,7 +303,7 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=RDPS run=00Z \
-          begin=6 end=12 step=3 auto=XML outdir=output/part1/ $DAY_ARG \
+          begin=6 end=12 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -327,24 +318,19 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=RDPS run=00Z \
-          begin=15 end=21 step=3 auto=XML outdir=output/part2/ $DAY_ARG \
+          begin=15 end=21 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Merge RDPS hour windows into one file
-      working-directory: vendor/grib2_solarchvision/
-      run: |
-        PART1_FILE=$(ls output/part1/*.xml)
-        BASENAME=$(basename "$PART1_FILE")
-        mkdir -p output/merged
-        python3 .github/scripts/merge_xml_samples.py \
-          "output/merged/$BASENAME" output/part1/*.xml output/part2/*.xml
+        # Same output file both times (no outdir= override): App.java's
+        # exportRunSamplesXML reads the file this first pass wrote and
+        # folds its legend + samples in before writing again, so the
+        # second pass merges into the first rather than overwriting it.
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
         name: RDPS-xml-output-bim
-        path: vendor/grib2_solarchvision/output/merged/*.xml
+        path: vendor/grib2_solarchvision/output/**/*.xml
         if-no-files-found: error
         retention-days: 7
 
@@ -382,7 +368,7 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRDPS run=00Z \
-          begin=6 end=12 step=3 auto=XML outdir=output/part1/ $DAY_ARG \
+          begin=6 end=12 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -397,24 +383,19 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRDPS run=00Z \
-          begin=15 end=21 step=3 auto=XML outdir=output/part2/ $DAY_ARG \
+          begin=15 end=21 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Merge HRDPS hour windows into one file
-      working-directory: vendor/grib2_solarchvision/
-      run: |
-        PART1_FILE=$(ls output/part1/*.xml)
-        BASENAME=$(basename "$PART1_FILE")
-        mkdir -p output/merged
-        python3 .github/scripts/merge_xml_samples.py \
-          "output/merged/$BASENAME" output/part1/*.xml output/part2/*.xml
+        # Same output file both times (no outdir= override): App.java's
+        # exportRunSamplesXML reads the file this first pass wrote and
+        # folds its legend + samples in before writing again, so the
+        # second pass merges into the first rather than overwriting it.
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
         name: HRDPS-xml-output-bim
-        path: vendor/grib2_solarchvision/output/merged/*.xml
+        path: vendor/grib2_solarchvision/output/**/*.xml
         if-no-files-found: error
         retention-days: 7
 
@@ -452,7 +433,7 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GFS run=00Z \
-          begin=6 end=12 step=3 auto=XML outdir=output/part1/ $DAY_ARG \
+          begin=6 end=12 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -467,24 +448,19 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GFS run=00Z \
-          begin=15 end=21 step=3 auto=XML outdir=output/part2/ $DAY_ARG \
+          begin=15 end=21 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Merge GFS hour windows into one file
-      working-directory: vendor/grib2_solarchvision/
-      run: |
-        PART1_FILE=$(ls output/part1/*.xml)
-        BASENAME=$(basename "$PART1_FILE")
-        mkdir -p output/merged
-        python3 .github/scripts/merge_xml_samples.py \
-          "output/merged/$BASENAME" output/part1/*.xml output/part2/*.xml
+        # Same output file both times (no outdir= override): App.java's
+        # exportRunSamplesXML reads the file this first pass wrote and
+        # folds its legend + samples in before writing again, so the
+        # second pass merges into the first rather than overwriting it.
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
         name: GFS-xml-output-bim
-        path: vendor/grib2_solarchvision/output/merged/*.xml
+        path: vendor/grib2_solarchvision/output/**/*.xml
         if-no-files-found: error
         retention-days: 7
 
@@ -522,7 +498,7 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRRR run=00Z \
-          begin=6 end=12 step=3 auto=XML outdir=output/part1/ $DAY_ARG \
+          begin=6 end=12 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -537,24 +513,19 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRRR run=00Z \
-          begin=15 end=21 step=3 auto=XML outdir=output/part2/ $DAY_ARG \
+          begin=15 end=21 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Merge HRRR hour windows into one file
-      working-directory: vendor/grib2_solarchvision/
-      run: |
-        PART1_FILE=$(ls output/part1/*.xml)
-        BASENAME=$(basename "$PART1_FILE")
-        mkdir -p output/merged
-        python3 .github/scripts/merge_xml_samples.py \
-          "output/merged/$BASENAME" output/part1/*.xml output/part2/*.xml
+        # Same output file both times (no outdir= override): App.java's
+        # exportRunSamplesXML reads the file this first pass wrote and
+        # folds its legend + samples in before writing again, so the
+        # second pass merges into the first rather than overwriting it.
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
         name: HRRR-xml-output-bim
-        path: vendor/grib2_solarchvision/output/merged/*.xml
+        path: vendor/grib2_solarchvision/output/**/*.xml
         if-no-files-found: error
         retention-days: 7
 
