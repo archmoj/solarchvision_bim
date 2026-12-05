@@ -10760,15 +10760,27 @@ public class App extends PApplet {
   // caller just skips it. snapped is only ever true for a ring0 point
   // that landed within GRID_SNAP_EPSILON_KM of the requested center -
   // see exportRunSamplesXML.
-  // The XML "member" attribute: the real GRIB2 ensemble member id
-  // (Section 4 Template 4.1's own "Perturbation number" octet, see
-  // GRIB2CLASS.PerturbationNumber / allDataMembers) when it was
-  // actually parsed out of the file, otherwise the file-order loop
-  // index readGrib2Members assigned it (same value this attribute
-  // always reported before this field was wired up).
-  int realMemberNumber (int timeID, int layerID, int levelID, int memberID) {
+  // The XML "member" attribute itself is always the file-order loop
+  // index (memberID) now, at both call sites below - not this value.
+  // Some centers don't reliably encode Section 4 Template 4.1's own
+  // "Perturbation number" octet, and a layer that's derived in
+  // post-processing rather than decoded from its own GRIB2 message
+  // (e.g. windspd/winddir - see DOWNLOAD_DATA_GRID) never gets this
+  // slot populated at all, so it silently reads back as Java's int
+  // default of 0 - indistinguishable from a genuinely parsed member
+  // 0 - rather than a clear "unset". Loop order is what's actually
+  // exported, but this is kept and logged under DEBUG=1 (see
+  // GRIB2CLASS.PerturbationNumber / allDataMembers) so a mismatch
+  // between the two is still visible when investigating, instead of
+  // silently discarding the decoded value.
+  int decodedMemberNumber (int timeID, int layerID, int levelID, int memberID) {
     int parsed = allDataMembers[timeID][layerID][levelID][memberID];
-    return (parsed >= 0) ? parsed : memberID;
+    int decoded = (parsed >= 0) ? parsed : memberID;
+    if (decoded != memberID) {
+      _println("decodedMemberNumber: loop member " + memberID + " vs decoded " + decoded +
+        " (timeID=" + timeID + ", layerID=" + layerID + ", levelID=" + levelID + ")");
+    }
+    return decoded;
   }
 
   String buildSampleXML (
@@ -10809,7 +10821,8 @@ public class App extends PApplet {
     s.append(" model_id=\"").append(xmlEscape(DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01])).append("\"");
     s.append(" run_time=\"").append(runTimeString()).append("\"");
     if (isEnsemble) {
-      s.append(" member=\"").append(realMemberNumber(timeID, layerID, levelID, memberID)).append("\"");
+      decodedMemberNumber(timeID, layerID, levelID, memberID); // DEBUG=1 only - see decodedMemberNumber's own comment
+      s.append(" member=\"").append(memberID).append("\"");
     }
     s.append(">").append(String.format("%.2f", value)).append("</sample>");
 
@@ -10866,7 +10879,8 @@ public class App extends PApplet {
     s.append(" model_id=\"").append(xmlEscape(DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01])).append("\"");
     s.append(" run_time=\"").append(runTimeString()).append("\"");
     if (isEnsemble) {
-      s.append(" member=\"").append(realMemberNumber(timeID, layerID, levelID, memberID)).append("\"");
+      decodedMemberNumber(timeID, layerID, levelID, memberID); // DEBUG=1 only - see decodedMemberNumber's own comment
+      s.append(" member=\"").append(memberID).append("\"");
     }
     s.append(">").append(String.format("%.2f", value)).append("</sample>");
 
