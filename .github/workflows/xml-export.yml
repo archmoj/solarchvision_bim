@@ -101,7 +101,7 @@ jobs:
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
-        timeout_minutes: 15
+        timeout_minutes: 4
         command: |
           cd vendor/grib2_solarchvision
           DAY_ARG=""
@@ -116,7 +116,7 @@ jobs:
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
-        timeout_minutes: 15
+        timeout_minutes: 4
         command: |
           cd vendor/grib2_solarchvision
           DAY_ARG=""
@@ -166,7 +166,7 @@ jobs:
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
-        timeout_minutes: 15
+        timeout_minutes: 4
         command: |
           cd vendor/grib2_solarchvision
           DAY_ARG=""
@@ -181,7 +181,7 @@ jobs:
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
-        timeout_minutes: 15
+        timeout_minutes: 4
         command: |
           cd vendor/grib2_solarchvision
           DAY_ARG=""
@@ -231,7 +231,7 @@ jobs:
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
-        timeout_minutes: 15
+        timeout_minutes: 4
         command: |
           cd vendor/grib2_solarchvision
           DAY_ARG=""
@@ -246,7 +246,7 @@ jobs:
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
-        timeout_minutes: 15
+        timeout_minutes: 4
         command: |
           cd vendor/grib2_solarchvision
           DAY_ARG=""
@@ -296,7 +296,7 @@ jobs:
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
-        timeout_minutes: 15
+        timeout_minutes: 4
         command: |
           cd vendor/grib2_solarchvision
           DAY_ARG=""
@@ -311,7 +311,7 @@ jobs:
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
-        timeout_minutes: 15
+        timeout_minutes: 4
         command: |
           cd vendor/grib2_solarchvision
           DAY_ARG=""
@@ -361,7 +361,7 @@ jobs:
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
-        timeout_minutes: 15
+        timeout_minutes: 4
         command: |
           cd vendor/grib2_solarchvision
           DAY_ARG=""
@@ -376,7 +376,7 @@ jobs:
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
-        timeout_minutes: 15
+        timeout_minutes: 4
         command: |
           cd vendor/grib2_solarchvision
           DAY_ARG=""
@@ -426,7 +426,7 @@ jobs:
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
-        timeout_minutes: 15
+        timeout_minutes: 4
         command: |
           cd vendor/grib2_solarchvision
           DAY_ARG=""
@@ -441,7 +441,7 @@ jobs:
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
-        timeout_minutes: 15
+        timeout_minutes: 4
         command: |
           cd vendor/grib2_solarchvision
           DAY_ARG=""
@@ -491,7 +491,7 @@ jobs:
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
-        timeout_minutes: 15
+        timeout_minutes: 4
         command: |
           cd vendor/grib2_solarchvision
           DAY_ARG=""
@@ -506,7 +506,7 @@ jobs:
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
-        timeout_minutes: 15
+        timeout_minutes: 4
         command: |
           cd vendor/grib2_solarchvision
           DAY_ARG=""
