@@ -10367,7 +10367,7 @@ public class App extends PApplet {
   //   <sample param="..." forecast_hour="..." valid_time="..."
   //           lon="..." lat="..." dist_km="..." dist_ring="..."
   //           [snapped="true"] data_center_id="..." model_id="..."
-  //           run_time="..." [model="..." member="..."]>value</sample>
+  //           run_time="..." [member="..."]>value</sample>
   //
   // snapped only ever appears on a dist_ring="0" sample, and only
   // when the requested center landed within GRID_SNAP_EPSILON_KM of
@@ -10408,14 +10408,6 @@ public class App extends PApplet {
       cal.get(Calendar.DAY_OF_MONTH),
       cal.get(Calendar.HOUR_OF_DAY)
     );
-  }
-
-  // Underlying NWP engine for an ensemble's "model" attribute. Only
-  // GEPS/REPS are in scope for pass 1, and both are GEM-based.
-  String underlyingNWPEngine () {
-    String modelId = DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01];
-    if (modelId.equals("GEPS") || modelId.equals("REPS")) return "GEM";
-    return modelId;
   }
 
   // Composite "param" id shared by the header legend entry and every
@@ -10509,8 +10501,7 @@ public class App extends PApplet {
     s.append(" model_id=\"").append(xmlEscape(DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01])).append("\"");
     s.append(" run_time=\"").append(runTimeString()).append("\"");
     if (isEnsemble) {
-      s.append(" model=\"").append(xmlEscape(underlyingNWPEngine())).append("\"");
-      s.append(" member=\"").append(nf(memberID, 3)).append("\"");
+      s.append(" member=\"").append(memberID).append("\"");
     }
     s.append(">").append(String.format("%.2f", value)).append("</sample>");
 
@@ -10567,8 +10558,7 @@ public class App extends PApplet {
     s.append(" model_id=\"").append(xmlEscape(DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01])).append("\"");
     s.append(" run_time=\"").append(runTimeString()).append("\"");
     if (isEnsemble) {
-      s.append(" model=\"").append(xmlEscape(underlyingNWPEngine())).append("\"");
-      s.append(" member=\"").append(nf(memberID, 3)).append("\"");
+      s.append(" member=\"").append(memberID).append("\"");
     }
     s.append(">").append(String.format("%.2f", value)).append("</sample>");
 
