@@ -10011,7 +10011,32 @@ public class App extends PApplet {
                 (this.DataRepresentationTemplateNumber == 2) || // Grid point data - complex packing
                 (this.DataRepresentationTemplateNumber == 3)) { // Grid point data - complex packing and spatial differencing
 
-          Bitmap_beginPointer = nPointer + 6;
+          // +5, not +6: at this point nPointer still sits at the start of
+          // Section 7's own 5-octet header (4-byte section length + 1-byte
+          // section number 7), unlike the JPEG2000/PNG/CCSDS branch above,
+          // which calls getGrib2Section(7) first and uses "+6" to hand an
+          // external decoder a byte range that tolerates one extra leading
+          // byte. This branch has no external decoder - it walks nPointer
+          // bit-by-bit itself - so it must land exactly on the first real
+          // data octet (section start + 5), not one byte further in.
+          // Confirmed by independently re-implementing this decode in
+          // Python from the raw GRIB2 bytes of a GFS UGRD/VGRD message
+          // (DataRepresentationTemplateNumber=3, 2nd-order spatial
+          // differencing): starting at +5 reconstructs a wind speed/
+          // direction at Toronto (43.6532N -79.3832W) that matches
+          // SpotWX's independent GFS table almost exactly (16.14 vs 16
+          // km/h, 117.3 vs 117 degrees), while this file's
+          // prior "+6" start is one bit-aligned byte too far in. Because
+          // 1st/2nd-order spatial differencing reconstructs each value
+          // from the previous one or two (data[i] = diff + 2*data[i-1] -
+          // data[i-2]), a one-byte misalignment here doesn't just shift a
+          // few values - every group boundary, width and length downstream
+          // is misread too, and the recursive reconstruction compounds the
+          // error across the whole field. This is the decode path used by
+          // GFS/NCEP's complex-packed (non-JPEG2000) GRIB2 messages - CMC
+          // domains (HRDPS/RDPS/GDPS/GEPS/REPS) all use JPEG2000 (template
+          // 40) instead and were never affected.
+          Bitmap_beginPointer = nPointer + 5;
 
           //s = getGrib2Section(7); // Section 7: Data Section
 
