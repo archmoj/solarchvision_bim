@@ -4711,6 +4711,22 @@ public class App extends PApplet {
                       println(grib2Link);
                     }
 
+                    // Temporary diagnostic: persist the exact bytes we're
+                    // about to decode, so a crash in readGrib2Members can be
+                    // compared byte-for-byte against a separately-fetched
+                    // copy of "the same" URL. A match in fileBytes.length
+                    // between the live download and a manual fetch isn't
+                    // proof the CONTENT is identical - this dump lets us
+                    // confirm it (or catch a difference) directly, rather
+                    // than assuming loadBytes() always returns exactly what
+                    // the URL serves. Safe to remove once the current
+                    // readGrib2Members crash investigation is resolved.
+                    if (fileBytes != null) {
+                      String debugDumpPath = BaseFolder + "/output/debug_last_grib2_fetch_" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY00] + "_" + grib2Link.hashCode() + ".grib2";
+                      saveBytes(debugDumpPath, fileBytes);
+                      println("DEBUG: dumped", fileBytes.length, "fetched bytes to", debugDumpPath);
+                    }
+
                     GRIB2CLASS myGrid = new GRIB2CLASS();
 
                     myGrid.fileBytes = fileBytes;
