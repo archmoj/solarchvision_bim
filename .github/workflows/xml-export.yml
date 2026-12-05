@@ -12,10 +12,24 @@ name: Multi-Model Forecast XML Export (solarchvision_bim)
 # see .github/scripts/merge_xml_samples.py. Once every domain job
 # has succeeded, collect-all-models merges all 7 per-domain files
 # into a single combined XML covering every source.
+#
+# The scheduled 09:00 UTC trigger always targets a 00Z cycle that's
+# already 9h old, so its data is reliably published by the time any
+# job asks for it. A manual run (workflow_dispatch) has no such
+# guarantee - triggered close to 00Z UTC, every job would ask CMC/NOAA
+# for a cycle that hasn't been generated yet and 404. The optional
+# "day" input lets a manual test run pin the cycle's day-of-month to
+# a known-good, already-published day instead (e.g. yesterday's),
+# without needing to touch month/year for a same-month test.
 on:
   schedule:
     - cron: '0 9 * * *'
   workflow_dispatch: # Allows triggering manually via the GitHub UI
+    inputs:
+      day:
+        description: 'Day-of-month to test against (UTC, same month/year as today) - leave blank for the scheduled behavior of using today'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -59,6 +73,7 @@ jobs:
     needs: build
     env:
       TZ: 'UTC'
+      TEST_DAY: ${{ inputs.day }}
 
     steps:
     - name: Checkout Code
@@ -83,9 +98,11 @@ jobs:
         timeout_minutes: 15
         command: |
           cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GEPS run=00Z \
-          begin=6 end=12 step=3 auto=XML outdir=output/part1/ \
+          begin=6 end=12 step=3 auto=XML outdir=output/part1/ $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -96,9 +113,11 @@ jobs:
         timeout_minutes: 15
         command: |
           cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GEPS run=00Z \
-          begin=15 end=21 step=3 auto=XML outdir=output/part2/ \
+          begin=15 end=21 step=3 auto=XML outdir=output/part2/ $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -124,6 +143,7 @@ jobs:
     needs: build
     env:
       TZ: 'UTC'
+      TEST_DAY: ${{ inputs.day }}
 
     steps:
     - name: Checkout Code
@@ -148,9 +168,11 @@ jobs:
         timeout_minutes: 15
         command: |
           cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=REPS run=00Z \
-          begin=6 end=12 step=3 auto=XML outdir=output/part1/ \
+          begin=6 end=12 step=3 auto=XML outdir=output/part1/ $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -161,9 +183,11 @@ jobs:
         timeout_minutes: 15
         command: |
           cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=REPS run=00Z \
-          begin=15 end=21 step=3 auto=XML outdir=output/part2/ \
+          begin=15 end=21 step=3 auto=XML outdir=output/part2/ $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -189,6 +213,7 @@ jobs:
     needs: build
     env:
       TZ: 'UTC'
+      TEST_DAY: ${{ inputs.day }}
 
     steps:
     - name: Checkout Code
@@ -213,9 +238,11 @@ jobs:
         timeout_minutes: 15
         command: |
           cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GDPS run=00Z \
-          begin=6 end=12 step=3 auto=XML outdir=output/part1/ \
+          begin=6 end=12 step=3 auto=XML outdir=output/part1/ $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -226,9 +253,11 @@ jobs:
         timeout_minutes: 15
         command: |
           cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GDPS run=00Z \
-          begin=15 end=21 step=3 auto=XML outdir=output/part2/ \
+          begin=15 end=21 step=3 auto=XML outdir=output/part2/ $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -254,6 +283,7 @@ jobs:
     needs: build
     env:
       TZ: 'UTC'
+      TEST_DAY: ${{ inputs.day }}
 
     steps:
     - name: Checkout Code
@@ -278,9 +308,11 @@ jobs:
         timeout_minutes: 15
         command: |
           cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=RDPS run=00Z \
-          begin=6 end=12 step=3 auto=XML outdir=output/part1/ \
+          begin=6 end=12 step=3 auto=XML outdir=output/part1/ $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -291,9 +323,11 @@ jobs:
         timeout_minutes: 15
         command: |
           cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=RDPS run=00Z \
-          begin=15 end=21 step=3 auto=XML outdir=output/part2/ \
+          begin=15 end=21 step=3 auto=XML outdir=output/part2/ $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -319,6 +353,7 @@ jobs:
     needs: build
     env:
       TZ: 'UTC'
+      TEST_DAY: ${{ inputs.day }}
 
     steps:
     - name: Checkout Code
@@ -343,9 +378,11 @@ jobs:
         timeout_minutes: 15
         command: |
           cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRDPS run=00Z \
-          begin=6 end=12 step=3 auto=XML outdir=output/part1/ \
+          begin=6 end=12 step=3 auto=XML outdir=output/part1/ $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -356,9 +393,11 @@ jobs:
         timeout_minutes: 15
         command: |
           cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRDPS run=00Z \
-          begin=15 end=21 step=3 auto=XML outdir=output/part2/ \
+          begin=15 end=21 step=3 auto=XML outdir=output/part2/ $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -384,6 +423,7 @@ jobs:
     needs: build
     env:
       TZ: 'UTC'
+      TEST_DAY: ${{ inputs.day }}
 
     steps:
     - name: Checkout Code
@@ -408,9 +448,11 @@ jobs:
         timeout_minutes: 15
         command: |
           cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GFS run=00Z \
-          begin=6 end=12 step=3 auto=XML outdir=output/part1/ \
+          begin=6 end=12 step=3 auto=XML outdir=output/part1/ $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -421,9 +463,11 @@ jobs:
         timeout_minutes: 15
         command: |
           cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GFS run=00Z \
-          begin=15 end=21 step=3 auto=XML outdir=output/part2/ \
+          begin=15 end=21 step=3 auto=XML outdir=output/part2/ $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -449,6 +493,7 @@ jobs:
     needs: build
     env:
       TZ: 'UTC'
+      TEST_DAY: ${{ inputs.day }}
 
     steps:
     - name: Checkout Code
@@ -473,9 +518,11 @@ jobs:
         timeout_minutes: 15
         command: |
           cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRRR run=00Z \
-          begin=6 end=12 step=3 auto=XML outdir=output/part1/ \
+          begin=6 end=12 step=3 auto=XML outdir=output/part1/ $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -486,9 +533,11 @@ jobs:
         timeout_minutes: 15
         command: |
           cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRRR run=00Z \
-          begin=15 end=21 step=3 auto=XML outdir=output/part2/ \
+          begin=15 end=21 step=3 auto=XML outdir=output/part2/ $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
@@ -537,7 +586,7 @@ jobs:
         RUNSTAMP=$(basename "$ANY_FILE" | sed -E 's/_[^_]+\.xml$//')
         mkdir -p output/final
         python3 .github/scripts/merge_xml_samples.py \
-          "output/final/${RUNSTAMP}_all-models.xml" all-xml/*/*.xml
+          "output/final/${{RUNSTAMP}}_all-models.xml" all-xml/*/*.xml
 
     - name: Upload Combined Artifact
       uses: actions/upload-artifact@v6
