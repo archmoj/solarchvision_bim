@@ -9767,10 +9767,25 @@ public class App extends PApplet {
           // 34): Type of ensemble forecast (35), Perturbation number (36),
           // Number of forecasts in the ensemble (37). This is the real
           // per-message ensemble member id - GEPS/REPS use this template.
+          //
+          // Template 4.11 ("Individual ensemble forecast, control and
+          // perturbed ... in a continuous or non-continuous time interval"
+          // - used for accumulated fields like APCP) shares this exact
+          // leading layout; it only appends time-interval octets after
+          // octet 37, so the perturbation number is still at octet 36.
+          // Templates 4.41/4.43/4.45/4.47 (the chemical-constituent/aerosol
+          // ensemble variants) are deliberately NOT included here: those
+          // insert extra "constituent/aerosol type" octets earlier in the
+          // template, shifting every later offset, and this decoder doesn't
+          // parse those inserted fields - reading a fixed octet 36 for them
+          // would silently decode the wrong byte. None of this project's
+          // domains (GEPS/REPS/GDPS/RDPS/HRDPS/GFS/HRRR) use those
+          // templates today.
           this.PerturbationNumber = -1;
-          if ((this.ProductDefinitionTemplateNumber == 1) && (SectionNumbers.length > 36)) {
+          if (((this.ProductDefinitionTemplateNumber == 1) || (this.ProductDefinitionTemplateNumber == 11)) &&
+              (SectionNumbers.length > 36)) {
             this.PerturbationNumber = SectionNumbers[36];
-            _print("Perturbation number (ensemble member, from Section 4 Template 4.1):\t");
+            _print("Perturbation number (ensemble member, from Section 4 Template 4." + this.ProductDefinitionTemplateNumber + "):\t");
             _println(this.PerturbationNumber);
           }
         }
@@ -10817,8 +10832,11 @@ public class App extends PApplet {
   // see exportRunSamplesXML.
   // The XML "member" attribute itself is always the file-order loop
   // index (memberID) now, at both call sites below - not this value.
-  // Some centers don't reliably encode Section 4 Template 4.1's own
-  // "Perturbation number" octet, and a layer that's derived in
+  // Some centers don't reliably encode Section 4 Template 4.1/4.11's own
+  // "Perturbation number" octet, a layer whose ensemble template this
+  // decoder doesn't parse that octet for (e.g. the chemical-constituent/
+  // aerosol templates 4.41/4.43/4.45/4.47 - see the comment above where
+  // PerturbationNumber is parsed), and a layer that's derived in
   // post-processing rather than decoded from its own GRIB2 message
   // (e.g. windspd/winddir - see DOWNLOAD_DATA_GRID) never gets this
   // slot populated at all, so it silently reads back as Java's int
