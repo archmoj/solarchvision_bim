@@ -11064,5 +11064,7 @@ public class App extends PApplet {
     xml.append("</grib2_solarchvision>\n");
 
     saveStrings(outFile, new String[] { xml.toString() });
+
+    println("XML export written to: " + outFile);
   }
 }
