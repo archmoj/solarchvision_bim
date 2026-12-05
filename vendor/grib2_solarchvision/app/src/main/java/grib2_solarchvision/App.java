@@ -1518,7 +1518,7 @@ public class App extends PApplet {
                       float y = (Py - DATA_Viewport_Height / 2 - DATA_Viewport_CenY) / DATA_Viewport_Zoom + DATA_Viewport_Height / 2;
 
                       int ix = PApplet.parseInt(roundTo(gridNx * x / (float) DATA_Viewport_Width, 1));
-                      int iy = (gridNy - 1) - PApplet.parseInt(roundTo(gridNy * y / (float) DATA_Viewport_Height, 1));
+                      int iy = PApplet.parseInt(roundTo(screenYToGridIy(y), 1));
 
                       if ((0 <= ix) && (ix < gridNx) && (0 <= iy) && (iy < gridNy)) {
                         pushMatrix();
@@ -1564,7 +1564,7 @@ public class App extends PApplet {
                     float y = (Py - DATA_Viewport_Height / 2 - DATA_Viewport_CenY) / DATA_Viewport_Zoom + DATA_Viewport_Height / 2;
 
                     int ix = PApplet.parseInt(roundTo(gridNx * x / (float) DATA_Viewport_Width, 1));
-                    int iy = (gridNy - 1) - PApplet.parseInt(roundTo(gridNy * y / (float) DATA_Viewport_Height, 1));
+                    int iy = PApplet.parseInt(roundTo(screenYToGridIy(y), 1));
 
                     if ((0 <= ix) && (ix < gridNx) && (0 <= iy) && (iy < gridNy)) {
                       pushMatrix();
@@ -1637,10 +1637,10 @@ public class App extends PApplet {
                 float iy2 = Pb[1];
 
                 float x1 = ix1 * DATA_Viewport_Width / gridNx;
-                float y1 = (gridNy - 1 - iy1) * DATA_Viewport_Height / gridNy;
+                float y1 = gridIyToScreenY(iy1);
 
                 float x2 = ix2 * DATA_Viewport_Width / gridNx;
-                float y2 = (gridNy - 1 - iy2) * DATA_Viewport_Height / gridNy;
+                float y2 = gridIyToScreenY(iy2);
 
                 x1 = (x1 - DATA_Viewport_Width / 2) * DATA_Viewport_Zoom + DATA_Viewport_Width / 2 + DATA_Viewport_CenX;
                 x2 = (x2 - DATA_Viewport_Width / 2) * DATA_Viewport_Zoom + DATA_Viewport_Width / 2 + DATA_Viewport_CenX;
@@ -1669,10 +1669,10 @@ public class App extends PApplet {
                 float iy2 = Pb[1];
 
                 float x1 = ix1 * DATA_Viewport_Width / gridNx;
-                float y1 = (gridNy - 1 - iy1) * DATA_Viewport_Height / gridNy;
+                float y1 = gridIyToScreenY(iy1);
 
                 float x2 = ix2 * DATA_Viewport_Width / gridNx;
-                float y2 = (gridNy - 1 - iy2) * DATA_Viewport_Height / gridNy;
+                float y2 = gridIyToScreenY(iy2);
 
                 x1 = (x1 - DATA_Viewport_Width / 2) * DATA_Viewport_Zoom + DATA_Viewport_Width / 2 + DATA_Viewport_CenX;
                 x2 = (x2 - DATA_Viewport_Width / 2) * DATA_Viewport_Zoom + DATA_Viewport_Width / 2 + DATA_Viewport_CenX;
@@ -1714,10 +1714,10 @@ public class App extends PApplet {
                   float iy2 = Pb[1];
 
                   float x1 = ix1 * DATA_Viewport_Width / gridNx;
-                  float y1 = (gridNy - 1 - iy1) * DATA_Viewport_Height / gridNy;
+                  float y1 = gridIyToScreenY(iy1);
 
                   float x2 = ix2 * DATA_Viewport_Width / gridNx;
-                  float y2 = (gridNy - 1 - iy2) * DATA_Viewport_Height / gridNy;
+                  float y2 = gridIyToScreenY(iy2);
 
                   if (dist(ix1, iy1, ix2, iy2) < 150) // not the best way of doing it!
                   {
@@ -1764,7 +1764,7 @@ public class App extends PApplet {
                 float iy = P[1];
 
                 float x = ix * DATA_Viewport_Width / gridNx;
-                float y = (gridNy - 1 - iy) * DATA_Viewport_Height / gridNy;
+                float y = gridIyToScreenY(iy);
 
                 x = (x - DATA_Viewport_Width / 2) * DATA_Viewport_Zoom + DATA_Viewport_Width / 2 + DATA_Viewport_CenX;
                 y = (y - DATA_Viewport_Height / 2) * DATA_Viewport_Zoom + DATA_Viewport_Height / 2 + DATA_Viewport_CenY;
@@ -1779,7 +1779,7 @@ public class App extends PApplet {
                   float iy2 = P2[1];
 
                   float x2 = ix2 * DATA_Viewport_Width / gridNx;
-                  float y2 = (gridNy - 1 - iy2) * DATA_Viewport_Height / gridNy;
+                  float y2 = gridIyToScreenY(iy2);
 
                   x2 = (x2 - DATA_Viewport_Width / 2) * DATA_Viewport_Zoom + DATA_Viewport_Width / 2 + DATA_Viewport_CenX;
                   y2 = (y2 - DATA_Viewport_Height / 2) * DATA_Viewport_Zoom + DATA_Viewport_Height / 2 + DATA_Viewport_CenY;
@@ -1874,7 +1874,7 @@ public class App extends PApplet {
             float y = (get_GRID_Mouse_Y() - DATA_Viewport_Height / 2 - DATA_Viewport_CenY) / DATA_Viewport_Zoom + DATA_Viewport_Height / 2;
 
             int ix = PApplet.parseInt(roundTo(gridNx * x / (float) DATA_Viewport_Width, 1));
-            int iy = (gridNy - 1) - PApplet.parseInt(roundTo(gridNy * y / (float) DATA_Viewport_Height, 1));
+            int iy = PApplet.parseInt(roundTo(screenYToGridIy(y), 1));
 
             float[] P = getLonLat(ix, iy);
 
@@ -3655,6 +3655,37 @@ public class App extends PApplet {
 
     return P;
 
+  }
+
+  // Debug-viewport-only screen<->grid-row helpers (used only by the local
+  // interactive GUI/visualizer, never by the XML point-sample export path,
+  // which samples via getIxIy(lon, lat) directly). Screen y runs
+  // top-to-bottom; geographic latitude must run north-to-south as y
+  // increases, regardless of which grid happens to be loaded in the
+  // viewer. getLonLat computes lat = iy*(gridLa2-gridLa1)/gridNy + gridLa1,
+  // so lat increases with iy when gridLa2 > gridLa1 (south-first grids,
+  // e.g. GDPS/GEPS/RDPS/HRDPS/REPS: La1 is the south pole) and decreases
+  // with iy when gridLa2 < gridLa1 (north-first grids, e.g. GFS/GEFS: La1
+  // is the north pole). The screen<->iy flip direction must match that
+  // sign or a north-first grid renders upside down while a south-first one
+  // happens to look correct - confirmed via a GEFS debug run (La1=90,
+  // La2=-90) rendering with Antarctica at the top of the map. Never assume
+  // either direction from the domain name; always read gridLa1/gridLa2 of
+  // whichever grid is actually loaded.
+  float screenYToGridIy (float y) {
+    if (gridLa2 >= gridLa1) {
+      return (gridNy - 1) - gridNy * y / (float) DATA_Viewport_Height;
+    } else {
+      return gridNy * y / (float) DATA_Viewport_Height;
+    }
+  }
+
+  float gridIyToScreenY (float iy) {
+    if (gridLa2 >= gridLa1) {
+      return (gridNy - 1 - iy) * DATA_Viewport_Height / (float) gridNy;
+    } else {
+      return iy * DATA_Viewport_Height / (float) gridNy;
+    }
   }
 
   float asin_ang (float a) {
@@ -5724,7 +5755,7 @@ public class App extends PApplet {
           float y = (corners[k][1] - 0.5f * DATA_Viewport_Height - DATA_Viewport_CenY) / DATA_Viewport_Zoom + 0.5f * DATA_Viewport_Height;
 
           float ix = gridNx * x / (float) DATA_Viewport_Width;
-          float iy = (gridNy - 1) - gridNy * y / (float) DATA_Viewport_Height;
+          float iy = screenYToGridIy(y);
 
           float[] P = getLonLat(ix, iy);
           float lon = P[0];
