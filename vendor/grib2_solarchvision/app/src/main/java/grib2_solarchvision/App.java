@@ -10355,21 +10355,19 @@ public class App extends PApplet {
   }
 
   // ============================================================
-  // XML point-sample export (new grib2_solarchvision/solarchvision_bim
-  // multi-model export schema). Phase 1 draft: the sampler itself,
-  // callable directly with a station name/lon/lat and an output
-  // path. Not yet wired to a CLI "auto=" mode or to the GitHub
-  // Actions job matrix - that's the next step, deliberately kept
-  // separate so this piece can be reviewed/built on its own first.
+  // XML point-sample export (grib2_solarchvision/solarchvision_bim
+  // multi-model export schema). Wired to auto=XML and the
+  // xml-export.yml GitHub Actions job matrix.
   //
-  // Root: <grib2_solarchvision station="...">
+  // Root: <grib2_solarchvision>
   //   <parameter id="discipline|category|paramNumber|surfaceType"
-  //              name="..." level_name="..." unit="..."/> (one per
-  //              distinct layer/level actually present)
-  //   <sample param="..." level_value="..." forecast_hour="..."
-  //           valid_time="..." lon="..." lat="..." dist_km="..."
-  //           dist_ring="..." data_center_id="..." model_id="..."
-  //           run_time="..." [model="..." member="..."]>value</sample>
+  //              name="..." unit="..."/> (one per distinct
+  //              layer/level actually present; id is assumed unique
+  //              per parameter - see the seenParamIds check below)
+  //   <sample param="..." forecast_hour="..." valid_time="..."
+  //           lon="..." lat="..." dist_km="..." dist_ring="..."
+  //           data_center_id="..." model_id="..." run_time="..."
+  //           [model="..." member="..."]>value</sample>
   // ============================================================
 
   float Sample_StationLon = 0;
@@ -10413,25 +10411,6 @@ public class App extends PApplet {
     return modelId;
   }
 
-  // Parses the AGL height in meters embedded in a DATA_ParameterLevel
-  // label, e.g. "TMP_AGL-2m" -> 2, "UGRD_AGL-10m" -> 10. Returns 0 for
-  // a surface-only label with no AGL height (MSLP, cloud cover,
-  // accumulated precip, etc.), since those have no vertical offset.
-  int levelValueMeters (int layerID, int levelID) {
-    String label = DATA_ParameterLevel[DATA_allLayers[layerID]][DATA_allLevels[levelID]];
-    if (label == null) return 0;
-    int dash = label.indexOf("AGL-");
-    if (dash < 0) return 0;
-    int mPos = label.indexOf('m', dash);
-    if (mPos < 0) return 0;
-    String digits = label.substring(dash + 4, mPos);
-    try {
-      return PApplet.parseInt(digits);
-    } catch (Exception e) {
-      return 0;
-    }
-  }
-
   // Composite "param" id shared by the header legend entry and every
   // sample that references it.
   String parameterCompositeId (int layerID, int levelID) {
@@ -10456,11 +10435,7 @@ public class App extends PApplet {
       unit = nameAndUnit.substring(openParen + 1, nameAndUnit.length() - 1);
     }
 
-    String levelName = DATA_ParameterLevel[DATA_allLayers[layerID]][DATA_allLevels[levelID]];
-    if (levelName == null) levelName = "";
-
     return "  <parameter id=\"" + parameterCompositeId(layerID, levelID) +
-           "\" level_name=\"" + xmlEscape(levelName) +
            "\" name=\"" + xmlEscape(name) +
            "\" unit=\"" + xmlEscape(unit) + "\"/>";
   }
@@ -10529,7 +10504,6 @@ public class App extends PApplet {
     StringBuilder s = new StringBuilder();
     s.append("  <sample");
     s.append(" param=\"").append(parameterCompositeId(layerID, levelID)).append("\"");
-    s.append(" level_value=\"").append(levelValueMeters(layerID, levelID)).append("\"");
     s.append(" forecast_hour=\"").append(forecastHour).append("\"");
     s.append(" valid_time=\"").append(validTimeString(forecastHour)).append("\"");
     s.append(" lon=\"").append(String.format("%.7f", gridLon)).append("\"");
@@ -10575,6 +10549,19 @@ public class App extends PApplet {
 
     java.util.LinkedHashSet<String> legendLines = new java.util.LinkedHashSet<String>();
     StringBuilder body = new StringBuilder();
+
+    // The XML schema assumes a "param" id (discipline|category|number|
+    // surfaceType) uniquely identifies one parameter within a file -
+    // there's no level_value (or similar) field to disambiguate two
+    // different levels that happen to share all four of those codes
+    // (e.g. two different AGL heights of the same variable both using
+    // surfaceType 103). That's never happened with the single
+    // "surface" level this export currently ever requests, but if a
+    // future levels+= expansion ever did collide like that, it would
+    // silently merge two distinct levels under one id with no warning
+    // anywhere. This catches that the moment it would occur, in the
+    // logs, rather than in someone's downstream parsing of the file.
+    java.util.HashMap<String, int[]> seenParamIds = new java.util.HashMap<String, int[]>();
 
     // If outFile already exists - e.g. an earlier invocation already
     // exported a different forecast-hour window (begin/end) for this
@@ -10632,6 +10619,19 @@ public class App extends PApplet {
 
         for (int levelID = 0; levelID < DATA_numLevels; levelID++) {
           if (allParameterNamesAndUnits[layerID][levelID] == null) continue; // not loaded this run
+
+          String paramId = parameterCompositeId(layerID, levelID);
+          int[] owner = seenParamIds.get(paramId);
+          if (owner == null) {
+            seenParamIds.put(paramId, new int[] { layerID, levelID });
+          }
+          else if ((owner[0] != layerID) || (owner[1] != levelID)) {
+            println("WARNING: XML export param id " + paramId + " is ambiguous - " +
+              "layer/level (" + layerID + "," + levelID + ") and (" + owner[0] + "," +
+              owner[1] + ") share the same id with no field to tell their samples " +
+              "apart. Add a disambiguating attribute before mixing these levels " +
+              "in one export.");
+          }
 
           legendLines.add(buildParameterLegendXML(layerID, levelID));
 
