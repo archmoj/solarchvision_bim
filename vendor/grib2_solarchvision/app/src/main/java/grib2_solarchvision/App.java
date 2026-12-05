@@ -10408,8 +10408,8 @@ public class App extends PApplet {
   //              per parameter - see the seenParamIds check below)
   //   <sample param="..." forecast_hour="..." valid_time="..."
   //           lon="..." lat="..." dist_km="..." dist_ring="..."
-  //           [snapped="true"] data_center_id="..." model_id="..."
-  //           run_time="..." [member="..."]>value</sample>
+  //           [dist_angle="..."] [snapped="true"] data_center_id="..."
+  //           model_id="..." run_time="..." [member="..."]>value</sample>
   //
   // snapped only ever appears on a dist_ring="0" sample, and only
   // when the requested center landed within GRID_SNAP_EPSILON_KM of
@@ -10417,6 +10417,18 @@ public class App extends PApplet {
   // that sample's value is the bilinear interpolation of the 4
   // vertices surrounding the request rather than one vertex's raw
   // value. See exportRunSamplesXML.
+  //
+  // dist_angle is the opposite: present only on dist_ring="1"/"2"
+  // samples (never ring0, whose distance is ~0 - no bearing is
+  // meaningful there). It's the TRUE compass bearing (0-360,
+  // clockwise from north) from the requested center to where that
+  // sample's grid vertex actually landed - not whatever bearing a
+  // ring2 point may have been originally constructed at, and ring1
+  // has no "requested" bearing at all (it's either cardinal
+  // grid-neighbors or interpolation corners, see exportRunSamplesXML).
+  // Computed purely from lon/lat, so it's correct regardless of the
+  // source grid's own projection (lat/lon, polar-stereographic,
+  // Lambert, ...). See bearingBetween.
   // ============================================================
 
   float Sample_StationLon = 0;
@@ -10502,6 +10514,25 @@ public class App extends PApplet {
     return new float[] { lon2, lat2 };
   }
 
+  // Forward azimuth (compass bearing, 0-360 clockwise from true north)
+  // from one lon/lat to another - the geometric inverse of
+  // destinationPoint. Used for the XML "dist_angle" attribute: the
+  // TRUE bearing from the requested center to where a ring1/ring2
+  // sample's grid vertex actually landed (not the bearing it may have
+  // been originally constructed at - ring2's vertex is snapped to its
+  // nearest grid cell after destinationPoint picks the exact-km point,
+  // ring1 has no "requested" bearing at all), consistent with dist_km
+  // already reporting the true distance to that same landed vertex.
+  // Never computed for ring0 - see buildSampleXML/buildInterpolatedSampleXML.
+  float bearingBetween (float lon1, float lat1, float lon2, float lat2) {
+    float deltaLon = lon2 - lon1;
+    float bearingDeg = atan2_ang(
+      sin_ang(deltaLon) * cos_ang(lat2),
+      cos_ang(lat1) * sin_ang(lat2) - sin_ang(lat1) * cos_ang(lat2) * cos_ang(deltaLon)
+    );
+    return (bearingDeg + 360) % 360;
+  }
+
   // Samples one grid point's already-decoded, already-unit-converted
   // value and formats it as one self-contained <sample> element.
   // Returns null if the point falls outside the grid or the value is
@@ -10547,6 +10578,10 @@ public class App extends PApplet {
     s.append(" lat=\"").append(String.format("%.7f", gridLat)).append("\"");
     s.append(" dist_km=\"").append(String.format("%.3f", distKm)).append("\"");
     s.append(" dist_ring=\"").append(distRing).append("\"");
+    if (distRing > 0) { // ring0's distance is ~0 - no meaningful bearing to report there
+      float distAngle = bearingBetween(Sample_StationLon, Sample_StationLat, gridLon, gridLat);
+      s.append(" dist_angle=\"").append(String.format("%.1f", distAngle)).append("\"");
+    }
     if (snapped) {
       s.append(" snapped=\"true\"");
     }
