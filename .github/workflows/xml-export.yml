@@ -7,7 +7,7 @@ name: Multi-Model Forecast XML Export (solarchvision_bim)
 # hardcoded to run=00Z rather than detecting the cycle dynamically.
 #
 # Each domain job runs its export in two forecast-hour windows
-# (3-6, then 9-12) rather than one 3-12 pass, to keep per-job
+# (6-12, then 15-21) rather than one 6-21 pass, to keep per-job
 # memory down. Both passes write to the same default output file;
 # exportRunSamplesXML in App.java merges the second pass into
 # whatever the first pass already wrote (see the comment there),
@@ -74,7 +74,7 @@ jobs:
         retention-days: 1
 
 
-  GEPS00Z-003-012:
+  GEPS00Z-006-021:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -97,7 +97,7 @@ jobs:
         name: gradle-build-output-xml-bim
         path: vendor/grib2_solarchvision/build/
 
-    - name: Export GEPS XML (hours 3-6)
+    - name: Export GEPS XML (hours 6-12)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -108,11 +108,11 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GEPS run=00Z \
-          begin=3 end=6 step=3 auto=XML $DAY_ARG \
+          begin=6 end=12 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
-    - name: Export GEPS XML (hours 9-12)
+    - name: Export GEPS XML (hours 15-21)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -123,7 +123,7 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GEPS run=00Z \
-          begin=9 end=12 step=3 auto=XML $DAY_ARG \
+          begin=15 end=21 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
         # Same output file both times (no outdir= override): App.java's
@@ -139,7 +139,7 @@ jobs:
         if-no-files-found: error
         retention-days: 7
 
-  REPS00Z-003-012:
+  REPS00Z-006-021:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -162,7 +162,7 @@ jobs:
         name: gradle-build-output-xml-bim
         path: vendor/grib2_solarchvision/build/
 
-    - name: Export REPS XML (hours 3-6)
+    - name: Export REPS XML (hours 6-12)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -173,11 +173,11 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=REPS run=00Z \
-          begin=3 end=6 step=3 auto=XML $DAY_ARG \
+          begin=6 end=12 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
-    - name: Export REPS XML (hours 9-12)
+    - name: Export REPS XML (hours 15-21)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -188,7 +188,7 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=REPS run=00Z \
-          begin=9 end=12 step=3 auto=XML $DAY_ARG \
+          begin=15 end=21 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
         # Same output file both times (no outdir= override): App.java's
@@ -204,7 +204,7 @@ jobs:
         if-no-files-found: error
         retention-days: 7
 
-  GDPS00Z-003-012:
+  GDPS00Z-006-021:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -227,7 +227,7 @@ jobs:
         name: gradle-build-output-xml-bim
         path: vendor/grib2_solarchvision/build/
 
-    - name: Export GDPS XML (hours 3-6)
+    - name: Export GDPS XML (hours 6-12)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -238,11 +238,11 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GDPS run=00Z \
-          begin=3 end=6 step=3 auto=XML $DAY_ARG \
+          begin=6 end=12 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
-    - name: Export GDPS XML (hours 9-12)
+    - name: Export GDPS XML (hours 15-21)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -253,7 +253,7 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GDPS run=00Z \
-          begin=9 end=12 step=3 auto=XML $DAY_ARG \
+          begin=15 end=21 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
         # Same output file both times (no outdir= override): App.java's
@@ -269,7 +269,7 @@ jobs:
         if-no-files-found: error
         retention-days: 7
 
-  RDPS00Z-003-012:
+  RDPS00Z-006-021:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -292,7 +292,7 @@ jobs:
         name: gradle-build-output-xml-bim
         path: vendor/grib2_solarchvision/build/
 
-    - name: Export RDPS XML (hours 3-6)
+    - name: Export RDPS XML (hours 6-12)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -303,11 +303,11 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=RDPS run=00Z \
-          begin=3 end=6 step=3 auto=XML $DAY_ARG \
+          begin=6 end=12 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
-    - name: Export RDPS XML (hours 9-12)
+    - name: Export RDPS XML (hours 15-21)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -318,7 +318,7 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=RDPS run=00Z \
-          begin=9 end=12 step=3 auto=XML $DAY_ARG \
+          begin=15 end=21 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
         # Same output file both times (no outdir= override): App.java's
@@ -334,7 +334,7 @@ jobs:
         if-no-files-found: error
         retention-days: 7
 
-  HRDPS00Z-003-012:
+  HRDPS00Z-006-021:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -357,7 +357,7 @@ jobs:
         name: gradle-build-output-xml-bim
         path: vendor/grib2_solarchvision/build/
 
-    - name: Export HRDPS XML (hours 3-6)
+    - name: Export HRDPS XML (hours 6-12)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -368,11 +368,11 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRDPS run=00Z \
-          begin=3 end=6 step=3 auto=XML $DAY_ARG \
+          begin=6 end=12 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
-    - name: Export HRDPS XML (hours 9-12)
+    - name: Export HRDPS XML (hours 15-21)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -383,7 +383,7 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRDPS run=00Z \
-          begin=9 end=12 step=3 auto=XML $DAY_ARG \
+          begin=15 end=21 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
         # Same output file both times (no outdir= override): App.java's
@@ -399,7 +399,7 @@ jobs:
         if-no-files-found: error
         retention-days: 7
 
-  GFS00Z-003-012:
+  GFS00Z-006-021:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -422,7 +422,7 @@ jobs:
         name: gradle-build-output-xml-bim
         path: vendor/grib2_solarchvision/build/
 
-    - name: Export GFS XML (hours 3-6)
+    - name: Export GFS XML (hours 6-12)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -433,11 +433,11 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GFS run=00Z \
-          begin=3 end=6 step=3 auto=XML $DAY_ARG \
+          begin=6 end=12 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
-    - name: Export GFS XML (hours 9-12)
+    - name: Export GFS XML (hours 15-21)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -448,7 +448,7 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GFS run=00Z \
-          begin=9 end=12 step=3 auto=XML $DAY_ARG \
+          begin=15 end=21 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
         # Same output file both times (no outdir= override): App.java's
@@ -464,7 +464,7 @@ jobs:
         if-no-files-found: error
         retention-days: 7
 
-  HRRR00Z-003-012:
+  HRRR00Z-006-021:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -487,7 +487,7 @@ jobs:
         name: gradle-build-output-xml-bim
         path: vendor/grib2_solarchvision/build/
 
-    - name: Export HRRR XML (hours 3-6)
+    - name: Export HRRR XML (hours 6-12)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -498,11 +498,11 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRRR run=00Z \
-          begin=3 end=6 step=3 auto=XML $DAY_ARG \
+          begin=6 end=12 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
 
-    - name: Export HRRR XML (hours 9-12)
+    - name: Export HRRR XML (hours 15-21)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -513,7 +513,7 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRRR run=00Z \
-          begin=9 end=12 step=3 auto=XML $DAY_ARG \
+          begin=15 end=21 step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
         # Same output file both times (no outdir= override): App.java's
@@ -532,13 +532,13 @@ jobs:
   collect-all-models:
     runs-on: ubuntu-latest
     needs:
-      - GEPS00Z-003-012
-      - REPS00Z-003-012
-      - GDPS00Z-003-012
-      - RDPS00Z-003-012
-      - HRDPS00Z-003-012
-      - GFS00Z-003-012
-      - HRRR00Z-003-012
+      - GEPS00Z-006-021
+      - REPS00Z-006-021
+      - GDPS00Z-006-021
+      - RDPS00Z-006-021
+      - HRDPS00Z-006-021
+      - GFS00Z-006-021
+      - HRRR00Z-006-021
 
     steps:
     - name: Checkout Code
@@ -550,14 +550,26 @@ jobs:
         pattern: '*-xml-output-bim'
         path: vendor/grib2_solarchvision/all-xml
 
-    - name: Merge All Domains Into One File
+    - name: Merge All Domains Into One File Per Location
       working-directory: vendor/grib2_solarchvision/
       run: |
-        ANY_FILE=$(ls all-xml/*/*.xml | head -n1)
-        RUNSTAMP=$(basename "$ANY_FILE" | sed -E 's/_[^_]+\.xml$//')
         mkdir -p output/final
-        python3 .github/scripts/merge_xml_samples.py \
-          "output/final/${RUNSTAMP}_all-models.xml" all-xml/*/*.xml
+        ALL_FILES=(all-xml/*/*.xml)
+        RUNSTAMP=$(basename "${ALL_FILES[0]}" | grep -oE '^[0-9]+')
+
+        # Every filename is "<RUNSTAMP>_<DOMAIN>_<LOCATION>.xml" - one
+        # file per domain per centers+= location (see
+        # exportRunSamplesXML) - so group by the trailing <LOCATION>
+        # segment and merge each location's domain files into its own
+        # combined output, rather than one shared file for every
+        # location at once.
+        LOCATIONS=$(for f in "${ALL_FILES[@]}"; do basename "$f" .xml | sed -E 's/^.*_//'; done | sort -u)
+
+        for LOCATION in $LOCATIONS; do
+          python3 .github/scripts/merge_xml_samples.py \
+            "output/final/${RUNSTAMP}_${LOCATION}_all-models.xml" \
+            all-xml/*/*"_${LOCATION}.xml"
+        done
 
     - name: Upload Combined Artifact
       uses: actions/upload-artifact@v6
