@@ -5,6 +5,13 @@ name: Multi-Model Forecast XML Export
 # 12Z is deliberately set aside for now - some sources aren't
 # reliably available at that cycle yet - so every job below is
 # hardcoded to run=00Z rather than detecting the cycle dynamically.
+#
+# Each domain job runs its export in two forecast-hour windows
+# (6-12, then 15-21) rather than one 6-21 pass, to keep per-job
+# memory down, then merges the two partial XML files into one -
+# see .github/scripts/merge_xml_samples.py. Once every domain job
+# has succeeded, collect-all-models merges all 7 per-domain files
+# into a single combined XML covering every source.
 on:
   schedule:
     - cron: '0 9 * * *'
@@ -45,7 +52,7 @@ jobs:
         retention-days: 1
 
 
-  GEPS00Z-006-012:
+  GEPS00Z-006-021:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -67,7 +74,7 @@ jobs:
         name: gradle-build-output-xml
         path: build/
 
-    - name: Export GEPS XML
+    - name: Export GEPS XML (hours 6-12)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -75,20 +82,39 @@ jobs:
         command: |
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GEPS run=00Z \
-          begin=6 end=12 step=3 auto=XML \
+          begin=6 end=12 step=3 auto=XML outdir=output/part1/ \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Export GEPS XML (hours 15-21)
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=GEPS run=00Z \
+          begin=15 end=21 step=3 auto=XML outdir=output/part2/ \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Merge GEPS hour windows into one file
+      run: |
+        PART1_FILE=$(ls output/part1/*.xml)
+        BASENAME=$(basename "$PART1_FILE")
+        mkdir -p output/merged
+        python3 .github/scripts/merge_xml_samples.py \
+          "output/merged/$BASENAME" output/part1/*.xml output/part2/*.xml
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
         name: GEPS-xml-output
-        path: output/**/*.xml
+        path: output/merged/*.xml
         if-no-files-found: error
         retention-days: 7
 
-
-  REPS00Z-006-012:
+  REPS00Z-006-021:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -110,7 +136,7 @@ jobs:
         name: gradle-build-output-xml
         path: build/
 
-    - name: Export REPS XML
+    - name: Export REPS XML (hours 6-12)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -118,20 +144,39 @@ jobs:
         command: |
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=REPS run=00Z \
-          begin=6 end=12 step=3 auto=XML \
+          begin=6 end=12 step=3 auto=XML outdir=output/part1/ \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Export REPS XML (hours 15-21)
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=REPS run=00Z \
+          begin=15 end=21 step=3 auto=XML outdir=output/part2/ \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Merge REPS hour windows into one file
+      run: |
+        PART1_FILE=$(ls output/part1/*.xml)
+        BASENAME=$(basename "$PART1_FILE")
+        mkdir -p output/merged
+        python3 .github/scripts/merge_xml_samples.py \
+          "output/merged/$BASENAME" output/part1/*.xml output/part2/*.xml
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
         name: REPS-xml-output
-        path: output/**/*.xml
+        path: output/merged/*.xml
         if-no-files-found: error
         retention-days: 7
 
-
-  GDPS00Z-006-012:
+  GDPS00Z-006-021:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -153,7 +198,7 @@ jobs:
         name: gradle-build-output-xml
         path: build/
 
-    - name: Export GDPS XML
+    - name: Export GDPS XML (hours 6-12)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -161,20 +206,39 @@ jobs:
         command: |
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GDPS run=00Z \
-          begin=6 end=12 step=3 auto=XML \
+          begin=6 end=12 step=3 auto=XML outdir=output/part1/ \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Export GDPS XML (hours 15-21)
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=GDPS run=00Z \
+          begin=15 end=21 step=3 auto=XML outdir=output/part2/ \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Merge GDPS hour windows into one file
+      run: |
+        PART1_FILE=$(ls output/part1/*.xml)
+        BASENAME=$(basename "$PART1_FILE")
+        mkdir -p output/merged
+        python3 .github/scripts/merge_xml_samples.py \
+          "output/merged/$BASENAME" output/part1/*.xml output/part2/*.xml
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
         name: GDPS-xml-output
-        path: output/**/*.xml
+        path: output/merged/*.xml
         if-no-files-found: error
         retention-days: 7
 
-
-  RDPS00Z-006-012:
+  RDPS00Z-006-021:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -196,7 +260,7 @@ jobs:
         name: gradle-build-output-xml
         path: build/
 
-    - name: Export RDPS XML
+    - name: Export RDPS XML (hours 6-12)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -204,20 +268,39 @@ jobs:
         command: |
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=RDPS run=00Z \
-          begin=6 end=12 step=3 auto=XML \
+          begin=6 end=12 step=3 auto=XML outdir=output/part1/ \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Export RDPS XML (hours 15-21)
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=RDPS run=00Z \
+          begin=15 end=21 step=3 auto=XML outdir=output/part2/ \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Merge RDPS hour windows into one file
+      run: |
+        PART1_FILE=$(ls output/part1/*.xml)
+        BASENAME=$(basename "$PART1_FILE")
+        mkdir -p output/merged
+        python3 .github/scripts/merge_xml_samples.py \
+          "output/merged/$BASENAME" output/part1/*.xml output/part2/*.xml
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
         name: RDPS-xml-output
-        path: output/**/*.xml
+        path: output/merged/*.xml
         if-no-files-found: error
         retention-days: 7
 
-
-  HRDPS00Z-006-012:
+  HRDPS00Z-006-021:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -239,7 +322,7 @@ jobs:
         name: gradle-build-output-xml
         path: build/
 
-    - name: Export HRDPS XML
+    - name: Export HRDPS XML (hours 6-12)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -247,20 +330,39 @@ jobs:
         command: |
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRDPS run=00Z \
-          begin=6 end=12 step=3 auto=XML \
+          begin=6 end=12 step=3 auto=XML outdir=output/part1/ \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Export HRDPS XML (hours 15-21)
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=HRDPS run=00Z \
+          begin=15 end=21 step=3 auto=XML outdir=output/part2/ \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Merge HRDPS hour windows into one file
+      run: |
+        PART1_FILE=$(ls output/part1/*.xml)
+        BASENAME=$(basename "$PART1_FILE")
+        mkdir -p output/merged
+        python3 .github/scripts/merge_xml_samples.py \
+          "output/merged/$BASENAME" output/part1/*.xml output/part2/*.xml
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
         name: HRDPS-xml-output
-        path: output/**/*.xml
+        path: output/merged/*.xml
         if-no-files-found: error
         retention-days: 7
 
-
-  GFS00Z-006-012:
+  GFS00Z-006-021:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -282,7 +384,7 @@ jobs:
         name: gradle-build-output-xml
         path: build/
 
-    - name: Export GFS XML
+    - name: Export GFS XML (hours 6-12)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -290,20 +392,39 @@ jobs:
         command: |
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GFS run=00Z \
-          begin=6 end=12 step=3 auto=XML \
+          begin=6 end=12 step=3 auto=XML outdir=output/part1/ \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Export GFS XML (hours 15-21)
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=GFS run=00Z \
+          begin=15 end=21 step=3 auto=XML outdir=output/part2/ \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Merge GFS hour windows into one file
+      run: |
+        PART1_FILE=$(ls output/part1/*.xml)
+        BASENAME=$(basename "$PART1_FILE")
+        mkdir -p output/merged
+        python3 .github/scripts/merge_xml_samples.py \
+          "output/merged/$BASENAME" output/part1/*.xml output/part2/*.xml
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
         name: GFS-xml-output
-        path: output/**/*.xml
+        path: output/merged/*.xml
         if-no-files-found: error
         retention-days: 7
 
-
-  HRRR00Z-006-012:
+  HRRR00Z-006-021:
     runs-on: ubuntu-latest
     needs: build
     env:
@@ -325,7 +446,7 @@ jobs:
         name: gradle-build-output-xml
         path: build/
 
-    - name: Export HRRR XML
+    - name: Export HRRR XML (hours 6-12)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -333,14 +454,71 @@ jobs:
         command: |
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRRR run=00Z \
-          begin=6 end=12 step=3 auto=XML \
+          begin=6 end=12 step=3 auto=XML outdir=output/part1/ \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Export HRRR XML (hours 15-21)
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=HRRR run=00Z \
+          begin=15 end=21 step=3 auto=XML outdir=output/part2/ \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Merge HRRR hour windows into one file
+      run: |
+        PART1_FILE=$(ls output/part1/*.xml)
+        BASENAME=$(basename "$PART1_FILE")
+        mkdir -p output/merged
+        python3 .github/scripts/merge_xml_samples.py \
+          "output/merged/$BASENAME" output/part1/*.xml output/part2/*.xml
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
         name: HRRR-xml-output
-        path: output/**/*.xml
+        path: output/merged/*.xml
+        if-no-files-found: error
+        retention-days: 7
+
+  collect-all-models:
+    runs-on: ubuntu-latest
+    needs:
+      - GEPS00Z-006-021
+      - REPS00Z-006-021
+      - GDPS00Z-006-021
+      - RDPS00Z-006-021
+      - HRDPS00Z-006-021
+      - GFS00Z-006-021
+      - HRRR00Z-006-021
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Download All Domain XML Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        pattern: '*-xml-output'
+        path: all-xml
+
+    - name: Merge All Domains Into One File
+      run: |
+        ANY_FILE=$(ls all-xml/*/*.xml | head -n1)
+        RUNSTAMP=$(basename "$ANY_FILE" | sed -E 's/_[^_]+\.xml$//')
+        mkdir -p output/final
+        python3 .github/scripts/merge_xml_samples.py \
+          "output/final/${RUNSTAMP}_all-models.xml" all-xml/*/*.xml
+
+    - name: Upload Combined Artifact
+      uses: actions/upload-artifact@v6
+      with:
+        name: all-models-xml-output
+        path: output/final/*.xml
         if-no-files-found: error
         retention-days: 7
