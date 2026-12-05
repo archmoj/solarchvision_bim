@@ -10916,7 +10916,16 @@ public class App extends PApplet {
     boolean isEnsemble = (DATA_numMembers > 1);
 
     java.util.LinkedHashSet<String> legendLines = new java.util.LinkedHashSet<String>();
-    StringBuilder body = new StringBuilder();
+
+    // A LinkedHashSet, not a StringBuilder: re-running the exact same
+    // domain/day/forecast-hour window twice (e.g. retrying after a
+    // crash, or testing) re-reads outFile below and would otherwise
+    // re-append every sample line a second time verbatim, doubling the
+    // file with no error. Two genuinely different windows (the CI
+    // workflow's 6-12 then 15-21 passes) still merge fine, since their
+    // lines differ (different forecast_hour/valid_time) and both are
+    // kept.
+    java.util.LinkedHashSet<String> body = new java.util.LinkedHashSet<String>();
 
     // The XML schema assumes a "param" id (discipline|category|number|
     // surfaceType) uniquely identifies one parameter within a file -
@@ -10947,7 +10956,7 @@ public class App extends PApplet {
           legendLines.add(existingLine);
         }
         else if (existingStripped.startsWith("<sample")) {
-          body.append(existingLine).append("\n");
+          body.add(existingLine);
         }
         // <?xml ...?>, <grib2_solarchvision> and
         // </grib2_solarchvision> lines are skipped here - they're
@@ -11039,13 +11048,13 @@ public class App extends PApplet {
                 buildInterpolatedSampleXML(timeID, layerID, levelID, memberID,
                   cornerIx0, cornerIy0, fracX, fracY, centerLon[c], centerLat[c], isEnsemble);
               if (ring0Sample != null) {
-                body.append(ring0Sample).append("\n");
+                body.add(ring0Sample);
               }
 
               for (int[] pt : points) {
                 String sample = buildSampleXML(timeID, layerID, levelID, memberID, pt[0], pt[1], pt[2], isEnsemble, false);
                 if (sample != null) {
-                  body.append(sample).append("\n");
+                  body.add(sample);
                 }
               }
             }
@@ -11060,7 +11069,9 @@ public class App extends PApplet {
     for (String legend : legendLines) {
       xml.append(legend).append("\n");
     }
-    xml.append(body);
+    for (String sample : body) {
+      xml.append(sample).append("\n");
+    }
     xml.append("</grib2_solarchvision>\n");
 
     saveStrings(outFile, new String[] { xml.toString() });
