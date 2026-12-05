@@ -10344,7 +10344,25 @@ public class App extends PApplet {
 
 
         try {
-          if (this.DataRepresentationTemplateNumber == 40) { // Grid point data – JPEG 2000 Code Stream Format
+          if (Bitmap_FileName.equals("")) {
+            // No compressed bitmap was ever saved for this message: Section 7
+            // came back <= 100 bytes (see the "to handle the case of no
+            // bitmap" branch above), which sets Bitmap_FileName = "" instead
+            // of a real path. That's a genuinely degenerate/all-missing
+            // field (e.g. a near-constant grid that JPEG2000-compresses down
+            // to almost nothing), not a download error - but previously
+            // nothing guarded against it here, so loadBytes("") returned
+            // null and crashed the whole download thread with an uncaught
+            // NullPointerException inside Grib2JpegDecoder.decode (confirmed
+            // via a crash on HRDPS TCDC_Sfc/PRMSL_MSL at forecast hour 0).
+            // Mark the whole grid undefined for this message rather than
+            // crashing the batch or silently leaving Java's default 0.0f,
+            // which downstream code would otherwise treat as a real reading.
+            for (int q = 0; q < this.Nx * this.Ny; q++) {
+              this.DataValues[memberID][q] = FLOAT_undefined;
+            }
+          }
+          else if (this.DataRepresentationTemplateNumber == 40) { // Grid point data – JPEG 2000 Code Stream Format
 
             _println("Openning:", Bitmap_FileName);
 
