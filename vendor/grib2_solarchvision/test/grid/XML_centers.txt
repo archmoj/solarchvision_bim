@@ -1,2 +1,2 @@
-stationAndNearBy+=50,43.6532,-79.3832,Toronto
-stationAndNearBy+=50,45.5019,-73.5674,Montreal
+stationAndNearbyPoints+=50,43.6532,-79.3832,Toronto
+stationAndNearbyPoints+=50,45.5019,-73.5674,Montreal

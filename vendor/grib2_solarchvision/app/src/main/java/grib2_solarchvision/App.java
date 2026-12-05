@@ -579,7 +579,7 @@ public class App extends PApplet {
   static int[] DATA_allLevels = new int[0];
 
   // XML export request stations (auto=XML), one entry per
-  // stationAndNearBy+= occurrence: KM search radius, the station's own
+  // stationAndNearbyPoints+= occurrence: KM search radius, the station's own
   // lat/lon, and its human-readable name (used for the per-location
   // output file and the XML root's own name="..." attribute - see
   // exportRunSamplesXML).
@@ -703,7 +703,7 @@ public class App extends PApplet {
         }
       }
 
-      // stationAndNearBy+=KM,LAT,LON[,NAME] - one XML export request
+      // stationAndNearbyPoints+=KM,LAT,LON[,NAME] - one XML export request
       // station per occurrence. KM first (not LAT,LON,KM) so it can't be
       // misread as an elevation third field. KM=0 collapses that station
       // to its single nearest grid point (see exportRunSamplesXML). NAME
@@ -713,7 +713,7 @@ public class App extends PApplet {
       // name="..." attribute. When omitted, a lat/lon-derived name is
       // used instead so every station still gets a distinct,
       // filesystem-safe name.
-      _at = CAP_arg.indexOf("STATIONANDNEARBY+");
+      _at = CAP_arg.indexOf("STATIONANDNEARBYPOINTS+");
       if (_at == 0) {
         _tokens = split(args[i], '='); // args[i], not CAP_arg: keep original case/sign of the numbers and the name's own case
         if (_tokens.length > 1) {
@@ -734,7 +734,7 @@ public class App extends PApplet {
             println("Added station: name=" + newStationName[0] + " km=" + newStationKm[0] + " lat=" + newStationLat[0] + " lon=" + newStationLon[0]);
           }
           else {
-            println("stationAndNearBy+= expects 3 or 4 comma-separated values (KM,LAT,LON[,NAME]), got: " + _tokens[1]);
+            println("stationAndNearbyPoints+= expects 3 or 4 comma-separated values (KM,LAT,LON[,NAME]), got: " + _tokens[1]);
           }
         }
       }
@@ -2149,7 +2149,7 @@ public class App extends PApplet {
         // reachable, DATA_Downloaded and DATA_Postprocessed are both
         // already true (same gate the image AUTO_* modes rely on),
         // so allDataValues is fully populated. One file per
-        // stationAndNearBy+= location (not one shared file for all of
+        // stationAndNearbyPoints+= location (not one shared file for all of
         // them), so fire once per station and exit.
         for (int c = 0; c < DATA_allStationLat.length; c++) {
           String outFile = OutputFolder +
@@ -10644,7 +10644,7 @@ public class App extends PApplet {
   // xml-export.yml GitHub Actions job matrix.
   //
   // Root: <grib2_solarchvision name="..." latitude="..." longitude="...">
-  //   one file per stationAndNearBy+= location (see exportRunSamplesXML) - the
+  //   one file per stationAndNearbyPoints+= location (see exportRunSamplesXML) - the
   //   root's own name/latitude/longitude are that location's.
   //   <head>
   //     <parameter id="discipline|category|paramNumber|surfaceType"
@@ -10988,7 +10988,7 @@ public class App extends PApplet {
   // level/member currently loaded for this domain/run - into its own
   // self-contained XML file (one file per model-run *per location*;
   // see the AUTO_XML caller, which loops this once per
-  // stationAndNearBy+= entry). The station's own name/lat/lon become
+  // stationAndNearbyPoints+= entry). The station's own name/lat/lon become
   // the XML root's own name="..."/latitude="..."/longitude="..."
   // attributes, so unlike the old shared-file convention, a station's
   // identity no longer has to be inferred from a ring0 sample's own
