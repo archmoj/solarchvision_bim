@@ -534,13 +534,25 @@ jobs:
         pattern: '*-xml-output'
         path: all-xml
 
-    - name: Merge All Domains Into One File
+    - name: Merge All Domains Into One File Per Location
       run: |
-        ANY_FILE=$(ls all-xml/*/*.xml | head -n1)
-        RUNSTAMP=$(basename "$ANY_FILE" | sed -E 's/_[^_]+\.xml$//')
         mkdir -p output/final
-        python3 .github/scripts/merge_xml_samples.py \
-          "output/final/${RUNSTAMP}_all-models.xml" all-xml/*/*.xml
+        ALL_FILES=(all-xml/*/*.xml)
+        RUNSTAMP=$(basename "${ALL_FILES[0]}" | grep -oE '^[0-9]+')
+
+        # Every filename is "<RUNSTAMP>_<DOMAIN>_<LOCATION>.xml" - one
+        # file per domain per centers+= location (see
+        # exportRunSamplesXML) - so group by the trailing <LOCATION>
+        # segment and merge each location's domain files into its own
+        # combined output, rather than one shared file for every
+        # location at once.
+        LOCATIONS=$(for f in "${ALL_FILES[@]}"; do basename "$f" .xml | sed -E 's/^.*_//'; done | sort -u)
+
+        for LOCATION in $LOCATIONS; do
+          python3 .github/scripts/merge_xml_samples.py \
+            "output/final/${RUNSTAMP}_${LOCATION}_all-models.xml" \
+            all-xml/*/*"_${LOCATION}.xml"
+        done
 
     - name: Upload Combined Artifact
       uses: actions/upload-artifact@v6

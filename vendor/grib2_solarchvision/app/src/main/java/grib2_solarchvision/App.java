@@ -578,11 +578,14 @@ public class App extends PApplet {
   static int[] DATA_allLayers = new int[0];
   static int[] DATA_allLevels = new int[0];
 
-  // XML export request centers (auto=XML), one triple per centers+=
-  // occurrence: KM search radius, then the center's own lat/lon.
+  // XML export request centers (auto=XML), one entry per centers+=
+  // occurrence: KM search radius, the center's own lat/lon, and its
+  // human-readable name (used for the per-location output file and
+  // the XML root's own name="..." attribute - see exportRunSamplesXML).
   static float[] DATA_allCenterKm  = new float[0];
   static float[] DATA_allCenterLat = new float[0];
   static float[] DATA_allCenterLon = new float[0];
+  static String[] DATA_allCenterName = new String[0];
 
   // cash for ECMWF index files
   static String prev_indexLink = "";
@@ -699,28 +702,38 @@ public class App extends PApplet {
         }
       }
 
-      // centers+=KM,LAT,LON - one XML export request center per
+      // centers+=KM,LAT,LON[,NAME] - one XML export request center per
       // occurrence. KM first (not LAT,LON,KM) so it can't be misread
       // as an elevation third field. KM=0 collapses that center to
-      // its single nearest grid point (see exportRunSamplesXML).
+      // its single nearest grid point (see exportRunSamplesXML). NAME
+      // is optional and human-readable (e.g. "Toronto") - every
+      // center now gets its own output file (see exportRunSamplesXML)
+      // and NAME is what names it and fills the XML root's own
+      // name="..." attribute. When omitted, a lat/lon-derived name is
+      // used instead so every center still gets a distinct,
+      // filesystem-safe name.
       _at = CAP_arg.indexOf("CENTERS+");
       if (_at == 0) {
-        _tokens = split(args[i], '='); // args[i], not CAP_arg: keep original case/sign of the numbers
+        _tokens = split(args[i], '='); // args[i], not CAP_arg: keep original case/sign of the numbers and the name's own case
         if (_tokens.length > 1) {
           String[] centerTokens = split(_tokens[1], ',');
-          if (centerTokens.length == 3) {
+          if ((centerTokens.length == 3) || (centerTokens.length == 4)) {
             float[] newCenterKm  = { PApplet.parseFloat(centerTokens[0]) };
             float[] newCenterLat = { PApplet.parseFloat(centerTokens[1]) };
             float[] newCenterLon = { PApplet.parseFloat(centerTokens[2]) };
+            String[] newCenterName = { (centerTokens.length == 4) ?
+              centerTokens[3] :
+              (centerTokens[1] + "_" + centerTokens[2]) };
 
             DATA_allCenterKm  = (float[]) concat(DATA_allCenterKm,  newCenterKm);
             DATA_allCenterLat = (float[]) concat(DATA_allCenterLat, newCenterLat);
             DATA_allCenterLon = (float[]) concat(DATA_allCenterLon, newCenterLon);
+            DATA_allCenterName = (String[]) concat(DATA_allCenterName, newCenterName);
 
-            println("Added center: km=" + newCenterKm[0] + " lat=" + newCenterLat[0] + " lon=" + newCenterLon[0]);
+            println("Added center: name=" + newCenterName[0] + " km=" + newCenterKm[0] + " lat=" + newCenterLat[0] + " lon=" + newCenterLon[0]);
           }
           else {
-            println("centers+= expects exactly 3 comma-separated values (KM,LAT,LON), got: " + _tokens[1]);
+            println("centers+= expects 3 or 4 comma-separated values (KM,LAT,LON[,NAME]), got: " + _tokens[1]);
           }
         }
       }
@@ -2134,12 +2147,17 @@ public class App extends PApplet {
         // member itself in one pass. By the time this branch is
         // reachable, DATA_Downloaded and DATA_Postprocessed are both
         // already true (same gate the image AUTO_* modes rely on),
-        // so allDataValues is fully populated. Fire once and exit.
-        String outFile = OutputFolder +
-          runTimeString() + "_" +
-          DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01] + ".xml";
+        // so allDataValues is fully populated. One file per
+        // centers+= location (not one shared file for all of them),
+        // so fire once per center and exit.
+        for (int c = 0; c < DATA_allCenterLat.length; c++) {
+          String outFile = OutputFolder +
+            runTimeString() + "_" +
+            DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01] + "_" +
+            DATA_allCenterName[c] + ".xml";
 
-        exportRunSamplesXML(DATA_allCenterKm, DATA_allCenterLat, DATA_allCenterLon, outFile);
+          exportRunSamplesXML(DATA_allCenterKm[c], DATA_allCenterLat[c], DATA_allCenterLon[c], DATA_allCenterName[c], outFile);
+        }
 
         exit();
       }
@@ -10609,15 +10627,25 @@ public class App extends PApplet {
   // multi-model export schema). Wired to auto=XML and the
   // xml-export.yml GitHub Actions job matrix.
   //
-  // Root: <grib2_solarchvision>
-  //   <parameter id="discipline|category|paramNumber|surfaceType"
-  //              name="..." unit="..."/> (one per distinct
-  //              layer/level actually present; id is assumed unique
-  //              per parameter - see the seenParamIds check below)
-  //   <sample param="..." forecast_hour="..." valid_time="..."
-  //           lon="..." lat="..." dist_km="..." dist_ring="..."
-  //           [dist_angle="..."] [snapped="true"] data_center_id="..."
-  //           model_id="..." run_time="..." [member="..."]>value</sample>
+  // Root: <grib2_solarchvision name="..." latitude="..." longitude="...">
+  //   one file per centers+= location (see exportRunSamplesXML) - the
+  //   root's own name/latitude/longitude are that location's.
+  //   <head>
+  //     <parameter id="discipline|category|paramNumber|surfaceType"
+  //                name="..." unit="..."/> (one per distinct
+  //                layer/level actually present; id is assumed unique
+  //                per parameter - see the seenParamIds check below)
+  //     <model id="..." center_id="..." center="..."/> (one per
+  //            model_id/domain referenced by a <sample> below -
+  //            center_id/center are the GRIB2-decoded originating
+  //            centre id/name, see buildModelLegendXML)
+  //   </head>
+  //   <body>
+  //     <sample param="..." forecast_hour="..." valid_time="..."
+  //             lon="..." lat="..." dist_km="..." dist_ring="..."
+  //             [dist_angle="..."] [snapped="true"]
+  //             model_id="..." run_time="..." [member="..."]>value</sample>
+  //   </body>
   //
   // snapped only ever appears on a dist_ring="0" sample, and only
   // when the requested center landed within GRID_SNAP_EPSILON_KM of
@@ -10708,9 +10736,36 @@ public class App extends PApplet {
       unit = nameAndUnit.substring(openParen + 1, nameAndUnit.length() - 1);
     }
 
-    return "  <parameter id=\"" + parameterCompositeId(layerID, levelID) +
+    return "    <parameter id=\"" + parameterCompositeId(layerID, levelID) +
            "\" name=\"" + xmlEscape(name) +
            "\" unit=\"" + xmlEscape(unit) + "\"/>";
+  }
+
+  // WMO Table C-1's own text for GRIB2 Section 1's originating centre
+  // id 54 is just "Montreal (RSMC)" - a city and a role designation,
+  // not the organization's name - unlike every other centre id
+  // actually used by this export (7, 98), which already read as
+  // "Organization Name (ABBREVIATION)". This keeps that one id's
+  // legend entry consistent with the rest rather than leaving the
+  // table's own gap exposed in the XML export.
+  String xmlCentreName (int centreId, String wmoTableName) {
+    if (centreId == 54) return "Canadian Meteorological Centre (CMC)";
+    return wmoTableName;
+  }
+
+  // Builds the one <model> legend line for the domain currently being
+  // exported (one call to exportRunSamplesXML always covers exactly
+  // one domain). dataCentreID/dataCentre are populated during decode,
+  // straight from GRIB2 Section 1's "Identification of originating/
+  // generating centre" octet (see GRIB2CLASS.IdentificationOfCentre),
+  // not the friendlier CMC/NOAA/ECMWF strings used for the on-screen
+  // attribution text elsewhere, which are keyed off each domain's own
+  // DOMAIN_PROPERTY02 config label rather than anything decoded from
+  // the file itself.
+  String buildModelLegendXML () {
+    return "    <model id=\"" + xmlEscape(DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01]) +
+           "\" center_id=\"" + dataCentreID +
+           "\" center=\"" + xmlEscape(xmlCentreName(dataCentreID, dataCentre)) + "\"/>";
   }
 
   // Great-circle destination point: given a start lon/lat, a bearing
@@ -10802,7 +10857,7 @@ public class App extends PApplet {
     int forecastHour = forecastHourForTimeID(timeID);
 
     StringBuilder s = new StringBuilder();
-    s.append("  <sample");
+    s.append("    <sample");
     s.append(" param=\"").append(parameterCompositeId(layerID, levelID)).append("\"");
     s.append(" forecast_hour=\"").append(forecastHour).append("\"");
     s.append(" valid_time=\"").append(validTimeString(forecastHour)).append("\"");
@@ -10817,7 +10872,10 @@ public class App extends PApplet {
     if (snapped) {
       s.append(" snapped=\"true\"");
     }
-    s.append(" data_center_id=\"").append(dataCentreID).append("\"");
+    // data_center_id moved to the <model> legend line in <head> - see
+    // buildModelLegendXML - since it's a function of model_id alone,
+    // not of the individual sample; model_id below is still what a
+    // consumer looks it up by.
     s.append(" model_id=\"").append(xmlEscape(DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01])).append("\"");
     s.append(" run_time=\"").append(runTimeString()).append("\"");
     if (isEnsemble) {
@@ -10867,7 +10925,7 @@ public class App extends PApplet {
     int forecastHour = forecastHourForTimeID(timeID);
 
     StringBuilder s = new StringBuilder();
-    s.append("  <sample");
+    s.append("    <sample");
     s.append(" param=\"").append(parameterCompositeId(layerID, levelID)).append("\"");
     s.append(" forecast_hour=\"").append(forecastHour).append("\"");
     s.append(" valid_time=\"").append(validTimeString(forecastHour)).append("\"");
@@ -10875,7 +10933,10 @@ public class App extends PApplet {
     s.append(" lat=\"").append(String.format("%.7f", centerLat)).append("\"");
     s.append(" dist_km=\"").append(String.format("%.3f", 0.0)).append("\"");
     s.append(" dist_ring=\"0\"");
-    s.append(" data_center_id=\"").append(dataCentreID).append("\"");
+    // data_center_id moved to the <model> legend line in <head> - see
+    // buildModelLegendXML - since it's a function of model_id alone,
+    // not of the individual sample; model_id below is still what a
+    // consumer looks it up by.
     s.append(" model_id=\"").append(xmlEscape(DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01])).append("\"");
     s.append(" run_time=\"").append(runTimeString()).append("\"");
     if (isEnsemble) {
@@ -10904,15 +10965,14 @@ public class App extends PApplet {
   // behavior based on which domain happens to be running.
   float GRID_SNAP_EPSILON_KM = 0.001f;
 
-  // Exports every requested center's samples - across every time/
-  // layer/level/member currently loaded for this domain/run - into
-  // one shared, self-contained XML file (one file per model-run, per
-  // the locked-in file convention). There is no name/id for a center
-  // anywhere in this file: a center's own ring0 sample's lon/lat *is*
-  // its identity, and every ring1/ring2 sample is near exactly one
-  // ring0 point, so grouping falls out of the data itself with no
-  // extra field needed - as long as requested centers are spaced
-  // further apart than one ring, true for any real station network.
+  // Exports one requested center's samples - across every time/layer/
+  // level/member currently loaded for this domain/run - into its own
+  // self-contained XML file (one file per model-run *per location*;
+  // see the AUTO_XML caller, which loops this once per centers+=
+  // entry). The center's own name/lat/lon become the XML root's own
+  // name="..."/latitude="..."/longitude="..." attributes, so unlike
+  // the old shared-file convention, a center's identity no longer has
+  // to be inferred from a ring0 sample's own lon/lat.
   //
   // Point count is fixed and small regardless of the requested km:
   // ring0 (1 point) always - either a grid vertex's raw value, if the
@@ -10925,11 +10985,12 @@ public class App extends PApplet {
   // point already costs ~DATA_numMembers samples, so they stay capped
   // at ring0+ring1 (5 points) regardless of km.
   void exportRunSamplesXML (
-    float[] centerKm, float[] centerLat, float[] centerLon, String outFile
+    float centerKm, float centerLat, float centerLon, String centerName, String outFile
   ) {
     boolean isEnsemble = (DATA_numMembers > 1);
 
     java.util.LinkedHashSet<String> legendLines = new java.util.LinkedHashSet<String>();
+    java.util.LinkedHashSet<String> modelLines = new java.util.LinkedHashSet<String>();
 
     // A LinkedHashSet, not a StringBuilder: re-running the exact same
     // domain/day/forecast-hour window twice (e.g. retrying after a
@@ -10956,12 +11017,17 @@ public class App extends PApplet {
 
     // If outFile already exists - e.g. an earlier invocation already
     // exported a different forecast-hour window (begin/end) for this
-    // same domain/day - fold its legend and samples in first, so a
-    // second invocation merges into the same file instead of
-    // overwriting it. Reading it back through loadStrings (the same
-    // API family saveStrings below writes with) keeps path
+    // same domain/day/location - fold its legend and samples in
+    // first, so a second invocation merges into the same file instead
+    // of overwriting it. Reading it back through loadStrings (the
+    // same API family saveStrings below writes with) keeps path
     // resolution symmetric with the write, rather than asking a
-    // separate process to guess where this landed on disk.
+    // separate process to guess where this landed on disk. The root's
+    // own name/latitude/longitude aren't read back here - every call
+    // against the same outFile is for the same centerName/centerLat/
+    // centerLon by construction (the caller builds outFile from
+    // centerName), so they're written fresh from this call's own
+    // parameters below regardless.
     String[] existingLines = loadStrings(outFile);
     if (existingLines != null) {
       for (String existingLine : existingLines) {
@@ -10969,107 +11035,110 @@ public class App extends PApplet {
         if (existingStripped.startsWith("<parameter")) {
           legendLines.add(existingLine);
         }
+        else if (existingStripped.startsWith("<model")) {
+          modelLines.add(existingLine);
+        }
         else if (existingStripped.startsWith("<sample")) {
           body.add(existingLine);
         }
-        // <?xml ...?>, <grib2_solarchvision> and
-        // </grib2_solarchvision> lines are skipped here - they're
-        // rewritten fresh, once, below.
+        // <?xml ...?>, the root open/close tags and <head>/</head>/
+        // <body>/</body> are skipped here - they're rewritten fresh,
+        // once, below.
       }
     }
 
-    for (int c = 0; c < centerLat.length; c++) {
-      Sample_StationLon = centerLon[c];
-      Sample_StationLat = centerLat[c];
+    modelLines.add(buildModelLegendXML());
 
-      float[] P = getIxIy(centerLon[c], centerLat[c]);
-      float fx = P[0];
-      float fy = P[1];
+    Sample_StationLon = centerLon;
+    Sample_StationLat = centerLat;
 
-      // Does the requested center land within GRID_SNAP_EPSILON_KM of
-      // an actual grid vertex? If so, ring0 is that vertex's raw
-      // value (no interpolation) and ring1 is its 4 cardinal
-      // neighbors. Otherwise ring0 is the bilinear interpolation of
-      // the 4 grid vertices surrounding the request, and ring1 is
-      // those same 4 corner vertices as their own raw samples - so a
-      // consumer can see exactly what ring0's interpolation was built
-      // from either way.
-      int nearestIx = PApplet.round(fx);
-      int nearestIy = PApplet.round(fy);
-      float[] nearestLonLat = getLonLat((float) nearestIx, (float) nearestIy);
-      float snapDistKm = dist_lon_lat(centerLon[c], centerLat[c], nearestLonLat[0], nearestLonLat[1]);
-      boolean centerSnapped = (snapDistKm < GRID_SNAP_EPSILON_KM);
+    float[] P = getIxIy(centerLon, centerLat);
+    float fx = P[0];
+    float fy = P[1];
 
-      int cornerIx0 = PApplet.floor(fx);
-      int cornerIy0 = PApplet.floor(fy);
-      float fracX = fx - cornerIx0;
-      float fracY = fy - cornerIy0;
+    // Does the requested center land within GRID_SNAP_EPSILON_KM of
+    // an actual grid vertex? If so, ring0 is that vertex's raw
+    // value (no interpolation) and ring1 is its 4 cardinal
+    // neighbors. Otherwise ring0 is the bilinear interpolation of
+    // the 4 grid vertices surrounding the request, and ring1 is
+    // those same 4 corner vertices as their own raw samples - so a
+    // consumer can see exactly what ring0's interpolation was built
+    // from either way.
+    int nearestIx = PApplet.round(fx);
+    int nearestIy = PApplet.round(fy);
+    float[] nearestLonLat = getLonLat((float) nearestIx, (float) nearestIy);
+    float snapDistKm = dist_lon_lat(centerLon, centerLat, nearestLonLat[0], nearestLonLat[1]);
+    boolean centerSnapped = (snapDistKm < GRID_SNAP_EPSILON_KM);
 
-      // ring1 + ring2 grid points only - ring0 isn't a single (ix,iy)
-      // lookup in the unsnapped case, so it's built directly in the
-      // sample loop below instead of going through this list.
-      // Each entry is {ix, iy, ring}.
-      java.util.ArrayList<int[]> points = new java.util.ArrayList<int[]>();
+    int cornerIx0 = PApplet.floor(fx);
+    int cornerIy0 = PApplet.floor(fy);
+    float fracX = fx - cornerIx0;
+    float fracY = fy - cornerIy0;
 
-      if (centerKm[c] > 0) {
-        if (centerSnapped) {
-          points.add(new int[] { nearestIx,     nearestIy + 1, 1 });
-          points.add(new int[] { nearestIx + 1, nearestIy,     1 });
-          points.add(new int[] { nearestIx,     nearestIy - 1, 1 });
-          points.add(new int[] { nearestIx - 1, nearestIy,     1 });
-        }
-        else {
-          points.add(new int[] { cornerIx0,     cornerIy0,     1 });
-          points.add(new int[] { cornerIx0 + 1, cornerIy0,     1 });
-          points.add(new int[] { cornerIx0,     cornerIy0 + 1, 1 });
-          points.add(new int[] { cornerIx0 + 1, cornerIy0 + 1, 1 });
-        }
+    // ring1 + ring2 grid points only - ring0 isn't a single (ix,iy)
+    // lookup in the unsnapped case, so it's built directly in the
+    // sample loop below instead of going through this list.
+    // Each entry is {ix, iy, ring}.
+    java.util.ArrayList<int[]> points = new java.util.ArrayList<int[]>();
 
-        if (!isEnsemble) {
-          for (float bearing : CIRCLE_BEARINGS) {
-            float[] dest = destinationPoint(centerLon[c], centerLat[c], bearing, centerKm[c]);
-            float[] Pd = getIxIy(dest[0], dest[1]);
-            points.add(new int[] { PApplet.round(Pd[0]), PApplet.round(Pd[1]), 2 });
-          }
-        }
+    if (centerKm > 0) {
+      if (centerSnapped) {
+        points.add(new int[] { nearestIx,     nearestIy + 1, 1 });
+        points.add(new int[] { nearestIx + 1, nearestIy,     1 });
+        points.add(new int[] { nearestIx,     nearestIy - 1, 1 });
+        points.add(new int[] { nearestIx - 1, nearestIy,     1 });
+      }
+      else {
+        points.add(new int[] { cornerIx0,     cornerIy0,     1 });
+        points.add(new int[] { cornerIx0 + 1, cornerIy0,     1 });
+        points.add(new int[] { cornerIx0,     cornerIy0 + 1, 1 });
+        points.add(new int[] { cornerIx0 + 1, cornerIy0 + 1, 1 });
       }
 
-      for (int layerID = 0; layerID < DATA_numLayers; layerID++) {
-        if (!DATA_recLayers[layerID]) continue; // layers+= only - layers:= are input-only (e.g. windU/windV feeding a derived layer) and never reach the XML
+      if (!isEnsemble) {
+        for (float bearing : CIRCLE_BEARINGS) {
+          float[] dest = destinationPoint(centerLon, centerLat, bearing, centerKm);
+          float[] Pd = getIxIy(dest[0], dest[1]);
+          points.add(new int[] { PApplet.round(Pd[0]), PApplet.round(Pd[1]), 2 });
+        }
+      }
+    }
 
-        for (int levelID = 0; levelID < DATA_numLevels; levelID++) {
-          if (allParameterNamesAndUnits[layerID][levelID] == null) continue; // not loaded this run
+    for (int layerID = 0; layerID < DATA_numLayers; layerID++) {
+      if (!DATA_recLayers[layerID]) continue; // layers+= only - layers:= are input-only (e.g. windU/windV feeding a derived layer) and never reach the XML
 
-          String paramId = parameterCompositeId(layerID, levelID);
-          int[] owner = seenParamIds.get(paramId);
-          if (owner == null) {
-            seenParamIds.put(paramId, new int[] { layerID, levelID });
-          }
-          else if ((owner[0] != layerID) || (owner[1] != levelID)) {
-            println("WARNING: XML export param id " + paramId + " is ambiguous - " +
-              "layer/level (" + layerID + "," + levelID + ") and (" + owner[0] + "," +
-              owner[1] + ") share the same id with no field to tell their samples " +
-              "apart. Add a disambiguating attribute before mixing these levels " +
-              "in one export.");
-          }
+      for (int levelID = 0; levelID < DATA_numLevels; levelID++) {
+        if (allParameterNamesAndUnits[layerID][levelID] == null) continue; // not loaded this run
 
-          legendLines.add(buildParameterLegendXML(layerID, levelID));
+        String paramId = parameterCompositeId(layerID, levelID);
+        int[] owner = seenParamIds.get(paramId);
+        if (owner == null) {
+          seenParamIds.put(paramId, new int[] { layerID, levelID });
+        }
+        else if ((owner[0] != layerID) || (owner[1] != levelID)) {
+          println("WARNING: XML export param id " + paramId + " is ambiguous - " +
+            "layer/level (" + layerID + "," + levelID + ") and (" + owner[0] + "," +
+            owner[1] + ") share the same id with no field to tell their samples " +
+            "apart. Add a disambiguating attribute before mixing these levels " +
+            "in one export.");
+        }
 
-          for (int timeID = 0; timeID < DATA_numTimes; timeID++) {
-            for (int memberID = 0; memberID < DATA_numMembers; memberID++) {
-              String ring0Sample = centerSnapped ?
-                buildSampleXML(timeID, layerID, levelID, memberID, nearestIx, nearestIy, 0, isEnsemble, true) :
-                buildInterpolatedSampleXML(timeID, layerID, levelID, memberID,
-                  cornerIx0, cornerIy0, fracX, fracY, centerLon[c], centerLat[c], isEnsemble);
-              if (ring0Sample != null) {
-                body.add(ring0Sample);
-              }
+        legendLines.add(buildParameterLegendXML(layerID, levelID));
 
-              for (int[] pt : points) {
-                String sample = buildSampleXML(timeID, layerID, levelID, memberID, pt[0], pt[1], pt[2], isEnsemble, false);
-                if (sample != null) {
-                  body.add(sample);
-                }
+        for (int timeID = 0; timeID < DATA_numTimes; timeID++) {
+          for (int memberID = 0; memberID < DATA_numMembers; memberID++) {
+            String ring0Sample = centerSnapped ?
+              buildSampleXML(timeID, layerID, levelID, memberID, nearestIx, nearestIy, 0, isEnsemble, true) :
+              buildInterpolatedSampleXML(timeID, layerID, levelID, memberID,
+                cornerIx0, cornerIy0, fracX, fracY, centerLon, centerLat, isEnsemble);
+            if (ring0Sample != null) {
+              body.add(ring0Sample);
+            }
+
+            for (int[] pt : points) {
+              String sample = buildSampleXML(timeID, layerID, levelID, memberID, pt[0], pt[1], pt[2], isEnsemble, false);
+              if (sample != null) {
+                body.add(sample);
               }
             }
           }
@@ -11079,13 +11148,23 @@ public class App extends PApplet {
 
     StringBuilder xml = new StringBuilder();
     xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-    xml.append("<grib2_solarchvision>\n");
+    xml.append("<grib2_solarchvision");
+    xml.append(" name=\"").append(xmlEscape(centerName)).append("\"");
+    xml.append(" latitude=\"").append(String.format("%.4f", centerLat)).append("\"");
+    xml.append(" longitude=\"").append(String.format("%.4f", centerLon)).append("\">\n");
+    xml.append("  <head>\n");
     for (String legend : legendLines) {
       xml.append(legend).append("\n");
     }
+    for (String model : modelLines) {
+      xml.append(model).append("\n");
+    }
+    xml.append("  </head>\n");
+    xml.append("  <body>\n");
     for (String sample : body) {
       xml.append(sample).append("\n");
     }
+    xml.append("  </body>\n");
     xml.append("</grib2_solarchvision>\n");
 
     saveStrings(outFile, new String[] { xml.toString() });
