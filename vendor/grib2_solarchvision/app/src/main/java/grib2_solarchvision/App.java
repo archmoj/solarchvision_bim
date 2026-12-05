@@ -10366,8 +10366,15 @@ public class App extends PApplet {
   //              per parameter - see the seenParamIds check below)
   //   <sample param="..." forecast_hour="..." valid_time="..."
   //           lon="..." lat="..." dist_km="..." dist_ring="..."
-  //           data_center_id="..." model_id="..." run_time="..."
-  //           [model="..." member="..."]>value</sample>
+  //           [snapped="true"] data_center_id="..." model_id="..."
+  //           run_time="..." [model="..." member="..."]>value</sample>
+  //
+  // snapped only ever appears on a dist_ring="0" sample, and only
+  // when the requested center landed within GRID_SNAP_EPSILON_KM of
+  // an actual grid vertex - the common case is its absence, meaning
+  // that sample's value is the bilinear interpolation of the 4
+  // vertices surrounding the request rather than one vertex's raw
+  // value. See exportRunSamplesXML.
   // ============================================================
 
   float Sample_StationLon = 0;
@@ -10440,23 +10447,6 @@ public class App extends PApplet {
            "\" unit=\"" + xmlEscape(unit) + "\"/>";
   }
 
-  // Returns every integer grid-offset within square ring 0..maxRing
-  // (Chebyshev distance) as {dx, dy, ring} triples - ring 0 is the
-  // center point itself, ring 1 is the 8 surrounding cells. Always
-  // called with maxRing=1: ring1 is the only grid-index-based ring:
-  // ring2 is instead 8 true-circle points placed at the requested km
-  // distance via destinationPoint, see exportRunSamplesXML.
-  int[][] buildRingOffsets (int maxRing) {
-    java.util.ArrayList<int[]> offsets = new java.util.ArrayList<int[]>();
-    for (int dy = -maxRing; dy <= maxRing; dy++) {
-      for (int dx = -maxRing; dx <= maxRing; dx++) {
-        int ring = PApplet.max(abs(dx), abs(dy));
-        offsets.add(new int[] { dx, dy, ring });
-      }
-    }
-    return offsets.toArray(new int[0][]);
-  }
-
   // Great-circle destination point: given a start lon/lat, a bearing
   // (degrees clockwise from north) and a distance in km, returns the
   // [lon, lat] reached. Used for ring2's 8 circle points, which are
@@ -10482,10 +10472,12 @@ public class App extends PApplet {
   // value and formats it as one self-contained <sample> element.
   // Returns null if the point falls outside the grid or the value is
   // undefined there (e.g. a bitmap-masked land/sea point), so the
-  // caller just skips it.
+  // caller just skips it. snapped is only ever true for a ring0 point
+  // that landed within GRID_SNAP_EPSILON_KM of the requested center -
+  // see exportRunSamplesXML.
   String buildSampleXML (
     int timeID, int layerID, int levelID, int memberID,
-    int ix, int iy, int distRing, boolean isEnsemble
+    int ix, int iy, int distRing, boolean isEnsemble, boolean snapped
   ) {
     if ((ix < 0) || (ix >= gridNx) || (iy < 0) || (iy >= gridNy)) return null;
 
@@ -10510,6 +10502,67 @@ public class App extends PApplet {
     s.append(" lat=\"").append(String.format("%.7f", gridLat)).append("\"");
     s.append(" dist_km=\"").append(String.format("%.3f", distKm)).append("\"");
     s.append(" dist_ring=\"").append(distRing).append("\"");
+    if (snapped) {
+      s.append(" snapped=\"true\"");
+    }
+    s.append(" data_center_id=\"").append(dataCentreID).append("\"");
+    s.append(" model_id=\"").append(xmlEscape(DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01])).append("\"");
+    s.append(" run_time=\"").append(runTimeString()).append("\"");
+    if (isEnsemble) {
+      s.append(" model=\"").append(xmlEscape(underlyingNWPEngine())).append("\"");
+      s.append(" member=\"").append(nf(memberID, 3)).append("\"");
+    }
+    s.append(">").append(String.format("%.2f", value)).append("</sample>");
+
+    return s.toString();
+  }
+
+  // Bilinearly interpolates the 4 grid vertices surrounding a
+  // requested center point and returns one <sample> representing the
+  // value AT that exact point (lon/lat on the sample are the
+  // requested center's own coordinates, not a grid vertex; dist_km is
+  // always 0 by construction). Returns null if any of the 4 corners
+  // falls outside the grid or is undefined there - interpolating
+  // across a mask boundary (e.g. a land/sea edge) isn't attempted,
+  // same policy as a single undefined point elsewhere in this file.
+  // Only called when the center did NOT land within
+  // GRID_SNAP_EPSILON_KM of a grid vertex - see exportRunSamplesXML.
+  String buildInterpolatedSampleXML (
+    int timeID, int layerID, int levelID, int memberID,
+    int ix0, int iy0, float fracX, float fracY,
+    float centerLon, float centerLat, boolean isEnsemble
+  ) {
+    int ix1 = ix0 + 1;
+    int iy1 = iy0 + 1;
+
+    if ((ix0 < 0) || (ix1 >= gridNx) || (iy0 < 0) || (iy1 >= gridNy)) return null;
+
+    float[] values = allDataValues[timeID][layerID][levelID][memberID];
+    float v00 = values[iy0 * gridNx + ix0];
+    float v10 = values[iy0 * gridNx + ix1];
+    float v01 = values[iy1 * gridNx + ix0];
+    float v11 = values[iy1 * gridNx + ix1];
+
+    if (is_undefined_FLOAT(v00) || is_undefined_FLOAT(v10) ||
+        is_undefined_FLOAT(v01) || is_undefined_FLOAT(v11)) return null;
+
+    float value =
+      v00 * (1 - fracX) * (1 - fracY) +
+      v10 * fracX       * (1 - fracY) +
+      v01 * (1 - fracX) * fracY +
+      v11 * fracX       * fracY;
+
+    int forecastHour = forecastHourForTimeID(timeID);
+
+    StringBuilder s = new StringBuilder();
+    s.append("  <sample");
+    s.append(" param=\"").append(parameterCompositeId(layerID, levelID)).append("\"");
+    s.append(" forecast_hour=\"").append(forecastHour).append("\"");
+    s.append(" valid_time=\"").append(validTimeString(forecastHour)).append("\"");
+    s.append(" lon=\"").append(String.format("%.7f", centerLon)).append("\"");
+    s.append(" lat=\"").append(String.format("%.7f", centerLat)).append("\"");
+    s.append(" dist_km=\"").append(String.format("%.3f", 0.0)).append("\"");
+    s.append(" dist_ring=\"0\"");
     s.append(" data_center_id=\"").append(dataCentreID).append("\"");
     s.append(" model_id=\"").append(xmlEscape(DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01])).append("\"");
     s.append(" run_time=\"").append(runTimeString()).append("\"");
@@ -10526,6 +10579,19 @@ public class App extends PApplet {
   // north): N, NE, E, SE, S, SW, W, NW.
   float[] CIRCLE_BEARINGS = { 0, 45, 90, 135, 180, 225, 270, 315 };
 
+  // How close (in real km, not grid-index units) a requested center
+  // has to land to an actual grid vertex to use that vertex's raw
+  // value directly instead of bilinearly interpolating. Deliberately
+  // tiny (1m) and expressed as a physical distance rather than a
+  // fraction of a grid cell, so it behaves the same way regardless of
+  // a domain's resolution - a fixed index-fraction epsilon would
+  // effectively almost always "snap" on a coarse ensemble grid and
+  // almost never on a fine one, which isn't what this is for: it's
+  // meant to catch a center that's deliberately grid-aligned (e.g. a
+  // test coordinate copied from the grid itself), not to change
+  // behavior based on which domain happens to be running.
+  float GRID_SNAP_EPSILON_KM = 0.001f;
+
   // Exports every requested center's samples - across every time/
   // layer/level/member currently loaded for this domain/run - into
   // one shared, self-contained XML file (one file per model-run, per
@@ -10537,11 +10603,15 @@ public class App extends PApplet {
   // further apart than one ring, true for any real station network.
   //
   // Point count is fixed and small regardless of the requested km:
-  // ring0 (1 point) always; ring1 (8 grid-index neighbors) and ring2
-  // (8 true-circle points at the requested km, deterministic sources
-  // only) added when km > 0. Ensembles never get ring2 - each point
-  // already costs ~DATA_numMembers samples, so they stay capped at
-  // ring0+ring1 (9 points) regardless of km.
+  // ring0 (1 point) always - either a grid vertex's raw value, if the
+  // center landed within GRID_SNAP_EPSILON_KM of one, or the bilinear
+  // interpolation of the 4 vertices surrounding it otherwise. ring1
+  // (4 points: that vertex's cardinal neighbors in the snapped case,
+  // or the same 4 corners ring0 interpolated from otherwise) and
+  // ring2 (8 true-circle points at the requested km, deterministic
+  // sources only) added when km > 0. Ensembles never get ring2 - each
+  // point already costs ~DATA_numMembers samples, so they stay capped
+  // at ring0+ring1 (5 points) regardless of km.
   void exportRunSamplesXML (
     float[] centerKm, float[] centerLat, float[] centerLon, String outFile
   ) {
@@ -10592,17 +10662,46 @@ public class App extends PApplet {
       Sample_StationLat = centerLat[c];
 
       float[] P = getIxIy(centerLon[c], centerLat[c]);
-      int centerIx = PApplet.round(P[0]);
-      int centerIy = PApplet.round(P[1]);
+      float fx = P[0];
+      float fy = P[1];
 
+      // Does the requested center land within GRID_SNAP_EPSILON_KM of
+      // an actual grid vertex? If so, ring0 is that vertex's raw
+      // value (no interpolation) and ring1 is its 4 cardinal
+      // neighbors. Otherwise ring0 is the bilinear interpolation of
+      // the 4 grid vertices surrounding the request, and ring1 is
+      // those same 4 corner vertices as their own raw samples - so a
+      // consumer can see exactly what ring0's interpolation was built
+      // from either way.
+      int nearestIx = PApplet.round(fx);
+      int nearestIy = PApplet.round(fy);
+      float[] nearestLonLat = getLonLat((float) nearestIx, (float) nearestIy);
+      float snapDistKm = dist_lon_lat(centerLon[c], centerLat[c], nearestLonLat[0], nearestLonLat[1]);
+      boolean centerSnapped = (snapDistKm < GRID_SNAP_EPSILON_KM);
+
+      int cornerIx0 = PApplet.floor(fx);
+      int cornerIy0 = PApplet.floor(fy);
+      float fracX = fx - cornerIx0;
+      float fracY = fy - cornerIy0;
+
+      // ring1 + ring2 grid points only - ring0 isn't a single (ix,iy)
+      // lookup in the unsnapped case, so it's built directly in the
+      // sample loop below instead of going through this list.
       // Each entry is {ix, iy, ring}.
       java.util.ArrayList<int[]> points = new java.util.ArrayList<int[]>();
-      points.add(new int[] { centerIx, centerIy, 0 });
 
       if (centerKm[c] > 0) {
-        for (int[] offset : buildRingOffsets(1)) {
-          if (offset[2] == 0) continue; // ring0 already added above
-          points.add(new int[] { centerIx + offset[0], centerIy + offset[1], 1 });
+        if (centerSnapped) {
+          points.add(new int[] { nearestIx,     nearestIy + 1, 1 });
+          points.add(new int[] { nearestIx + 1, nearestIy,     1 });
+          points.add(new int[] { nearestIx,     nearestIy - 1, 1 });
+          points.add(new int[] { nearestIx - 1, nearestIy,     1 });
+        }
+        else {
+          points.add(new int[] { cornerIx0,     cornerIy0,     1 });
+          points.add(new int[] { cornerIx0 + 1, cornerIy0,     1 });
+          points.add(new int[] { cornerIx0,     cornerIy0 + 1, 1 });
+          points.add(new int[] { cornerIx0 + 1, cornerIy0 + 1, 1 });
         }
 
         if (!isEnsemble) {
@@ -10637,8 +10736,16 @@ public class App extends PApplet {
 
           for (int timeID = 0; timeID < DATA_numTimes; timeID++) {
             for (int memberID = 0; memberID < DATA_numMembers; memberID++) {
+              String ring0Sample = centerSnapped ?
+                buildSampleXML(timeID, layerID, levelID, memberID, nearestIx, nearestIy, 0, isEnsemble, true) :
+                buildInterpolatedSampleXML(timeID, layerID, levelID, memberID,
+                  cornerIx0, cornerIy0, fracX, fracY, centerLon[c], centerLat[c], isEnsemble);
+              if (ring0Sample != null) {
+                body.append(ring0Sample).append("\n");
+              }
+
               for (int[] pt : points) {
-                String sample = buildSampleXML(timeID, layerID, levelID, memberID, pt[0], pt[1], pt[2], isEnsemble);
+                String sample = buildSampleXML(timeID, layerID, levelID, memberID, pt[0], pt[1], pt[2], isEnsemble, false);
                 if (sample != null) {
                   body.append(sample).append("\n");
                 }
