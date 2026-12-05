@@ -10576,6 +10576,30 @@ public class App extends PApplet {
     java.util.LinkedHashSet<String> legendLines = new java.util.LinkedHashSet<String>();
     StringBuilder body = new StringBuilder();
 
+    // If outFile already exists - e.g. an earlier invocation already
+    // exported a different forecast-hour window (begin/end) for this
+    // same domain/day - fold its legend and samples in first, so a
+    // second invocation merges into the same file instead of
+    // overwriting it. Reading it back through loadStrings (the same
+    // API family saveStrings below writes with) keeps path
+    // resolution symmetric with the write, rather than asking a
+    // separate process to guess where this landed on disk.
+    String[] existingLines = loadStrings(outFile);
+    if (existingLines != null) {
+      for (String existingLine : existingLines) {
+        String existingStripped = existingLine.trim();
+        if (existingStripped.startsWith("<parameter")) {
+          legendLines.add(existingLine);
+        }
+        else if (existingStripped.startsWith("<sample")) {
+          body.append(existingLine).append("\n");
+        }
+        // <?xml ...?>, <grib2_solarchvision> and
+        // </grib2_solarchvision> lines are skipped here - they're
+        // rewritten fresh, once, below.
+      }
+    }
+
     for (int c = 0; c < centerLat.length; c++) {
       Sample_StationLon = centerLon[c];
       Sample_StationLat = centerLat[c];
