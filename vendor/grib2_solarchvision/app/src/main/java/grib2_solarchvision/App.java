@@ -4710,15 +4710,28 @@ public class App extends PApplet {
 
                     gridResolutionAndComponentFlags = myGrid.ResolutionAndComponentFlags;
 
+                    gridScanX = myGrid.ScanX;
+                    gridScanY = myGrid.ScanY;
+
+                    gridScanningModeRaw = myGrid.ScanningMode;
+                    gridDataRepresentationTemplateNumber = myGrid.DataRepresentationTemplateNumber;
+
                     if ((DATA_allLayers[layerID] == LAYER_windU) || (DATA_allLayers[layerID] == LAYER_windV)) {
                       println("WIND GRID CHECK: domain=" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01] +
                         " TypeOfProjection=" + gridTypeOfProjection +
                         " ResolutionAndComponentFlags=" + gridResolutionAndComponentFlags +
-                        " gridRelative=" + windVectorsAreGridRelative());
+                        " gridRelative=" + windVectorsAreGridRelative() +
+                        " ScanningMode=" + gridScanningModeRaw +
+                        " ScanX=" + gridScanX +
+                        " ScanY=" + gridScanY +
+                        " DataRepTemplate=" + gridDataRepresentationTemplateNumber +
+                        " La1=" + gridLa1 +
+                        " Lo1=" + gridLo1 +
+                        " La2=" + gridLa2 +
+                        " Lo2=" + gridLo2 +
+                        " Nx=" + myGrid.Nx +
+                        " Ny=" + myGrid.Ny);
                     }
-
-                    gridScanX = myGrid.ScanX;
-                    gridScanY = myGrid.ScanY;
 
                     gridNx = myGrid.Nx;
                     gridNy = myGrid.Ny;
@@ -6454,6 +6467,24 @@ public class App extends PApplet {
 
   int gridScanX = 0;
   int gridScanY = 0;
+
+  // Raw Section 3 "Scanning mode" byte (before it's reduced to the derived
+  // gridScanX/gridScanY 0/1 bits) and the Section 5 "Data representation
+  // template number" (0/2/3 = simple/complex packing, 40 = JPEG2000,
+  // 41 = PNG, 42 = CCSDS) for the most recently decoded message. Logged
+  // alongside the wind diagnostic because the x-axis scan-direction
+  // row-reversal that normalizes decoded values onto a canonical
+  // west-to-east ix ordering (see the ScanningMode handling right before
+  // DataValues gets populated) only runs inside the simple/complex-packing
+  // (0/2/3) branch - the JPEG2000/PNG/CCSDS branches (40/41/42) never
+  // apply it. If a domain uses one of those templates with a non-default
+  // scan mode, its decoded grid could be mirrored or row-order-flipped
+  // relative to what getLonLat (and the La1/Lo1/La2/Lo2 interpolation for
+  // plain lat-lon grids) assumes, without ever being caught by the
+  // u/v-rotation fix, which only corrects wind-vector frame, not grid
+  // indexing. Read per message, never assumed from the domain name.
+  int gridScanningModeRaw = 0;
+  int gridDataRepresentationTemplateNumber = 0;
 
   int[][][][] gridYear = new int[DATA_numTimes][DATA_numLayers][DATA_numLevels][DATA_numMembers];
   int[][][][] gridMonth = new int[DATA_numTimes][DATA_numLayers][DATA_numLevels][DATA_numMembers];
