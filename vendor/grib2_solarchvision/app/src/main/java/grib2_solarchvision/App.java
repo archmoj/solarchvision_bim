@@ -578,14 +578,15 @@ public class App extends PApplet {
   static int[] DATA_allLayers = new int[0];
   static int[] DATA_allLevels = new int[0];
 
-  // XML export request centers (auto=XML), one entry per centers+=
-  // occurrence: KM search radius, the center's own lat/lon, and its
-  // human-readable name (used for the per-location output file and
-  // the XML root's own name="..." attribute - see exportRunSamplesXML).
-  static float[] DATA_allCenterKm  = new float[0];
-  static float[] DATA_allCenterLat = new float[0];
-  static float[] DATA_allCenterLon = new float[0];
-  static String[] DATA_allCenterName = new String[0];
+  // XML export request stations (auto=XML), one entry per
+  // stationAndNearBy+= occurrence: KM search radius, the station's own
+  // lat/lon, and its human-readable name (used for the per-location
+  // output file and the XML root's own name="..." attribute - see
+  // exportRunSamplesXML).
+  static float[] DATA_allStationKm  = new float[0];
+  static float[] DATA_allStationLat = new float[0];
+  static float[] DATA_allStationLon = new float[0];
+  static String[] DATA_allStationName = new String[0];
 
   // cash for ECMWF index files
   static String prev_indexLink = "";
@@ -702,38 +703,38 @@ public class App extends PApplet {
         }
       }
 
-      // centers+=KM,LAT,LON[,NAME] - one XML export request center per
-      // occurrence. KM first (not LAT,LON,KM) so it can't be misread
-      // as an elevation third field. KM=0 collapses that center to
-      // its single nearest grid point (see exportRunSamplesXML). NAME
+      // stationAndNearBy+=KM,LAT,LON[,NAME] - one XML export request
+      // station per occurrence. KM first (not LAT,LON,KM) so it can't be
+      // misread as an elevation third field. KM=0 collapses that station
+      // to its single nearest grid point (see exportRunSamplesXML). NAME
       // is optional and human-readable (e.g. "Toronto") - every
-      // center now gets its own output file (see exportRunSamplesXML)
+      // station now gets its own output file (see exportRunSamplesXML)
       // and NAME is what names it and fills the XML root's own
       // name="..." attribute. When omitted, a lat/lon-derived name is
-      // used instead so every center still gets a distinct,
+      // used instead so every station still gets a distinct,
       // filesystem-safe name.
-      _at = CAP_arg.indexOf("CENTERS+");
+      _at = CAP_arg.indexOf("STATIONANDNEARBY+");
       if (_at == 0) {
         _tokens = split(args[i], '='); // args[i], not CAP_arg: keep original case/sign of the numbers and the name's own case
         if (_tokens.length > 1) {
-          String[] centerTokens = split(_tokens[1], ',');
-          if ((centerTokens.length == 3) || (centerTokens.length == 4)) {
-            float[] newCenterKm  = { PApplet.parseFloat(centerTokens[0]) };
-            float[] newCenterLat = { PApplet.parseFloat(centerTokens[1]) };
-            float[] newCenterLon = { PApplet.parseFloat(centerTokens[2]) };
-            String[] newCenterName = { (centerTokens.length == 4) ?
-              centerTokens[3] :
-              (centerTokens[1] + "_" + centerTokens[2]) };
+          String[] stationTokens = split(_tokens[1], ',');
+          if ((stationTokens.length == 3) || (stationTokens.length == 4)) {
+            float[] newStationKm  = { PApplet.parseFloat(stationTokens[0]) };
+            float[] newStationLat = { PApplet.parseFloat(stationTokens[1]) };
+            float[] newStationLon = { PApplet.parseFloat(stationTokens[2]) };
+            String[] newStationName = { (stationTokens.length == 4) ?
+              stationTokens[3] :
+              (stationTokens[1] + "_" + stationTokens[2]) };
 
-            DATA_allCenterKm  = (float[]) concat(DATA_allCenterKm,  newCenterKm);
-            DATA_allCenterLat = (float[]) concat(DATA_allCenterLat, newCenterLat);
-            DATA_allCenterLon = (float[]) concat(DATA_allCenterLon, newCenterLon);
-            DATA_allCenterName = (String[]) concat(DATA_allCenterName, newCenterName);
+            DATA_allStationKm  = (float[]) concat(DATA_allStationKm,  newStationKm);
+            DATA_allStationLat = (float[]) concat(DATA_allStationLat, newStationLat);
+            DATA_allStationLon = (float[]) concat(DATA_allStationLon, newStationLon);
+            DATA_allStationName = (String[]) concat(DATA_allStationName, newStationName);
 
-            println("Added center: name=" + newCenterName[0] + " km=" + newCenterKm[0] + " lat=" + newCenterLat[0] + " lon=" + newCenterLon[0]);
+            println("Added station: name=" + newStationName[0] + " km=" + newStationKm[0] + " lat=" + newStationLat[0] + " lon=" + newStationLon[0]);
           }
           else {
-            println("centers+= expects 3 or 4 comma-separated values (KM,LAT,LON[,NAME]), got: " + _tokens[1]);
+            println("stationAndNearBy+= expects 3 or 4 comma-separated values (KM,LAT,LON[,NAME]), got: " + _tokens[1]);
           }
         }
       }
@@ -2148,15 +2149,15 @@ public class App extends PApplet {
         // reachable, DATA_Downloaded and DATA_Postprocessed are both
         // already true (same gate the image AUTO_* modes rely on),
         // so allDataValues is fully populated. One file per
-        // centers+= location (not one shared file for all of them),
-        // so fire once per center and exit.
-        for (int c = 0; c < DATA_allCenterLat.length; c++) {
+        // stationAndNearBy+= location (not one shared file for all of
+        // them), so fire once per station and exit.
+        for (int c = 0; c < DATA_allStationLat.length; c++) {
           String outFile = OutputFolder +
             runTimeString() + "_" +
             DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01] + "_" +
-            DATA_allCenterName[c] + ".xml";
+            DATA_allStationName[c] + ".xml";
 
-          exportRunSamplesXML(DATA_allCenterKm[c], DATA_allCenterLat[c], DATA_allCenterLon[c], DATA_allCenterName[c], outFile);
+          exportRunSamplesXML(DATA_allStationKm[c], DATA_allStationLat[c], DATA_allStationLon[c], DATA_allStationName[c], outFile);
         }
 
         exit();
@@ -10643,7 +10644,7 @@ public class App extends PApplet {
   // xml-export.yml GitHub Actions job matrix.
   //
   // Root: <grib2_solarchvision name="..." latitude="..." longitude="...">
-  //   one file per centers+= location (see exportRunSamplesXML) - the
+  //   one file per stationAndNearBy+= location (see exportRunSamplesXML) - the
   //   root's own name/latitude/longitude are that location's.
   //   <head>
   //     <parameter id="discipline|category|paramNumber|surfaceType"
@@ -10663,7 +10664,7 @@ public class App extends PApplet {
   //   </body>
   //
   // snapped only ever appears on a dist_ring="0" sample, and only
-  // when the requested center landed within GRID_SNAP_EPSILON_KM of
+  // when the requested station landed within GRID_SNAP_EPSILON_KM of
   // an actual grid vertex - the common case is its absence, meaning
   // that sample's value is the bilinear interpolation of the 4
   // vertices surrounding the request rather than one vertex's raw
@@ -10672,7 +10673,7 @@ public class App extends PApplet {
   // dist_angle is the opposite: present only on dist_ring="1"/"2"
   // samples (never ring0, whose distance is ~0 - no bearing is
   // meaningful there). It's the TRUE compass bearing (0-360,
-  // clockwise from north) from the requested center to where that
+  // clockwise from north) from the requested station to where that
   // sample's grid vertex actually landed - not whatever bearing a
   // ring2 point may have been originally constructed at, and ring1
   // has no "requested" bearing at all (it's either cardinal
@@ -10807,7 +10808,7 @@ public class App extends PApplet {
   // Forward azimuth (compass bearing, 0-360 clockwise from true north)
   // from one lon/lat to another - the geometric inverse of
   // destinationPoint. Used for the XML "dist_angle" attribute: the
-  // TRUE bearing from the requested center to where a ring1/ring2
+  // TRUE bearing from the requested station to where a ring1/ring2
   // sample's grid vertex actually landed (not the bearing it may have
   // been originally constructed at - ring2's vertex is snapped to its
   // nearest grid cell after destinationPoint picks the exact-km point,
@@ -10828,7 +10829,7 @@ public class App extends PApplet {
   // Returns null if the point falls outside the grid or the value is
   // undefined there (e.g. a bitmap-masked land/sea point), so the
   // caller just skips it. snapped is only ever true for a ring0 point
-  // that landed within GRID_SNAP_EPSILON_KM of the requested center -
+  // that landed within GRID_SNAP_EPSILON_KM of the requested station -
   // see exportRunSamplesXML.
   // The XML "member" attribute itself is always the file-order loop
   // index (memberID) now, at both call sites below - not this value.
@@ -10906,19 +10907,19 @@ public class App extends PApplet {
   }
 
   // Bilinearly interpolates the 4 grid vertices surrounding a
-  // requested center point and returns one <sample> representing the
+  // requested station point and returns one <sample> representing the
   // value AT that exact point (lon/lat on the sample are the
-  // requested center's own coordinates, not a grid vertex; dist_km is
+  // requested station's own coordinates, not a grid vertex; dist_km is
   // always 0 by construction). Returns null if any of the 4 corners
   // falls outside the grid or is undefined there - interpolating
   // across a mask boundary (e.g. a land/sea edge) isn't attempted,
   // same policy as a single undefined point elsewhere in this file.
-  // Only called when the center did NOT land within
+  // Only called when the station did NOT land within
   // GRID_SNAP_EPSILON_KM of a grid vertex - see exportRunSamplesXML.
   String buildInterpolatedSampleXML (
     int timeID, int layerID, int levelID, int memberID,
     int ix0, int iy0, float fracX, float fracY,
-    float centerLon, float centerLat, boolean isEnsemble
+    float stationLon, float stationLat, boolean isEnsemble
   ) {
     int ix1 = ix0 + 1;
     int iy1 = iy0 + 1;
@@ -10947,8 +10948,8 @@ public class App extends PApplet {
     s.append(" param=\"").append(parameterCompositeId(layerID, levelID)).append("\"");
     s.append(" forecast_hour=\"").append(forecastHour).append("\"");
     s.append(" valid_time=\"").append(validTimeString(forecastHour)).append("\"");
-    s.append(" lon=\"").append(String.format("%.7f", centerLon)).append("\"");
-    s.append(" lat=\"").append(String.format("%.7f", centerLat)).append("\"");
+    s.append(" lon=\"").append(String.format("%.7f", stationLon)).append("\"");
+    s.append(" lat=\"").append(String.format("%.7f", stationLat)).append("\"");
     s.append(" dist_km=\"").append(String.format("%.3f", 0.0)).append("\"");
     s.append(" dist_ring=\"0\"");
     // data_center_id moved to the <model> legend line in <head> - see
@@ -10970,7 +10971,7 @@ public class App extends PApplet {
   // north): N, NE, E, SE, S, SW, W, NW.
   float[] CIRCLE_BEARINGS = { 0, 45, 90, 135, 180, 225, 270, 315 };
 
-  // How close (in real km, not grid-index units) a requested center
+  // How close (in real km, not grid-index units) a requested station
   // has to land to an actual grid vertex to use that vertex's raw
   // value directly instead of bilinearly interpolating. Deliberately
   // tiny (1m) and expressed as a physical distance rather than a
@@ -10978,23 +10979,24 @@ public class App extends PApplet {
   // a domain's resolution - a fixed index-fraction epsilon would
   // effectively almost always "snap" on a coarse ensemble grid and
   // almost never on a fine one, which isn't what this is for: it's
-  // meant to catch a center that's deliberately grid-aligned (e.g. a
+  // meant to catch a station that's deliberately grid-aligned (e.g. a
   // test coordinate copied from the grid itself), not to change
   // behavior based on which domain happens to be running.
   float GRID_SNAP_EPSILON_KM = 0.001f;
 
-  // Exports one requested center's samples - across every time/layer/
+  // Exports one requested station's samples - across every time/layer/
   // level/member currently loaded for this domain/run - into its own
   // self-contained XML file (one file per model-run *per location*;
-  // see the AUTO_XML caller, which loops this once per centers+=
-  // entry). The center's own name/lat/lon become the XML root's own
-  // name="..."/latitude="..."/longitude="..." attributes, so unlike
-  // the old shared-file convention, a center's identity no longer has
-  // to be inferred from a ring0 sample's own lon/lat.
+  // see the AUTO_XML caller, which loops this once per
+  // stationAndNearBy+= entry). The station's own name/lat/lon become
+  // the XML root's own name="..."/latitude="..."/longitude="..."
+  // attributes, so unlike the old shared-file convention, a station's
+  // identity no longer has to be inferred from a ring0 sample's own
+  // lon/lat.
   //
   // Point count is fixed and small regardless of the requested km:
   // ring0 (1 point) always - either a grid vertex's raw value, if the
-  // center landed within GRID_SNAP_EPSILON_KM of one, or the bilinear
+  // station landed within GRID_SNAP_EPSILON_KM of one, or the bilinear
   // interpolation of the 4 vertices surrounding it otherwise. ring1
   // (4 points: that vertex's cardinal neighbors in the snapped case,
   // or the same 4 corners ring0 interpolated from otherwise) and
@@ -11003,7 +11005,7 @@ public class App extends PApplet {
   // point already costs ~DATA_numMembers samples, so they stay capped
   // at ring0+ring1 (5 points) regardless of km.
   void exportRunSamplesXML (
-    float centerKm, float centerLat, float centerLon, String centerName, String outFile
+    float stationKm, float stationLat, float stationLon, String stationName, String outFile
   ) {
     boolean isEnsemble = (DATA_numMembers > 1);
 
@@ -11042,9 +11044,9 @@ public class App extends PApplet {
     // resolution symmetric with the write, rather than asking a
     // separate process to guess where this landed on disk. The root's
     // own name/latitude/longitude aren't read back here - every call
-    // against the same outFile is for the same centerName/centerLat/
-    // centerLon by construction (the caller builds outFile from
-    // centerName), so they're written fresh from this call's own
+    // against the same outFile is for the same stationName/stationLat/
+    // stationLon by construction (the caller builds outFile from
+    // stationName), so they're written fresh from this call's own
     // parameters below regardless.
     String[] existingLines = loadStrings(outFile);
     if (existingLines != null) {
@@ -11067,14 +11069,14 @@ public class App extends PApplet {
 
     modelLines.add(buildModelLegendXML());
 
-    Sample_StationLon = centerLon;
-    Sample_StationLat = centerLat;
+    Sample_StationLon = stationLon;
+    Sample_StationLat = stationLat;
 
-    float[] P = getIxIy(centerLon, centerLat);
+    float[] P = getIxIy(stationLon, stationLat);
     float fx = P[0];
     float fy = P[1];
 
-    // Does the requested center land within GRID_SNAP_EPSILON_KM of
+    // Does the requested station land within GRID_SNAP_EPSILON_KM of
     // an actual grid vertex? If so, ring0 is that vertex's raw
     // value (no interpolation) and ring1 is its 4 cardinal
     // neighbors. Otherwise ring0 is the bilinear interpolation of
@@ -11085,8 +11087,8 @@ public class App extends PApplet {
     int nearestIx = PApplet.round(fx);
     int nearestIy = PApplet.round(fy);
     float[] nearestLonLat = getLonLat((float) nearestIx, (float) nearestIy);
-    float snapDistKm = dist_lon_lat(centerLon, centerLat, nearestLonLat[0], nearestLonLat[1]);
-    boolean centerSnapped = (snapDistKm < GRID_SNAP_EPSILON_KM);
+    float snapDistKm = dist_lon_lat(stationLon, stationLat, nearestLonLat[0], nearestLonLat[1]);
+    boolean stationSnapped = (snapDistKm < GRID_SNAP_EPSILON_KM);
 
     int cornerIx0 = PApplet.floor(fx);
     int cornerIy0 = PApplet.floor(fy);
@@ -11099,8 +11101,8 @@ public class App extends PApplet {
     // Each entry is {ix, iy, ring}.
     java.util.ArrayList<int[]> points = new java.util.ArrayList<int[]>();
 
-    if (centerKm > 0) {
-      if (centerSnapped) {
+    if (stationKm > 0) {
+      if (stationSnapped) {
         points.add(new int[] { nearestIx,     nearestIy + 1, 1 });
         points.add(new int[] { nearestIx + 1, nearestIy,     1 });
         points.add(new int[] { nearestIx,     nearestIy - 1, 1 });
@@ -11115,7 +11117,7 @@ public class App extends PApplet {
 
       if (!isEnsemble) {
         for (float bearing : CIRCLE_BEARINGS) {
-          float[] dest = destinationPoint(centerLon, centerLat, bearing, centerKm);
+          float[] dest = destinationPoint(stationLon, stationLat, bearing, stationKm);
           float[] Pd = getIxIy(dest[0], dest[1]);
           points.add(new int[] { PApplet.round(Pd[0]), PApplet.round(Pd[1]), 2 });
         }
@@ -11145,10 +11147,10 @@ public class App extends PApplet {
 
         for (int timeID = 0; timeID < DATA_numTimes; timeID++) {
           for (int memberID = 0; memberID < DATA_numMembers; memberID++) {
-            String ring0Sample = centerSnapped ?
+            String ring0Sample = stationSnapped ?
               buildSampleXML(timeID, layerID, levelID, memberID, nearestIx, nearestIy, 0, isEnsemble, true) :
               buildInterpolatedSampleXML(timeID, layerID, levelID, memberID,
-                cornerIx0, cornerIy0, fracX, fracY, centerLon, centerLat, isEnsemble);
+                cornerIx0, cornerIy0, fracX, fracY, stationLon, stationLat, isEnsemble);
             if (ring0Sample != null) {
               body.add(ring0Sample);
             }
@@ -11167,9 +11169,9 @@ public class App extends PApplet {
     StringBuilder xml = new StringBuilder();
     xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     xml.append("<grib2_solarchvision");
-    xml.append(" name=\"").append(xmlEscape(centerName)).append("\"");
-    xml.append(" latitude=\"").append(String.format("%.4f", centerLat)).append("\"");
-    xml.append(" longitude=\"").append(String.format("%.4f", centerLon)).append("\">\n");
+    xml.append(" name=\"").append(xmlEscape(stationName)).append("\"");
+    xml.append(" latitude=\"").append(String.format("%.4f", stationLat)).append("\"");
+    xml.append(" longitude=\"").append(String.format("%.4f", stationLon)).append("\">\n");
     xml.append("  <head>\n");
     for (String legend : legendLines) {
       xml.append(legend).append("\n");

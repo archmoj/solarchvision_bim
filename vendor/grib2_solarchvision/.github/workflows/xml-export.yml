@@ -541,7 +541,7 @@ jobs:
         RUNSTAMP=$(basename "${ALL_FILES[0]}" | grep -oE '^[0-9]+')
 
         # Every filename is "<RUNSTAMP>_<DOMAIN>_<LOCATION>.xml" - one
-        # file per domain per centers+= location (see
+        # file per domain per stationAndNearBy+= location (see
         # exportRunSamplesXML) - so group by the trailing <LOCATION>
         # segment and merge each location's domain files into its own
         # combined output, rather than one shared file for every
