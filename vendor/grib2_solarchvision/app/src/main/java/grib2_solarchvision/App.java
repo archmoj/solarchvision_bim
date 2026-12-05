@@ -3423,6 +3423,49 @@ public class App extends PApplet {
     return P;
   }
 
+  // true when Section 3's "Resolution and component flags" byte for the
+  // most recently decoded message says u/v wind components are resolved
+  // relative to the grid's own x/y axes rather than already relative to
+  // true east/north. Read per message (gridResolutionAndComponentFlags),
+  // never assumed from the domain name - empirical checks against SpotWX
+  // and NAEFS showed the domain name is not a reliable predictor of this.
+  boolean windVectorsAreGridRelative () {
+    String flagBits = binary(gridResolutionAndComponentFlags, 8);
+    return flagBits.substring(4, 5).equals("1");
+  }
+
+  // Rotates a wind vector from grid-relative (u along the grid's local
+  // "increasing x" axis, v along its local "increasing y" axis) to
+  // earth-relative (u along true east, v along true north), at grid
+  // point (ix, iy). Only meaningful - and only ever called - when
+  // windVectorsAreGridRelative() is true for the message these came from.
+  //
+  // Rather than deriving a separate analytic rotation-angle formula per
+  // projection (rotated lat-lon, polar stereographic and Lambert
+  // conformal each have their own), this reuses the grid's own
+  // already-implemented, already-validated getLonLat(ix,iy) coordinate
+  // transform: it takes one small step in the +iy direction and measures
+  // the true compass bearing of that step with bearingBetween (the same
+  // helper already validated against destinationPoint for the ring1/
+  // ring2 dist_angle feature). That bearing is exactly the angle between
+  // the grid's local north (+y) axis and true north at this point, for
+  // any of the conformal projections this decoder supports - so one
+  // generic formula covers all of them, and naturally comes out at ~0 on
+  // a plain (unrotated) lat-lon grid, where no correction is needed.
+  float[] gridRelativeToEarthRelativeWind (float ix, float iy, float u_grid, float v_grid) {
+    float step = 0.01f;
+    float[] P0 = getLonLat(ix, iy);
+    float[] P1 = getLonLat(ix, iy + step);
+
+    float theta = bearingBetween(P0[0], P0[1], P1[0], P1[1]);
+
+    float u_earth =  u_grid * cos_ang(theta) + v_grid * sin_ang(theta);
+    float v_earth = -u_grid * sin_ang(theta) + v_grid * cos_ang(theta);
+
+    float[] result = {u_earth, v_earth};
+    return result;
+  }
+
   float[] getIxIy (float lon, float lat) {
     float ix = 0;
     float iy = 0;
@@ -4503,7 +4546,20 @@ public class App extends PApplet {
 
       for (int levelID = 0; levelID < DATA_numLevels; levelID += 1) {
         for (int layerID = 0; layerID < DATA_numLayers; layerID += 1) {
-          if (DATA_allLayers[layerID] > NumberOfRawDataLayers) { // that means it should be post-processed later
+          if ((DATA_allLayers[layerID] > NumberOfRawDataLayers) ||
+              (DATA_allLayers[layerID] == LAYER_windspd) ||
+              (DATA_allLayers[layerID] == LAYER_winddir)) {
+            // windspd/winddir are always derived from windU/windV in
+            // post-processing now (see DERIVE_DATA_GRID's windVectorsAreGridRelative/
+            // gridRelativeToEarthRelativeWind rotation + WindSpeed_layerID/
+            // WindDir_layerID writes) - never fetched as their own GRIB2
+            // message. They sit below NumberOfRawDataLayers (declared
+            // alongside windU/windV) so without this explicit check the
+            // loop would otherwise try a real network fetch for them,
+            // which: (a) is redundant, since post-processing overwrites
+            // whatever it got anyway, and (b) has no graceful fallback if
+            // the fetch/decode fails (would propagate as an uncaught
+            // exception - see getGrib2Filename/loadBytes/GRIB2CLASS below).
 
           }
           else {
@@ -4651,6 +4707,15 @@ public class App extends PApplet {
                     gridRotation = myGrid.Rotation;
 
                     gridPCF = myGrid.PCF;
+
+                    gridResolutionAndComponentFlags = myGrid.ResolutionAndComponentFlags;
+
+                    if ((DATA_allLayers[layerID] == LAYER_windU) || (DATA_allLayers[layerID] == LAYER_windV)) {
+                      println("WIND GRID CHECK: domain=" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01] +
+                        " TypeOfProjection=" + gridTypeOfProjection +
+                        " ResolutionAndComponentFlags=" + gridResolutionAndComponentFlags +
+                        " gridRelative=" + windVectorsAreGridRelative());
+                    }
 
                     gridScanX = myGrid.ScanX;
                     gridScanY = myGrid.ScanY;
@@ -4886,6 +4951,7 @@ public class App extends PApplet {
     int WindU_layerID = -1;
     int WindV_layerID = -1;
     int WindSpeed_layerID = -1;
+    int WindDir_layerID = -1;
     int WindPower_layerID = -1;
     int FlowXOnly_layerID = -1;
     int FlowXMeanPressure_layerID = -1;
@@ -4919,6 +4985,7 @@ public class App extends PApplet {
       if (DATA_allLayers[id] == LAYER_windU) { WindU_layerID = id; run_wind = true; }
       if (DATA_allLayers[id] == LAYER_windV) { WindV_layerID = id; run_wind = true; }
       if (DATA_allLayers[id] == LAYER_windspd) { WindSpeed_layerID = id; run_wind = true; }
+      if (DATA_allLayers[id] == LAYER_winddir) { WindDir_layerID = id; run_wind = true; }
       if (DATA_allLayers[id] == LAYER_windpower) { WindPower_layerID = id; run_wind = true; }
       if (DATA_allLayers[id] == LAYER_flowXonly) { FlowXOnly_layerID = id; run_wind = true; }
       if (DATA_allLayers[id] == LAYER_flowXmeanpressure) { FlowXMeanPressure_layerID = id; run_wind = true; }
@@ -4947,7 +5014,58 @@ public class App extends PApplet {
                     float WIND_U = allDataValues[timeID][WindU_layerID][levelID][memberID][iy * gridNx + ix];
                     float WIND_V = allDataValues[timeID][WindV_layerID][levelID][memberID][iy * gridNx + ix];
 
+                    // The decoded U/V may still be grid-relative rather than
+                    // earth-relative - per-message, not per-domain (see
+                    // windVectorsAreGridRelative/gridRelativeToEarthRelativeWind
+                    // above). Rotate once here so every downstream wind
+                    // quantity (speed, direction, power) is consistent and
+                    // correct, instead of leaving that to callers downstream
+                    // who don't have the grid's own projection metadata.
+                    if (windVectorsAreGridRelative()) {
+                      float[] earthWind = gridRelativeToEarthRelativeWind((float) ix, (float) iy, WIND_U, WIND_V);
+                      WIND_U = earthWind[0];
+                      WIND_V = earthWind[1];
+                    }
+
                     float WIND_SPEED = pow(WIND_U * WIND_U + WIND_V * WIND_V, 0.5f);
+
+                    // Meteorological convention: the direction the wind is
+                    // blowing FROM, 0-360 degrees clockwise from true north.
+                    float WIND_DIR = (atan2_ang(-WIND_U, -WIND_V) + 360) % 360;
+
+                    if (WindSpeed_layerID != -1) {
+                      allDataValues[timeID][WindSpeed_layerID][levelID][memberID][q] = WIND_SPEED;
+                      if (q == 0) {
+                        allDataTitles[timeID][WindSpeed_layerID][levelID][memberID] = FileStamp(timeID, WindSpeed_layerID, levelID, memberID);
+                        allParameterNamesAndUnits[WindSpeed_layerID][levelID] = "Wind Speed (m s-1)";
+                        // windspd is derived here, not fetched from its own GRIB2
+                        // message, so its composite param id (used in the XML
+                        // export's param="discipline|category|number|surfaceType"
+                        // attribute) is never populated by the normal per-layer
+                        // download path. Mirror windU's discipline/category/
+                        // surface type (same message family, category 2 =
+                        // Momentum) and set its own GRIB2 parameter number
+                        // (1 = Wind Speed) directly.
+                        allParameterDiscipline[WindSpeed_layerID][levelID]  = allParameterDiscipline[WindU_layerID][levelID];
+                        allParameterCategory[WindSpeed_layerID][levelID]    = allParameterCategory[WindU_layerID][levelID];
+                        allParameterNumber[WindSpeed_layerID][levelID]      = 1; // Wind Speed
+                        allParameterSurfaceType[WindSpeed_layerID][levelID] = allParameterSurfaceType[WindU_layerID][levelID];
+                      }
+                    }
+
+                    if (WindDir_layerID != -1) {
+                      allDataValues[timeID][WindDir_layerID][levelID][memberID][q] = WIND_DIR;
+                      if (q == 0) {
+                        allDataTitles[timeID][WindDir_layerID][levelID][memberID] = FileStamp(timeID, WindDir_layerID, levelID, memberID);
+                        allParameterNamesAndUnits[WindDir_layerID][levelID] = "Wind Direction (from which blowing)(true)";
+                        // Same reasoning as windspd above - set the composite
+                        // param id directly (0 = Wind Direction).
+                        allParameterDiscipline[WindDir_layerID][levelID]  = allParameterDiscipline[WindU_layerID][levelID];
+                        allParameterCategory[WindDir_layerID][levelID]    = allParameterCategory[WindU_layerID][levelID];
+                        allParameterNumber[WindDir_layerID][levelID]      = 0; // Wind Direction
+                        allParameterSurfaceType[WindDir_layerID][levelID] = allParameterSurfaceType[WindU_layerID][levelID];
+                      }
+                    }
 
                     if (WindPower_layerID != -1) {
                       allDataValues[timeID][WindPower_layerID][levelID][memberID][q] = 0.5f * 1.23f * 1 * pow(WIND_SPEED, 3);
@@ -6323,6 +6441,16 @@ public class App extends PApplet {
   float gridRotation = 0;
 
   int gridPCF = 0;
+
+  // Section 3 "Resolution and component flags" byte for the most recently decoded
+  // message. Bit 5 (0-indexed from the left, i.e. Flag_BitNumbers.substring(4,5))
+  // tells us whether the decoded u/v wind components are already earth-relative
+  // ("0": relative to easterly/northerly directions) or still grid-relative
+  // ("1": relative to the grid's own x/y axes, which only line up with true
+  // east/north when TypeOfProjection == 0, plain lat-lon). We read this per
+  // message rather than assuming it from the domain name, since the empirical
+  // GEPS/HRDPS checks showed the domain name is not a reliable predictor.
+  int gridResolutionAndComponentFlags = 0;
 
   int gridScanX = 0;
   int gridScanY = 0;
@@ -10429,6 +10557,18 @@ public class App extends PApplet {
   // Computed purely from lon/lat, so it's correct regardless of the
   // source grid's own projection (lat/lon, polar-stereographic,
   // Lambert, ...). See bearingBetween.
+  //
+  // windspd/winddir (param category 2, numbers 1/0) are always
+  // earth-relative (speed and direction relative to true north) by
+  // construction - this decoder rotates grid-relative windU/windV into
+  // earth-relative components itself (see windVectorsAreGridRelative,
+  // gridRelativeToEarthRelativeWind) before computing windspd/winddir
+  // from them, rather than exporting raw grid-relative components for a
+  // downstream consumer to rotate - the downstream side has no access to
+  // the source grid's own projection metadata needed to do that
+  // correctly. The rotation is applied per decoded message based on
+  // Section 3's own "resolution and component flags" bit, never assumed
+  // from the model/domain name.
   // ============================================================
 
   float Sample_StationLon = 0;
