@@ -586,7 +586,7 @@ jobs:
         RUNSTAMP=$(basename "$ANY_FILE" | sed -E 's/_[^_]+\.xml$//')
         mkdir -p output/final
         python3 .github/scripts/merge_xml_samples.py \
-          "output/final/${{RUNSTAMP}}_all-models.xml" all-xml/*/*.xml
+          "output/final/${RUNSTAMP}_all-models.xml" all-xml/*/*.xml
 
     - name: Upload Combined Artifact
       uses: actions/upload-artifact@v6
