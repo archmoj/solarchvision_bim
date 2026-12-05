@@ -4473,6 +4473,9 @@ public class App extends PApplet {
 
     allDataTitles = new String[DATA_numTimes][DATA_numLayers][DATA_numLevels][DATA_numMembers];
 
+    allDataMembers = new int[DATA_numTimes][DATA_numLayers][DATA_numLevels][DATA_numMembers];
+    for (int[][][] t : allDataMembers) for (int[][] l : t) for (int[] v : l) java.util.Arrays.fill(v, -1);
+
     gridTypeOfProjection = 0; //Latitude/longitude
 
     gridLo1 = SHOP_min_lon;
@@ -4678,6 +4681,9 @@ public class App extends PApplet {
                       }
 
                       allDataTitles[timeID][layerID][levelID][memberID] = myGrid.DataTitles[memberID];
+                      if ((myGrid.DataPerturbationNumbers != null) && (memberID < myGrid.DataPerturbationNumbers.length)) {
+                        allDataMembers[timeID][layerID][levelID][memberID] = myGrid.DataPerturbationNumbers[memberID];
+                      }
                     }
 
                     allParameterNamesAndUnits[layerID][levelID] = myGrid.ParameterNameAndUnit;
@@ -6332,6 +6338,13 @@ public class App extends PApplet {
 
   String[][][][] allDataTitles = new String [DATA_numTimes][DATA_numLayers][DATA_numLevels][DATA_numMembers];
 
+  // Real ensemble member id, read out of each GRIB2 message's own Section 4
+  // Template 4.1 "Perturbation number" octet (see GRIB2CLASS.PerturbationNumber
+  // / readGrib2Members). -1 means it wasn't parsed (not an ensemble template,
+  // or the message was read from a non-GRIB2 source such as a cached .txt
+  // grid) - the XML export falls back to the member loop index in that case.
+  int[][][][] allDataMembers = new int [DATA_numTimes][DATA_numLayers][DATA_numLevels][DATA_numMembers];
+
   String[][] allParameterNamesAndUnits = new String [DATA_numLayers][DATA_numLevels];
 
   // Raw GRIB2 identity codes behind each layer/level slot's decoded
@@ -6411,6 +6424,18 @@ public class App extends PApplet {
     int TypeOfFirstFixedSurface = 0;
     int NumberOfDataPoints = 0;
     int DataRepresentationTemplateNumber = 0;
+
+    // Real ensemble member identifier read straight out of GRIB2 Section 4,
+    // Product Definition Template 4.1 ("Individual ensemble forecast, control
+    // and perturbed"), which GEPS/REPS use. Per the WMO GRIB2 spec, Template
+    // 4.1 is Template 4.0's fields (through the second fixed surface, ending
+    // at the file's own octet 34) plus 3 extra octets: Type of ensemble
+    // forecast (35), Perturbation number (36), Number of forecasts in the
+    // ensemble (37). -1 means "not parsed" (not Template 4.1, or the section
+    // was too short to contain those octets) so callers can fall back to the
+    // file-order loop counter.
+    int PerturbationNumber = -1;
+    int[] DataPerturbationNumbers;
 
     float ReferenceValue;
     int BinaryScaleFactor;
@@ -9527,6 +9552,19 @@ public class App extends PApplet {
             case 255: _println("Missing"); break;
             default: _println(this.TypeOfFirstFixedSurface); break;
           }
+
+          // Template 4.1 ("Individual ensemble forecast, control and
+          // perturbed") appends 3 octets after the common 4.0 fields that
+          // end with the second fixed surface's scaled value (file octet
+          // 34): Type of ensemble forecast (35), Perturbation number (36),
+          // Number of forecasts in the ensemble (37). This is the real
+          // per-message ensemble member id - GEPS/REPS use this template.
+          this.PerturbationNumber = -1;
+          if ((this.ProductDefinitionTemplateNumber == 1) && (SectionNumbers.length > 36)) {
+            this.PerturbationNumber = SectionNumbers[36];
+            _print("Perturbation number (ensemble member, from Section 4 Template 4.1):\t");
+            _println(this.PerturbationNumber);
+          }
         }
 
         SectionNumbers = getGrib2Section(5); // Section 5: Data Representation Section
@@ -9692,10 +9730,14 @@ public class App extends PApplet {
         if (this.DataAllocated == false) {
           this.DataValues = new float[DATA_numMembers][this.Nx * this.Ny];
           DataTitles = new String[DATA_numMembers];
+          DataPerturbationNumbers = new int[DATA_numMembers];
+          java.util.Arrays.fill(DataPerturbationNumbers, -1); // 0 is a real (control-member) value, so don't use it as "unset"
 
           this.DataAllocated = true;
         }
         //////////////////////////////////////////////////
+
+        this.DataPerturbationNumbers[memberID] = this.PerturbationNumber;
 
         SectionNumbers = getGrib2Section(6); // Section 6: Bit-Map Section
 
@@ -10467,6 +10509,17 @@ public class App extends PApplet {
   // caller just skips it. snapped is only ever true for a ring0 point
   // that landed within GRID_SNAP_EPSILON_KM of the requested center -
   // see exportRunSamplesXML.
+  // The XML "member" attribute: the real GRIB2 ensemble member id
+  // (Section 4 Template 4.1's own "Perturbation number" octet, see
+  // GRIB2CLASS.PerturbationNumber / allDataMembers) when it was
+  // actually parsed out of the file, otherwise the file-order loop
+  // index readGrib2Members assigned it (same value this attribute
+  // always reported before this field was wired up).
+  int realMemberNumber (int timeID, int layerID, int levelID, int memberID) {
+    int parsed = allDataMembers[timeID][layerID][levelID][memberID];
+    return (parsed >= 0) ? parsed : memberID;
+  }
+
   String buildSampleXML (
     int timeID, int layerID, int levelID, int memberID,
     int ix, int iy, int distRing, boolean isEnsemble, boolean snapped
@@ -10501,7 +10554,7 @@ public class App extends PApplet {
     s.append(" model_id=\"").append(xmlEscape(DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01])).append("\"");
     s.append(" run_time=\"").append(runTimeString()).append("\"");
     if (isEnsemble) {
-      s.append(" member=\"").append(memberID).append("\"");
+      s.append(" member=\"").append(realMemberNumber(timeID, layerID, levelID, memberID)).append("\"");
     }
     s.append(">").append(String.format("%.2f", value)).append("</sample>");
 
@@ -10558,7 +10611,7 @@ public class App extends PApplet {
     s.append(" model_id=\"").append(xmlEscape(DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01])).append("\"");
     s.append(" run_time=\"").append(runTimeString()).append("\"");
     if (isEnsemble) {
-      s.append(" member=\"").append(memberID).append("\"");
+      s.append(" member=\"").append(realMemberNumber(timeID, layerID, levelID, memberID)).append("\"");
     }
     s.append(">").append(String.format("%.2f", value)).append("</sample>");
 
