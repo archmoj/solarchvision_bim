@@ -27,8 +27,10 @@ name: Multi-Model Forecast XML Export
 # through (192h in), so its matrix mixes both step sizes across its
 # ranges rather than using one constant step throughout.
 # REPS00Z-006-072 is back to the simple case: constant step=3 the
-# whole way, just like GDPS/RDPS, over its own 72-hour reach. See
-# each job's own comment.
+# whole way, just like GDPS/RDPS, over its own 72-hour reach.
+# GFS00Z-006-384 has the same mixed-step wrinkle as GEPS: hourly up
+# to 120h, then 3h-stepped the rest of the way to 384h. See each
+# job's own comment.
 # Once every domain job has succeeded, collect-all-models merges
 # every per-domain (and, for the matrix-based jobs, per-range) file
 # into a single combined XML covering every source - that merge
@@ -502,9 +504,100 @@ jobs:
         if-no-files-found: error
         retention-days: 7
 
-  GFS00Z-006-021:
+  # Matrix job, same mixed-step idea as GEPS00Z-006-384 above - GFS
+  # has the same wrinkle, confirmed live on NOAA's NOMADS directory
+  # (2026-12-06): today's 00Z GFS 0.25deg run is hourly from f000
+  # through f120, then switches to a 3h step from f123 through f384
+  # (f121/f122 don't exist - the next file after f120 is f123). Max
+  # hour 384 matches App.java's existing DATA_allDomains "384" column
+  # for GFS, so App.java needed no edit here; its own "1" step column
+  # (DOMAIN_PROPERTY10) only matches the front half, same situation
+  # as GEPS's "6" column, and is likewise never consulted since every
+  # matrix instance passes its own explicit step=.
+  # 39 entries at step=1 (2-hour-wide, 3 samples each, same chunking
+  # HRDPS00Z-006-048 uses) cover hours 6-120, then 30 entries at
+  # step=3 (6-hour-wide, 3 samples each) cover hours 123-384. The
+  # seam between the two halves again follows "this range's end + the
+  # step that applies next = the next range's begin" - 120 + 3 = 123 -
+  # using the new 3h step at that one boundary since 121/122 were
+  # never real hours. Every other seam inside each half still adds
+  # its own step as usual.
+  GFS00Z-006-384:
     runs-on: ubuntu-latest
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        range:
+          - { begin: 6  , end: 8  , step: 1 }
+          - { begin: 9  , end: 11 , step: 1 }
+          - { begin: 12 , end: 14 , step: 1 }
+          - { begin: 15 , end: 17 , step: 1 }
+          - { begin: 18 , end: 20 , step: 1 }
+          - { begin: 21 , end: 23 , step: 1 }
+          - { begin: 24 , end: 26 , step: 1 }
+          - { begin: 27 , end: 29 , step: 1 }
+          - { begin: 30 , end: 32 , step: 1 }
+          - { begin: 33 , end: 35 , step: 1 }
+          - { begin: 36 , end: 38 , step: 1 }
+          - { begin: 39 , end: 41 , step: 1 }
+          - { begin: 42 , end: 44 , step: 1 }
+          - { begin: 45 , end: 47 , step: 1 }
+          - { begin: 48 , end: 50 , step: 1 }
+          - { begin: 51 , end: 53 , step: 1 }
+          - { begin: 54 , end: 56 , step: 1 }
+          - { begin: 57 , end: 59 , step: 1 }
+          - { begin: 60 , end: 62 , step: 1 }
+          - { begin: 63 , end: 65 , step: 1 }
+          - { begin: 66 , end: 68 , step: 1 }
+          - { begin: 69 , end: 71 , step: 1 }
+          - { begin: 72 , end: 74 , step: 1 }
+          - { begin: 75 , end: 77 , step: 1 }
+          - { begin: 78 , end: 80 , step: 1 }
+          - { begin: 81 , end: 83 , step: 1 }
+          - { begin: 84 , end: 86 , step: 1 }
+          - { begin: 87 , end: 89 , step: 1 }
+          - { begin: 90 , end: 92 , step: 1 }
+          - { begin: 93 , end: 95 , step: 1 }
+          - { begin: 96 , end: 98 , step: 1 }
+          - { begin: 99 , end: 101, step: 1 }
+          - { begin: 102, end: 104, step: 1 }
+          - { begin: 105, end: 107, step: 1 }
+          - { begin: 108, end: 110, step: 1 }
+          - { begin: 111, end: 113, step: 1 }
+          - { begin: 114, end: 116, step: 1 }
+          - { begin: 117, end: 119, step: 1 }
+          - { begin: 120, end: 120, step: 1 }
+          - { begin: 123, end: 129, step: 3 }
+          - { begin: 132, end: 138, step: 3 }
+          - { begin: 141, end: 147, step: 3 }
+          - { begin: 150, end: 156, step: 3 }
+          - { begin: 159, end: 165, step: 3 }
+          - { begin: 168, end: 174, step: 3 }
+          - { begin: 177, end: 183, step: 3 }
+          - { begin: 186, end: 192, step: 3 }
+          - { begin: 195, end: 201, step: 3 }
+          - { begin: 204, end: 210, step: 3 }
+          - { begin: 213, end: 219, step: 3 }
+          - { begin: 222, end: 228, step: 3 }
+          - { begin: 231, end: 237, step: 3 }
+          - { begin: 240, end: 246, step: 3 }
+          - { begin: 249, end: 255, step: 3 }
+          - { begin: 258, end: 264, step: 3 }
+          - { begin: 267, end: 273, step: 3 }
+          - { begin: 276, end: 282, step: 3 }
+          - { begin: 285, end: 291, step: 3 }
+          - { begin: 294, end: 300, step: 3 }
+          - { begin: 303, end: 309, step: 3 }
+          - { begin: 312, end: 318, step: 3 }
+          - { begin: 321, end: 327, step: 3 }
+          - { begin: 330, end: 336, step: 3 }
+          - { begin: 339, end: 345, step: 3 }
+          - { begin: 348, end: 354, step: 3 }
+          - { begin: 357, end: 363, step: 3 }
+          - { begin: 366, end: 372, step: 3 }
+          - { begin: 375, end: 381, step: 3 }
+          - { begin: 384, end: 384, step: 3 }
     env:
       TZ: 'UTC'
       TEST_DAY: ${{ inputs.day }}
@@ -525,7 +618,7 @@ jobs:
         name: gradle-build-output-xml
         path: build/
 
-    - name: Export GFS XML (hours 6-12)
+    - name: Export GFS XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -535,32 +628,14 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GFS run=00Z \
-          begin=6 end=12 step=3 auto=XML $DAY_ARG \
+          begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=${{ matrix.range.step }} auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Export GFS XML (hours 15-21)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=GFS run=00Z \
-          begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-        # Same output file both times (no outdir= override): App.java's
-        # exportRunSamplesXML reads the file this first pass wrote and
-        # folds its legend + samples in before writing again, so the
-        # second pass merges into the first rather than overwriting it.
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
-        name: GFS-xml-output
+        name: GFS-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}
         path: output/**/*.xml
         if-no-files-found: error
         retention-days: 7
@@ -636,7 +711,7 @@ jobs:
       - GDPS00Z-006-240
       - RDPS00Z-006-084
       - HRDPS00Z-006-048
-      - GFS00Z-006-021
+      - GFS00Z-006-384
       - HRRR00Z-006-021
 
     steps:
