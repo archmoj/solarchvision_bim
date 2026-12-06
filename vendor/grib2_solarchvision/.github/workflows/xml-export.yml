@@ -347,7 +347,19 @@ jobs:
         name: gradle-build-output-xml
         path: build/
 
-    - name: Export HRDPS XML (hours 6-14)
+    # 8 steps of 2 hours each (step=1 within each) instead of the 2 wide
+    # ones above (6-14, 15-21) - same reasoning as those two had for
+    # keeping their own seam gap-free, just carried through every
+    # boundary now: each step's end is exactly the next step's begin
+    # minus 1, so 6,7,8,...,21 is covered with no gap and no overlap
+    # anywhere, while each individual step only ever requests 2 hourly
+    # files - comfortably inside the unchanged 4-minute timeout, where
+    # a single 9-hour step at this finer resolution might not have been.
+    # Same merge-into-existing-file behavior as before (no outdir=
+    # override) across all 8, not just 2 - App.java's exportRunSamplesXML
+    # reads whatever this job has written so far and folds each step's
+    # legend + samples in before writing again.
+    - name: Export HRDPS XML (hours 6-7)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -357,23 +369,11 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRDPS run=00Z \
-          begin=6 end=14 step=1 auto=XML $DAY_ARG \
+          begin=6 end=7 step=1 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-        # end=14 here (not 12) is deliberate: with step=1, this run's own
-        # hours are 6,7,...,14, and the second run below picks up right
-        # at 15 - so the two together still cover every hour from 6 to 21
-        # with no gap and no overlap at the seam, the same property
-        # step=3/end=12/begin=15 had before (12+3=15) just at a finer
-        # step. Only HRDPS switched to step=1 - the 3h window it used to
-        # share with every other domain here is exactly what turned out
-        # not to exist for HRDPS's own accumulated-by-type fields
-        # (LAYER_rainaccum etc. - see App.java's DATA_ParameterLevel and
-        # getGrib2Filename for why), so this job alone needs the finer
-        # step to actually capture them; the other domains' own jobs
-        # above keep step=3, begin=6/end=12 and begin=15/end=21 unchanged.
 
-    - name: Export HRDPS XML (hours 15-21)
+    - name: Export HRDPS XML (hours 8-9)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -383,13 +383,97 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRDPS run=00Z \
-          begin=15 end=21 step=1 auto=XML $DAY_ARG \
+          begin=8 end=9 step=1 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-        # Same output file both times (no outdir= override): App.java's
-        # exportRunSamplesXML reads the file this first pass wrote and
-        # folds its legend + samples in before writing again, so the
-        # second pass merges into the first rather than overwriting it.
+
+    - name: Export HRDPS XML (hours 10-11)
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 4
+        command: |
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=HRDPS run=00Z \
+          begin=10 end=11 step=1 auto=XML $DAY_ARG \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Export HRDPS XML (hours 12-13)
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 4
+        command: |
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=HRDPS run=00Z \
+          begin=12 end=13 step=1 auto=XML $DAY_ARG \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Export HRDPS XML (hours 14-15)
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 4
+        command: |
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=HRDPS run=00Z \
+          begin=14 end=15 step=1 auto=XML $DAY_ARG \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Export HRDPS XML (hours 16-17)
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 4
+        command: |
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=HRDPS run=00Z \
+          begin=16 end=17 step=1 auto=XML $DAY_ARG \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Export HRDPS XML (hours 18-19)
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 4
+        command: |
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=HRDPS run=00Z \
+          begin=18 end=19 step=1 auto=XML $DAY_ARG \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+
+    - name: Export HRDPS XML (hours 20-21)
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 4
+        command: |
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
+          xvfb-run --auto-servernum ./gradlew \
+          run --args="domain=HRDPS run=00Z \
+          begin=20 end=21 step=1 auto=XML $DAY_ARG \
+          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
+          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+        # Same output file every time (no outdir= override): App.java's
+        # exportRunSamplesXML reads the file the prior steps wrote and
+        # folds its legend + samples in before writing again, so each
+        # step merges into the ones before it rather than overwriting.
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
