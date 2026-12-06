@@ -14,6 +14,7 @@ developed by [Mojtaba Samimi
     -   [Run using command line](#run-using-command-line)
 -   [Graphical User Interface](#graphical-user-interface)
 -   [Supported forecast models](#supported-forecast-models)
+-   [Fetching live forecast data reliably](#fetching-live-forecast-data-reliably)
 -   [Additional resources](#additional-resources)
 
 ------------------------------------------------------------------------
@@ -138,6 +139,57 @@ A few details worth knowing if you're working with this data:
 
 Two further domains are planned but not yet decoded: GEFS (NOAA's
 global ensemble, the counterpart to GEPS) and ECMWF's IFS.
+
+# Fetching live forecast data reliably
+
+Decoding a domain's own GRIB2 format is only part of the job. Getting
+the right file, from the right producer, without wasting a producer's
+own server or this project's own memory, turns out to carry most of
+the actual engineering weight - and it's weight that doesn't show up
+anywhere in the output file itself.
+
+-   **Three operating centres, three retrieval philosophies.** CMC
+    serves plain, path-based static files. NOAA/NCEP's NOMADS
+    "filter" service is a dynamic CGI endpoint that subsets a GRIB2
+    file server-side from query parameters rather than serving a
+    fixed path. ECMWF publishes a byte-range `.index` alongside each
+    file, so a single parameter can be pulled out of a much larger
+    file without downloading the rest. `App.java`'s `getGrib2Link()`
+    carries a separate branch for each - there's no shared retrieval
+    code to write once here, because there's no shared retrieval
+    model across producers to write it against.
+-   **The same physical quantity, several names.** GDPS and RDPS
+    describe a 3-hour rain accumulation one way; HRDPS only ever
+    publishes that field over a 1-hour window, under an entirely
+    different name (`WEARN-Accum1h_Sfc`, not the generic
+    `ARAIN3H_Sfc`-derived name the others use) - confirmed directly
+    against a live MSC Datamart listing, not a specification
+    document. The same split applies to the three top-of-atmosphere
+    radiation layers, where HRDPS's own level string (`NTAT`) differs
+    from GDPS's and RDPS's (`NTAtm`) for the identical physical
+    level.
+-   **A missing file isn't always a bug.** Several accumulation-type
+    fields - precipitation, snow, freezing rain, ice pellets - have
+    nothing to report at forecast hour 0: there's no window yet to
+    accumulate over. A domain that reliably publishes those fields
+    from hour 1 onward can still look, checked at a single forecast
+    hour, as if it never publishes them at all. Telling a genuinely
+    absent optional layer apart from one that just hasn't started
+    yet means checking more than one forecast hour before concluding
+    anything, and only then deciding whether that layer is worth a
+    slot in memory for the rest of the run.
+-   **A rate limit can't tell abuse from a well-behaved aggregator.**
+    A CI pipeline running on the order of a hundred parallel jobs
+    against a handful of producers' servers looks, from the outside,
+    like exactly the traffic pattern a rate limit exists to stop -
+    even when every request is for genuinely different data. The fix
+    lives entirely on this project's own side: caching what's already
+    resolved, working offline wherever that cache already covers it,
+    and checking whether a file exists with the smallest possible
+    request - a 1-byte ranged `GET`, since not every producer's
+    endpoint reliably honours a plain `HEAD` - before ever committing
+    to a full fetch for a layer a given domain may not publish at
+    all.
 
 # Additional resources
 ## [BIM6D Presentation](https://www.dropbox.com/scl/fi/vyfqllzj7hnb3rhvpnwus/BatimentDurable_MojtabaSamimi_20171123.pdf?rlkey=lzpoqyu59vp8wb4qidqtradaw&e=1)
