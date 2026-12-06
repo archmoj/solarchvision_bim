@@ -121,7 +121,7 @@ String getReference_currentDataSource () {
     return_value = STATION.getClimateTypicalYearFilename() + ".epw";
   }
   else if (currentDataSource == dataID_ensembleForecast) {
-    return_value = nf(TIME.year, 4) + nf(TIME.month, 2) + nf(TIME.day, 2) + nf(TIME.hour, 2) + "_GEPS-NAEFS-RAW_" + STATION.getEnsembleForecastFilename() + "_" + CurrentLayer_name + "_000-384.xml" + ", Environment and Climate Change Canada: https://dd.weather.gc.ca/ensemble/naefs/";
+    return_value = nf(TIME.year, 4) + nf(TIME.month, 2) + nf(TIME.day, 2) + nf(TIME.hour, 2) + "_GEPS-NAEFS-RAW_" + STATION.getNaefsForecastFilename() + "_" + CurrentLayer_name + "_000-384.xml" + ", Environment and Climate Change Canada: https://dd.weather.gc.ca/ensemble/naefs/";
   }
   else if (currentDataSource == dataID_ensembleObservation) {
     return_value = "Environment and Climate Change Canada website at https://dd.weather.gc.ca/observations/swob-ml/";

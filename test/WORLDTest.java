@@ -189,12 +189,12 @@ class WORLDTest {
   void toXMLThenFromXML_roundTripsEveryField () {
     app.WORLD.zoom = 3;
     app.WORLD.ensembleObservationDisplayAll = 2;
-    app.WORLD.ensembleForecastDisplayAll = 1;
+    app.WORLD.naefsForecastDisplayAll = 1;
     app.WORLD.climateEngineeringDisplayAll = 2;
     app.WORLD.climateArchiveDisplayAll = 1;
     app.WORLD.climateTypicalYearDisplayAll = 0;
     app.WORLD.ensembleObservationDisplayNear = true;
-    app.WORLD.ensembleForecastDisplayNear = false;
+    app.WORLD.naefsForecastDisplayNear = false;
     app.WORLD.climateEngineeringDisplayNear = true;
     app.WORLD.climateArchiveDisplayNear = false;
     app.WORLD.climateTypicalYearDisplayNear = true;
@@ -207,12 +207,12 @@ class WORLDTest {
 
     assertEquals(3, fresh.zoom);
     assertEquals(2, fresh.ensembleObservationDisplayAll);
-    assertEquals(1, fresh.ensembleForecastDisplayAll);
+    assertEquals(1, fresh.naefsForecastDisplayAll);
     assertEquals(2, fresh.climateEngineeringDisplayAll);
     assertEquals(1, fresh.climateArchiveDisplayAll);
     assertEquals(0, fresh.climateTypicalYearDisplayAll);
     assertTrue(fresh.ensembleObservationDisplayNear);
-    assertFalse(fresh.ensembleForecastDisplayNear);
+    assertFalse(fresh.naefsForecastDisplayNear);
     assertTrue(fresh.climateEngineeringDisplayNear);
     assertFalse(fresh.climateArchiveDisplayNear);
     assertTrue(fresh.climateTypicalYearDisplayNear);

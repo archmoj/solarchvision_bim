@@ -45,18 +45,18 @@ class STATIONTest {
 
   @Test
   void settersAndGetters_roundTripEachFilenameField () {
-    // setEnsembleObservationFilename previously assigned ensembleForecastFilename instead of its own
+    // setEnsembleObservationFilename previously assigned naefsForecastFilename instead of its own
     // parameter (a copy-paste bug) - fixed in station.pde alongside this test.
     solarchvision_bim.STATION s = app.new STATION();
 
     s.setEnsembleObservationFilename("swob.csv");
-    s.setEnsembleForecastFilename("naefs.csv");
+    s.setNaefsForecastFilename("naefs.csv");
     s.setClimateEngineeringFilename("cweeds.csv");
     s.setClimateTypicalYearFilename("tmyepw.csv");
     s.setClimateTypicalYearDownload("http://example.com/tmyepw.zip");
 
     assertEquals("swob.csv", s.getEnsembleObservationFilename());
-    assertEquals("naefs.csv", s.getEnsembleForecastFilename());
+    assertEquals("naefs.csv", s.getNaefsForecastFilename());
     assertEquals("cweeds.csv", s.getClimateEngineeringFilename());
     assertEquals("tmyepw.csv", s.getClimateTypicalYearFilename());
     assertEquals("http://example.com/tmyepw.zip", s.getClimateTypicalYearDownload());
@@ -65,12 +65,12 @@ class STATIONTest {
   @Test
   void settersAndGetters_settingOneFilenameDoesNotDisturbTheOthers () {
     solarchvision_bim.STATION s = app.new STATION();
-    s.setEnsembleForecastFilename("naefs.csv");
+    s.setNaefsForecastFilename("naefs.csv");
 
     s.setEnsembleObservationFilename("swob.csv"); // must not overwrite NAEFS, per the bug above
 
     assertEquals("swob.csv", s.getEnsembleObservationFilename());
-    assertEquals("naefs.csv", s.getEnsembleForecastFilename());
+    assertEquals("naefs.csv", s.getNaefsForecastFilename());
   }
 
   // ================= constructors ==========================================
@@ -105,7 +105,7 @@ class STATIONTest {
     assertEquals("http://example.com/tmyepw.zip", s.getClimateTypicalYearDownload());
     assertEquals("tmyepw.csv", s.getClimateTypicalYearFilename());
     assertEquals("cweeds.csv", s.getClimateEngineeringFilename());
-    assertEquals("naefs.csv", s.getEnsembleForecastFilename());
+    assertEquals("naefs.csv", s.getNaefsForecastFilename());
     assertEquals("swob.csv", s.getEnsembleObservationFilename());
   }
 
@@ -137,7 +137,7 @@ class STATIONTest {
     assertEquals(-73.5f, loaded.getLongitude(), 0.0001f);
     assertEquals(-5f, loaded.getTimezoneLongitude(), 0.0001f);
     assertEquals(120.5f, loaded.getElevation(), 0.0001f);
-    assertEquals("naefs.csv", loaded.getEnsembleForecastFilename());
+    assertEquals("naefs.csv", loaded.getNaefsForecastFilename());
     assertEquals("cweeds.csv", loaded.getClimateEngineeringFilename());
     assertEquals("tmyepw.csv", loaded.getClimateTypicalYearFilename());
   }

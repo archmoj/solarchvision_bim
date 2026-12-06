@@ -296,7 +296,7 @@ boolean showClimateArchiveDownloadProgress = true;
 // single-threaded loop over allLayers of network downloads on the calling
 // thread itself, same shape as import_objects_OBJ()'s own (importObj.pde)
 // above.
-boolean showEnsembleForecastDownloadProgress = true;
+boolean showNaefsForecastDownloadProgress = true;
 
 // Same idea again, for download_ensembleObservation() (downloadEnsemble
 // Observation.pde) - "Download Ensemble Observation" (actions.pde). Plain

@@ -57,7 +57,7 @@ class ReloadClimateDataIfStationMovedAwayTest {
 
   private solarchvision_bim.STATION gridPointAt (String filename, float lon, float lat) {
     solarchvision_bim.STATION s = app.new STATION();
-    s.setEnsembleForecastFilename(filename);
+    s.setNaefsForecastFilename(filename);
     s.setLongitude(lon);
     s.setLatitude(lat);
     return s;
@@ -65,16 +65,16 @@ class ReloadClimateDataIfStationMovedAwayTest {
 
   // 1 degree of latitude is roughly 111km (DOUBLE_r_Earth, globalVariables
   // .pde) - climateTypicalYearPicker's own threshold is 10000m (0.09deg),
-  // ensembleForecastPicker's is 50000m (0.45deg). These test positions
+  // naefsForecastPicker's is 50000m (0.45deg). These test positions
   // stay far enough from either boundary not to be sensitive to the
   // haversine formula's own small-angle rounding.
   @Test
   void aSmallMove_leavesBothFilenamesAlone () {
     app.climateTypicalYearCoordinates = new solarchvision_bim.STATION[] { epwCityAt("ORIGINAL_CITY", 0, 0) };
-    app.ensembleForecastCoordinates = new solarchvision_bim.STATION[] { gridPointAt("ORIGINAL_GRID", 0, 0) };
+    app.naefsForecastCoordinates = new solarchvision_bim.STATION[] { gridPointAt("ORIGINAL_GRID", 0, 0) };
 
     app.STATION.setClimateTypicalYearFilename("ORIGINAL_CITY");
-    app.STATION.setEnsembleForecastFilename("ORIGINAL_GRID");
+    app.STATION.setNaefsForecastFilename("ORIGINAL_GRID");
 
     float oldLon = 0, oldLat = 0;
     app.STATION.setLongitude(0);
@@ -83,7 +83,7 @@ class ReloadClimateDataIfStationMovedAwayTest {
     app.reloadClimateDataIfStationMovedAway(oldLon, oldLat);
 
     assertEquals("ORIGINAL_CITY", app.STATION.getClimateTypicalYearFilename());
-    assertEquals("ORIGINAL_GRID", app.STATION.getEnsembleForecastFilename());
+    assertEquals("ORIGINAL_GRID", app.STATION.getNaefsForecastFilename());
   }
 
   @Test
@@ -92,19 +92,19 @@ class ReloadClimateDataIfStationMovedAwayTest {
       epwCityAt("ORIGINAL_CITY", 0, 0),
       epwCityAt("NEW_CITY", 0, 0.15f)
     };
-    app.ensembleForecastCoordinates = new solarchvision_bim.STATION[] { gridPointAt("ORIGINAL_GRID", 0, 0) };
+    app.naefsForecastCoordinates = new solarchvision_bim.STATION[] { gridPointAt("ORIGINAL_GRID", 0, 0) };
 
     app.STATION.setClimateTypicalYearFilename("ORIGINAL_CITY");
-    app.STATION.setEnsembleForecastFilename("ORIGINAL_GRID");
+    app.STATION.setNaefsForecastFilename("ORIGINAL_GRID");
 
     float oldLon = 0, oldLat = 0;
     app.STATION.setLongitude(0);
-    app.STATION.setLatitude(0.15f); // ~16.7km - over climateTypicalYearPicker's 10000m, under ensembleForecastPicker's 50000m
+    app.STATION.setLatitude(0.15f); // ~16.7km - over climateTypicalYearPicker's 10000m, under naefsForecastPicker's 50000m
 
     app.reloadClimateDataIfStationMovedAway(oldLon, oldLat);
 
     assertEquals("NEW_CITY", app.STATION.getClimateTypicalYearFilename(), "move is far enough for Climate Typical Year's own (tighter) threshold");
-    assertEquals("ORIGINAL_GRID", app.STATION.getEnsembleForecastFilename(), "but not far enough for NAEFS Forecast's own (coarser) threshold");
+    assertEquals("ORIGINAL_GRID", app.STATION.getNaefsForecastFilename(), "but not far enough for NAEFS Forecast's own (coarser) threshold");
   }
 
   @Test
@@ -113,13 +113,13 @@ class ReloadClimateDataIfStationMovedAwayTest {
       epwCityAt("ORIGINAL_CITY", 0, 0),
       epwCityAt("NEW_CITY", 0, 1)
     };
-    app.ensembleForecastCoordinates = new solarchvision_bim.STATION[] {
+    app.naefsForecastCoordinates = new solarchvision_bim.STATION[] {
       gridPointAt("ORIGINAL_GRID", 0, 0),
       gridPointAt("NEW_GRID", 0, 1)
     };
 
     app.STATION.setClimateTypicalYearFilename("ORIGINAL_CITY");
-    app.STATION.setEnsembleForecastFilename("ORIGINAL_GRID");
+    app.STATION.setNaefsForecastFilename("ORIGINAL_GRID");
 
     float oldLon = 0, oldLat = 0;
     app.STATION.setLongitude(0);
@@ -128,7 +128,7 @@ class ReloadClimateDataIfStationMovedAwayTest {
     app.reloadClimateDataIfStationMovedAway(oldLon, oldLat);
 
     assertEquals("NEW_CITY", app.STATION.getClimateTypicalYearFilename());
-    assertEquals("NEW_GRID", app.STATION.getEnsembleForecastFilename());
+    assertEquals("NEW_GRID", app.STATION.getNaefsForecastFilename());
   }
 
   // --- wired up end to end through the actual SETLAT/SETLON commands ---
@@ -136,11 +136,11 @@ class ReloadClimateDataIfStationMovedAwayTest {
   @Test
   void setLat_movesTheStationAndCallsThrough_withoutThrowing () {
     app.climateTypicalYearCoordinates = new solarchvision_bim.STATION[] { epwCityAt("ORIGINAL_CITY", 0, 0) };
-    app.ensembleForecastCoordinates = new solarchvision_bim.STATION[] { gridPointAt("ORIGINAL_GRID", 0, 0) };
+    app.naefsForecastCoordinates = new solarchvision_bim.STATION[] { gridPointAt("ORIGINAL_GRID", 0, 0) };
     app.STATION.setLongitude(0);
     app.STATION.setLatitude(0);
     app.STATION.setClimateTypicalYearFilename("ORIGINAL_CITY");
-    app.STATION.setEnsembleForecastFilename("ORIGINAL_GRID");
+    app.STATION.setNaefsForecastFilename("ORIGINAL_GRID");
 
     assertDoesNotThrow(() -> app.__SETLAT__(new String[] { "SETLAT", "1" }));
 
@@ -151,6 +151,6 @@ class ReloadClimateDataIfStationMovedAwayTest {
     // reloadClimateDataIfStationMovedAway() safely, not a specific
     // outcome already covered by the direct tests above.
     assertEquals("ORIGINAL_CITY", app.STATION.getClimateTypicalYearFilename());
-    assertEquals("ORIGINAL_GRID", app.STATION.getEnsembleForecastFilename());
+    assertEquals("ORIGINAL_GRID", app.STATION.getNaefsForecastFilename());
   }
 }

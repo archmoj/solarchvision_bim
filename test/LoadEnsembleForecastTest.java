@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 // instructions - and parses a real NAEFS (North American Ensemble
 // Forecast System) file: projects/test/data/NAEFS/2026111300_GEPS-NAEFS-RAW_
 // TORONTO_PEARSON_INTL_ON_CA_TMP-SFC_000-384.xml, matching STATION's own
-// bare-construction ensembleForecastFilename ("CYYZ-MAN" - actually the
+// bare-construction naefsForecastFilename ("CYYZ-MAN" - actually the
 // file naming here follows the station's city/province/country name,
 // not its airport code; TORONTO_PEARSON_INTL_ON_CA is STATION's own
 // ensembleObservationFilename, reused for NAEFS too per this project's

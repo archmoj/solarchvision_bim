@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 // findNAEFSNearestStation() (updateNAEFS.pde) - a
 // plain nearest-of-coords lookup that sets STATION's own
-// ensembleForecastFilename to whichever ensembleForecastCoordinates
+// naefsForecastFilename to whichever naefsForecastCoordinates
 // entry is closest to STATION's current lon/lat. Only the lookup itself
 // is covered here; updateStation.pde's own reloadClimateDataIfStation
 // MovedAway() (ReloadClimateDataIfStationMovedAwayTest.java) covers WHEN
@@ -25,7 +25,7 @@ class FindEnsembleForecastNearestStationTest {
 
   private solarchvision_bim.STATION gridPointAt (String filename, float lon, float lat) {
     solarchvision_bim.STATION s = app.new STATION();
-    s.setEnsembleForecastFilename(filename);
+    s.setNaefsForecastFilename(filename);
     s.setLongitude(lon);
     s.setLatitude(lat);
     return s;
@@ -35,9 +35,9 @@ class FindEnsembleForecastNearestStationTest {
   void setsStationFilenameToTheClosestGridPointByCurrentStationPosition () {
     app.STATION.setLongitude(0);
     app.STATION.setLatitude(0);
-    app.STATION.setEnsembleForecastFilename("STALE");
+    app.STATION.setNaefsForecastFilename("STALE");
 
-    app.ensembleForecastCoordinates = new solarchvision_bim.STATION[] {
+    app.naefsForecastCoordinates = new solarchvision_bim.STATION[] {
       gridPointAt("FAR_GRID", 10, 10),
       gridPointAt("NEAREST_GRID", 1, 1),
       gridPointAt("MEDIUM_GRID", -5, -5)
@@ -45,12 +45,12 @@ class FindEnsembleForecastNearestStationTest {
 
     app.findNAEFSNearestStation();
 
-    assertEquals("NEAREST_GRID", app.STATION.getEnsembleForecastFilename());
+    assertEquals("NEAREST_GRID", app.STATION.getNaefsForecastFilename());
   }
 
   @Test
   void reComputesWhenStationHasMoved_notStaleFromAPreviousCall () {
-    app.ensembleForecastCoordinates = new solarchvision_bim.STATION[] {
+    app.naefsForecastCoordinates = new solarchvision_bim.STATION[] {
       gridPointAt("WEST_GRID", -50, 0),
       gridPointAt("EAST_GRID", 50, 0)
     };
@@ -58,23 +58,23 @@ class FindEnsembleForecastNearestStationTest {
     app.STATION.setLongitude(-50);
     app.STATION.setLatitude(0);
     app.findNAEFSNearestStation();
-    assertEquals("WEST_GRID", app.STATION.getEnsembleForecastFilename());
+    assertEquals("WEST_GRID", app.STATION.getNaefsForecastFilename());
 
     // STATION moves - a second call must reflect the new position, not
     // keep returning the first result.
     app.STATION.setLongitude(50);
     app.STATION.setLatitude(0);
     app.findNAEFSNearestStation();
-    assertEquals("EAST_GRID", app.STATION.getEnsembleForecastFilename());
+    assertEquals("EAST_GRID", app.STATION.getNaefsForecastFilename());
   }
 
   @Test
   void doesNothingWhenCoordinatesHaveNotBeenLoadedYet () {
-    app.ensembleForecastCoordinates = null;
-    app.STATION.setEnsembleForecastFilename("UNCHANGED");
+    app.naefsForecastCoordinates = null;
+    app.STATION.setNaefsForecastFilename("UNCHANGED");
 
     assertDoesNotThrow(() -> app.findNAEFSNearestStation());
 
-    assertEquals("UNCHANGED", app.STATION.getEnsembleForecastFilename());
+    assertEquals("UNCHANGED", app.STATION.getNaefsForecastFilename());
   }
 }

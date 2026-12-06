@@ -44,13 +44,13 @@ class WorldStationHoverTest {
     // tests turn on whichever one(s) they need, same as a real session only
     // ever shows markers for datasets the user has actually switched on.
     app.WORLD.ensembleObservationDisplayAll = 0;
-    app.WORLD.ensembleForecastDisplayAll = 0;
+    app.WORLD.naefsForecastDisplayAll = 0;
     app.WORLD.climateEngineeringDisplayAll = 0;
     app.WORLD.climateArchiveDisplayAll = 0;
     app.WORLD.climateTypicalYearDisplayAll = 0;
 
     app.ensembleObservationCoordinates = new solarchvision_bim.STATION[0];
-    app.ensembleForecastCoordinates = new solarchvision_bim.STATION[0];
+    app.naefsForecastCoordinates = new solarchvision_bim.STATION[0];
     app.climateEngineeringCoordinates = new solarchvision_bim.STATION[0];
     app.climateArchiveCoordinates = new solarchvision_bim.STATION[0];
     app.climateTypicalYearCoordinates = new solarchvision_bim.STATION[0];

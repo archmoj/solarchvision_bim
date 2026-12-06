@@ -1760,10 +1760,10 @@ class MouseClickedTest {
     app.climateEngineeringCoordinates[0].setLongitude(20);
     app.climateEngineeringCoordinates[0].setClimateEngineeringFilename("engineering_station.bin");
 
-    app.ensembleForecastCoordinates = new solarchvision_bim.STATION[]{app.new STATION()};
-    app.ensembleForecastCoordinates[0].setLatitude(10);
-    app.ensembleForecastCoordinates[0].setLongitude(20);
-    app.ensembleForecastCoordinates[0].setEnsembleForecastFilename("forecast_station.bin");
+    app.naefsForecastCoordinates = new solarchvision_bim.STATION[]{app.new STATION()};
+    app.naefsForecastCoordinates[0].setLatitude(10);
+    app.naefsForecastCoordinates[0].setLongitude(20);
+    app.naefsForecastCoordinates[0].setNaefsForecastFilename("forecast_station.bin");
 
     app.ensembleObservationCoordinates = new solarchvision_bim.STATION[]{app.new STATION()};
     app.ensembleObservationCoordinates[0].setLatitude(10);

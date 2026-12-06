@@ -62,7 +62,7 @@ void update_station (int Step) {
 // changes STATION's own lon/lat - the one live way the station can move
 // that has no station selection of its own to begin with (a map click
 // always explicitly picks its own exact TMYEPW/NAEFS station via
-// selectClimateTypicalYearStation()/selectEnsembleForecastStation(),
+// selectClimateTypicalYearStation()/selectNaefsForecastStation(),
 // mouseClicked.pde). Without this, a command-line move just kept
 // downloading/loading Climate Typical Year/Ensemble Forecast data for
 // whichever station (if any) a PRIOR map click had picked, or the

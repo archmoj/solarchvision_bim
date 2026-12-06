@@ -26,7 +26,7 @@ class STATION {
   public String getProvince () { return this.province; }
   public String getCountry () { return this.country; }
   public String getEnsembleObservationFilename () { return this.ensembleObservationFilename; }
-  public String getEnsembleForecastFilename () { return this.naefsForecastFilename; }
+  public String getNaefsForecastFilename () { return this.naefsForecastFilename; }
   public String getClimateEngineeringFilename () { return this.climateEngineeringFilename; }
   public String getClimateTypicalYearFilename () { return this.climateTypicalYearFilename; }
   public String getClimateTypicalYearDownload () { return this.climateTypicalYearDownload; }
@@ -59,7 +59,7 @@ class STATION {
   public void setEnsembleObservationFilename (String ensembleObservationFilename) {
     this.ensembleObservationFilename = ensembleObservationFilename;
   }
-  public void setEnsembleForecastFilename (String naefsForecastFilename) {
+  public void setNaefsForecastFilename (String naefsForecastFilename) {
     this.naefsForecastFilename = naefsForecastFilename;
   }
   public void setClimateEngineeringFilename (String climateEngineeringFilename) {
@@ -113,7 +113,7 @@ class STATION {
     XML_setLatLon(child, "longitude", this.getLongitude());
     XML_setFloat(child, "timezoneLongitude", this.getTimezoneLongitude());
 
-    XML_setString(child, "naefsForecastFileName", this.getEnsembleForecastFilename());
+    XML_setString(child, "naefsForecastFileName", this.getNaefsForecastFilename());
     XML_setString(child, "climateEngineeringFileName", this.getClimateEngineeringFilename());
     XML_setString(child, "climateTypicalYearFileName", this.getClimateTypicalYearFilename());
   }
@@ -133,7 +133,7 @@ class STATION {
     this.setLongitude(XML_getLatLon(child, "longitude"));
     this.setTimezoneLongitude(XML_getFloat(child, "timezoneLongitude"));
 
-    this.setEnsembleForecastFilename(XML_getString(child, "naefsForecastFileName"));
+    this.setNaefsForecastFilename(XML_getString(child, "naefsForecastFileName"));
     this.setClimateEngineeringFilename(XML_getString(child, "climateEngineeringFileName"));
     this.setClimateTypicalYearFilename(XML_getString(child, "climateTypicalYearFileName"));
   }

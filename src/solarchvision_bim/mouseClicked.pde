@@ -1500,8 +1500,8 @@ StationPicker climateEngineeringPicker = new StationPicker("Climate Engineering 
 
 StationPicker naefsForecastPicker = new StationPicker("NAEFS Forecast", 50000, 50, dataID_ensembleForecast) {
   STATION[] getCoords () { return naefsForecastCoordinates; }
-  String getLabel (int f) { return naefsForecastCoordinates[f].getEnsembleForecastFilename(); }
-  void select (int f, float lon, float lat) { selectEnsembleForecastStation(f, lon, lat); }
+  String getLabel (int f) { return naefsForecastCoordinates[f].getNaefsForecastFilename(); }
+  void select (int f, float lon, float lat) { selectNaefsForecastStation(f, lon, lat); }
 };
 
 StationPicker ensembleObservationPicker = new StationPicker("Ensemble Observation (SWOB)", 25000, 50, dataID_ensembleObservation) {
@@ -1674,13 +1674,13 @@ void selectClimateEngineeringStation (int f, float mouse_lon, float mouse_lat) {
 // distance from the clicked location to the selected station (matching
 // what the original inline code computed via STATION's just-updated
 // position before this function existed).
-void selectEnsembleForecastStation (int f, float mouse_lon, float mouse_lat) {
+void selectNaefsForecastStation (int f, float mouse_lon, float mouse_lat) {
 
-  if (STATION.getEnsembleForecastFilename().equals(naefsForecastCoordinates[f].getEnsembleForecastFilename())) return;
+  if (STATION.getNaefsForecastFilename().equals(naefsForecastCoordinates[f].getNaefsForecastFilename())) return;
 
-  STATION.setEnsembleForecastFilename(naefsForecastCoordinates[f].getEnsembleForecastFilename());
+  STATION.setNaefsForecastFilename(naefsForecastCoordinates[f].getNaefsForecastFilename());
 
-  println("\nNearest naefs filename:", naefsForecastCoordinates[f].getEnsembleForecastFilename());
+  println("\nNearest naefs filename:", naefsForecastCoordinates[f].getNaefsForecastFilename());
 
   if (currentDataSource == dataID_ensembleForecast) {
     // See selectClimateTypicalYearStation's own comment on this same
@@ -1713,7 +1713,7 @@ void selectEnsembleForecastStation (int f, float mouse_lon, float mouse_lat) {
     // do not load data if it is outside 100Km distance
     if (dist > 100000) {
       naefsForecastShouldLoad = false;
-      STATION.setEnsembleForecastFilename("?");
+      STATION.setNaefsForecastFilename("?");
     }
     update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
     naefsForecastShouldLoad = keep_naefsForecastShouldLoad;
@@ -1722,7 +1722,7 @@ void selectEnsembleForecastStation (int f, float mouse_lon, float mouse_lat) {
 
 // Same shape as selectClimateTypicalYearStation above, for SWOB. Also
 // preserves the original ">100km => don't load" behavior - see the note
-// on selectEnsembleForecastStation above.
+// on selectNaefsForecastStation above.
 void selectEnsembleObservationStation (int f, float mouse_lon, float mouse_lat) {
 
   if (STATION.getEnsembleObservationFilename().equals(ensembleObservationCoordinates[f].getEnsembleObservationFilename())) return;

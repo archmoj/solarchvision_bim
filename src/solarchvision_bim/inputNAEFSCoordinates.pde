@@ -57,6 +57,6 @@ void loadNAEFSCoordinates () {
     naefsForecastCoordinates[f].setLongitude(longitude);
     naefsForecastCoordinates[f].setTimezoneLongitude(funcs.roundTo(longitude, 15));
     naefsForecastCoordinates[f].setElevation(elevation);
-    naefsForecastCoordinates[f].setEnsembleForecastFilename(filename);
+    naefsForecastCoordinates[f].setNaefsForecastFilename(filename);
   }
 }

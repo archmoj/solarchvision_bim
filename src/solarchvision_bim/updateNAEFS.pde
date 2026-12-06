@@ -19,7 +19,7 @@ void update_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
     for (int f = 0; f < allLayers.length; f++) {
       if (allLayers[f].name.equals("")) {
       } else {
-        String FN = nf(THE_YEAR, 4) + nf(THE_MONTH, 2) + nf(THE_DAY, 2) + nf(THE_HOUR, 2) + "_GEPS-NAEFS-RAW_" + STATION.getEnsembleForecastFilename() + "_" + allLayers[f].name + "_000-384.xml";
+        String FN = nf(THE_YEAR, 4) + nf(THE_MONTH, 2) + nf(THE_DAY, 2) + nf(THE_HOUR, 2) + "_GEPS-NAEFS-RAW_" + STATION.getNaefsForecastFilename() + "_" + allLayers[f].name + "_000-384.xml";
 
         String the_source = Folder_naefsForecast + "/" + FN;
 
@@ -73,7 +73,7 @@ void update_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
 // after a completed download, and on an explicit NAEFS marker click,
 // none of which represent an actual relocation, and each of which
 // already has the right filename set some other way (STATION's own
-// hardcoded startup default, or selectEnsembleForecastStation()'s own
+// hardcoded startup default, or selectNaefsForecastStation()'s own
 // direct assignment, mouseClicked.pde). Calling this on every one of
 // those silently overwrote even those already-correct filenames with
 // whatever grid-point row the real-world download-coordinates list
@@ -96,6 +96,6 @@ void findNAEFSNearestStation () {
 
   NearestStation nearest = findNearestStation(naefsForecastCoordinates, ((float) STATION.getLongitude()), ((float) STATION.getLatitude()));
   if (nearest.index != -1) {
-    STATION.setEnsembleForecastFilename(naefsForecastCoordinates[nearest.index].getEnsembleForecastFilename());
+    STATION.setNaefsForecastFilename(naefsForecastCoordinates[nearest.index].getNaefsForecastFilename());
   }
 }

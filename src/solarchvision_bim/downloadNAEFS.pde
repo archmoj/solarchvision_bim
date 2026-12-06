@@ -12,7 +12,7 @@ void download_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
   // here over allLayers network downloads instead of file lines/entities,
   // on the calling thread, so the only way to show progress during it is
   // this same manual throttle-and-paint trick.
-  ProgressWindow naefsForecastProgressWindow = (showEnsembleForecastDownloadProgress && canShowProgressWindow()) ? new ProgressWindow("\nDownloading NAEFS Forecast") : null;
+  ProgressWindow naefsForecastProgressWindow = (showNaefsForecastDownloadProgress && canShowProgressWindow()) ? new ProgressWindow("\nDownloading NAEFS Forecast") : null;
   if (naefsForecastProgressWindow != null) naefsForecastProgressWindow.setVisible(true);
 
   try {
@@ -43,7 +43,7 @@ void download_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
         String dayStr = nf(THE_YEAR, 4) + nf(THE_MONTH, 2) + nf(THE_DAY, 2);
 
         String FN = dayStr + nf(THE_HOUR, 2) + "_GEPS-NAEFS-RAW_" +
-          STATION.getEnsembleForecastFilename() + "_" + allLayers[f].name + "_000-384.xml";
+          STATION.getNaefsForecastFilename() + "_" + allLayers[f].name + "_000-384.xml";
 
         String the_target = Folder_naefsForecast + "/" + FN;
 
