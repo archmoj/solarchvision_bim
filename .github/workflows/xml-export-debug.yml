@@ -114,11 +114,13 @@ jobs:
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
-        # 2 minutes, not the real workflow's 3 - deliberately tighter
-        # to make genuine timeouts (and therefore repair candidates)
-        # show up reliably and fast, which is the whole point of this
-        # debug duplicate.
-        timeout_minutes: 2
+        # 3 minutes, matching the real workflow - 2 minutes turned out
+        # to be tight enough that all 8 REPS chunks failed in one run
+        # (0/8 present, nothing to test). 3 is the real workflow's own
+        # value, already known empirically to produce a genuine mix of
+        # successes and failures for REPS rather than an all-or-
+        # nothing result.
+        timeout_minutes: 3
         command: |
           cd vendor/grib2_solarchvision
           DAY_ARG=""
@@ -235,9 +237,11 @@ jobs:
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
-        # 2 minutes here too, not the real workflow's 5 - speed over
-        # realism is the whole point of this debug duplicate.
-        timeout_minutes: 2
+        # 4 minutes - a bit more room than export-domains' own 3 (same
+        # asymmetry reasoning the real workflow uses: a chunk reaching
+        # here already failed its first, cheaper attempt), while still
+        # faster than the real workflow's 5.
+        timeout_minutes: 4
         command: |
           cd vendor/grib2_solarchvision
           DAY_ARG=""
