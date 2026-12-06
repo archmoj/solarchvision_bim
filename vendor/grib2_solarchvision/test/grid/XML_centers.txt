@@ -1,2 +1,3 @@
-stationAndNearbyPoints+=50,43.6532,-79.3832,Toronto
-stationAndNearbyPoints+=50,45.5019,-73.5674,Montreal
+stationAndNearbyPoints+=50,43.677222,-79.630556,TORONTO_PEARSON_INTL_ON_CA
+stationAndNearbyPoints+=50,45.466667,-73.75,MONTREAL_DORVAL_QC_CA
+stationAndNearbyPoints+=50,49.195,-123.181944,VANCOUVER_INTL_BC_CA
