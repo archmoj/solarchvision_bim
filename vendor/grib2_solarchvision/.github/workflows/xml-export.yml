@@ -13,11 +13,17 @@ name: Multi-Model Forecast XML Export
 # whatever the first pass already wrote (see the comment there),
 # so there's no separate part1/part2 location or extra merge step
 # to keep in sync with how the app resolves its own output path.
+# HRDPS00Z-006-048 is the one exception to all of this: it needs
+# 1-hour steps (its own accumulated-by-type fields have no 3h
+# variant - see App.java's DATA_ParameterLevel) across a 48-hour
+# window instead of 6-21, so it runs as a matrix of 22 separate
+# parallel jobs - one 2-hour range each - rather than a handful of
+# sequential steps in one job. See that job's own comment.
 # Once every domain job has succeeded, collect-all-models merges
-# all 7 per-domain files into a single combined XML covering every
-# source - that merge genuinely needs to happen outside the app,
-# since each domain runs in its own job on its own runner with its
-# own filesystem.
+# every per-domain (and, for HRDPS, per-range) file into a single
+# combined XML covering every source - that merge genuinely needs
+# to happen outside the app, since each domain (or HRDPS range)
+# runs in its own job on its own runner with its own filesystem.
 #
 # The scheduled 09:00 UTC trigger always targets a 00Z cycle that's
 # already 9h old, so its data is reliably published by the time any
@@ -324,9 +330,51 @@ jobs:
         if-no-files-found: error
         retention-days: 7
 
-  HRDPS00Z-006-021:
+  # Unlike every other domain job here, HRDPS runs as a matrix - one
+  # parallel job per 2-hour range, 6 through 48 (HRDPS's own real
+  # forecast length, per App.java's DATA_allDomains "48" column, well
+  # past the 6-21 window every other domain here still uses). Each
+  # matrix instance is its own job on its own runner, so there's no
+  # shared output file to serialize through the way the old 2-step (or
+  # briefly, 8-step) single job did - each range runs its own one-shot
+  # "begin=X end=Y step=1" export and uploads it as its own uniquely-
+  # named artifact (the range baked into the artifact name, so 22
+  # parallel uploads never collide). collect-all-models's own merge
+  # step below already globs every "*-xml-output*" artifact's files
+  # together regardless of how many there are per domain, so no change
+  # was needed there beyond widening that one pattern (see its own
+  # comment) to match these range-suffixed names too.
+  HRDPS00Z-006-048:
     runs-on: ubuntu-latest
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        range:
+          - { begin: 6,  end: 7  }
+          - { begin: 8,  end: 9  }
+          - { begin: 10, end: 11 }
+          - { begin: 12, end: 13 }
+          - { begin: 14, end: 15 }
+          - { begin: 16, end: 17 }
+          - { begin: 18, end: 19 }
+          - { begin: 20, end: 21 }
+          - { begin: 22, end: 23 }
+          - { begin: 24, end: 25 }
+          - { begin: 26, end: 27 }
+          - { begin: 28, end: 29 }
+          - { begin: 30, end: 31 }
+          - { begin: 32, end: 33 }
+          - { begin: 34, end: 35 }
+          - { begin: 36, end: 37 }
+          - { begin: 38, end: 39 }
+          - { begin: 40, end: 41 }
+          - { begin: 42, end: 43 }
+          - { begin: 44, end: 45 }
+          - { begin: 46, end: 47 }
+          - { begin: 48, end: 48 } # 48-6=42=21*2, so 21 pairs exactly
+                                    # cover 6-47 - this last, single-hour
+                                    # entry is what reaches 48 itself.
     env:
       TZ: 'UTC'
       TEST_DAY: ${{ inputs.day }}
@@ -347,19 +395,7 @@ jobs:
         name: gradle-build-output-xml
         path: build/
 
-    # 8 steps of 2 hours each (step=1 within each) instead of the 2 wide
-    # ones above (6-14, 15-21) - same reasoning as those two had for
-    # keeping their own seam gap-free, just carried through every
-    # boundary now: each step's end is exactly the next step's begin
-    # minus 1, so 6,7,8,...,21 is covered with no gap and no overlap
-    # anywhere, while each individual step only ever requests 2 hourly
-    # files - comfortably inside the unchanged 4-minute timeout, where
-    # a single 9-hour step at this finer resolution might not have been.
-    # Same merge-into-existing-file behavior as before (no outdir=
-    # override) across all 8, not just 2 - App.java's exportRunSamplesXML
-    # reads whatever this job has written so far and folds each step's
-    # legend + samples in before writing again.
-    - name: Export HRDPS XML (hours 6-7)
+    - name: Export HRDPS XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -369,116 +405,14 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRDPS run=00Z \
-          begin=6 end=7 step=1 auto=XML $DAY_ARG \
+          begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=1 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Export HRDPS XML (hours 8-9)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=HRDPS run=00Z \
-          begin=8 end=9 step=1 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Export HRDPS XML (hours 10-11)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=HRDPS run=00Z \
-          begin=10 end=11 step=1 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Export HRDPS XML (hours 12-13)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=HRDPS run=00Z \
-          begin=12 end=13 step=1 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Export HRDPS XML (hours 14-15)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=HRDPS run=00Z \
-          begin=14 end=15 step=1 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Export HRDPS XML (hours 16-17)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=HRDPS run=00Z \
-          begin=16 end=17 step=1 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Export HRDPS XML (hours 18-19)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=HRDPS run=00Z \
-          begin=18 end=19 step=1 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Export HRDPS XML (hours 20-21)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=HRDPS run=00Z \
-          begin=20 end=21 step=1 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-        # Same output file every time (no outdir= override): App.java's
-        # exportRunSamplesXML reads the file the prior steps wrote and
-        # folds its legend + samples in before writing again, so each
-        # step merges into the ones before it rather than overwriting.
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
-        name: HRDPS-xml-output
+        name: HRDPS-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}
         path: output/**/*.xml
         if-no-files-found: error
         retention-days: 7
@@ -616,7 +550,7 @@ jobs:
       - REPS00Z-006-021
       - GDPS00Z-006-021
       - RDPS00Z-006-021
-      - HRDPS00Z-006-021
+      - HRDPS00Z-006-048
       - GFS00Z-006-021
       - HRRR00Z-006-021
 
@@ -627,7 +561,12 @@ jobs:
     - name: Download All Domain XML Artifacts
       uses: actions/download-artifact@v7
       with:
-        pattern: '*-xml-output'
+        # HRDPS00Z-006-048's own 22 matrix instances each upload their
+        # own artifact named "HRDPS-xml-output-<begin>-<end>" (not the
+        # bare "HRDPS-xml-output" every other domain's single job
+        # uses), so the trailing '*' here is needed to catch those too -
+        # '*-xml-output' alone would silently drop every HRDPS range.
+        pattern: '*-xml-output*'
         path: all-xml
 
     - name: Merge All Domains Into One File Per Location
