@@ -12,9 +12,12 @@ developed by [Mojtaba Samimi
     -   [Clone using HTTPS](#clone-using-https)
     -   [Build using command line](#build-using-command-line)
     -   [Run using command line](#run-using-command-line)
+-   [Command-line usage](#command-line-usage)
 -   [Graphical User Interface](#graphical-user-interface)
 -   [Supported forecast models](#supported-forecast-models)
+-   [Output format](#output-format)
 -   [Fetching live forecast data reliably](#fetching-live-forecast-data-reliably)
+-   [Automated export pipeline](#automated-export-pipeline)
 -   [Additional resources](#additional-resources)
 
 ------------------------------------------------------------------------
@@ -62,6 +65,62 @@ git clone https://github.com/archmoj/grib2_solarchvision.git --depth 1
 ./gradlew run
 ```
 
+
+# Command-line usage
+
+Everything the application does - domain selection, the forecast
+window, which layers and levels to fetch, where output goes - is
+driven by plain `KEY=value` command-line arguments, read in
+`parseArgs()`. The same arguments work whether the application opens
+its normal GUI or runs headlessly for export (see
+[Automated export pipeline](#automated-export-pipeline), below).
+
+| Argument | Meaning |
+|---|---|
+| `domain=<name>` | The forecast domain to run - `GDPS`, `GEPS`, `RDPS`, `REPS`, `HRDPS`, `GFS`, `HRRR`, and others under active development (see [Supported forecast models](#supported-forecast-models)) |
+| `run=<hour>Z` | Which model run to use, e.g. `run=00Z` |
+| `day=` / `month=` / `year=` | Which calendar date that run belongs to; each defaults to today when omitted |
+| `begin=<hours>` / `end=<hours>` / `step=<hours>` | The forecast-hour window to fetch, and the sampling interval within it |
+| `attempt=<n>` | How many times a single forecast hour's fetch is retried before it counts as a real miss, ruling out a one-off network blip |
+| `giveup=<n>` | How many consecutive forecast-hour misses (after `attempt` retries each) an optional layer tolerates before this run stops trying it at all |
+| `levels+=<name>` | Adds a vertical level to fetch - `surface`, `40m`, `80m`, `120m`, or an isobaric level such as `ISBL_0850` |
+| `layers+=<name>` | Adds a layer that is written to the exported output |
+| `layers:=<name>` | Adds a layer that is fetched only to feed a derived layer and is never written to the output itself - `windU`/`windV` feeding `windspd`/`winddir` is the running example in every config file here |
+| A `?` right before either layer form, e.g. `layers+=?rainaccum` | Marks that layer optional: this domain not publishing it doesn't fail the run, it just excludes that layer (see [Fetching live forecast data reliably](#fetching-live-forecast-data-reliably)) |
+| `stationAndNearbyPoints+=<km>,<lat>,<lon>[,<name>]` | One named export location per occurrence; `<km>=0` collapses it to the single nearest grid point, a larger radius samples a neighborhood around it; `<name>` is optional and becomes both the output filename and the XML root's own `name=` attribute |
+| `auto=XML` | Runs headlessly and exports XML instead of opening the GUI |
+| `tmpdir=` / `outdir=` / `prefix=` | Where temporary GRIB2 downloads and the exported XML are written, and how many digits to zero-pad the output filename's run-timestamp prefix to |
+
+Arguments are typically collected in a plain-text file and passed
+together rather than typed individually - see
+[`test/grid/XML_config.txt`](test/grid/XML_config.txt) for a complete,
+real example:
+
+```text
+levels+=surface
+
+layers+=drybulb
+layers:=windU
+layers:=windV
+layers+=windspd
+layers+=winddir
+layers+=?meanpressure
+layers+=cloudcover
+layers+=?relhum
+layers+=?precipitation
+layers+=?rainaccum
+layers+=?snowaccum
+layers+=?freezingrainaccum
+layers+=?icepelletsaccum
+layers+=?visibility
+
+stationAndNearbyPoints+=50,43.677222,-79.630556,TORONTO_PEARSON_INTL_ON_CA
+stationAndNearbyPoints+=50,45.466667,-73.75,MONTREAL_DORVAL_QC_CA
+stationAndNearbyPoints+=50,49.195,-123.181944,VANCOUVER_INTL_BC_CA
+
+attempt=2
+giveup=3
+```
 
 # Graphical User Interface
 
@@ -140,6 +199,49 @@ A few details worth knowing if you're working with this data:
 Two further domains are planned but not yet decoded: GEFS (NOAA's
 global ensemble, the counterpart to GEPS) and ECMWF's IFS.
 
+# Output format
+
+`auto=XML` writes one file per `stationAndNearbyPoints+=` location,
+named `<run-timestamp>_<location-name>_all-models.xml`. Its root
+carries that location's own name and coordinates:
+
+```xml
+<grib2_solarchvision name="Toronto" latitude="43.6532" longitude="-79.3832">
+```
+
+A `<head>` block declares every parameter actually present in the
+file - GRIB2's own `discipline|category|number|surfaceType` identifying
+tuple, a human-readable name, and a unit - plus one `<model>` entry
+per domain that contributed to it, tagged with its originating
+center:
+
+```xml
+<parameter id="0|0|0|103" name="Temperature" unit="C"/>
+<model id="GDPS" center_id="54" center="Canadian Meteorological Centre (CMC)"/>
+```
+
+The `<body>` is a flat list of `<sample>` elements, one per
+parameter/forecast-hour/model combination, each self-describing
+enough to use on its own - which model and run it came from, the
+exact point it was sampled at and how far that point is from the
+requested location (`dist_km`, nonzero once `stationAndNearbyPoints+=`
+asks for a neighborhood rather than the single nearest point), and
+the forecast and valid time:
+
+```xml
+<sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506"
+        lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0"
+        model_id="GDPS" run_time="2026120500">11.04</sample>
+```
+
+This is deliberately denormalized - every sample repeats its own
+model, run, and location rather than pointing back into a shared
+table - so a downstream reader can take one `<sample>` at a time
+without first holding the whole file's structure in mind. That is
+exactly how `solarchvision_bim`'s own `Use Collection of Forecasts
+<filename>` importer reads it back in (see that project's own
+[README](../../README.md#related-projects)).
+
 # Fetching live forecast data reliably
 
 Decoding a domain's own GRIB2 format is only part of the job. Getting
@@ -190,6 +292,32 @@ anywhere in the output file itself.
     endpoint reliably honours a plain `HEAD` - before ever committing
     to a full fetch for a layer a given domain may not publish at
     all.
+
+# Automated export pipeline
+
+The [`xml-export.yml`](.github/workflows/xml-export.yml) GitHub
+Actions workflow runs this same `auto=XML` export on a schedule,
+split into a matrix of jobs so no single run has to fetch an entire
+domain's forecast window in one shot:
+
+-   **`export-domains`** runs one job per (domain, forecast-hour
+    chunk) - close to 150 of them at once - each invoking `auto=XML`
+    for a handful of forecast hours and uploading its own slice of
+    XML as its own artifact.
+-   **`collect-all-models`** downloads every one of those slices,
+    groups them by export location - derived from
+    [`test/grid/XML_config.txt`](test/grid/XML_config.txt)'s own
+    `stationAndNearbyPoints+=` entries, not by splitting the
+    filename, so a location or domain name that happens to contain
+    an underscore can't be misread as a separator - and merges each
+    location's own slices into one
+    `<run-timestamp>_<location>_all-models.xml` with
+    [`.github/scripts/merge_xml_samples.py`](.github/scripts/merge_xml_samples.py).
+-   The merged file for each location is kept for 16 days, long
+    enough to compare a forecast against what actually happened once
+    the forecast window has passed; the intermediate per-chunk
+    artifacts are kept for 1 or 7 days - just long enough to debug a
+    failed run, not meant to be a durable archive on their own.
 
 # Additional resources
 ## [BIM6D Presentation](https://www.dropbox.com/scl/fi/vyfqllzj7hnb3rhvpnwus/BatimentDurable_MojtabaSamimi_20171123.pdf?rlkey=lzpoqyu59vp8wb4qidqtradaw&e=1)
