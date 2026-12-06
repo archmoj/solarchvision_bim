@@ -4223,6 +4223,52 @@ public class App extends PApplet {
     return b;
   }
 
+  // Central console logging - same ANSI constants and printError()
+  // styling as solarchvision_bim's own uiConsoleBar.pde (the sibling
+  // repo this is vendored into), kept to just the subset this tool
+  // actually needs (no logLevel/GUI gating here, since this is a
+  // plain command-line fetch tool, not the BIM app's windowed UI).
+  // Added 2026-12-06 for the optional-layer retry/giveup messages
+  // below (search printSkipped/printGiveup/printError in
+  // DOWNLOAD_DATA_GRID). Always emits the ANSI codes, same as
+  // solarchvision_bim's own printError()/printFeedback() do (they
+  // gate on logLevel/GUI mode, not on terminal type) - deliberately
+  // not gated on System.console() here either, since that returns
+  // null under "./gradlew run" even in a normal interactive
+  // terminal, which would have silently disabled color in the most
+  // common way this tool gets invoked. If output is ever piped to a
+  // log file, the raw escape codes will show up as literal text
+  // there - same trade-off the sibling app already accepts.
+  final String ANSI_RESET    = "\u001B[0m";
+  final String ANSI_RED      = "\u001B[31m";
+  final String ANSI_YELLOW   = "\u001B[33m";
+  final String ANSI_RED_BG   = "\u001B[41m";
+
+  final String ERROR_HEAD = "<Error>: ";
+  final String SKIP_HEAD  = "Skipped: ";
+  final String GIVEUP_HEAD = "Giveup: ";
+
+  // Fatal/required-layer failures - red text on a red background,
+  // same combination solarchvision_bim's own printError() uses, so a
+  // crash reads the same way in either app's console output.
+  void printError (String txt) {
+    println("\n" + ERROR_HEAD + ANSI_YELLOW + ANSI_RED_BG + txt + ANSI_RESET);
+  }
+
+  // A single optional-layer forecast hour miss, or a quiet
+  // already-given-up skip - plain yellow, nothing alarming.
+  void printSkipped (String txt) {
+    println(ANSI_YELLOW + SKIP_HEAD + txt + ANSI_RESET);
+  }
+
+  // The one-time event of a (layer, level) crossing the giveup
+  // threshold - same yellow family as printSkipped but on a red
+  // background, to stand out from the routine single-hour misses
+  // around it without being as alarming as a full printError().
+  void printGiveup (String txt) {
+    println(ANSI_YELLOW + ANSI_RED_BG + GIVEUP_HEAD + txt + ANSI_RESET);
+  }
+
   float FLOAT_r_Earth_km = 6367.470f;
 
   int STUDY_O_scale = 127;
@@ -5058,7 +5104,10 @@ public class App extends PApplet {
     println("=============================================================");
     println(DATA_skippedOptionalLayers.length + " optional layer fetch(es) were skipped during this run:");
     for (int i = 0; i < DATA_skippedOptionalLayers.length; i++) {
-      println("  - " + DATA_skippedOptionalLayers[i]);
+      // printSkipped() already prefixes its own SKIP_HEAD marker, so
+      // each summary line reads the same as it did live, just grouped
+      // together here instead of scattered through the console.
+      printSkipped(DATA_skippedOptionalLayers[i]);
     }
     println("=============================================================");
   }
@@ -5400,6 +5449,7 @@ public class App extends PApplet {
 
                       if (DATA_optionalLayers[layerID]) {
                         String msg;
+                        boolean crossedGiveupThreshold = false;
 
                         if (alreadyGivenUp) {
                           // No network call was even made this time
@@ -5408,21 +5458,32 @@ public class App extends PApplet {
                           // the end-of-run summary.
                           msg = what + " - gave up on this layer+level after " +
                             DATA_OptionalGiveup + " consecutive misses, not retrying";
+                          printSkipped(msg);
                         }
                         else {
                           DATA_consecutiveFailures[layerID][levelID] += 1;
+                          crossedGiveupThreshold =
+                            DATA_consecutiveFailures[layerID][levelID] >= DATA_OptionalGiveup;
 
                           msg = what + " - optional layer fetch failed after " +
                             max(1, DATA_OptionalAttempt) + " attempt(s) (" +
                             DATA_consecutiveFailures[layerID][levelID] + "/" + DATA_OptionalGiveup +
                             " consecutive misses for this layer+level)";
 
-                          if (DATA_consecutiveFailures[layerID][levelID] >= DATA_OptionalGiveup) {
+                          if (crossedGiveupThreshold) {
                             msg += " - giving up on this layer+level for the rest of this run";
+                            printGiveup(msg);
+                          }
+                          else {
+                            printSkipped(msg);
                           }
                         }
 
-                        println(msg);
+                        // Stored plain (no ANSI codes) so the
+                        // end-of-run summary can re-color it itself
+                        // (search printSkippedOptionalLayersSummary) -
+                        // keeps color a presentation concern, not
+                        // baked into the data.
                         DATA_skippedOptionalLayers = (String[]) concat(DATA_skippedOptionalLayers, new String[] {msg});
 
                         // Sized by DATA_numLayers/DATA_numLevels (known
@@ -5470,7 +5531,7 @@ public class App extends PApplet {
                         // silent-failure regression from that change.
                         String msg = "REQUIRED LAYER FAILED: " + what + " - aborting after " +
                           max(1, DATA_OptionalAttempt) + " attempt(s).";
-                        println("ERROR: " + msg);
+                        printError(msg);
                         throw new RuntimeException(msg);
                       }
                     }
