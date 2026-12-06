@@ -3260,6 +3260,16 @@ around.
     `Use Climate Archive`, `Use Ensemble Observation`,
     `Use NAEFS Forecast`: choose which data source feeds the
     current study
+-   `Use Collection of Forecasts <filename>`: same idea, for a
+    `grib2_solarchvision` export instead of NAEFS - one file holding
+    every domain it covers (HRDPS, HRRR, RDPS, REPS, GDPS, GEPS, GFS),
+    merged into the current study the same way `Use NAEFS Forecast`
+    merges NAEFS's own. Unlike NAEFS, there's no fixed per-station/
+    per-date path to derive this one from, so a filename is required
+    when run from a script or `RUN=`. Typed bare from the menu (no
+    filename), it opens its own file-open dialog instead, the same as
+    `Open`/`Import *` above do, defaulting to the project's
+    `data/GRIB2` folder
 -   `Advance Troposphere Time`, `Rewind Troposphere Time`: step the
     troposphere map's displayed hour forward/backward
 
