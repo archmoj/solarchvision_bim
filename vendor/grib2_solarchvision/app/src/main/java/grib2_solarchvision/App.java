@@ -10,6 +10,7 @@ import gifAnimation.*;
 
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.LinkedHashSet;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -1333,11 +1334,21 @@ public class App extends PApplet {
 
 
     DATA_numLevels = DATA_allLevels.length;
-    DATA_numLayers = DATA_allLayers.length;
     DATA_numMembers = PApplet.parseInt(DATA_allDomains[Current_domainID][DOMAIN_PROPERTY09]);
     if (DATA_ModelStep == -1) { // use the default interval value of the model, if the interval is not defined by the arguments
       DATA_ModelStep = PApplet.parseInt(DATA_allDomains[Current_domainID][DOMAIN_PROPERTY10]);
     }
+
+    // Drops an optional layer entirely (from DATA_allLayers itself,
+    // before DATA_numLayers below is fixed) if this domain publishes
+    // it at none of a few probed forecast hours - so allDataValues
+    // (see "Allocating memory to main data" further down) never pays
+    // for a layer's slot across every time/level/member/gridpoint
+    // when that layer will never produce real data this run at all.
+    // Needs DATA_ModelStep resolved above first.
+    dropOptionalLayersUnavailableForThisDomain();
+
+    DATA_numLayers = DATA_allLayers.length;
     DATA_numTimes = 1 + floor((DATA_ModelEnd - DATA_ModelBegin) / DATA_ModelStep);
 
     if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY02].equals("NOAA")) {
@@ -2501,6 +2512,105 @@ public class App extends PApplet {
     }
 
     return l;
+  }
+
+  // CMC/NOAA only - ECMWF's own per-hour .index lookup already
+  // covers every layer in one shared, cheap request, so there's
+  // nothing to pre-check there. Rebuilds DATA_allLayers/DATA_recLayers
+  // /DATA_optionalLayers in place, dropping any optional layer absent
+  // at every one of a few probed forecast hours (not just the first -
+  // forecast hour 0 itself is known to lack proper files for several
+  // accumulation-type fields even on domains that publish them
+  // reliably from hour 1 onward, so a single-hour check could wrongly
+  // drop a layer we'll actually need). Required layers are never
+  // probed or dropped - a required layer missing entirely still
+  // aborts the run via the usual fetchFailed handling, as before.
+  void dropOptionalLayersUnavailableForThisDomain () {
+    if (!DATA_allDomains[Current_domainID][DOMAIN_PROPERTY02].equals("CMC") &&
+        !DATA_allDomains[Current_domainID][DOMAIN_PROPERTY02].equals("NOAA")) {
+      return;
+    }
+
+    LinkedHashSet<Integer> probeHours = new LinkedHashSet<Integer>();
+    probeHours.add(DATA_ModelBegin);
+    probeHours.add(min(DATA_ModelBegin + DATA_ModelStep, DATA_ModelEnd));
+    probeHours.add(min(DATA_ModelBegin + 2 * DATA_ModelStep, DATA_ModelEnd));
+
+    int savedModelTime = DATA_ModelTime;
+    String savedFilename = DATA_Filename;
+
+    int[] newAllLayers = new int[0];
+    boolean[] newRecLayers = new boolean[0];
+    boolean[] newOptionalLayers = new boolean[0];
+
+    for (int layerID = 0; layerID < DATA_allLayers.length; layerID++) {
+      boolean keep = true;
+
+      if (DATA_optionalLayers[layerID]) {
+        boolean foundAtAnyProbeHour = false;
+        String lastTriedFilename = "";
+
+        for (int levelID = 0; (levelID < DATA_allLevels.length) && !foundAtAnyProbeHour; levelID++) {
+          for (int hour : probeHours) {
+            DATA_ModelTime = hour;
+            DATA_Filename = getGrib2Filename(hour, DATA_allLayers[layerID], DATA_allLevels[levelID]);
+            lastTriedFilename = DATA_Filename;
+
+            if (probeUrlExists(getGrib2Link())) {
+              foundAtAnyProbeHour = true;
+              break;
+            }
+          }
+        }
+
+        if (!foundAtAnyProbeHour) {
+          keep = false;
+          printSkipped("domain=" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01] +
+            " file=" + lastTriedFilename +
+            " - optional layer not available at any of " + probeHours.size() +
+            " probed forecast hour(s) for this domain - excluded from this run entirely, no memory allocated for it");
+        }
+      }
+
+      if (keep) {
+        newAllLayers = (int[]) concat(newAllLayers, new int[] { DATA_allLayers[layerID] });
+        newRecLayers = (boolean[]) concat(newRecLayers, new boolean[] { DATA_recLayers[layerID] });
+        newOptionalLayers = (boolean[]) concat(newOptionalLayers, new boolean[] { DATA_optionalLayers[layerID] });
+      }
+    }
+
+    DATA_allLayers = newAllLayers;
+    DATA_recLayers = newRecLayers;
+    DATA_optionalLayers = newOptionalLayers;
+
+    DATA_ModelTime = savedModelTime;
+    DATA_Filename = savedFilename;
+  }
+
+  // A 1-byte ranged GET rather than HEAD: some of these URLs (NOAA's
+  // grib-filter CGI endpoints in particular) are dynamic, not static
+  // files, and a HEAD request isn't reliably honored by every such
+  // endpoint the way a plain ranged GET is. 200 (server ignored the
+  // range, sent the whole thing) or 206 (partial content) both mean
+  // the file exists; anything else, or a thrown exception, means it
+  // doesn't - same "absent" treatment either way.
+  boolean probeUrlExists (String link) {
+    try {
+      HttpClient client = HttpClient.newHttpClient();
+
+      HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(link))
+        .header("Range", "bytes=0-0")
+        .GET()
+        .build();
+
+      HttpResponse<byte[]> response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
+      int status = response.statusCode();
+      return (status == 200) || (status == 206);
+    }
+    catch (Exception e) {
+      return false;
+    }
   }
 
   String getGrib2Filename (int k, int l, int h) {
