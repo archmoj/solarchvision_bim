@@ -4766,23 +4766,6 @@ public class App extends PApplet {
                     gridScanningModeRaw = myGrid.ScanningMode;
                     gridDataRepresentationTemplateNumber = myGrid.DataRepresentationTemplateNumber;
 
-                    if ((DATA_allLayers[layerID] == LAYER_windU) || (DATA_allLayers[layerID] == LAYER_windV)) {
-                      println("WIND GRID CHECK: domain=" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01] +
-                        " TypeOfProjection=" + gridTypeOfProjection +
-                        " ResolutionAndComponentFlags=" + gridResolutionAndComponentFlags +
-                        " gridRelative=" + windVectorsAreGridRelative() +
-                        " ScanningMode=" + gridScanningModeRaw +
-                        " ScanX=" + gridScanX +
-                        " ScanY=" + gridScanY +
-                        " DataRepTemplate=" + gridDataRepresentationTemplateNumber +
-                        " La1=" + gridLa1 +
-                        " Lo1=" + gridLo1 +
-                        " La2=" + gridLa2 +
-                        " Lo2=" + gridLo2 +
-                        " Nx=" + myGrid.Nx +
-                        " Ny=" + myGrid.Ny);
-                    }
-
                     gridNx = myGrid.Nx;
                     gridNy = myGrid.Ny;
 
