@@ -13,6 +13,7 @@ developed by [Mojtaba Samimi
     -   [Build using command line](#build-using-command-line)
     -   [Run using command line](#run-using-command-line)
 -   [Graphical User Interface](#graphical-user-interface)
+-   [Supported forecast models](#supported-forecast-models)
 -   [Additional resources](#additional-resources)
 
 ------------------------------------------------------------------------
@@ -70,6 +71,73 @@ Once loaded the UI would look like this depending on the selected parameters:
 </p>
 
 
+
+# Supported forecast models
+
+Seven domains are decoded today, from two operating centers -
+Environment and Climate Change Canada's Canadian Meteorological
+Centre (CMC) and NOAA's National Centers for Environmental Prediction
+(NCEP). Each pairs a global tier with a regional, higher-resolution
+one, and (except HRRR) a deterministic run with an ensemble
+counterpart at the same tier:
+
+| Domain | Full name | Center | Tier | Type | Resolution | Runs/day | This project's reach |
+|---|---|---|---|---|---|---|---|
+| GDPS | Global Deterministic Prediction System | CMC | Global | Deterministic | 15 km | 2 (00, 12Z) | 240 h (10 days) |
+| GEPS | Global Ensemble Prediction System | CMC | Global | Ensemble, 21 members | 0.5° (~39 km) | 2 (00, 12Z) | 384 h (16 days) |
+| RDPS | Regional Deterministic Prediction System | CMC | Regional | Deterministic | ~10 km | 4 (00/06/12/18Z) | 84 h (3.5 days) |
+| REPS | Regional Ensemble Prediction System | CMC | Regional | Ensemble, 21 members | 10 km | 4 (00/06/12/18Z) | 72 h (3 days) |
+| HRDPS | High Resolution Deterministic Prediction System | CMC | Regional, convection-allowing | Deterministic | ~2.5 km | 4 (00/06/12/18Z) | 48 h (2 days) |
+| GFS | Global Forecast System | NOAA/NCEP | Global | Deterministic | 0.25° (~25 km) | 4 (00/06/12/18Z) | 384 h (16 days) |
+| HRRR | High-Resolution Rapid Refresh | NOAA/NCEP | Regional (CONUS), convection-allowing | Deterministic | ~3 km | 24 (hourly) | 48 h (2 days) |
+
+A few details worth knowing if you're working with this data:
+
+-   **GEPS and REPS both use a "20+1" ensemble design** - 20
+    perturbed members plus one unperturbed control run, for the same
+    21-member total this project's own domain table carries for each
+    (`DOMAIN_PROPERTY09` in `App.java`) - confirmed directly against
+    ECCC's own GEPS/REPS data pages. It's the same underlying design
+    at two different resolutions, not a coincidence.
+-   **GDPS/GEPS run only twice a day (00Z, 12Z); every other CMC
+    domain here runs four times a day (00/06/12/18Z).** The
+    global tier's heavier compute cost is the reason - a 10-day (GDPS)
+    or 16-day (GEPS) forecast is far more expensive to produce than a
+    regional domain's 2-to-3.5-day one, so CMC runs the global tier
+    half as often.
+-   **GFS's time step isn't constant: hourly output for the first 120
+    hours, then 3-hourly out to 384 hours** - confirmed both live
+    (NOAA's own NOMADS directory listing) and directly in NOAA/EMC's
+    own documentation. HRRR is the opposite case: its *reach*
+    isn't constant - "it is integrated to 48 hours for the 00/06/12/18
+    UTC cycles and to 18 hours for every other cycle" (NOAA/EMC's own
+    wording), which is exactly why this project's pipeline hardcodes
+    `run=00Z` for every domain: an off-cycle HRRR run would silently
+    cap out at 18h instead of 48h.
+-   **GEPS actually reaches much further than the 384h (16-day) this
+    project captures** - "from the current day out to 16 days into
+    the future (up to 32 days once a week)" per ECCC, and its own
+    forecast-hour folders confirm an even longer 936h (39-day) reach
+    specifically on Monday/Thursday 00Z runs, stepped at 6h beyond
+    hour 192 either way. This project deliberately stays at the
+    standard 384h/16-day reach every day of the week, rather than
+    varying the window by day-of-week.
+-   **HRDPS and HRRR are both "convection-allowing" models** - under
+    5 km grid spacing, fine enough to resolve individual storm cells
+    directly rather than relying on a cumulus parameterization scheme,
+    the way every coarser domain in this table does. That's the
+    meaningful distinction behind "high resolution" here, not just a
+    smaller number on the grid-spacing column.
+-   **RDPS's and HRRR's own real reach (84h and 48h) were only
+    discovered to be longer than this project's domain-table
+    constants claimed** (which had gone stale at 54h and 15h
+    respectively) by checking live against MSC Datamart/NOMADS
+    directly, rather than trusting those constants - see
+    `App.java`'s `DATA_allDomains` table and its own inline comments
+    on each row for the live-confirmation dates.
+
+Two further domains are planned but not yet decoded: GEFS (NOAA's
+global ensemble, the counterpart to GEPS) and ECMWF's IFS.
 
 # Additional resources
 ## [BIM6D Presentation](https://www.dropbox.com/scl/fi/vyfqllzj7hnb3rhvpnwus/BatimentDurable_MojtabaSamimi_20171123.pdf?rlkey=lzpoqyu59vp8wb4qidqtradaw&e=1)

@@ -33,6 +33,13 @@ scheduling features already consume, so those features keep working
 unchanged while gaining access to this richer, higher-resolution,
 planet-wide picture alongside NAEFS, not instead of it.
 
+For what each of these seven domains actually is - operating center,
+native resolution, how often it runs, ensemble size where relevant,
+and a few operational quirks worth knowing (GDPS/GEPS's own slower
+run cadence, GFS's non-constant time step, why HRRR's reach depends
+on which cycle you ask for) - see [`vendor/grib2_solarchvision`'s own
+README](vendor/grib2_solarchvision/README.md#supported-forecast-models).
+
 # Table of contents
 
 -   [Requesting a location](#requesting-a-location)
@@ -254,19 +261,45 @@ Three independent CLI options shape what gets decoded and exported for
 a given domain:
 
 -   `run=HHZ` - which model cycle to use (e.g. `run=00Z`). Each
-    domain's own release cadence applies - some issue a handful of
-    runs a day, others (e.g. HRRR) issue a new run every hour - and
-    nothing here validates that a given run actually exists for a
-    given domain; that's left to the caller.
--   `step=N` - the forecast-hour increment between samples (currently
-    tested at a 3-hour step, finer than NAEFS's fixed 6-hour step).
+    domain's own release cadence applies - GDPS/GEPS issue 2 runs a
+    day, every other CMC domain here issues 4, and HRRR issues a new
+    run every hour (see [Supported forecast
+    models](vendor/grib2_solarchvision/README.md#supported-forecast-models)
+    for each domain's own cadence) - and nothing here validates that a
+    given run actually exists for a given domain; that's left to the
+    caller. The scheduled CI pipeline (see [Merging across
+    domains](#merging-across-domains)) hardcodes `run=00Z` for every
+    domain, partly for consistency and partly because HRRR's own reach
+    actually depends on it - an off-cycle HRRR run only reaches 18h,
+    not 48h.
+-   `step=N` - the forecast-hour increment between samples. No longer
+    a single value across every domain: each domain here is sampled at
+    whatever step its own live data actually supports, confirmed
+    directly against MSC Datamart or NOAA's NOMADS rather than
+    assumed - 1h for HRDPS and HRRR (neither publishes a 3h variant of
+    every field), 3h for GDPS/RDPS/REPS, and a step that changes
+    partway through the window for GEPS (3h to hour 192, then 6h) and
+    GFS (1h to hour 120, then 3h) - each matching that domain's own
+    real data exactly rather than a step imposed on it. All finer than
+    NAEFS's fixed 6-hour step.
 -   `begin=N end=N` - the forecast-hour window to export, in the same
-    units as `step`. A longer window on the global domains, to match
-    NAEFS's own 16-day reach, is planned.
+    units as `step`. Every domain here is now sampled out to its own
+    real forecast reach, not a shared placeholder window: 384h for
+    GEPS and GFS, 240h for GDPS, 84h for RDPS, 72h for REPS, and 48h
+    for HRDPS and HRRR - each confirmed directly against live data
+    rather than assumed from a possibly-stale domain-table constant
+    (RDPS's and HRRR's own constants had in fact gone stale, at 54h
+    and 15h respectively, before being corrected to match what's
+    actually live).
 
 None of these are tied together - a domain can, in principle, be
 sampled at whatever step and window its own native output actually
-supports.
+supports. In practice, the scheduled CI pipeline runs every domain as
+a matrix of many small, parallel `begin`/`end`/`step` ranges rather
+than one long request per domain, purely to keep each individual job
+short and its own memory bounded - see
+[`.github/workflows/xml-export.yml`](vendor/grib2_solarchvision/.github/workflows/xml-export.yml)
+for the exact ranges.
 
 # Merging across domains
 
@@ -340,8 +373,14 @@ file trimmed down to its ring0 samples at one forecast hour.
 
 -   Growing domain coverage further: GEFS and ECMWF's IFS directly
     (both currently absent - only GEPS, REPS, GDPS, RDPS, HRDPS, GFS,
-    and HRRR are decoded today), and extending the forecast window on
-    the long-range global domains toward NAEFS's own 16-day reach.
+    and HRRR are decoded today). The forecast window itself is no
+    longer the gap it once was - GEPS and GFS already reach 384h (16
+    days, matching NAEFS's own reach); GDPS reaches 240h (10 days),
+    its own real maximum rather than a 16-day target, since GDPS is
+    deterministic and doesn't run that far out at all. GEPS does
+    reach even further still (up to 936h/39 days) on Monday/Thursday
+    00Z runs specifically - not pursued here, to keep every day's
+    export the same shape.
 -   Visibility and accumulated precipitation by type (rain, snow,
     freezing rain, ice pellets): the
     `LAYER_rainaccum`/`LAYER_snowaccum`/`LAYER_freezingrainaccum`/
