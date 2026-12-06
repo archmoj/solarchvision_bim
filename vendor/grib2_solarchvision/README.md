@@ -54,6 +54,8 @@ format allows.
 
 The code and documentation are released under the [GPL
 v2](https://github.com/archmoj/grib2_solarchvision/blob/master/LICENSE.md).
+See [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md) for acknowledgements
+and thanks.
 
 # Installation
 
