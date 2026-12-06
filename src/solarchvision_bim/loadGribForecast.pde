@@ -13,3 +13,23 @@
 void load_gribForecast(String filename) {
   println("load_gribForecast: not yet implemented (filename=" + filename + ")");
 }
+
+// Shared by both entry points to "Use Collection of Forecasts" (actions.pde's
+// own putAction, for console/RUN=; _fileSelected_UseCollectionOfForecasts(),
+// fileSelected.pde, for the menu's file-open dialog) - same currentDataSource/
+// STUDY.daysMergedCount/flag/revise() shape "Use NAEFS Forecast" uses for
+// itself, just with an explicit filename in place of NAEFS's own
+// derive-the-path-from-TIME logic.
+void useCollectionOfForecasts(String filename) {
+  currentDataSource = dataID_ensembleForecast;
+  STUDY.daysMergedCount = 1;
+
+  gribForecastShouldLoad = true;
+  gribForecastFilename = filename;
+  load_gribForecast(filename);
+
+  WIN3D.revise();
+  STUDY.revise();
+  UI_rollout.revise();
+  UI_caseBar.revise();
+}

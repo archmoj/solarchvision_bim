@@ -255,6 +255,7 @@ class UI_menuBar {
       "Use Climate Archive",
       "Use Ensemble Observation",
       "Use NAEFS Forecast",
+      "Use Collection of Forecasts",
       ___divider___,
       "Update Climate Typical Year",
       "Update Climate Engineering",

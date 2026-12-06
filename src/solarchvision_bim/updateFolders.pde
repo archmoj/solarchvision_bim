@@ -25,6 +25,13 @@ void update_project_folders () {
 
   Folder_naefsForecast = Folder_Project + "/data/NAEFS";
   Folder_ensembleObservation = Folder_Project + "/data/SWOB";
+  // Default starting folder for the "Use Collection of Forecasts" file
+  // dialog (fileSelected.pde) - there's no fixed per-station layout here
+  // the way Folder_naefsForecast's own "/data/NAEFS" has, since
+  // grib2_solarchvision's own output is one file per station rather than
+  // per-domain-per-station; this just gives the dialog a sensible place
+  // to open to.
+  Folder_gribForecast = Folder_Project + "/data/GRIB2";
 
   Folder_Shadings = Folder_Project + "/shadings";
 
@@ -53,6 +60,7 @@ String Folder_climateEngineering;
 String Folder_climateArchive;
 String Folder_ensembleObservation;
 String Folder_naefsForecast;
+String Folder_gribForecast;
 String Folder_GEOMET;
 
 String Folder_Coordinates;

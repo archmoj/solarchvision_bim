@@ -1868,6 +1868,32 @@ void build_allActions() {
     WORLD.naefsForecastDisplayNear = true;
   });
 
+  // grib2_solarchvision's own exported XML ("Collection of Forecasts" -
+  // GLOBAL_AND_HIGH_RESOLUTION_FORECASTS.md) - unlike every "Use X" action
+  // above, there's no fixed per-station/per-date path to derive on its own
+  // (NAEFS's 539-station list has no equivalent here yet - see
+  // input/coordinates/GRIB2.txt's 3 fixed stations), so this one takes the
+  // file to load as its own argument instead. currentDataSource is set to
+  // the SAME dataID_ensembleForecast id NAEFS uses (not a new id), and the
+  // data goes into the same ensembleForecastValues/Flags arrays, so every
+  // post-processing step already written against that id (setDataFlags,
+  // postProcess_fillGaps, the solar-forecast calcs, etc.) keeps working
+  // unchanged. Marker/label display for these stations isn't built yet, so
+  // this leaves WORLD's marker-visibility flags untouched for now (phase 1).
+  // Unlike every putAction above, this one is deliberately dual-mode: with
+  // a filename argument (console/RUN=, same as every other scripted
+  // action here) it loads straight away; with none (a plain menu click)
+  // it opens the same "Select a Collection of Forecasts file to open:"
+  // dialog Import OBJ/IFC/etc. use for themselves (selectFile_
+  // UseCollectionOfForecasts(), fileSelected.pde) and the dialog's own
+  // callback calls useCollectionOfForecasts() right back - one shared
+  // helper either way, so the UI and the command line always do exactly
+  // the same thing once a filename is in hand.
+  putAction("Use Collection of Forecasts", (args) -> {
+    if (args.length < 2) { selectFile_UseCollectionOfForecasts(); return; }
+    useCollectionOfForecasts(args[1]);
+  });
+
   putAction("Active Shade", () -> {
     WIN3D.impactTypeIndex = Impact_ACTIVE;
 

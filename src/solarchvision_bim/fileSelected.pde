@@ -1982,6 +1982,42 @@ void _fileSelected_RunScript (File selectedFile) {
   }
 }
 
+// "Use Collection of Forecasts" (actions.pde) - same shape as
+// selectFile_RunScript()/_fileSelected_RunScript() just above: a plain
+// open-existing-file dialog, no import-options dialog or 3D scene change
+// to arm/disarm the way the OBJ/IFC/etc. pairs above need. Folder_
+// gribForecast (updateFolders.pde) is just a sensible starting point -
+// there's no fixed filename to default to the way NAEFS's own per-station
+// names let its own actions skip a dialog entirely.
+void selectFile_UseCollectionOfForecasts () {
+  // See isFileOperationInProgress's own comment (globalFunctions.pde)
+  // for why - set here too, not just inside
+  // _fileSelected_UseCollectionOfForecasts() itself, so the UI is
+  // disabled for the native dialog's own open/pick/cancel window as
+  // well; _fileSelected_UseCollectionOfForecasts() clears it again on
+  // every outcome.
+  isFileOperationInProgress = true;
+  selectInput("Select a Collection of Forecasts file to open:", "_fileSelected_UseCollectionOfForecasts", new File(Folder_gribForecast + "/_.xml"));
+}
+
+void _fileSelected_UseCollectionOfForecasts (File selectedFile) {
+  // See isFileOperationInProgress's own comment (globalFunctions.pde)
+  // for why - set here too (not just in
+  // selectFile_UseCollectionOfForecasts(), above), since actions.pde's
+  // own "Use Collection of Forecasts <filename>" console action can
+  // reach useCollectionOfForecasts() directly, with a path already
+  // given, bypassing this dialog entirely. Cleared at each of this
+  // function's own 2 exit points below.
+  isFileOperationInProgress = true;
+
+  if (selectedFile == null) {
+    isFileOperationInProgress = false;
+  } else {
+    useCollectionOfForecasts(_getSelectedFile(selectedFile));
+    isFileOperationInProgress = false;
+  }
+}
+
 String _getSelectedFile(File selectedFile) {
   return selectedFile.getAbsolutePath().replace(char(92), '/');
 }
