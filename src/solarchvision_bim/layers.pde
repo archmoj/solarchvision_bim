@@ -128,6 +128,68 @@ LAYER LAYER_precipitation = new LAYER(
   "APCP-SFC"
 );
 
+// The 5 layers below are grib2_solarchvision-only (via "Use Collection of
+// Forecasts" / load_gribForecast() in loadGribForecast.pde) - NAEFS has no
+// equivalent field for any of them. name="" for all 5, same convention as
+// LAYER_ceilingsky/dirnorrad/difhorrad/glohorrad/direffect/difeffect above:
+// downloadNAEFS.pde/updateNAEFS.pde both skip a layer whose name is empty,
+// so this keeps NAEFS's own download/update loop from trying (and failing)
+// to fetch a field that only exists in the grib2_solarchvision export.
+// Units are the raw GRIB2 ones, unconverted, per design decision. The
+// verticalUnitScale/Offset/NegativePadding values (display/graph-axis
+// scaling only, no effect on decoded data) are a first-pass guess, not
+// tuned against a real rendered chart yet.
+
+LAYER LAYER_rainrate = new LAYER(
+  4000.0,
+  0,
+  0,
+  "kg/m²/s",
+  "Surface Rain Precipitation Rate",
+  "Taux de précipitation de pluie à la surface",
+  ""
+);
+
+LAYER LAYER_snowrate = new LAYER(
+  4000.0,
+  0,
+  0,
+  "kg/m²/s",
+  "Surface Snow Precipitation Rate",
+  "Taux de précipitation de neige à la surface",
+  ""
+);
+
+LAYER LAYER_freezingrainrate = new LAYER(
+  4000.0,
+  0,
+  0,
+  "kg/m²/s",
+  "Surface Freezing Rain Precipitation Rate",
+  "Taux de précipitation de pluie verglaçante à la surface",
+  ""
+);
+
+LAYER LAYER_icepelletsrate = new LAYER(
+  4000.0,
+  0,
+  0,
+  "kg/m²/s",
+  "Surface Ice Pellets Precipitation Rate",
+  "Taux de précipitation de granules de glace à la surface",
+  ""
+);
+
+LAYER LAYER_visibility = new LAYER(
+  0.01,
+  0,
+  0,
+  "m",
+  "Surface Visibility",
+  "Visibilité à la surface",
+  ""
+);
+
 LAYER LAYER_developed = new LAYER(
   1,
   0,
@@ -152,6 +214,11 @@ LAYER[] allLayers = {
   LAYER_direffect,
   LAYER_difeffect,
   LAYER_precipitation,
+  LAYER_rainrate,
+  LAYER_snowrate,
+  LAYER_freezingrainrate,
+  LAYER_icepelletsrate,
+  LAYER_visibility,
   LAYER_developed
 };
 
