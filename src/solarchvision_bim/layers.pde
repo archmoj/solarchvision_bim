@@ -140,43 +140,57 @@ LAYER LAYER_precipitation = new LAYER(
 // scaling only, no effect on decoded data) are a first-pass guess, not
 // tuned against a real rendered chart yet.
 
-LAYER LAYER_rainrate = new LAYER(
-  4000.0,
+// These 4 switched from a rate to a 3-hour accumulation (matching the
+// app's existing 3h XML export/import step) after the rate fields
+// (RPRATE/SPRATE/FPRATE/IPRATE) turned out to be a dead end - confirmed
+// against NCEP's own table but not actually produced by any domain this
+// project uses. A live MSC Datamart listing (2026-12-06, 00Z run, fcst
+// hour 3) confirmed real accumulated-by-type fields do exist on GDPS/RDPS
+// ("Rain-Accum3h"/"Snow-Accum3h"/"FreezingRain-Accum3h"/"IcePellets-
+// Accum3h") and on HRDPS ("WEARN-Accum1h" etc. - no 3h variant exists
+// there, so HRDPS falls back to its finest available window, 1h). See
+// vendor App.java's DATA_ParameterLevel/getGrib2Filename for the per-
+// domain field names. NOAA side has no confirmed per-type accumulation
+// except snow (WEASD, wired to this same LAYER_snowaccum) - rain/
+// freezing-rain/ice-pellets stay empty there, consistent with this
+// project's "per domain, not unified" acceptance of uneven coverage.
+LAYER LAYER_rainaccum = new LAYER(
+  4.0,
   0,
   0,
-  "kg/m²/s",
-  "Surface Rain Precipitation Rate",
-  "Taux de précipitation de pluie à la surface",
+  "mm",
+  "Surface Accumulated Rain",
+  "Pluie accumulée à la surface",
   ""
 );
 
-LAYER LAYER_snowrate = new LAYER(
-  4000.0,
+LAYER LAYER_snowaccum = new LAYER(
+  4.0,
   0,
   0,
-  "kg/m²/s",
-  "Surface Snow Precipitation Rate",
-  "Taux de précipitation de neige à la surface",
+  "mm",
+  "Surface Accumulated Snow",
+  "Neige accumulée à la surface",
   ""
 );
 
-LAYER LAYER_freezingrainrate = new LAYER(
-  4000.0,
+LAYER LAYER_freezingrainaccum = new LAYER(
+  4.0,
   0,
   0,
-  "kg/m²/s",
-  "Surface Freezing Rain Precipitation Rate",
-  "Taux de précipitation de pluie verglaçante à la surface",
+  "mm",
+  "Surface Accumulated Freezing Rain",
+  "Pluie verglaçante accumulée à la surface",
   ""
 );
 
-LAYER LAYER_icepelletsrate = new LAYER(
-  4000.0,
+LAYER LAYER_icepelletsaccum = new LAYER(
+  4.0,
   0,
   0,
-  "kg/m²/s",
-  "Surface Ice Pellets Precipitation Rate",
-  "Taux de précipitation de granules de glace à la surface",
+  "mm",
+  "Surface Accumulated Ice Pellets",
+  "Granules de glace accumulés à la surface",
   ""
 );
 
@@ -214,10 +228,10 @@ LAYER[] allLayers = {
   LAYER_direffect,
   LAYER_difeffect,
   LAYER_precipitation,
-  LAYER_rainrate,
-  LAYER_snowrate,
-  LAYER_freezingrainrate,
-  LAYER_icepelletsrate,
+  LAYER_rainaccum,
+  LAYER_snowaccum,
+  LAYER_freezingrainaccum,
+  LAYER_icepelletsaccum,
   LAYER_visibility,
   LAYER_developed
 };

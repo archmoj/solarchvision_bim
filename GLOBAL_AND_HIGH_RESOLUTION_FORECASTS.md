@@ -342,32 +342,51 @@ file trimmed down to its ring0 samples at one forecast hour.
     (both currently absent - only GEPS, REPS, GDPS, RDPS, HRDPS, GFS,
     and HRRR are decoded today), and extending the forecast window on
     the long-range global domains toward NAEFS's own 16-day reach.
--   Visibility and precipitation-rate-by-type (rain, snow, freezing
-    rain, ice pellets): the `LAYER_rainrate`/`LAYER_snowrate`/
-    `LAYER_freezingrainrate`/`LAYER_icepelletsrate`/`LAYER_visibility`
-    mapping on the solarchvision_bim side, the matching
+-   Visibility and accumulated precipitation by type (rain, snow,
+    freezing rain, ice pellets): the
+    `LAYER_rainaccum`/`LAYER_snowaccum`/`LAYER_freezingrainaccum`/
+    `LAYER_icepelletsaccum`/`LAYER_visibility` mapping on the
+    solarchvision_bim side, the matching
     `layers+=`/`DATA_ParameterLevel` wiring on the vendor side, and
-    `test/grid/XML_layers.txt` all exist now - but checking NOAA's and
-    CMC's own published GRIB2 field documentation (not just this
-    project's code) turned up a real gap rather than just an unverified
-    guess: NCEP's own field table gives `RPRATE`/`SPRATE`/`FPRATE`/
-    `IPRATE` as the official abbreviations for the 4 rate fields, but
-    none of them actually appear in any real operational inventory
-    checked (HRRR's own published 2D field table explicitly confirms
-    none in that parameter-number range, and NAM/SREF/NARRE show the
-    same) - both centers instead publish precipitation-by-type as
-    NOAA's categorical `CRAIN`/`CFRZR`/`CICEP`/`CSNOW` flags
-    (`LAYER_rain` etc. above) or CMC's probability-based "Weather
-    Elements on Grid" product, never this continuous rate. Visibility
-    is similarly split: NOAA's `VIS` field is real and confirmed in
-    GFS/HRRR inventories, but CMC's raw GDPS/RDPS/HRDPS downloads (the
-    product line this project actually pulls from) carry no plain
-    Visibility field at all - CMC only has it as two separate fields,
-    "Visibility through liquid fog" and "Visibility through ice fog",
-    in their own separate WEonG product. So as things stand: expect
-    Visibility from GFS/HRRR only, and the 4 rate fields from none of
-    the 7 domains - confirmed only by an actual run either way, not
-    assumed from this.
+    `test/grid/XML_layers.txt` all exist now. These 4 started as a
+    precipitation-RATE-by-type attempt: NCEP's own field table gives
+    `RPRATE`/`SPRATE`/`FPRATE`/`IPRATE` as the official abbreviations for
+    a continuous rate, but checking real operational inventories (HRRR's
+    own published 2D field table, NAM/SREF/NARRE) found none of them in
+    actual use by either center, on any domain - a real gap, not just an
+    unverified guess. Switched to a 3-hour accumulation instead (matching
+    this app's existing 3h XML export/import step), after a live MSC
+    Datamart directory listing (2026-12-06, 00Z run, forecast hour 3)
+    confirmed real accumulated-by-type fields do exist: `Rain-Accum3h`/
+    `Snow-Accum3h`/`FreezingRain-Accum3h`/`IcePellets-Accum3h` on
+    GDPS/RDPS, and `WEARN-Accum1h`/`WEASN-Accum1h`/`WEAFR-Accum1h`/
+    `WEAPE-Accum1h` on HRDPS (no 3h variant exists there, so it falls back
+    to HRDPS's finest available window, 1h). One residual gap: unlike the
+    standard WMO table's numbered categorical flags (33-36/192-195) or
+    rate fields (65-68), there is no published standard
+    discipline|category|number for "accumulated rain/freezing-rain/ice-
+    pellets depth" - these are almost certainly CMC-local table entries,
+    so solarchvision_bim's `_gribParamLayer()` has no mapping for
+    `LAYER_rainaccum`/`LAYER_freezingrainaccum`/`LAYER_icepelletsaccum`
+    yet (the files will download and decode on the vendor side, but
+    solarchvision_bim won't recognize the result until a real CI run
+    reports what paramId they actually come back under). Snow is the one
+    exception: NOAA's `WEASD` ("Water Equivalent of Accumulated Snow
+    Depth", confirmed real and standard at `0|1|13`) is wired on both
+    sides as a plausible match for CMC's own accumulated-snow fields too,
+    though that specific cross-center assumption is still a guess.
+    Visibility is unrelated to this accumulation work and stays as
+    before: NOAA's `VIS` field is real and confirmed in GFS/HRRR
+    inventories, but CMC's raw GDPS/RDPS/HRDPS downloads (the product
+    line this project actually pulls from) carry no plain Visibility
+    field at all - CMC only has it as two separate fields, "Visibility
+    through liquid fog" and "Visibility through ice fog", in their own
+    separate WEonG product. So as things stand: expect Visibility from
+    GFS/HRRR only; expect snow accumulation from all domains that
+    publish it (NOAA via `WEASD`, CMC via the fields above) but rain/
+    freezing-rain/ice-pellets accumulation to download without yet
+    surfacing in the app anywhere, pending that real CI run - confirmed
+    only by an actual run either way, not assumed from this.
 -   Resolving the pressure and cloud-cover parameter ambiguity, wiring
     up ring1/ring2 for uncertainty and interpolation-quality work, a
     `<model_id, member>` legend for the k-slot axis, letting a reload

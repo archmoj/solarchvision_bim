@@ -20,20 +20,33 @@ LAYER _gribParamLayer (String paramId) {
   if (paramId.equals("0|2|1|103")) return LAYER_windspd;      // Wind Speed (m/s)
   if (paramId.equals("0|1|8|1"))   return LAYER_precipitation; // Total Precipitation (kg/m^2)
 
-  // The 5 checks below match discipline|category|number only (not the 4th,
-  // surface-type component the 5 checks above do) - unlike those, these
-  // param ids are unconfirmed against a real decoded file (see
-  // layers.pde's own comment on LAYER_rainrate etc. and the matching
-  // caveat on the vendor side, vendor/grib2_solarchvision's App.java). The
-  // surface type these report at (surface vs. a specified height) isn't
-  // something I could verify here, so matching loosely on the numeric
-  // triple alone - rather than guessing a 4th component and silently
-  // failing to match if it's wrong - is the safer bet until a real export
-  // confirms it.
-  if (paramId.startsWith("0|1|65|"))  return LAYER_rainrate;         // Rain Precipitation Rate (kg/m^2/s)
-  if (paramId.startsWith("0|1|66|"))  return LAYER_snowrate;         // Snow Precipitation Rate (kg/m^2/s)
-  if (paramId.startsWith("0|1|67|"))  return LAYER_freezingrainrate; // Freezing Rain Precipitation Rate (kg/m^2/s)
-  if (paramId.startsWith("0|1|68|"))  return LAYER_icepelletsrate;   // Ice Pellets Precipitation Rate (kg/m^2/s)
+  // Rain/freezing-rain/ice-pellets accumulation (LAYER_rainaccum,
+  // LAYER_freezingrainaccum, LAYER_icepelletsaccum) have no mapping here
+  // at all, deliberately. A live MSC Datamart listing (2026-12-06)
+  // confirmed the files themselves are real and download correctly - CMC
+  // publishes "Rain-Accum3h"/"FreezingRain-Accum3h"/"IcePellets-Accum3h"
+  // on GDPS/RDPS and "WEARN-Accum1h"/"WEAFR-Accum1h"/"WEAPE-Accum1h" on
+  // HRDPS (see vendor App.java) - but unlike the standard WMO table's
+  // numbered categorical flags (33-36/192-195) or rate fields (65-68),
+  // there is no published standard discipline|category|number for an
+  // "accumulated rain/freezing-rain/ice-pellets depth" parameter. These
+  // are almost certainly CMC-local table entries, and guessing a number
+  // without a real decoded file to check it against would repeat the
+  // exact mistake the rate fields already made once. So for now: the
+  // grib2_solarchvision side will download and decode these fields, but
+  // solarchvision_bim won't recognize whatever paramId they come back
+  // under until a real CI run reports it - at which point a line can be
+  // added here with confidence instead of a guess.
+  //
+  // Snow accumulation (LAYER_snowaccum) is the one exception, matched
+  // loosely on the numeric triple alone (not the 4th surface-type
+  // component) for the same reason given above this block for the old
+  // rate fields: NOAA's WEASD ("Water Equivalent of Accumulated Snow
+  // Depth") is a real, confirmed, standard field at 0|1|13 - a strong,
+  // specific, physically-identical candidate for what CMC's own
+  // "Snow-Accum3h"/"WEASN-Accum1h" would decode to as well, but still a
+  // guess for the CMC side specifically until a real export confirms it.
+  if (paramId.startsWith("0|1|13|"))  return LAYER_snowaccum;        // Water Equiv. of Accum. Snow Depth (kg/m^2)
   if (paramId.startsWith("0|19|0|"))  return LAYER_visibility;       // Visibility (m)
 
   return null;
@@ -46,11 +59,11 @@ LAYER _gribParamLayer (String paramId) {
 // Direction's true-bearing degrees both match their LAYER_ units
 // directly; Total Precipitation's kg/m^2 is numerically identical to mm
 // of water depth, LAYER_precipitation's own unit, for the standard
-// 1000 kg/m^3 water density assumption). The 4 precipitation-rate-by-type
-// layers and Visibility keep their raw kg/m^2/s and m straight through too
-// (LAYER_rainrate etc./LAYER_visibility's own units in layers.pde are
-// deliberately the same GRIB2-native ones, not converted). Everything else
-// passes through unconverted.
+// 1000 kg/m^3 water density assumption). LAYER_snowaccum's raw kg/m^2 is
+// the same numerically-identical-to-mm case as LAYER_precipitation, and
+// Visibility keeps its raw meters straight through too (both layers'
+// own units in layers.pde are deliberately the same GRIB2-native ones,
+// not converted). Everything else passes through unconverted.
 float _gribParamToLayerUnits (LAYER layer, float rawValue) {
   if (layer == LAYER_windspd) return rawValue * 3.6; // m/s -> km/h
   return rawValue;
