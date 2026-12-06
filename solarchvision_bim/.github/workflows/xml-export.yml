@@ -1,0 +1,430 @@
+name: Multi-Model Forecast XML Export (solarchvision_bim)
+
+# Adopted from vendor/grib2_solarchvision's own xml-export.yml (its
+# matrix-based, full-forecast-window version), adapted to run from
+# this repo's root: the vendored submodule's gradlew, config and merge
+# script are all reached via vendor/grib2_solarchvision/, and every
+# uploaded artifact gets a "-bim" suffix so it can't collide with
+# anything the vendor repo's own CI uploads under the same base name.
+#
+# Fires once daily at 09:00 UTC, 9h after the 00Z cycle (the same
+# post-cycle delay policy scheduled-job.yml's own jobs rely on).
+# 12Z is deliberately set aside for now - some sources aren't
+# reliably available at that cycle yet - so this workflow is
+# hardcoded to run=00Z rather than detecting the cycle dynamically.
+#
+# export-domains is a single matrix job covering every domain (GEPS,
+# REPS, GDPS, RDPS, HRDPS, GFS, HRRR) - domain is just another field
+# on each matrix entry, alongside begin/end/step, rather than giving
+# each domain its own near-identical job (checkout/setup-JDK/
+# download-build-artifact/export/upload, repeated seven times with
+# only the domain name and ranges differing). Collapsing them this
+# way means a one-line change to the matrix adds or adjusts a range
+# without touching any step definition.
+#
+# Every entry runs its own one-shot "domain=X begin=Y end=Z step=W"
+# export and uploads it as its own uniquely-named artifact
+# ("<domain>-xml-output-<begin>-<end>-bim"), so none of the parallel
+# instances - across all domains, not just within one - can collide.
+# collect-all-models downloads every "*-xml-output*-bim" artifact and
+# merges them per location, regardless of how many there are or
+# which domain each came from. Because it's one job, GitHub marks
+# export-domains failed if even a single one of its 149 instances
+# fails - so collect-all-models sets if: !cancelled() (see its own
+# comment) to still run and merge whatever did succeed, rather than
+# being skipped outright and losing every domain's output over one
+# bad range.
+#
+# Each domain's own range/step reflects what's actually live for its
+# 00Z run, confirmed directly against MSC Datamart (CMC domains) or
+# NOAA's NOMADS directory (GFS/HRRR) rather than assumed from
+# App.java's own domain-table constants, two of which (RDPS's old 54,
+# HRRR's old 15) turned out to be stale and have been corrected to
+# match (84 and 48 respectively). See the matrix below for each
+# domain's own comment.
+#
+# The matrix itself lives in .github/scripts/xml_export_matrix.json,
+# not inline here - generate-matrix reads that file once and hands it
+# to export-domains' own strategy.matrix via fromJson(), and reconcile
+# (below) reads the exact same file straight from its own checkout, so
+# there is exactly one list of what's supposed to exist rather than
+# two copies that could drift apart. A sporadic single-job timeout
+# (one bad range on an otherwise healthy domain - the common case, not
+# a producer outage) no longer has to just stay missing for the day:
+# reconcile checks every downloaded artifact against that one list and
+# hands repair-domains a dynamic matrix of exactly the gaps worth
+# retrying - its own parallel runners, not a sequential loop - and
+# collect-all-models' own final merge picks up whatever either job
+# produced. See those jobs' own comments for the detail, and
+# reconcile_exports.py's own module comment for why this is the same
+# detect-then-repair shape src/solarchvision_bim/shadeViewport3D.pde
+# already uses for its own pass-1 pixel holes, applied to a CI matrix
+# instead of a frame buffer.
+#
+# The scheduled 09:00 UTC trigger always targets a 00Z cycle that's
+# already 9h old, so its data is reliably published by the time any
+# job asks for it. A manual run (workflow_dispatch) has no such
+# guarantee - triggered close to 00Z UTC, every job would ask CMC/NOAA
+# for a cycle that hasn't been generated yet and 404. The optional
+# "day" input lets a manual test run pin the cycle's day-of-month to
+# a known-good, already-published day instead (e.g. yesterday's),
+# without needing to touch month/year for a same-month test.
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch: # Allows triggering manually via the GitHub UI
+    inputs:
+      day:
+        description: 'Day-of-month to test against (UTC, same month/year as today) - leave blank for the scheduled behavior of using today'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+      with:
+        fetch-depth: 0 # Fetches all history
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v6
+
+    - name: Make Gradle Wrapper Executable
+      working-directory: vendor/grib2_solarchvision
+      run: chmod +x gradlew
+
+    - name: Build and Run Gradle Tests
+      working-directory: vendor/grib2_solarchvision
+      run: ./gradlew build
+
+    - name: Upload Gradle Bundle Artifact
+      uses: actions/upload-artifact@v6
+      with:
+        name: gradle-build-output-xml-bim
+        path: vendor/grib2_solarchvision/build/
+        retention-days: 1
+
+  # generate-matrix turns .github/scripts/xml_export_matrix.json (the
+  # one authoritative list of every domain/range/step entry - see this
+  # workflow's own header comment on why it isn't inlined here anymore)
+  # into export-domains' own dynamic strategy.matrix. collect-all-models
+  # doesn't need this job at all - it already checks out the repo for
+  # its own merge step, so its reconciliation step reads the exact same
+  # file straight off disk.
+  generate-matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.load.outputs.matrix }}
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Load The Export Matrix
+      id: load
+      run: echo "matrix=$(jq -c . .github/scripts/xml_export_matrix.json)" >> "$GITHUB_OUTPUT"
+
+  export-domains:
+    runs-on: ubuntu-latest
+    needs:
+      - build
+      - generate-matrix
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.generate-matrix.outputs.matrix) }}
+
+    env:
+      TZ: 'UTC'
+      TEST_DAY: ${{ inputs.day }}
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    # Was missing here (only `build` above had it) - without it, every
+    # matrix job cold-resolved its full dependency graph against Maven
+    # Central (`run` still does this even against prebuilt classes),
+    # and 149 of those at once is what was tripping Maven Central's
+    # rate limit - a same-runner retry can't fix that. This shares the
+    # cache `build` already warmed instead.
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v6
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output-xml-bim
+        path: vendor/grib2_solarchvision/build/
+
+    - name: Export XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        # 3 minutes, not repair-domains' own 5 - see the comment above
+        # that job for why the two are allowed to differ.
+        timeout_minutes: 3
+        command: |
+          cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
+          xvfb-run --auto-servernum ./gradlew --offline \
+          run --args="domain=${{ matrix.range.domain }} run=00Z \
+          begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=${{ matrix.range.step }} auto=XML $DAY_ARG \
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
+          # --offline: with the cache above warm, never touch Maven
+          # Central here - a cache miss now fails fast and clearly
+          # instead of as a flaky, unfixable-by-retry 403.
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: ${{ matrix.range.domain }}-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}-bim
+        path: vendor/grib2_solarchvision/output/**/*.xml
+        if-no-files-found: error
+        retention-days: 7
+
+  # export-domains is a single job covering all 149 matrix entries
+  # (every domain, every range), with fail-fast: false - so one bad
+  # entry (say a single HRRR range 404ing) no longer only costs that
+  # one domain the way separate per-domain jobs used to: it fails the
+  # *entire* export-domains job, because GitHub marks a matrix job
+  # failed if any of its instances fail, even when 148/149 succeeded.
+  # Left alone, needs: export-domains would then skip a dependent job
+  # entirely and no merge would run at all that day, for any domain -
+  # worse than before consolidating, where a bad domain only meant its
+  # own data was missing from an otherwise-successful merge. Both
+  # reconcile and collect-all-models below set if: ${{ !cancelled() }}
+  # to restore that older behavior: each still runs after export-
+  # domains fails (partially or completely), or even if it's skipped
+  # outright (e.g. build itself failed), and only cancelled() (a
+  # manual workflow cancellation) skips them.
+  #
+  # Export XML's own timeout_minutes is intentionally 3 here, not the
+  # more forgiving 5 repair-domains uses below - see that job's own
+  # comment on why the two are allowed to differ.
+
+  # reconcile downloads everything export-domains produced, reconciles
+  # it against the full matrix, merges whatever's present into a quick
+  # best-effort artifact (so a consumer that wants speed over
+  # completeness doesn't have to wait on repair-domains below), and
+  # hands repair-domains its own dynamic matrix of exactly the gaps
+  # worth retrying - see reconcile_exports.py's own module comment for
+  # the detection logic and src/solarchvision_bim/shadeViewport3D.pde's
+  # own pass-1/repair-pass comments for why this is the same shape
+  # applied to a CI matrix instead of a frame buffer.
+  reconcile:
+    runs-on: ubuntu-latest
+    needs:
+      - export-domains
+    if: ${{ !cancelled() }}
+    outputs:
+      needs_repair: ${{ steps.reconcile.outputs.needs_repair }}
+      repair_candidates: ${{ steps.reconcile.outputs.repair_candidates }}
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Download All Domain XML Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        # Every export-domains matrix instance uploads its own
+        # "<domain>-xml-output-<begin>-<end>-bim" artifact, so the
+        # trailing '*' here catches all 149 of them regardless of
+        # domain or range. No if-no-artifact-found here: v7 doesn't
+        # recognize that input (confirmed via a real run's own
+        # annotation: "Unexpected input(s) 'if-no-artifact-found'") -
+        # it was a no-op the whole time. A total export-domains
+        # failure (zero artifacts uploaded at all) still doesn't fail
+        # this step outright under v7's own default handling of a
+        # pattern match with nothing found; collect-all-models' own
+        # final merge is what turns that into a clear, deliberate
+        # failure instead of a silent empty merge.
+        pattern: '*-xml-output*-bim'
+        path: vendor/grib2_solarchvision/all-xml
+
+    # Always runs, whether or not anything is missing - this is this
+    # pipeline's own standing QA report (see reconcile_exports.py's own
+    # module comment), not just a repair trigger, so a clean day still
+    # gets a "149/149 present" line in that day's job summary.
+    - name: Reconcile Exports Against The Matrix (QA)
+      id: reconcile
+      working-directory: vendor/grib2_solarchvision
+      # reconcile_exports.py and xml_export_matrix.json live at the
+      # repo's own root .github/scripts/ (same file generate-matrix's
+      # own "Load The Export Matrix" step reads, with no working-
+      # directory override there) - ../../ from this job's own
+      # working-directory reaches it. all-xml itself needs no such
+      # prefix: it's vendor/grib2_solarchvision/all-xml, exactly where
+      # the download step above put it.
+      run: python3 ../../.github/scripts/reconcile_exports.py ../../.github/scripts/xml_export_matrix.json all-xml
+
+    # Merges whatever export-domains already produced, before repair-
+    # domains (below) even starts - repair can take a while on a bad
+    # day, and a consumer that wants speed over completeness shouldn't
+    # have to wait on it. Superseded by collect-all-models' own final
+    # merge once repair-domains (if it ran at all) is done - that one,
+    # not this one, is this pipeline's real, 16-day-retained output.
+    - name: Merge Whatever Is Present So Far (preliminary)
+      working-directory: vendor/grib2_solarchvision
+      run: ../../.github/scripts/merge_all_domains.sh output/preliminary
+
+    - name: Upload Preliminary Combined Artifact
+      uses: actions/upload-artifact@v6
+      with:
+        name: all-models-xml-output-bim-preliminary
+        path: vendor/grib2_solarchvision/output/preliminary/*.xml
+        # warn, not error: a day where literally nothing is present yet
+        # (e.g. export-domains itself was skipped) is still a legitimate
+        # state for this best-effort artifact to have nothing to upload
+        # - collect-all-models' own final merge is what actually fails
+        # the workflow for that case.
+        if-no-files-found: warn
+        # Short-lived on purpose - it exists to be read in the narrow
+        # window before the final artifact lands, not to be a durable
+        # record of its own. 3 days is generous for that.
+        retention-days: 3
+
+  # A genuine parallel matrix job, not a sequential loop inside one
+  # box: reusing export-domains' own proven shape (fresh runner per
+  # instance) sidesteps two real problems a same-box loop would hit -
+  # several ./gradlew run invocations against the same project
+  # checkout tend to queue on Gradle's own build/daemon lock rather
+  # than actually running in parallel, and they'd all write into the
+  # same output/ directory and clobber each other (the CLI's own
+  # outdir= flag could dodge that specific issue, but not the Gradle
+  # locking one). A fresh runner per repair has neither problem, at
+  # the cost of its own JDK/Gradle/checkout setup per instance -
+  # negligible for the common 0-1-gap day, worth paying on the rare
+  # day with several gaps at once, which is the case this exists for.
+  #
+  # Uploads under the exact same "<domain>-xml-output-<begin>-<end>-
+  # bim" naming convention export-domains itself uses, so collect-all-
+  # models' own download step needs no changes to pick these up - it
+  # already globs every artifact matching that pattern, repaired or
+  # original alike.
+  #
+  # timeout_minutes here is 5, not export-domains' own 3 - a chunk
+  # that reaches this point already failed its first, cheaper attempt;
+  # giving its one dedicated retry the fuller original budget, rather
+  # than the same tighter one that may have been part of why it failed,
+  # gives it the better-informed shot at succeeding.
+  repair-domains:
+    runs-on: ubuntu-latest
+    needs:
+      - build
+      - reconcile
+    if: ${{ needs.reconcile.outputs.needs_repair == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.reconcile.outputs.repair_candidates) }}
+
+    env:
+      TZ: 'UTC'
+      TEST_DAY: ${{ inputs.day }}
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v6
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output-xml-bim
+        path: vendor/grib2_solarchvision/build/
+
+    - name: Repair XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 5
+        command: |
+          cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
+          xvfb-run --auto-servernum ./gradlew --offline \
+          run --args="domain=${{ matrix.range.domain }} run=00Z \
+          begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=${{ matrix.range.step }} auto=XML $DAY_ARG \
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: ${{ matrix.range.domain }}-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}-bim
+        path: vendor/grib2_solarchvision/output/**/*.xml
+        if-no-files-found: error
+        retention-days: 7
+
+  # Downloads from both export-domains and repair-domains (whichever
+  # of the two actually produced each artifact - there's no overlap by
+  # construction, since repair-domains only ever targets entries that
+  # weren't already uploaded) and runs the one authoritative merge.
+  # if: ${{ !cancelled() }} here for the same reason reconcile sets it
+  # above: this still has to run, and still has to be the one place
+  # that turns "nothing at all came back" into a real failure, even if
+  # export-domains partially or completely failed, or repair-domains
+  # didn't run because nothing needed repairing.
+  collect-all-models:
+    runs-on: ubuntu-latest
+    needs:
+      - export-domains
+      - repair-domains
+    if: ${{ !cancelled() }}
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Download All Domain XML Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        pattern: '*-xml-output*-bim'
+        path: vendor/grib2_solarchvision/all-xml
+
+    # The authoritative merge - same merge_all_domains.sh reconcile's
+    # own preliminary step already called, over whatever all-xml/ now
+    # holds including anything repair-domains added, with
+    # --fail-on-empty: this is the one case that should still fail the
+    # workflow outright (see this file's own comments above for why a
+    # total blank, not a partial one, is the sole hard-failure
+    # condition).
+    - name: Merge All Domains Into One File Per Location
+      working-directory: vendor/grib2_solarchvision
+      run: ../../.github/scripts/merge_all_domains.sh output/final --fail-on-empty
+
+    - name: Upload Combined Artifact
+      uses: actions/upload-artifact@v6
+      with:
+        name: all-models-xml-output-bim
+        path: vendor/grib2_solarchvision/output/final/*.xml
+        if-no-files-found: error
+        # 16 days, not the usual 7 - matches GEPS's/GFS's own 384h
+        # (16-day) forecast reach, so a run's forecast can still be
+        # compared against what actually happened for its entire
+        # horizon once that day arrives.
+        retention-days: 16
