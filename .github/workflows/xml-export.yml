@@ -1,23 +1,40 @@
-name: Multi-Model Forecast XML Export (solarchvision_bim)
+name: Multi-Model Forecast XML Export
 
 # Fires once daily at 09:00 UTC, 9h after the 00Z cycle (the same
 # post-cycle delay policy scheduled-job.yml's own jobs rely on).
 # 12Z is deliberately set aside for now - some sources aren't
-# reliably available at that cycle yet - so every job below is
+# reliably available at that cycle yet - so this workflow is
 # hardcoded to run=00Z rather than detecting the cycle dynamically.
 #
-# Each domain job runs its export in two forecast-hour windows
-# (6-12, then 15-21) rather than one 6-21 pass, to keep per-job
-# memory down. Both passes write to the same default output file;
-# exportRunSamplesXML in App.java merges the second pass into
-# whatever the first pass already wrote (see the comment there),
-# so there's no separate part1/part2 location or extra merge step
-# to keep in sync with how the app resolves its own output path.
-# Once every domain job has succeeded, collect-all-models merges
-# all 7 per-domain files into a single combined XML covering every
-# source - that merge genuinely needs to happen outside the app,
-# since each domain runs in its own job on its own runner with its
-# own filesystem.
+# export-domains is a single matrix job covering every domain (GEPS,
+# REPS, GDPS, RDPS, HRDPS, GFS, HRRR) - domain is just another field
+# on each matrix entry, alongside begin/end/step, rather than giving
+# each domain its own near-identical job (checkout/setup-JDK/
+# download-build-artifact/export/upload, repeated seven times with
+# only the domain name and ranges differing). Collapsing them this
+# way means a one-line change to the matrix adds or adjusts a range
+# without touching any step definition.
+#
+# Every entry runs its own one-shot "domain=X begin=Y end=Z step=W"
+# export and uploads it as its own uniquely-named artifact
+# ("<domain>-xml-output-<begin>-<end>"), so none of the parallel
+# instances - across all domains, not just within one - can collide.
+# collect-all-models downloads every "*-xml-output*" artifact and
+# merges them per location, regardless of how many there are or
+# which domain each came from. Because it's one job, GitHub marks
+# export-domains failed if even a single one of its 156 instances
+# fails - so collect-all-models sets if: !cancelled() (see its own
+# comment) to still run and merge whatever did succeed, rather than
+# being skipped outright and losing every domain's output over one
+# bad range.
+#
+# Each domain's own range/step reflects what's actually live for its
+# 00Z run, confirmed directly against MSC Datamart (CMC domains) or
+# NOAA's NOMADS directory (GFS/HRRR) rather than assumed from
+# App.java's own domain-table constants, two of which (RDPS's old 54,
+# HRRR's old 15) turned out to be stale and have been corrected to
+# match (84 and 48 respectively). See the matrix below for each
+# domain's own comment.
 #
 # The scheduled 09:00 UTC trigger always targets a 00Z cycle that's
 # already 9h old, so its data is reliably published by the time any
@@ -59,24 +76,189 @@ jobs:
       uses: gradle/actions/setup-gradle@v6
 
     - name: Make Gradle Wrapper Executable
-      working-directory: vendor/grib2_solarchvision
       run: chmod +x gradlew
 
     - name: Build and Run Gradle Tests
-      working-directory: vendor/grib2_solarchvision
       run: ./gradlew build
 
     - name: Upload Gradle Bundle Artifact
       uses: actions/upload-artifact@v6
       with:
-        name: gradle-build-output-xml-bim
-        path: vendor/grib2_solarchvision/build/
+        name: gradle-build-output-xml
+        path: build/
         retention-days: 1
 
-
-  GEPS00Z-006-021:
+  export-domains:
     runs-on: ubuntu-latest
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        range:
+          # GEPS: 6-384, mixed step (3h to 192, then 6h) - confirmed live on MSC Datamart.
+          - { domain: GEPS , begin: 6  , end: 12 , step: 3 }
+          - { domain: GEPS , begin: 15 , end: 21 , step: 3 }
+          - { domain: GEPS , begin: 24 , end: 30 , step: 3 }
+          - { domain: GEPS , begin: 33 , end: 39 , step: 3 }
+          - { domain: GEPS , begin: 42 , end: 48 , step: 3 }
+          - { domain: GEPS , begin: 51 , end: 57 , step: 3 }
+          - { domain: GEPS , begin: 60 , end: 66 , step: 3 }
+          - { domain: GEPS , begin: 69 , end: 75 , step: 3 }
+          - { domain: GEPS , begin: 78 , end: 84 , step: 3 }
+          - { domain: GEPS , begin: 87 , end: 93 , step: 3 }
+          - { domain: GEPS , begin: 96 , end: 102, step: 3 }
+          - { domain: GEPS , begin: 105, end: 111, step: 3 }
+          - { domain: GEPS , begin: 114, end: 120, step: 3 }
+          - { domain: GEPS , begin: 123, end: 129, step: 3 }
+          - { domain: GEPS , begin: 132, end: 138, step: 3 }
+          - { domain: GEPS , begin: 141, end: 147, step: 3 }
+          - { domain: GEPS , begin: 150, end: 156, step: 3 }
+          - { domain: GEPS , begin: 159, end: 165, step: 3 }
+          - { domain: GEPS , begin: 168, end: 174, step: 3 }
+          - { domain: GEPS , begin: 177, end: 183, step: 3 }
+          - { domain: GEPS , begin: 186, end: 192, step: 3 }
+          - { domain: GEPS , begin: 198, end: 210, step: 6 }
+          - { domain: GEPS , begin: 216, end: 228, step: 6 }
+          - { domain: GEPS , begin: 234, end: 246, step: 6 }
+          - { domain: GEPS , begin: 252, end: 264, step: 6 }
+          - { domain: GEPS , begin: 270, end: 282, step: 6 }
+          - { domain: GEPS , begin: 288, end: 300, step: 6 }
+          - { domain: GEPS , begin: 306, end: 318, step: 6 }
+          - { domain: GEPS , begin: 324, end: 336, step: 6 }
+          - { domain: GEPS , begin: 342, end: 354, step: 6 }
+          - { domain: GEPS , begin: 360, end: 372, step: 6 }
+          - { domain: GEPS , begin: 378, end: 384, step: 6 }
+          # REPS: 6-72, constant step=3 - confirmed live on MSC Datamart.
+          - { domain: REPS , begin: 6  , end: 12 , step: 3 }
+          - { domain: REPS , begin: 15 , end: 21 , step: 3 }
+          - { domain: REPS , begin: 24 , end: 30 , step: 3 }
+          - { domain: REPS , begin: 33 , end: 39 , step: 3 }
+          - { domain: REPS , begin: 42 , end: 48 , step: 3 }
+          - { domain: REPS , begin: 51 , end: 57 , step: 3 }
+          - { domain: REPS , begin: 60 , end: 66 , step: 3 }
+          - { domain: REPS , begin: 69 , end: 72 , step: 3 }
+          # GDPS: 6-240, constant step=3 - confirmed live on MSC Datamart.
+          - { domain: GDPS , begin: 6  , end: 12 , step: 3 }
+          - { domain: GDPS , begin: 15 , end: 21 , step: 3 }
+          - { domain: GDPS , begin: 24 , end: 30 , step: 3 }
+          - { domain: GDPS , begin: 33 , end: 39 , step: 3 }
+          - { domain: GDPS , begin: 42 , end: 48 , step: 3 }
+          - { domain: GDPS , begin: 51 , end: 57 , step: 3 }
+          - { domain: GDPS , begin: 60 , end: 66 , step: 3 }
+          - { domain: GDPS , begin: 69 , end: 75 , step: 3 }
+          - { domain: GDPS , begin: 78 , end: 84 , step: 3 }
+          - { domain: GDPS , begin: 87 , end: 93 , step: 3 }
+          - { domain: GDPS , begin: 96 , end: 102, step: 3 }
+          - { domain: GDPS , begin: 105, end: 111, step: 3 }
+          - { domain: GDPS , begin: 114, end: 120, step: 3 }
+          - { domain: GDPS , begin: 123, end: 129, step: 3 }
+          - { domain: GDPS , begin: 132, end: 138, step: 3 }
+          - { domain: GDPS , begin: 141, end: 147, step: 3 }
+          - { domain: GDPS , begin: 150, end: 156, step: 3 }
+          - { domain: GDPS , begin: 159, end: 165, step: 3 }
+          - { domain: GDPS , begin: 168, end: 174, step: 3 }
+          - { domain: GDPS , begin: 177, end: 183, step: 3 }
+          - { domain: GDPS , begin: 186, end: 192, step: 3 }
+          - { domain: GDPS , begin: 195, end: 201, step: 3 }
+          - { domain: GDPS , begin: 204, end: 210, step: 3 }
+          - { domain: GDPS , begin: 213, end: 219, step: 3 }
+          - { domain: GDPS , begin: 222, end: 228, step: 3 }
+          - { domain: GDPS , begin: 231, end: 237, step: 3 }
+          - { domain: GDPS , begin: 240, end: 240, step: 3 }
+          # RDPS: 6-84, constant step=3 - confirmed live on MSC Datamart (App.java forecast length 54->84).
+          - { domain: RDPS , begin: 6  , end: 12 , step: 3 }
+          - { domain: RDPS , begin: 15 , end: 21 , step: 3 }
+          - { domain: RDPS , begin: 24 , end: 30 , step: 3 }
+          - { domain: RDPS , begin: 33 , end: 39 , step: 3 }
+          - { domain: RDPS , begin: 42 , end: 48 , step: 3 }
+          - { domain: RDPS , begin: 51 , end: 57 , step: 3 }
+          - { domain: RDPS , begin: 60 , end: 66 , step: 3 }
+          - { domain: RDPS , begin: 69 , end: 75 , step: 3 }
+          - { domain: RDPS , begin: 78 , end: 84 , step: 3 }
+          # HRDPS: 6-48, constant step=1 (no 3h variant for its accum-by-type fields).
+          - { domain: HRDPS, begin: 6  , end: 7  , step: 1 }
+          - { domain: HRDPS, begin: 8  , end: 9  , step: 1 }
+          - { domain: HRDPS, begin: 10 , end: 11 , step: 1 }
+          - { domain: HRDPS, begin: 12 , end: 13 , step: 1 }
+          - { domain: HRDPS, begin: 14 , end: 15 , step: 1 }
+          - { domain: HRDPS, begin: 16 , end: 17 , step: 1 }
+          - { domain: HRDPS, begin: 18 , end: 19 , step: 1 }
+          - { domain: HRDPS, begin: 20 , end: 21 , step: 1 }
+          - { domain: HRDPS, begin: 22 , end: 23 , step: 1 }
+          - { domain: HRDPS, begin: 24 , end: 25 , step: 1 }
+          - { domain: HRDPS, begin: 26 , end: 27 , step: 1 }
+          - { domain: HRDPS, begin: 28 , end: 29 , step: 1 }
+          - { domain: HRDPS, begin: 30 , end: 31 , step: 1 }
+          - { domain: HRDPS, begin: 32 , end: 33 , step: 1 }
+          - { domain: HRDPS, begin: 34 , end: 35 , step: 1 }
+          - { domain: HRDPS, begin: 36 , end: 37 , step: 1 }
+          - { domain: HRDPS, begin: 38 , end: 39 , step: 1 }
+          - { domain: HRDPS, begin: 40 , end: 41 , step: 1 }
+          - { domain: HRDPS, begin: 42 , end: 43 , step: 1 }
+          - { domain: HRDPS, begin: 44 , end: 45 , step: 1 }
+          - { domain: HRDPS, begin: 46 , end: 47 , step: 1 }
+          - { domain: HRDPS, begin: 48 , end: 48 , step: 1 }
+          # GFS: 6-384, constant step=3 (hourly front half already includes every multiple of 3) - confirmed live on NOAA NOMADS.
+          - { domain: GFS  , begin: 6  , end: 12 , step: 3 }
+          - { domain: GFS  , begin: 15 , end: 21 , step: 3 }
+          - { domain: GFS  , begin: 24 , end: 30 , step: 3 }
+          - { domain: GFS  , begin: 33 , end: 39 , step: 3 }
+          - { domain: GFS  , begin: 42 , end: 48 , step: 3 }
+          - { domain: GFS  , begin: 51 , end: 57 , step: 3 }
+          - { domain: GFS  , begin: 60 , end: 66 , step: 3 }
+          - { domain: GFS  , begin: 69 , end: 75 , step: 3 }
+          - { domain: GFS  , begin: 78 , end: 84 , step: 3 }
+          - { domain: GFS  , begin: 87 , end: 93 , step: 3 }
+          - { domain: GFS  , begin: 96 , end: 102, step: 3 }
+          - { domain: GFS  , begin: 105, end: 111, step: 3 }
+          - { domain: GFS  , begin: 114, end: 120, step: 3 }
+          - { domain: GFS  , begin: 123, end: 129, step: 3 }
+          - { domain: GFS  , begin: 132, end: 138, step: 3 }
+          - { domain: GFS  , begin: 141, end: 147, step: 3 }
+          - { domain: GFS  , begin: 150, end: 156, step: 3 }
+          - { domain: GFS  , begin: 159, end: 165, step: 3 }
+          - { domain: GFS  , begin: 168, end: 174, step: 3 }
+          - { domain: GFS  , begin: 177, end: 183, step: 3 }
+          - { domain: GFS  , begin: 186, end: 192, step: 3 }
+          - { domain: GFS  , begin: 195, end: 201, step: 3 }
+          - { domain: GFS  , begin: 204, end: 210, step: 3 }
+          - { domain: GFS  , begin: 213, end: 219, step: 3 }
+          - { domain: GFS  , begin: 222, end: 228, step: 3 }
+          - { domain: GFS  , begin: 231, end: 237, step: 3 }
+          - { domain: GFS  , begin: 240, end: 246, step: 3 }
+          - { domain: GFS  , begin: 249, end: 255, step: 3 }
+          - { domain: GFS  , begin: 258, end: 264, step: 3 }
+          - { domain: GFS  , begin: 267, end: 273, step: 3 }
+          - { domain: GFS  , begin: 276, end: 282, step: 3 }
+          - { domain: GFS  , begin: 285, end: 291, step: 3 }
+          - { domain: GFS  , begin: 294, end: 300, step: 3 }
+          - { domain: GFS  , begin: 303, end: 309, step: 3 }
+          - { domain: GFS  , begin: 312, end: 318, step: 3 }
+          - { domain: GFS  , begin: 321, end: 327, step: 3 }
+          - { domain: GFS  , begin: 330, end: 336, step: 3 }
+          - { domain: GFS  , begin: 339, end: 345, step: 3 }
+          - { domain: GFS  , begin: 348, end: 354, step: 3 }
+          - { domain: GFS  , begin: 357, end: 363, step: 3 }
+          - { domain: GFS  , begin: 366, end: 372, step: 3 }
+          - { domain: GFS  , begin: 375, end: 381, step: 3 }
+          - { domain: GFS  , begin: 384, end: 384, step: 3 }
+          # HRRR: 6-48, constant step=1 - confirmed live on NOAA NOMADS (App.java forecast length 15->48).
+          - { domain: HRRR , begin: 6  , end: 8  , step: 1 }
+          - { domain: HRRR , begin: 9  , end: 11 , step: 1 }
+          - { domain: HRRR , begin: 12 , end: 14 , step: 1 }
+          - { domain: HRRR , begin: 15 , end: 17 , step: 1 }
+          - { domain: HRRR , begin: 18 , end: 20 , step: 1 }
+          - { domain: HRRR , begin: 21 , end: 23 , step: 1 }
+          - { domain: HRRR , begin: 24 , end: 26 , step: 1 }
+          - { domain: HRRR , begin: 27 , end: 29 , step: 1 }
+          - { domain: HRRR , begin: 30 , end: 32 , step: 1 }
+          - { domain: HRRR , begin: 33 , end: 35 , step: 1 }
+          - { domain: HRRR , begin: 36 , end: 38 , step: 1 }
+          - { domain: HRRR , begin: 39 , end: 41 , step: 1 }
+          - { domain: HRRR , begin: 42 , end: 44 , step: 1 }
+          - { domain: HRRR , begin: 45 , end: 47 , step: 1 }
+          - { domain: HRRR , begin: 48 , end: 48 , step: 1 }
+
     env:
       TZ: 'UTC'
       TEST_DAY: ${{ inputs.day }}
@@ -94,437 +276,53 @@ jobs:
     - name: Download Build Artifacts
       uses: actions/download-artifact@v7
       with:
-        name: gradle-build-output-xml-bim
-        path: vendor/grib2_solarchvision/build/
+        name: gradle-build-output-xml
+        path: build/
 
-    - name: Export GEPS XML (hours 6-12)
+    - name: Export XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
-        timeout_minutes: 4
+        timeout_minutes: 8
         command: |
-          cd vendor/grib2_solarchvision
           DAY_ARG=""
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=GEPS run=00Z \
-          begin=6 end=12 step=3 auto=XML $DAY_ARG \
+          run --args="domain=${{ matrix.range.domain }} run=00Z \
+          begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=${{ matrix.range.step }} auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_config.txt)"
-
-    - name: Export GEPS XML (hours 15-21)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          cd vendor/grib2_solarchvision
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=GEPS run=00Z \
-          begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_config.txt)"
-        # Same output file both times (no outdir= override): App.java's
-        # exportRunSamplesXML reads the file this first pass wrote and
-        # folds its legend + samples in before writing again, so the
-        # second pass merges into the first rather than overwriting it.
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
-        name: GEPS-xml-output-bim
-        path: vendor/grib2_solarchvision/output/**/*.xml
+        name: ${{ matrix.range.domain }}-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}
+        path: output/**/*.xml
         if-no-files-found: error
         retention-days: 7
 
-  REPS00Z-006-021:
-    runs-on: ubuntu-latest
-    needs: build
-    env:
-      TZ: 'UTC'
-      TEST_DAY: ${{ inputs.day }}
-
-    steps:
-    - name: Checkout Code
-      uses: actions/checkout@v6
-
-    - name: Set up JDK
-      uses: actions/setup-java@v5
-      with:
-        java-version: '21'
-        distribution: 'temurin'
-
-    - name: Download Build Artifacts
-      uses: actions/download-artifact@v7
-      with:
-        name: gradle-build-output-xml-bim
-        path: vendor/grib2_solarchvision/build/
-
-    - name: Export REPS XML (hours 6-12)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          cd vendor/grib2_solarchvision
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=REPS run=00Z \
-          begin=6 end=12 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_config.txt)"
-
-    - name: Export REPS XML (hours 15-21)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          cd vendor/grib2_solarchvision
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=REPS run=00Z \
-          begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_config.txt)"
-        # Same output file both times (no outdir= override): App.java's
-        # exportRunSamplesXML reads the file this first pass wrote and
-        # folds its legend + samples in before writing again, so the
-        # second pass merges into the first rather than overwriting it.
-
-    - name: Upload Artifacts
-      uses: actions/upload-artifact@v6
-      with:
-        name: REPS-xml-output-bim
-        path: vendor/grib2_solarchvision/output/**/*.xml
-        if-no-files-found: error
-        retention-days: 7
-
-  GDPS00Z-006-021:
-    runs-on: ubuntu-latest
-    needs: build
-    env:
-      TZ: 'UTC'
-      TEST_DAY: ${{ inputs.day }}
-
-    steps:
-    - name: Checkout Code
-      uses: actions/checkout@v6
-
-    - name: Set up JDK
-      uses: actions/setup-java@v5
-      with:
-        java-version: '21'
-        distribution: 'temurin'
-
-    - name: Download Build Artifacts
-      uses: actions/download-artifact@v7
-      with:
-        name: gradle-build-output-xml-bim
-        path: vendor/grib2_solarchvision/build/
-
-    - name: Export GDPS XML (hours 6-12)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          cd vendor/grib2_solarchvision
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=GDPS run=00Z \
-          begin=6 end=12 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_config.txt)"
-
-    - name: Export GDPS XML (hours 15-21)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          cd vendor/grib2_solarchvision
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=GDPS run=00Z \
-          begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_config.txt)"
-        # Same output file both times (no outdir= override): App.java's
-        # exportRunSamplesXML reads the file this first pass wrote and
-        # folds its legend + samples in before writing again, so the
-        # second pass merges into the first rather than overwriting it.
-
-    - name: Upload Artifacts
-      uses: actions/upload-artifact@v6
-      with:
-        name: GDPS-xml-output-bim
-        path: vendor/grib2_solarchvision/output/**/*.xml
-        if-no-files-found: error
-        retention-days: 7
-
-  RDPS00Z-006-021:
-    runs-on: ubuntu-latest
-    needs: build
-    env:
-      TZ: 'UTC'
-      TEST_DAY: ${{ inputs.day }}
-
-    steps:
-    - name: Checkout Code
-      uses: actions/checkout@v6
-
-    - name: Set up JDK
-      uses: actions/setup-java@v5
-      with:
-        java-version: '21'
-        distribution: 'temurin'
-
-    - name: Download Build Artifacts
-      uses: actions/download-artifact@v7
-      with:
-        name: gradle-build-output-xml-bim
-        path: vendor/grib2_solarchvision/build/
-
-    - name: Export RDPS XML (hours 6-12)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          cd vendor/grib2_solarchvision
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=RDPS run=00Z \
-          begin=6 end=12 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_config.txt)"
-
-    - name: Export RDPS XML (hours 15-21)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          cd vendor/grib2_solarchvision
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=RDPS run=00Z \
-          begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_config.txt)"
-        # Same output file both times (no outdir= override): App.java's
-        # exportRunSamplesXML reads the file this first pass wrote and
-        # folds its legend + samples in before writing again, so the
-        # second pass merges into the first rather than overwriting it.
-
-    - name: Upload Artifacts
-      uses: actions/upload-artifact@v6
-      with:
-        name: RDPS-xml-output-bim
-        path: vendor/grib2_solarchvision/output/**/*.xml
-        if-no-files-found: error
-        retention-days: 7
-
-  HRDPS00Z-006-021:
-    runs-on: ubuntu-latest
-    needs: build
-    env:
-      TZ: 'UTC'
-      TEST_DAY: ${{ inputs.day }}
-
-    steps:
-    - name: Checkout Code
-      uses: actions/checkout@v6
-
-    - name: Set up JDK
-      uses: actions/setup-java@v5
-      with:
-        java-version: '21'
-        distribution: 'temurin'
-
-    - name: Download Build Artifacts
-      uses: actions/download-artifact@v7
-      with:
-        name: gradle-build-output-xml-bim
-        path: vendor/grib2_solarchvision/build/
-
-    - name: Export HRDPS XML (hours 6-12)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          cd vendor/grib2_solarchvision
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=HRDPS run=00Z \
-          begin=6 end=12 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_config.txt)"
-
-    - name: Export HRDPS XML (hours 15-21)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          cd vendor/grib2_solarchvision
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=HRDPS run=00Z \
-          begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_config.txt)"
-        # Same output file both times (no outdir= override): App.java's
-        # exportRunSamplesXML reads the file this first pass wrote and
-        # folds its legend + samples in before writing again, so the
-        # second pass merges into the first rather than overwriting it.
-
-    - name: Upload Artifacts
-      uses: actions/upload-artifact@v6
-      with:
-        name: HRDPS-xml-output-bim
-        path: vendor/grib2_solarchvision/output/**/*.xml
-        if-no-files-found: error
-        retention-days: 7
-
-  GFS00Z-006-021:
-    runs-on: ubuntu-latest
-    needs: build
-    env:
-      TZ: 'UTC'
-      TEST_DAY: ${{ inputs.day }}
-
-    steps:
-    - name: Checkout Code
-      uses: actions/checkout@v6
-
-    - name: Set up JDK
-      uses: actions/setup-java@v5
-      with:
-        java-version: '21'
-        distribution: 'temurin'
-
-    - name: Download Build Artifacts
-      uses: actions/download-artifact@v7
-      with:
-        name: gradle-build-output-xml-bim
-        path: vendor/grib2_solarchvision/build/
-
-    - name: Export GFS XML (hours 6-12)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          cd vendor/grib2_solarchvision
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=GFS run=00Z \
-          begin=6 end=12 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_config.txt)"
-
-    - name: Export GFS XML (hours 15-21)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          cd vendor/grib2_solarchvision
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=GFS run=00Z \
-          begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_config.txt)"
-        # Same output file both times (no outdir= override): App.java's
-        # exportRunSamplesXML reads the file this first pass wrote and
-        # folds its legend + samples in before writing again, so the
-        # second pass merges into the first rather than overwriting it.
-
-    - name: Upload Artifacts
-      uses: actions/upload-artifact@v6
-      with:
-        name: GFS-xml-output-bim
-        path: vendor/grib2_solarchvision/output/**/*.xml
-        if-no-files-found: error
-        retention-days: 7
-
-  HRRR00Z-006-021:
-    runs-on: ubuntu-latest
-    needs: build
-    env:
-      TZ: 'UTC'
-      TEST_DAY: ${{ inputs.day }}
-
-    steps:
-    - name: Checkout Code
-      uses: actions/checkout@v6
-
-    - name: Set up JDK
-      uses: actions/setup-java@v5
-      with:
-        java-version: '21'
-        distribution: 'temurin'
-
-    - name: Download Build Artifacts
-      uses: actions/download-artifact@v7
-      with:
-        name: gradle-build-output-xml-bim
-        path: vendor/grib2_solarchvision/build/
-
-    - name: Export HRRR XML (hours 6-12)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          cd vendor/grib2_solarchvision
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=HRRR run=00Z \
-          begin=6 end=12 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_config.txt)"
-
-    - name: Export HRRR XML (hours 15-21)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          cd vendor/grib2_solarchvision
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=HRRR run=00Z \
-          begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_config.txt)"
-        # Same output file both times (no outdir= override): App.java's
-        # exportRunSamplesXML reads the file this first pass wrote and
-        # folds its legend + samples in before writing again, so the
-        # second pass merges into the first rather than overwriting it.
-
-    - name: Upload Artifacts
-      uses: actions/upload-artifact@v6
-      with:
-        name: HRRR-xml-output-bim
-        path: vendor/grib2_solarchvision/output/**/*.xml
-        if-no-files-found: error
-        retention-days: 7
-
+  # export-domains is a single job covering all 156 matrix entries
+  # (every domain, every range), with fail-fast: false - so one bad
+  # entry (say a single HRRR range 404ing) no longer only costs that
+  # one domain the way separate per-domain jobs used to: it fails the
+  # *entire* export-domains job, because GitHub marks a matrix job
+  # failed if any of its instances fail, even when 155/156 succeeded.
+  # Left alone, needs: export-domains would then skip this job
+  # entirely and no merge would run at all that day, for any domain -
+  # worse than before consolidating, where a bad domain only meant
+  # its own data was missing from an otherwise-successful merge.
+  # if: ${{ !cancelled() }} restores that older behavior: this job
+  # still runs after export-domains fails (partially or completely),
+  # or even if it's skipped outright (e.g. build itself failed), and
+  # only cancelled() (a manual workflow cancellation) still skips it.
+  # The merge step below explicitly checks for zero downloaded files
+  # itself - the one case this is meant NOT to paper over, since a
+  # cryptic bash error on an empty array would be worse than a clear
+  # "nothing to merge" failure.
   collect-all-models:
     runs-on: ubuntu-latest
     needs:
-      - GEPS00Z-006-021
-      - REPS00Z-006-021
-      - GDPS00Z-006-021
-      - RDPS00Z-006-021
-      - HRDPS00Z-006-021
-      - GFS00Z-006-021
-      - HRRR00Z-006-021
+      - export-domains
+    if: ${{ !cancelled() }}
 
     steps:
     - name: Checkout Code
@@ -533,14 +331,31 @@ jobs:
     - name: Download All Domain XML Artifacts
       uses: actions/download-artifact@v7
       with:
-        pattern: '*-xml-output-bim'
-        path: vendor/grib2_solarchvision/all-xml
+        # Every export-domains matrix instance uploads its own
+        # "<domain>-xml-output-<begin>-<end>" artifact, so the
+        # trailing '*' here catches all 156 of them regardless of
+        # domain or range. if-no-artifact-found: warn (rather than
+        # the default error) means a total export-domains failure -
+        # zero artifacts uploaded at all - doesn't fail this download
+        # step outright; the merge step below is what turns that into
+        # a clear, deliberate failure instead of a silent empty merge.
+        pattern: '*-xml-output*'
+        path: all-xml
+        if-no-artifact-found: warn
 
     - name: Merge All Domains Into One File Per Location
-      working-directory: vendor/grib2_solarchvision/
       run: |
+        shopt -s nullglob
         mkdir -p output/final
         ALL_FILES=(all-xml/*/*.xml)
+
+        if [ "${#ALL_FILES[@]}" -eq 0 ]; then
+          echo "::error::No domain XML artifacts were found to merge - every export-domains matrix instance must have failed (or export-domains itself was skipped, e.g. because build failed). Nothing to merge." >&2
+          exit 1
+        fi
+
+        echo "Merging ${#ALL_FILES[@]} domain/range XML file(s) (some domains or ranges may be missing if any export-domains matrix instances failed)."
+
         RUNSTAMP=$(basename "${ALL_FILES[0]}" | grep -oE '^[0-9]+')
 
         # Every filename is "<RUNSTAMP>_<DOMAIN>_<LOCATION>.xml" - one
@@ -560,7 +375,7 @@ jobs:
     - name: Upload Combined Artifact
       uses: actions/upload-artifact@v6
       with:
-        name: all-models-xml-output-bim
-        path: vendor/grib2_solarchvision/output/final/*.xml
+        name: all-models-xml-output
+        path: output/final/*.xml
         if-no-files-found: error
         retention-days: 7
