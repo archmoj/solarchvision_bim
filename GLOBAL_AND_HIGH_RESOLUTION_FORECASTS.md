@@ -1,0 +1,303 @@
+# Global and High Resolution Forecasts
+
+`grib2_solarchvision` (vendored at
+[`vendor/grib2_solarchvision/`](vendor/grib2_solarchvision/)) downloads
+and decodes raw gridded weather and ensemble-forecast data directly
+from Environment Canada, NOAA, and (planned) ECMWF, and can export
+what it decodes as self-contained XML files, one per requested
+location per model run. This document describes that export's design:
+the file layout, the schema, how fallback sampling works, and the
+command-line options that drive it - and it's the format a planned
+`solarchvision_bim` menu and command option will import directly into
+the same underlying ensemble-forecast data array the existing NAEFS
+feature already populates (see
+[Related projects](README.md#related-projects) in the main README).
+
+Two tiers of domain are covered, and they matter for different
+reasons:
+
+-   **Global** - GDPS, GEPS, GFS (and, planned, GEFS and ECMWF's IFS).
+    These cover the entire planet, the same general tier NAEFS's own
+    GEPS/GEFS data is already built from - the gain here is being able
+    to query *any* point on that grid, not just one of NAEFS's 539
+    predefined bulletin stations.
+-   **High resolution** - HRDPS, HRRR, RDPS, REPS. Regional domains at
+    a resolution NAEFS's global-ensemble-only design can never reach,
+    since NAEFS has no regional tier at all.
+
+Neither tier is a replacement for NAEFS - the plan is for both to feed
+the same data array `solarchvision_bim`'s existing analysis and
+scheduling features already consume, so those features keep working
+unchanged while gaining access to this richer, higher-resolution,
+planet-wide picture alongside NAEFS, not instead of it.
+
+# Table of contents
+
+-   [Requesting a location](#requesting-a-location)
+-   [One file per location](#one-file-per-location)
+-   [Schema overview](#schema-overview)
+    -   [Root element](#root-element)
+    -   [Head section](#head-section)
+    -   [Body section](#body-section)
+-   [Fallback sampling: ring0, ring1, ring2](#fallback-sampling-ring0-ring1-ring2)
+-   [Ensemble members](#ensemble-members)
+-   [Model run, time step, and forecast window](#model-run-time-step-and-forecast-window)
+-   [Merging across domains](#merging-across-domains)
+-   [Planned integration with solarchvision_bim](#planned-integration-with-solarchvision_bim)
+
+------------------------------------------------------------------------
+
+# Requesting a location
+
+A location to sample is requested with:
+
+```
+stationAndNearbyPoints+=KM,LAT,LON[,NAME]
+```
+
+-   `KM` is a search radius in kilometres. `KM=0` collapses the
+    request to a single nearest grid point; a positive value also
+    returns that point's immediate neighbours (see
+    [Fallback sampling](#fallback-sampling-ring0-ring1-ring2)).
+-   `LAT,LON` is the requested point, in ordinary decimal degrees.
+    `KM` comes first so it can never be misread as a third
+    coordinate.
+-   `NAME` is an optional, human-readable label (e.g. `Toronto`). It
+    names the output file and becomes the XML root's own `name="..."`
+    attribute. When omitted, a lat/lon-derived name is used instead,
+    so every request still gets a distinct, filesystem-safe name.
+
+Multiple occurrences are allowed in one run - add one
+`stationAndNearbyPoints+=` per location, and each gets its own output
+file.
+
+Unlike a request built around a predefined named station, `LAT,LON`
+can be any point on the model's own native grid: anywhere on the
+planet for a global domain, and anywhere within a regional domain's
+own coverage area for the high-resolution domains - there is no list
+of eligible locations to extend.
+
+# One file per location
+
+Each `stationAndNearbyPoints+=` entry produces its own XML file, named
+
+```
+<run_timestamp>_<domain>_<location_name>.xml
+```
+
+for example `2026120500_GDPS_Toronto.xml`. A CI pipeline that runs one
+job per domain naturally produces one such file per domain per
+location; a final merge step (see
+[Merging across domains](#merging-across-domains)) combines all of a
+single location's domain files into one combined file,
+`<run_timestamp>_<location_name>_all-models.xml`, without touching any
+other location's file.
+
+Keeping one location per file - rather than one shared file holding
+every requested location - means a consumer only interested in one
+place never has to read or filter out another location's data, and it
+keeps the merge step (below) a simple line-based operation instead of
+a tree-aware one.
+
+# Schema overview
+
+## Root element
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<grib2_solarchvision name="Toronto" latitude="43.6532" longitude="-79.3832">
+  <head> ... </head>
+  <body> ... </body>
+</grib2_solarchvision>
+```
+
+The root carries the requested point directly - `name`, `latitude`,
+`longitude` - so a single file is fully self-describing: nothing
+outside it is needed to know where it's about. This is a deliberate
+contrast with NAEFS's own bulletin files, which carry no coordinates
+at all - only a station name and country/province - leaving the
+geographic binding entirely to a separately maintained lookup table
+(`input/coordinates/NAEFS.txt`). `latitude`/`longitude` here are the
+exact requested coordinates, not a snapped grid vertex; see
+[ring0](#fallback-sampling-ring0-ring1-ring2) for how the nearest
+actual grid data is derived from them.
+
+## Head section
+
+```xml
+<head>
+  <parameter id="0|0|0|103" name="Temperature" unit="C"/>
+  <parameter id="0|2|2|103" name="U-Component of Wind" unit="m s-1"/>
+  ...
+  <model id="GDPS" center_id="54" center="Canadian Meteorological Centre (CMC)"/>
+  <model id="GEPS" center_id="54" center="Canadian Meteorological Centre (CMC)"/>
+  <model id="GFS" center_id="7" center="US National Weather Service - National Centres for Environmental Prediction (NCEP)"/>
+  ...
+</head>
+```
+
+The head holds two kinds of legend entry, each written once regardless
+of how many samples reference it:
+
+-   **`<parameter>`** - one per distinct GRIB2 parameter actually
+    sampled (discipline\|category\|number\|surface-type id), giving
+    its human-readable name and unit.
+-   **`<model>`** - one per domain actually sampled, giving its
+    `center_id` and `center`. These are read directly from each
+    message's own GRIB2 Section 1 ("Identification of
+    originating/generating centre", WMO Common Code Table C-1) -
+    `center_id` is the raw numeric code the center itself encoded, and
+    `center` is that code's own table text (e.g. `54` -> "Montreal
+    (RSMC)" from CMC, `7` -> NOAA/NCEP's own entry), sourced from the
+    data rather than from a separately maintained attribution table.
+    One deliberate exception: `center_id="54"`'s text is overridden to
+    "Canadian Meteorological Centre (CMC)" for stylistic consistency
+    with every other entry already reading as "Organization
+    (ABBREVIATION)".
+
+A sample never repeats a parameter's name/unit or a model's center
+attribution inline - it references them by `param`/`model_id`, and a
+consumer looks them up once in the head.
+
+## Body section
+
+```xml
+<body>
+  <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506"
+          lon="280.5330505" lat="43.5387115" dist_km="14.398"
+          dist_ring="1" dist_angle="207.9"
+          model_id="GDPS" run_time="2026120500">10.93</sample>
+  ...
+</body>
+```
+
+Every `<sample>` is a flat, self-contained record:
+
+| Attribute | Meaning |
+|---|---|
+| `param` | References a `<parameter id="...">` in the head |
+| `forecast_hour` | Hours since `run_time` this value is valid for |
+| `valid_time` | The absolute time this value is valid for |
+| `lon`, `lat` | The exact coordinates this particular sample point was taken at (a grid vertex, or the requested point itself for an interpolated ring0 sample) |
+| `dist_km` | Distance from the requested point to this sample point |
+| `dist_ring` | Which ring this point belongs to - see below |
+| `dist_angle` | Compass bearing (0-360, clockwise from true north) from the requested point to this sample point; omitted where not meaningful (ring0) |
+| `model_id` | References a `<model id="...">` in the head |
+| `run_time` | The model run this value came from |
+| `member` | Present only for ensemble domains - the ensemble member index |
+| (element text) | The decoded value itself |
+
+# Fallback sampling: ring0, ring1, ring2
+
+A requested lat/lon almost never lands exactly on a grid vertex, so
+every location request returns a small, fixed set of nearby points
+rather than requiring an exact match:
+
+-   **ring0** (always, 1 point) - either the nearest grid vertex's raw
+    value directly, if it lands within 1 metre of the request (a
+    tolerance tight enough to only ever trigger for a coordinate
+    deliberately copied from the grid itself, such as a test fixture);
+    or the bilinear interpolation of the 4 grid vertices surrounding
+    the request otherwise. `dist_km="0.000"` and no `dist_angle` in
+    the interpolated case, since the point *is* the request.
+-   **ring1** (when `KM > 0`, 4 points) - that same vertex's 4 cardinal
+    neighbours in the snapped case, or the same 4 corners ring0 was
+    interpolated from, given as their own raw values - so a consumer
+    can always see exactly what ring0's value was built from.
+-   **ring2** (when `KM > 0` and the domain is not an ensemble, 8
+    points) - 8 points on a true circle of radius `KM` around the
+    requested point, at fixed compass bearings. Ensembles never get
+    ring2: each ring2 point would cost one sample per member, and
+    ring0+ring1 (5 points) already gives a bounded, predictable sample
+    count regardless of ensemble size.
+
+# Ensemble members
+
+Ensemble domains (GEPS, REPS, and planned GEFS) add a `member="N"`
+attribute to every sample. `N` is always the loop order the member was
+decoded in - never a value read back out of the GRIB2 message's own
+"Perturbation number" field - because that field isn't reliably
+present or correctly positioned for every layer and template an
+ensemble domain exports:
+
+-   A layer derived in post-processing rather than decoded from its
+    own GRIB2 message (e.g. wind speed/direction, built from
+    windU/windV) never has a perturbation number to read in the first
+    place.
+-   Of the ensemble product definition templates, only 4.1
+    (instantaneous) and 4.11 (time-interval, e.g. accumulated
+    precipitation) are decoded for their real perturbation number
+    today; the chemical-constituent/aerosol ensemble template family
+    (4.41/4.43/4.45/4.47) is not, since it shifts the field's byte
+    offset in a way this decoder doesn't yet parse.
+
+Trusting loop order sidesteps all of this uniformly. When running with
+`debug=1`, a cross-check still decodes and logs the real value
+wherever it is available, so a center silently re-ordering its own
+members would be caught in the log even though it never affects the
+`member=` attribute actually written to the XML.
+
+This differs from how NAEFS itself represents members: NAEFS pools
+CMC's and NOAA's ensemble members into one shared, flat numeric id
+space in the body, with per-center attribution surviving only in its
+own header legend. Here, every sample keeps its `model_id` alongside
+its `member`, so GEPS's members and REPS's members (or, once added,
+GEFS's) are never merged into one combined pool - each domain's own
+ensemble stays distinct per sample, not just in a legend a consumer
+has to cross-reference.
+
+# Model run, time step, and forecast window
+
+Three independent CLI options shape what gets decoded and exported for
+a given domain:
+
+-   `run=HHZ` - which model cycle to use (e.g. `run=00Z`). Each
+    domain's own release cadence applies - some issue a handful of
+    runs a day, others (e.g. HRRR) issue a new run every hour - and
+    nothing here validates that a given run actually exists for a
+    given domain; that's left to the caller.
+-   `step=N` - the forecast-hour increment between samples (currently
+    tested at a 3-hour step, finer than NAEFS's fixed 6-hour step).
+-   `begin=N end=N` - the forecast-hour window to export, in the same
+    units as `step`. A longer window on the global domains, to match
+    NAEFS's own 16-day reach, is planned.
+
+None of these are tied together - a domain can, in principle, be
+sampled at whatever step and window its own native output actually
+supports.
+
+# Merging across domains
+
+Because a CI pipeline runs one job per domain, a final step combines
+every domain's per-location file for one location into one
+`<run_timestamp>_<location_name>_all-models.xml`. This merge
+(`vendor/grib2_solarchvision/.github/scripts/merge_xml_samples.py`) is
+deliberately line-based, not a real XML tree merge: it dedups
+`<parameter>` and `<model>` legend lines by their `id`, and simply
+appends every `<sample>` line, keyed by nothing at all beyond file
+order. This is why the schema keeps the head and body flat (no nested
+per-location or per-domain grouping inside one file) - a tree-aware
+schema would have forced the merge step itself to become tree-aware,
+trading a simple, robust append-and-dedup for a considerably more
+complex general XML merge.
+
+# Planned integration with solarchvision_bim
+
+None of what follows is implemented yet - this section records the
+intended direction, not current behaviour.
+
+-   A new menu and command option, alongside the existing NAEFS ones
+    (`Download NAEFS Forecast`, `Update NAEFS Forecast`, `NAEFS
+    Forecast Display Near/All`), to load these exported files and
+    write them into the same underlying ensemble-forecast data array
+    NAEFS already populates - so every analysis and Calendar-season
+    scheduling feature built around that array keeps working
+    unchanged, regardless of which source filled it in.
+-   Growing domain coverage further: GEFS and ECMWF's IFS directly
+    (both currently absent - only GEPS, REPS, GDPS, RDPS, HRDPS, GFS,
+    and HRRR are decoded today), and extending the forecast window on
+    the long-range global domains toward NAEFS's own 16-day reach.
+-   New variables relevant to building and site-planning work:
+    visibility, and precipitation-type distinctions such as freezing
+    rain - beyond the temperature, wind, pressure, cloud cover and
+    precipitation set exported today.
