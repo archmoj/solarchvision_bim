@@ -60,12 +60,17 @@ window straight from the real record, rather than someone's guess at
 
 That's a long-run pattern, though, and long-run patterns miss specific
 years. `RefineCalendarSeasonWithEnsembleForecast` re-evaluates a
-climate-generated season's own rule against whatever NAEFS ensemble
-forecast is currently loaded, for the days inside that forecast's own
-horizon — letting a live, near-term forecast add a block the long-run
-pattern didn't see coming, or lift one it wrongly predicted for this
-particular year, without retyping anything. The long-run record sets
-the baseline; the forecast sharpens it as better data arrives.
+climate-generated season's own rule against whatever ensemble forecast
+is currently loaded, for the days inside that forecast's own horizon —
+letting a live, near-term forecast add a block the long-run pattern
+didn't see coming, or lift one it wrongly predicted for this particular
+year, without retyping anything. The long-run record sets the baseline;
+the forecast sharpens it as better data arrives. It reads the same
+shared forecast array regardless of which command filled it —
+`Use NAEFS Forecast`'s bulletin-station members, or `Use Collection of
+Forecasts`'s own grid-sampled ones (see the main README's [Related
+projects](../README.md#related-projects) section) — so nothing here
+changes based on which source is active.
 
 ## Spring tide blackouts, from the same Moon the sky already models
 
