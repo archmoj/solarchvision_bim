@@ -1,5 +1,12 @@
-name: Multi-Model Forecast XML Export
+name: Multi-Model Forecast XML Export (solarchvision_bim)
 
+# Adopted from vendor/grib2_solarchvision's own xml-export.yml (its
+# matrix-based, full-forecast-window version), adapted to run from
+# this repo's root: the vendored submodule's gradlew, config and merge
+# script are all reached via vendor/grib2_solarchvision/, and every
+# uploaded artifact gets a "-bim" suffix so it can't collide with
+# anything the vendor repo's own CI uploads under the same base name.
+#
 # Fires once daily at 09:00 UTC, 9h after the 00Z cycle (the same
 # post-cycle delay policy scheduled-job.yml's own jobs rely on).
 # 12Z is deliberately set aside for now - some sources aren't
@@ -17,9 +24,9 @@ name: Multi-Model Forecast XML Export
 #
 # Every entry runs its own one-shot "domain=X begin=Y end=Z step=W"
 # export and uploads it as its own uniquely-named artifact
-# ("<domain>-xml-output-<begin>-<end>"), so none of the parallel
+# ("<domain>-xml-output-<begin>-<end>-bim"), so none of the parallel
 # instances - across all domains, not just within one - can collide.
-# collect-all-models downloads every "*-xml-output*" artifact and
+# collect-all-models downloads every "*-xml-output*-bim" artifact and
 # merges them per location, regardless of how many there are or
 # which domain each came from. Because it's one job, GitHub marks
 # export-domains failed if even a single one of its 156 instances
@@ -76,16 +83,18 @@ jobs:
       uses: gradle/actions/setup-gradle@v6
 
     - name: Make Gradle Wrapper Executable
+      working-directory: vendor/grib2_solarchvision
       run: chmod +x gradlew
 
     - name: Build and Run Gradle Tests
+      working-directory: vendor/grib2_solarchvision
       run: ./gradlew build
 
     - name: Upload Gradle Bundle Artifact
       uses: actions/upload-artifact@v6
       with:
-        name: gradle-build-output-xml
-        path: build/
+        name: gradle-build-output-xml-bim
+        path: vendor/grib2_solarchvision/build/
         retention-days: 1
 
   export-domains:
@@ -276,8 +285,8 @@ jobs:
     - name: Download Build Artifacts
       uses: actions/download-artifact@v7
       with:
-        name: gradle-build-output-xml
-        path: build/
+        name: gradle-build-output-xml-bim
+        path: vendor/grib2_solarchvision/build/
 
     - name: Export XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
       uses: nick-fields/retry@v4
@@ -285,6 +294,7 @@ jobs:
         max_attempts: 2
         timeout_minutes: 8
         command: |
+          cd vendor/grib2_solarchvision
           DAY_ARG=""
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
@@ -295,8 +305,8 @@ jobs:
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
-        name: ${{ matrix.range.domain }}-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}
-        path: output/**/*.xml
+        name: ${{ matrix.range.domain }}-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}-bim
+        path: vendor/grib2_solarchvision/output/**/*.xml
         if-no-files-found: error
         retention-days: 7
 
@@ -332,18 +342,19 @@ jobs:
       uses: actions/download-artifact@v7
       with:
         # Every export-domains matrix instance uploads its own
-        # "<domain>-xml-output-<begin>-<end>" artifact, so the
+        # "<domain>-xml-output-<begin>-<end>-bim" artifact, so the
         # trailing '*' here catches all 156 of them regardless of
         # domain or range. if-no-artifact-found: warn (rather than
         # the default error) means a total export-domains failure -
         # zero artifacts uploaded at all - doesn't fail this download
         # step outright; the merge step below is what turns that into
         # a clear, deliberate failure instead of a silent empty merge.
-        pattern: '*-xml-output*'
-        path: all-xml
+        pattern: '*-xml-output*-bim'
+        path: vendor/grib2_solarchvision/all-xml
         if-no-artifact-found: warn
 
     - name: Merge All Domains Into One File Per Location
+      working-directory: vendor/grib2_solarchvision/
       run: |
         shopt -s nullglob
         mkdir -p output/final
@@ -375,7 +386,7 @@ jobs:
     - name: Upload Combined Artifact
       uses: actions/upload-artifact@v6
       with:
-        name: all-models-xml-output
-        path: output/final/*.xml
+        name: all-models-xml-output-bim
+        path: vendor/grib2_solarchvision/output/final/*.xml
         if-no-files-found: error
         retention-days: 7
