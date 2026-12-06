@@ -227,7 +227,14 @@ jobs:
     needs:
       - build
       - reconcile
-    if: ${{ needs.reconcile.outputs.needs_repair == 'true' }}
+    # User's theory, being tested: export-domains routinely has partial
+    # matrix-leg failures (Gradle timeouts), so its own job conclusion is
+    # "failure" even with fail-fast: false. reconcile survives that only
+    # because of its explicit !cancelled() override above. This job's if:
+    # had no always()/cancelled()/failure() reference, so GitHub implicitly
+    # ANDs it with success() - which (if it considers the full ancestor
+    # chain, not just this job's own needs) would explain every skip.
+    if: ${{ !cancelled() && needs.reconcile.outputs.needs_repair == 'true' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.reconcile.outputs.repair_candidates) }}
@@ -302,6 +309,11 @@ jobs:
     needs:
       - build
       - reconcile
+    # User's theory: this job had no if: at all, so GitHub's default
+    # success() gate applied - and if that gate considers export-domains'
+    # own (often-failing) conclusion transitively, that alone explains the
+    # skip, no chain-depth bug needed. Testing with always().
+    if: always()
     strategy:
       fail-fast: false
       matrix:
@@ -394,6 +406,7 @@ jobs:
     runs-on: ubuntu-latest
     needs:
       - build
+    if: always()
     strategy:
       fail-fast: false
       matrix:
