@@ -342,20 +342,32 @@ file trimmed down to its ring0 samples at one forecast hour.
     (both currently absent - only GEPS, REPS, GDPS, RDPS, HRDPS, GFS,
     and HRRR are decoded today), and extending the forecast window on
     the long-range global domains toward NAEFS's own 16-day reach.
--   Confirming visibility and precipitation-rate-by-type (rain, snow,
-    freezing rain, ice pellets) against a real run. The keywords, the
-    `LAYER_rainrate`/`LAYER_snowrate`/`LAYER_freezingrainrate`/
-    `LAYER_icepelletsrate`/`LAYER_visibility` mapping on the
-    solarchvision_bim side, and `test/grid/XML_layers.txt` all exist
-    now - but the vendor-side field-name defaults for these 5
-    (`RAINRATE_Sfc`, `SNOWRATE_Sfc`, `FRZRRATE_Sfc`, `ICEPRATE_Sfc`,
-    `VIS_Sfc` in App.java's `DATA_ParameterLevel` table) are best-effort
-    guesses, written with no network access to Environment Canada or
-    NOAA to test against, and unconfirmed per-domain: some domains may
-    simply not populate these fields at all, which is expected and
-    fine, but a wrong field-name guess would look identical from the
-    outside (both show up as "missing"). A real CI run is what
-    separates the two.
+-   Visibility and precipitation-rate-by-type (rain, snow, freezing
+    rain, ice pellets): the `LAYER_rainrate`/`LAYER_snowrate`/
+    `LAYER_freezingrainrate`/`LAYER_icepelletsrate`/`LAYER_visibility`
+    mapping on the solarchvision_bim side, the matching
+    `layers+=`/`DATA_ParameterLevel` wiring on the vendor side, and
+    `test/grid/XML_layers.txt` all exist now - but checking NOAA's and
+    CMC's own published GRIB2 field documentation (not just this
+    project's code) turned up a real gap rather than just an unverified
+    guess: NCEP's own field table gives `RPRATE`/`SPRATE`/`FPRATE`/
+    `IPRATE` as the official abbreviations for the 4 rate fields, but
+    none of them actually appear in any real operational inventory
+    checked (HRRR's own published 2D field table explicitly confirms
+    none in that parameter-number range, and NAM/SREF/NARRE show the
+    same) - both centers instead publish precipitation-by-type as
+    NOAA's categorical `CRAIN`/`CFRZR`/`CICEP`/`CSNOW` flags
+    (`LAYER_rain` etc. above) or CMC's probability-based "Weather
+    Elements on Grid" product, never this continuous rate. Visibility
+    is similarly split: NOAA's `VIS` field is real and confirmed in
+    GFS/HRRR inventories, but CMC's raw GDPS/RDPS/HRDPS downloads (the
+    product line this project actually pulls from) carry no plain
+    Visibility field at all - CMC only has it as two separate fields,
+    "Visibility through liquid fog" and "Visibility through ice fog",
+    in their own separate WEonG product. So as things stand: expect
+    Visibility from GFS/HRRR only, and the 4 rate fields from none of
+    the 7 domains - confirmed only by an actual run either way, not
+    assumed from this.
 -   Resolving the pressure and cloud-cover parameter ambiguity, wiring
     up ring1/ring2 for uncertainty and interpolation-quality work, a
     `<model_id, member>` legend for the k-slot axis, letting a reload

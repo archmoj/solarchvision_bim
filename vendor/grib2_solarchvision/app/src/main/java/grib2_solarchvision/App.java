@@ -359,14 +359,36 @@ public class App extends PApplet {
     {"AICEP_Sfc", "", "", "", "", "", "", "", ""}, // accumuative
     {"ASNOW_Sfc", "", "", "", "", "", "", "", ""}, // accumuative
 
-    // Best-effort placeholder field names - UNCONFIRMED against a real
-    // decoded file from any domain (see the LAYER_rainrate etc. comment
-    // above). The first real test run against live data is what tells us
-    // whether these strings are right, not this table.
-    {"RAINRATE_Sfc", "", "", "", "", "", "", "", ""},
-    {"SNOWRATE_Sfc", "", "", "", "", "", "", "", ""},
-    {"FRZRRATE_Sfc", "", "", "", "", "", "", "", ""},
-    {"ICEPRATE_Sfc", "", "", "", "", "", "", "", ""},
+    // RPRATE/SPRATE/FPRATE/IPRATE are NCEP's own official field
+    // abbreviations for these 4 (confirmed against
+    // nco.ncep.noaa.gov/pmb/docs/grib2/grib2_doc/grib2_table4-2-0-1.shtml),
+    // not a guess - but checked against several real operational
+    // inventories (HRRR's own published 2D field table explicitly, plus
+    // NAM/SREF/NARRE), none of them actually appear in real output from
+    // any domain this project uses: NOAA's real products carry only the
+    // categorical CRAIN/CFRZR/CICEP/CSNOW flags (LAYER_rain etc. above),
+    // and CMC's own documented precip-by-type fields are either
+    // categorical or probability-based (their "Weather Elements on Grid"
+    // product), never this continuous rate. So these 4 rows are very
+    // likely to come back entirely empty from every domain as things
+    // stand - not a per-domain gap, a hole in what either center
+    // publishes at all. Left in (correctly spelled) in case a domain
+    // variant or a future product proves this wrong - cheap to keep,
+    // confirmed only by an actual run either way.
+    {"RPRATE_Sfc", "", "", "", "", "", "", "", ""},
+    {"SPRATE_Sfc", "", "", "", "", "", "", "", ""},
+    {"FPRATE_Sfc", "", "", "", "", "", "", "", ""},
+    {"IPRATE_Sfc", "", "", "", "", "", "", "", ""},
+
+    // VIS is NCEP's own real field (surface, meters) - confirmed present
+    // in actual GFS/HRRR inventories, so this one row should work for
+    // those 2 domains. CMC's raw GDPS/RDPS/HRDPS downloads (the
+    // model_gdps/model_rdps/model_hrdps product line this project
+    // actually pulls from) carry no plain Visibility field at all - CMC
+    // only publishes it as two separate fields, "Visibility through
+    // liquid fog" and "Visibility through ice fog", and only in their
+    // separate WEonG product, which isn't what's being downloaded here.
+    // So expect this populated for GFS/HRRR, missing for the other 5.
     {"VIS_Sfc", "", "", "", "", "", "", "", ""},
 
     {"DSWRF_NTAtm", "", "", "", "", "", "", "", ""}, // accumuative
