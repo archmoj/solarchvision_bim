@@ -3,45 +3,33 @@ name: Multi-Model Forecast XML Export
 # Fires once daily at 09:00 UTC, 9h after the 00Z cycle (the same
 # post-cycle delay policy scheduled-job.yml's own jobs rely on).
 # 12Z is deliberately set aside for now - some sources aren't
-# reliably available at that cycle yet - so every job below is
+# reliably available at that cycle yet - so this workflow is
 # hardcoded to run=00Z rather than detecting the cycle dynamically.
 #
-# Each domain job runs its export in two forecast-hour windows
-# (6-12, then 15-21) rather than one 6-21 pass, to keep per-job
-# memory down. Both passes write to the same default output file;
-# exportRunSamplesXML in App.java merges the second pass into
-# whatever the first pass already wrote (see the comment there),
-# so there's no separate part1/part2 location or extra merge step
-# to keep in sync with how the app resolves its own output path.
-# HRDPS00Z-006-048 is one exception to all of this: it needs 1-hour
-# steps (its own accumulated-by-type fields have no 3h variant - see
-# App.java's DATA_ParameterLevel) across a 48-hour window instead of
-# 6-21, so it runs as a matrix of 22 separate parallel jobs - one
-# 2-hour range each - rather than a handful of sequential steps in
-# one job. GDPS00Z-006-240 and RDPS00Z-006-084 are the other
-# exception: they keep the normal step=3, but each runs its own much
-# longer reach (240h and 84h respectively, both confirmed live on the
-# MSC Datamart) as a matrix of 6-hour-wide ranges instead of a
-# handful of sequential steps. GEPS00Z-006-384 goes further still:
-# its own live data switches from a 3h step to a 6h step partway
-# through (192h in), so its matrix mixes both step sizes across its
-# ranges rather than using one constant step throughout.
-# REPS00Z-006-072 is back to the simple case: constant step=3 the
-# whole way, just like GDPS/RDPS, over its own 72-hour reach.
-# GFS00Z-006-384 is back to the simple constant-step=3 case too -
-# its hourly front half (f000-f120) already includes every multiple
-# of 3, so no mixed-step matrix was needed there, unlike GEPS.
-# HRRR00Z-006-048 is the last domain here, and needs step=1 the
-# whole way (same as HRDPS) over its own 48-hour reach, confirmed
-# live on NOAA's NOMADS directory - App.java's own forecast-length
-# constant for HRRR was updated from a stale 15 to 48 to match.
-# See each job's own comment.
-# Once every domain job has succeeded, collect-all-models merges
-# every per-domain (and, for the matrix-based jobs, per-range) file
-# into a single combined XML covering every source - that merge
-# genuinely needs to happen outside the app, since each domain (or
-# range) runs in its own job on its own runner with its own
-# filesystem.
+# export-domains is a single matrix job covering every domain (GEPS,
+# REPS, GDPS, RDPS, HRDPS, GFS, HRRR) - domain is just another field
+# on each matrix entry, alongside begin/end/step, rather than giving
+# each domain its own near-identical job (checkout/setup-JDK/
+# download-build-artifact/export/upload, repeated seven times with
+# only the domain name and ranges differing). Collapsing them this
+# way means a one-line change to the matrix adds or adjusts a range
+# without touching any step definition.
+#
+# Every entry runs its own one-shot "domain=X begin=Y end=Z step=W"
+# export and uploads it as its own uniquely-named artifact
+# ("<domain>-xml-output-<begin>-<end>"), so none of the parallel
+# instances - across all domains, not just within one - can collide.
+# collect-all-models downloads every "*-xml-output*" artifact and
+# merges them per location, regardless of how many there are or
+# which domain each came from.
+#
+# Each domain's own range/step reflects what's actually live for its
+# 00Z run, confirmed directly against MSC Datamart (CMC domains) or
+# NOAA's NOMADS directory (GFS/HRRR) rather than assumed from
+# App.java's own domain-table constants, two of which (RDPS's old 54,
+# HRRR's old 15) turned out to be stale and have been corrected to
+# match (84 and 48 respectively). See the matrix below for each
+# domain's own comment.
 #
 # The scheduled 09:00 UTC trigger always targets a 00Z cycle that's
 # already 9h old, so its data is reliably published by the time any
@@ -95,66 +83,177 @@ jobs:
         path: build/
         retention-days: 1
 
-
-  # Matrix job, same spirit as GDPS00Z-006-240 and RDPS00Z-006-084
-  # above, but GEPS has a wrinkle neither of those does: its own step
-  # isn't constant across its range. Confirmed live on the MSC
-  # Datamart (2026-12-06): today's 00Z GEPS run has forecast-hour
-  # folders every 3h from 000 up to 192, then every 6h from 198 up to
-  # 384 (192 is the last 3h-spaced folder; the next one is 198, not
-  # 195 - there is no 195 folder). App.java's own DATA_allDomains "6"
-  # column for GEPS (DOMAIN_PROPERTY10, its default DATA_ModelStep)
-  # only matches the back half of that; it's not touched here since
-  # every matrix instance below passes its own explicit step= and
-  # never falls back to that default.
-  # So each matrix entry now carries its own step, not just begin/end:
-  # 21 entries at step=3 (6-hour-wide, 3 samples each, same chunking
-  # as GDPS/RDPS) covering hours 6-192, then 11 entries at step=6
-  # (mostly 12-hour-wide, 3 samples each) covering hours 198-384. The
-  # seam between the two halves still follows "this range's end + the
-  # step that applies next = the next range's begin" - 192 + 6 = 198 -
-  # just using the new 6h step at that one boundary instead of the
-  # old 3h one, since 195 was never a real hour to begin with. Every
-  # other seam inside each half still adds its own step as usual.
-  GEPS00Z-006-384:
+  export-domains:
     runs-on: ubuntu-latest
     needs: build
     strategy:
       fail-fast: false
       matrix:
         range:
-          - { begin: 6,   end: 12,  step: 3 }
-          - { begin: 15,  end: 21,  step: 3 }
-          - { begin: 24,  end: 30,  step: 3 }
-          - { begin: 33,  end: 39,  step: 3 }
-          - { begin: 42,  end: 48,  step: 3 }
-          - { begin: 51,  end: 57,  step: 3 }
-          - { begin: 60,  end: 66,  step: 3 }
-          - { begin: 69,  end: 75,  step: 3 }
-          - { begin: 78,  end: 84,  step: 3 }
-          - { begin: 87,  end: 93,  step: 3 }
-          - { begin: 96,  end: 102, step: 3 }
-          - { begin: 105, end: 111, step: 3 }
-          - { begin: 114, end: 120, step: 3 }
-          - { begin: 123, end: 129, step: 3 }
-          - { begin: 132, end: 138, step: 3 }
-          - { begin: 141, end: 147, step: 3 }
-          - { begin: 150, end: 156, step: 3 }
-          - { begin: 159, end: 165, step: 3 }
-          - { begin: 168, end: 174, step: 3 }
-          - { begin: 177, end: 183, step: 3 }
-          - { begin: 186, end: 192, step: 3 }
-          - { begin: 198, end: 210, step: 6 }
-          - { begin: 216, end: 228, step: 6 }
-          - { begin: 234, end: 246, step: 6 }
-          - { begin: 252, end: 264, step: 6 }
-          - { begin: 270, end: 282, step: 6 }
-          - { begin: 288, end: 300, step: 6 }
-          - { begin: 306, end: 318, step: 6 }
-          - { begin: 324, end: 336, step: 6 }
-          - { begin: 342, end: 354, step: 6 }
-          - { begin: 360, end: 372, step: 6 }
-          - { begin: 378, end: 384, step: 6 }
+          # GEPS: 6-384, mixed step (3h to 192, then 6h) - confirmed live on MSC Datamart.
+          - { domain: GEPS , begin: 6  , end: 12 , step: 3 }
+          - { domain: GEPS , begin: 15 , end: 21 , step: 3 }
+          - { domain: GEPS , begin: 24 , end: 30 , step: 3 }
+          - { domain: GEPS , begin: 33 , end: 39 , step: 3 }
+          - { domain: GEPS , begin: 42 , end: 48 , step: 3 }
+          - { domain: GEPS , begin: 51 , end: 57 , step: 3 }
+          - { domain: GEPS , begin: 60 , end: 66 , step: 3 }
+          - { domain: GEPS , begin: 69 , end: 75 , step: 3 }
+          - { domain: GEPS , begin: 78 , end: 84 , step: 3 }
+          - { domain: GEPS , begin: 87 , end: 93 , step: 3 }
+          - { domain: GEPS , begin: 96 , end: 102, step: 3 }
+          - { domain: GEPS , begin: 105, end: 111, step: 3 }
+          - { domain: GEPS , begin: 114, end: 120, step: 3 }
+          - { domain: GEPS , begin: 123, end: 129, step: 3 }
+          - { domain: GEPS , begin: 132, end: 138, step: 3 }
+          - { domain: GEPS , begin: 141, end: 147, step: 3 }
+          - { domain: GEPS , begin: 150, end: 156, step: 3 }
+          - { domain: GEPS , begin: 159, end: 165, step: 3 }
+          - { domain: GEPS , begin: 168, end: 174, step: 3 }
+          - { domain: GEPS , begin: 177, end: 183, step: 3 }
+          - { domain: GEPS , begin: 186, end: 192, step: 3 }
+          - { domain: GEPS , begin: 198, end: 210, step: 6 }
+          - { domain: GEPS , begin: 216, end: 228, step: 6 }
+          - { domain: GEPS , begin: 234, end: 246, step: 6 }
+          - { domain: GEPS , begin: 252, end: 264, step: 6 }
+          - { domain: GEPS , begin: 270, end: 282, step: 6 }
+          - { domain: GEPS , begin: 288, end: 300, step: 6 }
+          - { domain: GEPS , begin: 306, end: 318, step: 6 }
+          - { domain: GEPS , begin: 324, end: 336, step: 6 }
+          - { domain: GEPS , begin: 342, end: 354, step: 6 }
+          - { domain: GEPS , begin: 360, end: 372, step: 6 }
+          - { domain: GEPS , begin: 378, end: 384, step: 6 }
+          # REPS: 6-72, constant step=3 - confirmed live on MSC Datamart.
+          - { domain: REPS , begin: 6  , end: 12 , step: 3 }
+          - { domain: REPS , begin: 15 , end: 21 , step: 3 }
+          - { domain: REPS , begin: 24 , end: 30 , step: 3 }
+          - { domain: REPS , begin: 33 , end: 39 , step: 3 }
+          - { domain: REPS , begin: 42 , end: 48 , step: 3 }
+          - { domain: REPS , begin: 51 , end: 57 , step: 3 }
+          - { domain: REPS , begin: 60 , end: 66 , step: 3 }
+          - { domain: REPS , begin: 69 , end: 72 , step: 3 }
+          # GDPS: 6-240, constant step=3 - confirmed live on MSC Datamart.
+          - { domain: GDPS , begin: 6  , end: 12 , step: 3 }
+          - { domain: GDPS , begin: 15 , end: 21 , step: 3 }
+          - { domain: GDPS , begin: 24 , end: 30 , step: 3 }
+          - { domain: GDPS , begin: 33 , end: 39 , step: 3 }
+          - { domain: GDPS , begin: 42 , end: 48 , step: 3 }
+          - { domain: GDPS , begin: 51 , end: 57 , step: 3 }
+          - { domain: GDPS , begin: 60 , end: 66 , step: 3 }
+          - { domain: GDPS , begin: 69 , end: 75 , step: 3 }
+          - { domain: GDPS , begin: 78 , end: 84 , step: 3 }
+          - { domain: GDPS , begin: 87 , end: 93 , step: 3 }
+          - { domain: GDPS , begin: 96 , end: 102, step: 3 }
+          - { domain: GDPS , begin: 105, end: 111, step: 3 }
+          - { domain: GDPS , begin: 114, end: 120, step: 3 }
+          - { domain: GDPS , begin: 123, end: 129, step: 3 }
+          - { domain: GDPS , begin: 132, end: 138, step: 3 }
+          - { domain: GDPS , begin: 141, end: 147, step: 3 }
+          - { domain: GDPS , begin: 150, end: 156, step: 3 }
+          - { domain: GDPS , begin: 159, end: 165, step: 3 }
+          - { domain: GDPS , begin: 168, end: 174, step: 3 }
+          - { domain: GDPS , begin: 177, end: 183, step: 3 }
+          - { domain: GDPS , begin: 186, end: 192, step: 3 }
+          - { domain: GDPS , begin: 195, end: 201, step: 3 }
+          - { domain: GDPS , begin: 204, end: 210, step: 3 }
+          - { domain: GDPS , begin: 213, end: 219, step: 3 }
+          - { domain: GDPS , begin: 222, end: 228, step: 3 }
+          - { domain: GDPS , begin: 231, end: 237, step: 3 }
+          - { domain: GDPS , begin: 240, end: 240, step: 3 }
+          # RDPS: 6-84, constant step=3 - confirmed live on MSC Datamart (App.java forecast length 54->84).
+          - { domain: RDPS , begin: 6  , end: 12 , step: 3 }
+          - { domain: RDPS , begin: 15 , end: 21 , step: 3 }
+          - { domain: RDPS , begin: 24 , end: 30 , step: 3 }
+          - { domain: RDPS , begin: 33 , end: 39 , step: 3 }
+          - { domain: RDPS , begin: 42 , end: 48 , step: 3 }
+          - { domain: RDPS , begin: 51 , end: 57 , step: 3 }
+          - { domain: RDPS , begin: 60 , end: 66 , step: 3 }
+          - { domain: RDPS , begin: 69 , end: 75 , step: 3 }
+          - { domain: RDPS , begin: 78 , end: 84 , step: 3 }
+          # HRDPS: 6-48, constant step=1 (no 3h variant for its accum-by-type fields).
+          - { domain: HRDPS, begin: 6  , end: 7  , step: 1 }
+          - { domain: HRDPS, begin: 8  , end: 9  , step: 1 }
+          - { domain: HRDPS, begin: 10 , end: 11 , step: 1 }
+          - { domain: HRDPS, begin: 12 , end: 13 , step: 1 }
+          - { domain: HRDPS, begin: 14 , end: 15 , step: 1 }
+          - { domain: HRDPS, begin: 16 , end: 17 , step: 1 }
+          - { domain: HRDPS, begin: 18 , end: 19 , step: 1 }
+          - { domain: HRDPS, begin: 20 , end: 21 , step: 1 }
+          - { domain: HRDPS, begin: 22 , end: 23 , step: 1 }
+          - { domain: HRDPS, begin: 24 , end: 25 , step: 1 }
+          - { domain: HRDPS, begin: 26 , end: 27 , step: 1 }
+          - { domain: HRDPS, begin: 28 , end: 29 , step: 1 }
+          - { domain: HRDPS, begin: 30 , end: 31 , step: 1 }
+          - { domain: HRDPS, begin: 32 , end: 33 , step: 1 }
+          - { domain: HRDPS, begin: 34 , end: 35 , step: 1 }
+          - { domain: HRDPS, begin: 36 , end: 37 , step: 1 }
+          - { domain: HRDPS, begin: 38 , end: 39 , step: 1 }
+          - { domain: HRDPS, begin: 40 , end: 41 , step: 1 }
+          - { domain: HRDPS, begin: 42 , end: 43 , step: 1 }
+          - { domain: HRDPS, begin: 44 , end: 45 , step: 1 }
+          - { domain: HRDPS, begin: 46 , end: 47 , step: 1 }
+          - { domain: HRDPS, begin: 48 , end: 48 , step: 1 }
+          # GFS: 6-384, constant step=3 (hourly front half already includes every multiple of 3) - confirmed live on NOAA NOMADS.
+          - { domain: GFS  , begin: 6  , end: 12 , step: 3 }
+          - { domain: GFS  , begin: 15 , end: 21 , step: 3 }
+          - { domain: GFS  , begin: 24 , end: 30 , step: 3 }
+          - { domain: GFS  , begin: 33 , end: 39 , step: 3 }
+          - { domain: GFS  , begin: 42 , end: 48 , step: 3 }
+          - { domain: GFS  , begin: 51 , end: 57 , step: 3 }
+          - { domain: GFS  , begin: 60 , end: 66 , step: 3 }
+          - { domain: GFS  , begin: 69 , end: 75 , step: 3 }
+          - { domain: GFS  , begin: 78 , end: 84 , step: 3 }
+          - { domain: GFS  , begin: 87 , end: 93 , step: 3 }
+          - { domain: GFS  , begin: 96 , end: 102, step: 3 }
+          - { domain: GFS  , begin: 105, end: 111, step: 3 }
+          - { domain: GFS  , begin: 114, end: 120, step: 3 }
+          - { domain: GFS  , begin: 123, end: 129, step: 3 }
+          - { domain: GFS  , begin: 132, end: 138, step: 3 }
+          - { domain: GFS  , begin: 141, end: 147, step: 3 }
+          - { domain: GFS  , begin: 150, end: 156, step: 3 }
+          - { domain: GFS  , begin: 159, end: 165, step: 3 }
+          - { domain: GFS  , begin: 168, end: 174, step: 3 }
+          - { domain: GFS  , begin: 177, end: 183, step: 3 }
+          - { domain: GFS  , begin: 186, end: 192, step: 3 }
+          - { domain: GFS  , begin: 195, end: 201, step: 3 }
+          - { domain: GFS  , begin: 204, end: 210, step: 3 }
+          - { domain: GFS  , begin: 213, end: 219, step: 3 }
+          - { domain: GFS  , begin: 222, end: 228, step: 3 }
+          - { domain: GFS  , begin: 231, end: 237, step: 3 }
+          - { domain: GFS  , begin: 240, end: 246, step: 3 }
+          - { domain: GFS  , begin: 249, end: 255, step: 3 }
+          - { domain: GFS  , begin: 258, end: 264, step: 3 }
+          - { domain: GFS  , begin: 267, end: 273, step: 3 }
+          - { domain: GFS  , begin: 276, end: 282, step: 3 }
+          - { domain: GFS  , begin: 285, end: 291, step: 3 }
+          - { domain: GFS  , begin: 294, end: 300, step: 3 }
+          - { domain: GFS  , begin: 303, end: 309, step: 3 }
+          - { domain: GFS  , begin: 312, end: 318, step: 3 }
+          - { domain: GFS  , begin: 321, end: 327, step: 3 }
+          - { domain: GFS  , begin: 330, end: 336, step: 3 }
+          - { domain: GFS  , begin: 339, end: 345, step: 3 }
+          - { domain: GFS  , begin: 348, end: 354, step: 3 }
+          - { domain: GFS  , begin: 357, end: 363, step: 3 }
+          - { domain: GFS  , begin: 366, end: 372, step: 3 }
+          - { domain: GFS  , begin: 375, end: 381, step: 3 }
+          - { domain: GFS  , begin: 384, end: 384, step: 3 }
+          # HRRR: 6-48, constant step=1 - confirmed live on NOAA NOMADS (App.java forecast length 15->48).
+          - { domain: HRRR , begin: 6  , end: 8  , step: 1 }
+          - { domain: HRRR , begin: 9  , end: 11 , step: 1 }
+          - { domain: HRRR , begin: 12 , end: 14 , step: 1 }
+          - { domain: HRRR , begin: 15 , end: 17 , step: 1 }
+          - { domain: HRRR , begin: 18 , end: 20 , step: 1 }
+          - { domain: HRRR , begin: 21 , end: 23 , step: 1 }
+          - { domain: HRRR , begin: 24 , end: 26 , step: 1 }
+          - { domain: HRRR , begin: 27 , end: 29 , step: 1 }
+          - { domain: HRRR , begin: 30 , end: 32 , step: 1 }
+          - { domain: HRRR , begin: 33 , end: 35 , step: 1 }
+          - { domain: HRRR , begin: 36 , end: 38 , step: 1 }
+          - { domain: HRRR , begin: 39 , end: 41 , step: 1 }
+          - { domain: HRRR , begin: 42 , end: 44 , step: 1 }
+          - { domain: HRRR , begin: 45 , end: 47 , step: 1 }
+          - { domain: HRRR , begin: 48 , end: 48 , step: 1 }
+
     env:
       TZ: 'UTC'
       TEST_DAY: ${{ inputs.day }}
@@ -175,7 +274,7 @@ jobs:
         name: gradle-build-output-xml
         path: build/
 
-    - name: Export GEPS XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
+    - name: Export XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -184,7 +283,7 @@ jobs:
           DAY_ARG=""
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=GEPS run=00Z \
+          run --args="domain=${{ matrix.range.domain }} run=00Z \
           begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=${{ matrix.range.step }} auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
@@ -192,496 +291,7 @@ jobs:
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
-        name: GEPS-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}
-        path: output/**/*.xml
-        if-no-files-found: error
-        retention-days: 7
-
-  # Same matrix treatment as GDPS00Z-006-240/RDPS00Z-006-084 above,
-  # same 6-hour-wide range per instance (3 samples at step=3: begin,
-  # begin+3, begin+6), same seam math (this range's end + step = the
-  # next range's begin). REPS's own reach is confirmed live on the
-  # MSC Datamart (2026-12-06): today's 00Z REPS run has forecast-hour
-  # folders 000 through 072 at a constant 3h step throughout (no
-  # step change partway through, unlike GEPS) - exactly matching
-  # App.java's existing DATA_allDomains "72" column for REPS, so
-  # App.java needed no edit here. 72-6=66 isn't a multiple of 9, so
-  # the last matrix entry is a 2-point range (69-72) rather than the
-  # usual 3-point one, to pick up the leftover hour without breaking
-  # the step=3 seam.
-  REPS00Z-006-072:
-    runs-on: ubuntu-latest
-    needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        range:
-          - { begin: 6,  end: 12 }
-          - { begin: 15, end: 21 }
-          - { begin: 24, end: 30 }
-          - { begin: 33, end: 39 }
-          - { begin: 42, end: 48 }
-          - { begin: 51, end: 57 }
-          - { begin: 60, end: 66 }
-          - { begin: 69, end: 72 }
-    env:
-      TZ: 'UTC'
-      TEST_DAY: ${{ inputs.day }}
-
-    steps:
-    - name: Checkout Code
-      uses: actions/checkout@v6
-
-    - name: Set up JDK
-      uses: actions/setup-java@v5
-      with:
-        java-version: '21'
-        distribution: 'temurin'
-
-    - name: Download Build Artifacts
-      uses: actions/download-artifact@v7
-      with:
-        name: gradle-build-output-xml
-        path: build/
-
-    - name: Export REPS XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=REPS run=00Z \
-          begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Upload Artifacts
-      uses: actions/upload-artifact@v6
-      with:
-        name: REPS-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}
-        path: output/**/*.xml
-        if-no-files-found: error
-        retention-days: 7
-
-  # Same matrix treatment as RDPS00Z-006-084 below, same 6-hour-wide
-  # range per instance (3 samples at step=3: begin, begin+3, begin+6),
-  # same seam math (this range's end + step = the next range's begin:
-  # 12+3=15, 21+3=24, ...). GDPS's own reach is confirmed live on the
-  # MSC Datamart (2026-12-06): today's 00Z GDPS run has forecast-hour
-  # folders 000 through 240, exactly matching App.java's existing
-  # DATA_allDomains "240" column for GDPS - unlike RDPS's old "54",
-  # this constant was already correct, so App.java needed no edit
-  # here. 240 isn't a multiple of 9 (26 full 6-wide chunks only reach
-  # 237), so the last matrix entry is a single-point range (240-240)
-  # to pick up the leftover hour without breaking the step=3 seam.
-  GDPS00Z-006-240:
-    runs-on: ubuntu-latest
-    needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        range:
-          - { begin: 6,   end: 12 }
-          - { begin: 15,  end: 21 }
-          - { begin: 24,  end: 30 }
-          - { begin: 33,  end: 39 }
-          - { begin: 42,  end: 48 }
-          - { begin: 51,  end: 57 }
-          - { begin: 60,  end: 66 }
-          - { begin: 69,  end: 75 }
-          - { begin: 78,  end: 84 }
-          - { begin: 87,  end: 93 }
-          - { begin: 96,  end: 102 }
-          - { begin: 105, end: 111 }
-          - { begin: 114, end: 120 }
-          - { begin: 123, end: 129 }
-          - { begin: 132, end: 138 }
-          - { begin: 141, end: 147 }
-          - { begin: 150, end: 156 }
-          - { begin: 159, end: 165 }
-          - { begin: 168, end: 174 }
-          - { begin: 177, end: 183 }
-          - { begin: 186, end: 192 }
-          - { begin: 195, end: 201 }
-          - { begin: 204, end: 210 }
-          - { begin: 213, end: 219 }
-          - { begin: 222, end: 228 }
-          - { begin: 231, end: 237 }
-          - { begin: 240, end: 240 }
-    env:
-      TZ: 'UTC'
-      TEST_DAY: ${{ inputs.day }}
-
-    steps:
-    - name: Checkout Code
-      uses: actions/checkout@v6
-
-    - name: Set up JDK
-      uses: actions/setup-java@v5
-      with:
-        java-version: '21'
-        distribution: 'temurin'
-
-    - name: Download Build Artifacts
-      uses: actions/download-artifact@v7
-      with:
-        name: gradle-build-output-xml
-        path: build/
-
-    - name: Export GDPS XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=GDPS run=00Z \
-          begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Upload Artifacts
-      uses: actions/upload-artifact@v6
-      with:
-        name: GDPS-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}
-        path: output/**/*.xml
-        if-no-files-found: error
-        retention-days: 7
-
-  # Same matrix treatment as GDPS00Z-006-240 above, but RDPS keeps its
-  # own 84-hour reach (only HRDPS's own fields needed step=1 - see that
-  # job's comment) - so each matrix instance here covers a 6-hour-wide
-  # range (3 samples at step=3: begin, begin+3, begin+6), continuing
-  # the same "this range's end + step = the next range's begin" seam
-  # math: 12+3=15, 21+3=24, and so on up to 84 - confirmed live on the
-  # MSC Datamart (2026-12-06): today's 00Z RDPS run has forecast-hour
-  # folders 000
-  # through 084, so this isn't past what CMC actually publishes (the
-  # App.java domain-table "54" this used to be checked against was
-  # just stale, and has been updated to 84 to match).
-  RDPS00Z-006-084:
-    runs-on: ubuntu-latest
-    needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        range:
-          - { begin: 6,  end: 12 }
-          - { begin: 15, end: 21 }
-          - { begin: 24, end: 30 }
-          - { begin: 33, end: 39 }
-          - { begin: 42, end: 48 }
-          - { begin: 51, end: 57 }
-          - { begin: 60, end: 66 }
-          - { begin: 69, end: 75 }
-          - { begin: 78, end: 84 }
-    env:
-      TZ: 'UTC'
-      TEST_DAY: ${{ inputs.day }}
-
-    steps:
-    - name: Checkout Code
-      uses: actions/checkout@v6
-
-    - name: Set up JDK
-      uses: actions/setup-java@v5
-      with:
-        java-version: '21'
-        distribution: 'temurin'
-
-    - name: Download Build Artifacts
-      uses: actions/download-artifact@v7
-      with:
-        name: gradle-build-output-xml
-        path: build/
-
-    - name: Export RDPS XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=RDPS run=00Z \
-          begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Upload Artifacts
-      uses: actions/upload-artifact@v6
-      with:
-        name: RDPS-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}
-        path: output/**/*.xml
-        if-no-files-found: error
-        retention-days: 7
-
-  # Unlike every other domain job here, HRDPS runs as a matrix - one
-  # parallel job per 2-hour range, 6 through 48 (HRDPS's own real
-  # forecast length, per App.java's DATA_allDomains "48" column, well
-  # past the 6-21 window every other domain here still uses). Each
-  # matrix instance is its own job on its own runner, so there's no
-  # shared output file to serialize through the way the old 2-step (or
-  # briefly, 8-step) single job did - each range runs its own one-shot
-  # "begin=X end=Y step=1" export and uploads it as its own uniquely-
-  # named artifact (the range baked into the artifact name, so 22
-  # parallel uploads never collide). collect-all-models's own merge
-  # step below already globs every "*-xml-output*" artifact's files
-  # together regardless of how many there are per domain, so no change
-  # was needed there beyond widening that one pattern (see its own
-  # comment) to match these range-suffixed names too.
-  HRDPS00Z-006-048:
-    runs-on: ubuntu-latest
-    needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        range:
-          - { begin: 6,  end: 7  }
-          - { begin: 8,  end: 9  }
-          - { begin: 10, end: 11 }
-          - { begin: 12, end: 13 }
-          - { begin: 14, end: 15 }
-          - { begin: 16, end: 17 }
-          - { begin: 18, end: 19 }
-          - { begin: 20, end: 21 }
-          - { begin: 22, end: 23 }
-          - { begin: 24, end: 25 }
-          - { begin: 26, end: 27 }
-          - { begin: 28, end: 29 }
-          - { begin: 30, end: 31 }
-          - { begin: 32, end: 33 }
-          - { begin: 34, end: 35 }
-          - { begin: 36, end: 37 }
-          - { begin: 38, end: 39 }
-          - { begin: 40, end: 41 }
-          - { begin: 42, end: 43 }
-          - { begin: 44, end: 45 }
-          - { begin: 46, end: 47 }
-          - { begin: 48, end: 48 } # 48-6=42=21*2, so 21 pairs exactly
-                                    # cover 6-47 - this last, single-hour
-                                    # entry is what reaches 48 itself.
-    env:
-      TZ: 'UTC'
-      TEST_DAY: ${{ inputs.day }}
-
-    steps:
-    - name: Checkout Code
-      uses: actions/checkout@v6
-
-    - name: Set up JDK
-      uses: actions/setup-java@v5
-      with:
-        java-version: '21'
-        distribution: 'temurin'
-
-    - name: Download Build Artifacts
-      uses: actions/download-artifact@v7
-      with:
-        name: gradle-build-output-xml
-        path: build/
-
-    - name: Export HRDPS XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=HRDPS run=00Z \
-          begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=1 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Upload Artifacts
-      uses: actions/upload-artifact@v6
-      with:
-        name: HRDPS-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}
-        path: output/**/*.xml
-        if-no-files-found: error
-        retention-days: 7
-
-  # Same matrix treatment as GDPS00Z-006-240/RDPS00Z-006-084/
-  # REPS00Z-006-072 above: constant step=3 the whole way, not the
-  # mixed 1h/3h scheme GFS had before. GFS's hourly files (f000-f120)
-  # already include every multiple of 3 as a subset, and the 3h-
-  # stepped back half (f123-f384, confirmed live on NOAA's NOMADS
-  # directory, 2026-12-06) is already aligned to multiples of 3, so a
-  # uniform step=3 matrix covers every hour this domain actually
-  # needs without the extra complexity of a per-range step - same
-  # 6-hour-wide/9-spaced chunking as every other step=3 domain. Max
-  # hour 384 still matches App.java's existing DATA_allDomains "384"
-  # column for GFS.
-  GFS00Z-006-384:
-    runs-on: ubuntu-latest
-    needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        range:
-          - { begin: 6  , end: 12 }
-          - { begin: 15 , end: 21 }
-          - { begin: 24 , end: 30 }
-          - { begin: 33 , end: 39 }
-          - { begin: 42 , end: 48 }
-          - { begin: 51 , end: 57 }
-          - { begin: 60 , end: 66 }
-          - { begin: 69 , end: 75 }
-          - { begin: 78 , end: 84 }
-          - { begin: 87 , end: 93 }
-          - { begin: 96 , end: 102 }
-          - { begin: 105, end: 111 }
-          - { begin: 114, end: 120 }
-          - { begin: 123, end: 129 }
-          - { begin: 132, end: 138 }
-          - { begin: 141, end: 147 }
-          - { begin: 150, end: 156 }
-          - { begin: 159, end: 165 }
-          - { begin: 168, end: 174 }
-          - { begin: 177, end: 183 }
-          - { begin: 186, end: 192 }
-          - { begin: 195, end: 201 }
-          - { begin: 204, end: 210 }
-          - { begin: 213, end: 219 }
-          - { begin: 222, end: 228 }
-          - { begin: 231, end: 237 }
-          - { begin: 240, end: 246 }
-          - { begin: 249, end: 255 }
-          - { begin: 258, end: 264 }
-          - { begin: 267, end: 273 }
-          - { begin: 276, end: 282 }
-          - { begin: 285, end: 291 }
-          - { begin: 294, end: 300 }
-          - { begin: 303, end: 309 }
-          - { begin: 312, end: 318 }
-          - { begin: 321, end: 327 }
-          - { begin: 330, end: 336 }
-          - { begin: 339, end: 345 }
-          - { begin: 348, end: 354 }
-          - { begin: 357, end: 363 }
-          - { begin: 366, end: 372 }
-          - { begin: 375, end: 381 }
-          - { begin: 384, end: 384 }
-    env:
-      TZ: 'UTC'
-      TEST_DAY: ${{ inputs.day }}
-
-    steps:
-    - name: Checkout Code
-      uses: actions/checkout@v6
-
-    - name: Set up JDK
-      uses: actions/setup-java@v5
-      with:
-        java-version: '21'
-        distribution: 'temurin'
-
-    - name: Download Build Artifacts
-      uses: actions/download-artifact@v7
-      with:
-        name: gradle-build-output-xml
-        path: build/
-
-    - name: Export GFS XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=GFS run=00Z \
-          begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Upload Artifacts
-      uses: actions/upload-artifact@v6
-      with:
-        name: GFS-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}
-        path: output/**/*.xml
-        if-no-files-found: error
-        retention-days: 7
-
-  # Same matrix treatment as HRDPS00Z-006-048 above: HRRR needs
-  # step=1 too (that's what the person asked for here, and it also
-  # matches what's actually live - NOAA's NOMADS directory confirms,
-  # 2026-12-06, that today's 00Z HRRR run has hourly files f00
-  # through f48, not the stale "15" App.java's own DATA_allDomains
-  # table had for HRRR's forecast length - that constant is now
-  # updated to 48 to match). So each matrix instance here covers a
-  # 2-hour-wide range (3 samples at step=1: begin, begin+1, begin+2),
-  # same seam math as HRDPS: this range's end + step = the next
-  # range's begin (8+1=9, 11+1=12, and so on up to 48).
-  HRRR00Z-006-048:
-    runs-on: ubuntu-latest
-    needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        range:
-          - { begin: 6,  end: 8 }
-          - { begin: 9,  end: 11 }
-          - { begin: 12, end: 14 }
-          - { begin: 15, end: 17 }
-          - { begin: 18, end: 20 }
-          - { begin: 21, end: 23 }
-          - { begin: 24, end: 26 }
-          - { begin: 27, end: 29 }
-          - { begin: 30, end: 32 }
-          - { begin: 33, end: 35 }
-          - { begin: 36, end: 38 }
-          - { begin: 39, end: 41 }
-          - { begin: 42, end: 44 }
-          - { begin: 45, end: 47 }
-          - { begin: 48, end: 48 }
-    env:
-      TZ: 'UTC'
-      TEST_DAY: ${{ inputs.day }}
-
-    steps:
-    - name: Checkout Code
-      uses: actions/checkout@v6
-
-    - name: Set up JDK
-      uses: actions/setup-java@v5
-      with:
-        java-version: '21'
-        distribution: 'temurin'
-
-    - name: Download Build Artifacts
-      uses: actions/download-artifact@v7
-      with:
-        name: gradle-build-output-xml
-        path: build/
-
-    - name: Export HRRR XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=HRRR run=00Z \
-          begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=1 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Upload Artifacts
-      uses: actions/upload-artifact@v6
-      with:
-        name: HRRR-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}
+        name: ${{ matrix.range.domain }}-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}
         path: output/**/*.xml
         if-no-files-found: error
         retention-days: 7
@@ -689,13 +299,7 @@ jobs:
   collect-all-models:
     runs-on: ubuntu-latest
     needs:
-      - GEPS00Z-006-384
-      - REPS00Z-006-072
-      - GDPS00Z-006-240
-      - RDPS00Z-006-084
-      - HRDPS00Z-006-048
-      - GFS00Z-006-384
-      - HRRR00Z-006-048
+      - export-domains
 
     steps:
     - name: Checkout Code
@@ -704,11 +308,10 @@ jobs:
     - name: Download All Domain XML Artifacts
       uses: actions/download-artifact@v7
       with:
-        # HRDPS00Z-006-048's own 22 matrix instances each upload their
-        # own artifact named "HRDPS-xml-output-<begin>-<end>" (not the
-        # bare "HRDPS-xml-output" every other domain's single job
-        # uses), so the trailing '*' here is needed to catch those too -
-        # '*-xml-output' alone would silently drop every HRDPS range.
+        # Every export-domains matrix instance uploads its own
+        # "<domain>-xml-output-<begin>-<end>" artifact, so the
+        # trailing '*' here catches all 156 of them regardless of
+        # domain or range.
         pattern: '*-xml-output*'
         path: all-xml
 
