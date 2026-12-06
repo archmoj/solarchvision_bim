@@ -572,7 +572,7 @@ jobs:
           - { begin: 384, end: 384 }
     env:
       TZ: 'UTC'
-      TEST_DAY: ${ inputs.day }
+      TEST_DAY: ${{ inputs.day }}
 
     steps:
     - name: Checkout Code
