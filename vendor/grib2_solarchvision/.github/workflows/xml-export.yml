@@ -408,4 +408,8 @@ jobs:
         name: all-models-xml-output
         path: output/final/*.xml
         if-no-files-found: error
-        retention-days: 7
+        # 16 days, not the usual 7 - matches GEPS's/GFS's own 384h
+        # (16-day) forecast reach, so a run's forecast can still be
+        # compared against what actually happened for its entire
+        # horizon once that day arrives.
+        retention-days: 16
