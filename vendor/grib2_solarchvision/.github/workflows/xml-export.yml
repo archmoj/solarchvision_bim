@@ -273,6 +273,15 @@ jobs:
         java-version: '21'
         distribution: 'temurin'
 
+    # Was missing here (only `build` above had it) - without it, every
+    # matrix job cold-resolved its full dependency graph against Maven
+    # Central (`run` still does this even against prebuilt classes),
+    # and 156 of those at once is what was tripping Maven Central's
+    # rate limit - a same-runner retry can't fix that. This shares the
+    # cache `build` already warmed instead.
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v6
+
     - name: Download Build Artifacts
       uses: actions/download-artifact@v7
       with:
@@ -287,10 +296,13 @@ jobs:
         command: |
           DAY_ARG=""
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
+          xvfb-run --auto-servernum ./gradlew --offline \
           run --args="domain=${{ matrix.range.domain }} run=00Z \
           begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=${{ matrix.range.step }} auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_config.txt)"
+          # --offline: with the cache above warm, never touch Maven
+          # Central here - a cache miss now fails fast and clearly
+          # instead of as a flaky, unfixable-by-retry 403.
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
