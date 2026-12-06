@@ -247,15 +247,17 @@ jobs:
         # Every export-domains matrix instance uploads its own
         # "<domain>-xml-output-<begin>-<end>-bim" artifact, so the
         # trailing '*' here catches all 149 of them regardless of
-        # domain or range. if-no-artifact-found: warn (rather than
-        # the default error) means a total export-domains failure -
-        # zero artifacts uploaded at all - doesn't fail this download
-        # step outright; collect-all-models' own final merge is what
-        # turns that into a clear, deliberate failure instead of a
-        # silent empty merge.
+        # domain or range. No if-no-artifact-found here: v7 doesn't
+        # recognize that input (confirmed via a real run's own
+        # annotation: "Unexpected input(s) 'if-no-artifact-found'") -
+        # it was a no-op the whole time. A total export-domains
+        # failure (zero artifacts uploaded at all) still doesn't fail
+        # this step outright under v7's own default handling of a
+        # pattern match with nothing found; collect-all-models' own
+        # final merge is what turns that into a clear, deliberate
+        # failure instead of a silent empty merge.
         pattern: '*-xml-output*-bim'
         path: vendor/grib2_solarchvision/all-xml
-        if-no-artifact-found: warn
 
     # Always runs, whether or not anything is missing - this is this
     # pipeline's own standing QA report (see reconcile_exports.py's own
@@ -403,7 +405,6 @@ jobs:
       with:
         pattern: '*-xml-output*-bim'
         path: vendor/grib2_solarchvision/all-xml
-        if-no-artifact-found: warn
 
     # The authoritative merge - same merge_all_domains.sh reconcile's
     # own preliminary step already called, over whatever all-xml/ now
