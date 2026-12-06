@@ -260,7 +260,41 @@ jobs:
     - name: Reconcile Exports Against The Matrix (QA)
       id: reconcile
       working-directory: vendor/grib2_solarchvision
-      run: python3 .github/scripts/reconcile_exports.py .github/scripts/xml_export_matrix.json all-xml
+      # reconcile_exports.py and xml_export_matrix.json live at the
+      # repo's own root .github/scripts/ (same file generate-matrix's
+      # own "Load The Export Matrix" step reads, with no working-
+      # directory override there) - ../../ from this job's own
+      # working-directory reaches it. all-xml itself needs no such
+      # prefix: it's vendor/grib2_solarchvision/all-xml, exactly where
+      # the download step above put it.
+      run: python3 ../../.github/scripts/reconcile_exports.py ../../.github/scripts/xml_export_matrix.json all-xml
+
+    # Merges whatever export-domains already produced, before any
+    # repair attempt - repair can take a while (see this workflow's own
+    # discussion of the worst case), and a consumer that wants speed
+    # over completeness shouldn't have to wait on it. Superseded by the
+    # "Merge All Domains Into One File Per Location" step's own output
+    # once repair (if any ran) is done - that one, not this one, is
+    # this pipeline's real, 16-day-retained output.
+    - name: Merge Whatever Is Present So Far (preliminary)
+      working-directory: vendor/grib2_solarchvision
+      run: ../../.github/scripts/merge_all_domains.sh output/preliminary
+
+    - name: Upload Preliminary Combined Artifact
+      uses: actions/upload-artifact@v6
+      with:
+        name: all-models-xml-output-bim-preliminary
+        path: vendor/grib2_solarchvision/output/preliminary/*.xml
+        # warn, not error: a day where literally nothing is present yet
+        # (e.g. export-domains itself was skipped) is still a legitimate
+        # state for this best-effort artifact to have nothing to upload
+        # - the final merge's own if-no-files-found: error is what
+        # actually fails the workflow for that case.
+        if-no-files-found: warn
+        # Short-lived on purpose - it exists to be read in the narrow
+        # window before the final artifact lands, not to be a durable
+        # record of its own. 3 days is generous for that.
+        retention-days: 3
 
     # The three steps below only run on a day reconcile_exports.py
     # found at least one gap worth retrying - so a clean run (the
@@ -333,53 +367,15 @@ jobs:
           fi
         done
 
+    # The authoritative merge - same merge_all_domains.sh the
+    # preliminary step above already called, over whatever all-xml/ now
+    # holds after any repair ran, with --fail-on-empty: this is the one
+    # case that should still fail the workflow outright (see this job's
+    # own header comment on why a total blank, not a partial one, is
+    # the sole hard-failure condition).
     - name: Merge All Domains Into One File Per Location
-      working-directory: vendor/grib2_solarchvision/
-      run: |
-        shopt -s nullglob
-        mkdir -p output/final
-        ALL_FILES=(all-xml/*/*.xml)
-
-        if [ "${#ALL_FILES[@]}" -eq 0 ]; then
-          echo "::error::No domain XML artifacts were found to merge - every export-domains matrix instance must have failed (or export-domains itself was skipped, e.g. because build failed). Nothing to merge." >&2
-          exit 1
-        fi
-
-        echo "Merging ${#ALL_FILES[@]} domain/range XML file(s) (some domains or ranges may be missing if any export-domains matrix instances failed)."
-
-        RUNSTAMP=$(basename "${ALL_FILES[0]}" | grep -oE '^[0-9]+')
-
-        # Every filename is "<RUNSTAMP>_<DOMAIN>_<LOCATION>.xml". Both
-        # <DOMAIN> and <LOCATION> can contain underscores (no current
-        # domain does, but nothing guarantees a future one - e.g. a
-        # wave model - won't), so instead of guessing that boundary
-        # from the filename's own underscore structure, read the real
-        # location names straight from XML_config.txt's own
-        # stationAndNearbyPoints+= lines - the actual source of every
-        # <LOCATION> - longest name first, so one location name can
-        # never be mistaken for a trailing suffix of another.
-        KNOWN_LOCATIONS=$(grep -oE '^stationAndNearbyPoints\+=.*' test/grid/XML_config.txt \
-          | awk -F, '{print $NF}' | awk '{ print length, $0 }' | sort -rn | cut -d' ' -f2-)
-
-        declare -A FILES_BY_LOCATION
-        for f in "${ALL_FILES[@]}"; do
-          base=$(basename "$f" .xml)
-          for LOC in $KNOWN_LOCATIONS; do
-            case "$base" in
-              *_"$LOC")
-                FILES_BY_LOCATION["$LOC"]+="$f "
-                continue 2
-                ;;
-            esac
-          done
-          echo "::warning::$f doesn't end in any location listed in test/grid/XML_config.txt - skipping it."
-        done
-
-        for LOC in "${!FILES_BY_LOCATION[@]}"; do
-          python3 .github/scripts/merge_xml_samples.py \
-            "output/final/${RUNSTAMP}_${LOC}_all-models.xml" \
-            ${FILES_BY_LOCATION[$LOC]}
-        done
+      working-directory: vendor/grib2_solarchvision
+      run: ../../.github/scripts/merge_all_domains.sh output/final --fail-on-empty
 
     - name: Upload Combined Artifact
       uses: actions/upload-artifact@v6
