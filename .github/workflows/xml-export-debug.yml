@@ -151,6 +151,7 @@ jobs:
     outputs:
       needs_repair: ${{ steps.reconcile.outputs.needs_repair }}
       repair_candidates: ${{ steps.reconcile.outputs.repair_candidates }}
+      repair_candidates_jq: ${{ steps.reconcile_jq.outputs.repair_candidates_jq }}
 
     steps:
     - name: Checkout Code
@@ -174,6 +175,20 @@ jobs:
       id: reconcile
       working-directory: vendor/grib2_solarchvision
       run: python3 ../../.github/scripts/reconcile_exports.py /tmp/reps_only_matrix.json all-xml
+
+    # TEMPORARY A/B test: re-emits the exact same candidates reconcile
+    # just computed (reconcile_exports.py already wrote the plain
+    # array to all-xml/_repair_candidates.json), but via jq -c, the
+    # same tool and one-line style generate-matrix's own working
+    # matrix output uses - rather than Python's json.dumps(). If a
+    # matrix sourced from THIS output expands correctly where the
+    # Python-written one doesn't, the difference is in how the two
+    # serialize, not in the data or the if:/needs:/matrix wiring
+    # (all already ruled out above).
+    - name: Re-emit repair candidates via jq (A/B test vs Python json.dumps)
+      id: reconcile_jq
+      run: |
+        echo "repair_candidates_jq=$(jq -c '{range: .}' vendor/grib2_solarchvision/all-xml/_repair_candidates.json)" >> "$GITHUB_OUTPUT"
 
     - name: Merge Whatever Is Present So Far (preliminary)
       working-directory: vendor/grib2_solarchvision
@@ -245,6 +260,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.reconcile.outputs.repair_candidates) }}
+    steps:
+    - name: Echo matrix entry (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
+      run: echo "Got ${{ matrix.range.domain }} ${{ matrix.range.begin }}-${{ matrix.range.end }} step ${{ matrix.range.step }}"
+
+  # TEMPORARY - A/B test companion to reconcile's own "Re-emit repair
+  # candidates via jq" step: identical to debug-repair-matrix-no-if
+  # above except its matrix sources from repair_candidates_jq (jq-
+  # emitted) instead of repair_candidates (Python json.dumps-emitted).
+  # Same data, same if:-free shape - only the serializer differs. If
+  # this one expands into real per-entry jobs where the other two
+  # didn't, the bug is in how Python's json.dumps output differs from
+  # jq's, not in the if:/needs:/matrix wiring itself.
+  debug-repair-matrix-jq:
+    runs-on: ubuntu-latest
+    needs:
+      - build
+      - reconcile
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.reconcile.outputs.repair_candidates_jq) }}
     steps:
     - name: Echo matrix entry (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
       run: echo "Got ${{ matrix.range.domain }} ${{ matrix.range.begin }}-${{ matrix.range.end }} step ${{ matrix.range.step }}"
