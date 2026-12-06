@@ -122,4 +122,48 @@ class LoadGribForecastTest {
     int j = app.TIME.convert2Date(12, 5);
     assertEquals(11.04f, app.ensembleForecastValues[i][j][app.LAYER_drybulb.id][0], EPS);
   }
+
+  // --- The 5 new, unverified params (LAYER_rainrate/snowrate/
+  // freezingrainrate/icepelletsrate/visibility) ---
+  //
+  // synthetic_new_params_test.xml is hand-crafted, not real model output -
+  // no real export containing these 5 fields exists yet (see
+  // GLOBAL_AND_HIGH_RESOLUTION_FORECASTS.md). These tests only confirm
+  // _gribParamLayer()'s discipline|category|number-only matching and the
+  // straight-through unit passthrough are wired correctly on this side;
+  // they say nothing about whether the vendor's own decode wiring for
+  // these fields is right - that needs a real run against live data.
+
+  private String syntheticNewParamsFixturePath () {
+    return System.getProperty("user.dir") + "/projects/test/data/GRIB2/synthetic_new_params_test.xml";
+  }
+
+  @Test
+  void loadsTheSyntheticNewParamsFile_withoutThrowing () {
+    assertDoesNotThrow(() -> app.load_gribForecast(syntheticNewParamsFixturePath()));
+  }
+
+  @Test
+  void the5NewParams_matchByTripleAlone_ignoringTheFixturesOwnSurfaceType () {
+    app.load_gribForecast(syntheticNewParamsFixturePath());
+
+    int i = 1;
+    int j = app.TIME.convert2Date(12, 5);
+
+    // The fixture deliberately uses surface type "1" for all 5 - different
+    // from any of the 5 already-confirmed params' own surface types - to
+    // demonstrate the match isn't depending on a specific 4th component.
+    // Every value passes straight through unconverted (both decisions:
+    // "no categorical", "maintain the unit").
+    assertEquals(0.00012f, app.ensembleForecastValues[i][j][app.LAYER_rainrate.id][0], EPS, "rain rate");
+    assertEquals(0.00034f, app.ensembleForecastValues[i][j][app.LAYER_snowrate.id][0], EPS, "snow rate");
+    assertEquals(0.00056f, app.ensembleForecastValues[i][j][app.LAYER_freezingrainrate.id][0], EPS, "freezing rain rate");
+    assertEquals(0.00078f, app.ensembleForecastValues[i][j][app.LAYER_icepelletsrate.id][0], EPS, "ice pellets rate");
+    assertEquals(24140.50f, app.ensembleForecastValues[i][j][app.LAYER_visibility.id][0], EPS, "visibility");
+
+    // The fixture's one Temperature sample (an already-confirmed param,
+    // exact-match on its own full id including surface type) still lands
+    // correctly alongside the 5 new ones in the same load.
+    assertEquals(11.04f, app.ensembleForecastValues[i][j][app.LAYER_drybulb.id][0], EPS, "drybulb (pre-existing mapping, unaffected)");
+  }
 }

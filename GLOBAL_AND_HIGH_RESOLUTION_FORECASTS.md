@@ -342,10 +342,20 @@ file trimmed down to its ring0 samples at one forecast hour.
     (both currently absent - only GEPS, REPS, GDPS, RDPS, HRDPS, GFS,
     and HRRR are decoded today), and extending the forecast window on
     the long-range global domains toward NAEFS's own 16-day reach.
--   New variables relevant to building and site-planning work:
-    visibility, and precipitation-type distinctions such as freezing
-    rain - beyond the temperature, wind, pressure, cloud cover and
-    precipitation set exported today.
+-   Confirming visibility and precipitation-rate-by-type (rain, snow,
+    freezing rain, ice pellets) against a real run. The keywords, the
+    `LAYER_rainrate`/`LAYER_snowrate`/`LAYER_freezingrainrate`/
+    `LAYER_icepelletsrate`/`LAYER_visibility` mapping on the
+    solarchvision_bim side, and `test/grid/XML_layers.txt` all exist
+    now - but the vendor-side field-name defaults for these 5
+    (`RAINRATE_Sfc`, `SNOWRATE_Sfc`, `FRZRRATE_Sfc`, `ICEPRATE_Sfc`,
+    `VIS_Sfc` in App.java's `DATA_ParameterLevel` table) are best-effort
+    guesses, written with no network access to Environment Canada or
+    NOAA to test against, and unconfirmed per-domain: some domains may
+    simply not populate these fields at all, which is expected and
+    fine, but a wrong field-name guess would look identical from the
+    outside (both show up as "missing"). A real CI run is what
+    separates the two.
 -   Resolving the pressure and cloud-cover parameter ambiguity, wiring
     up ring1/ring2 for uncertainty and interpolation-quality work, a
     `<model_id, member>` legend for the k-slot axis, letting a reload
