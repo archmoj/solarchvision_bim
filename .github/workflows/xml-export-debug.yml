@@ -1,0 +1,285 @@
+name: Multi-Model Forecast XML Export — DEBUG (REPS only)
+
+# TEMPORARY debug duplicate of xml-export.yml, scoped down for fast
+# iteration while chasing the repair-domains-shows-skipped bug (see
+# xml-export.yml's own debug-repair-decision job comment). The real
+# workflow's full feedback loop is ~150 export-domains instances plus
+# whatever repair-domains needs - minutes per run even when nothing's
+# wrong. This instead runs only REPS's own 8 matrix entries (the
+# smallest domain, 8 chunks vs. GEPS's 32) with a much tighter 2-
+# minute export timeout, so genuine timeouts - and therefore
+# something for reconcile/repair-domains/debug-repair-decision to
+# actually react to - show up in well under a minute instead of being
+# a matter of luck across 149 jobs.
+#
+# Same scripts, same job wiring, same debug-repair-decision job as
+# the real workflow - only the matrix source (REPS-only, inline
+# below rather than the full xml_export_matrix.json) and the
+# timeouts differ. Delete this file once the repair-domains bug is
+# found and confirmed fixed against the real workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: 'Day-of-month to test against (UTC, same month/year as today) - leave blank for using today'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v6
+
+    - name: Make Gradle Wrapper Executable
+      working-directory: vendor/grib2_solarchvision
+      run: chmod +x gradlew
+
+    - name: Build and Run Gradle Tests
+      working-directory: vendor/grib2_solarchvision
+      run: ./gradlew build
+
+    - name: Upload Gradle Bundle Artifact
+      uses: actions/upload-artifact@v6
+      with:
+        name: gradle-build-output-xml-bim-debug
+        path: vendor/grib2_solarchvision/build/
+        retention-days: 1
+
+  # REPS only, pulled straight out of the real xml_export_matrix.json
+  # so it can never silently drift from REPS's real begin/end/step
+  # values there - jq filters it down to just that one domain's 8
+  # entries instead of hand-maintaining a second copy of them here.
+  generate-matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.load.outputs.matrix }}
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Load REPS-only slice of the export matrix
+      id: load
+      run: |
+        echo "matrix=$(jq -c '{range: [.range[] | select(.domain == "REPS")]}' .github/scripts/xml_export_matrix.json)" >> "$GITHUB_OUTPUT"
+
+  export-domains:
+    runs-on: ubuntu-latest
+    needs:
+      - build
+      - generate-matrix
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.generate-matrix.outputs.matrix) }}
+
+    env:
+      TZ: 'UTC'
+      TEST_DAY: ${{ inputs.day }}
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v6
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output-xml-bim-debug
+        path: vendor/grib2_solarchvision/build/
+
+    - name: Export XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        # 2 minutes, not the real workflow's 3 - deliberately tighter
+        # to make genuine timeouts (and therefore repair candidates)
+        # show up reliably and fast, which is the whole point of this
+        # debug duplicate.
+        timeout_minutes: 2
+        command: |
+          cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
+          xvfb-run --auto-servernum ./gradlew --offline \
+          run --args="domain=${{ matrix.range.domain }} run=00Z \
+          begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=${{ matrix.range.step }} auto=XML $DAY_ARG \
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: ${{ matrix.range.domain }}-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}-bim-debug
+        path: vendor/grib2_solarchvision/output/**/*.xml
+        if-no-files-found: error
+        retention-days: 1
+
+  reconcile:
+    runs-on: ubuntu-latest
+    needs:
+      - export-domains
+    if: ${{ !cancelled() }}
+    outputs:
+      needs_repair: ${{ steps.reconcile.outputs.needs_repair }}
+      repair_candidates: ${{ steps.reconcile.outputs.repair_candidates }}
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Download REPS XML Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        pattern: 'REPS-xml-output*-bim-debug'
+        path: vendor/grib2_solarchvision/all-xml
+
+    # Reconciles against a REPS-only matrix, same shape the real
+    # xml_export_matrix.json uses, written fresh each run so this
+    # stays a plain file reconcile_exports.py reads the normal way -
+    # no changes to that script needed for this debug duplicate.
+    - name: Write REPS-only matrix for reconcile
+      run: |
+        jq -c '{range: [.range[] | select(.domain == "REPS")]}' .github/scripts/xml_export_matrix.json > /tmp/reps_only_matrix.json
+
+    - name: Reconcile Exports Against The Matrix (QA)
+      id: reconcile
+      working-directory: vendor/grib2_solarchvision
+      run: python3 ../../.github/scripts/reconcile_exports.py /tmp/reps_only_matrix.json all-xml
+
+    - name: Merge Whatever Is Present So Far (preliminary)
+      working-directory: vendor/grib2_solarchvision
+      run: ../../.github/scripts/merge_all_domains.sh output/preliminary
+
+    - name: Upload Preliminary Combined Artifact
+      uses: actions/upload-artifact@v6
+      with:
+        name: all-models-xml-output-bim-debug-preliminary
+        path: vendor/grib2_solarchvision/output/preliminary/*.xml
+        if-no-files-found: warn
+        retention-days: 1
+
+  # Same diagnostic job xml-export.yml's own debug-repair-decision
+  # runs - kept identical on purpose so this run is directly
+  # comparable to the real workflow's.
+  debug-repair-decision:
+    runs-on: ubuntu-latest
+    needs:
+      - reconcile
+    if: always()
+    steps:
+    - name: Echo raw needs.reconcile.outputs values
+      run: |
+        echo "needs_repair=[${{ needs.reconcile.outputs.needs_repair }}]"
+        echo "needs_repair length: ${#NEEDS_REPAIR_RAW}"
+        echo "repair_candidates=[${{ needs.reconcile.outputs.repair_candidates }}]"
+        echo "reconcile job result: ${{ needs.reconcile.result }}"
+      env:
+        NEEDS_REPAIR_RAW: ${{ needs.reconcile.outputs.needs_repair }}
+
+  repair-domains:
+    runs-on: ubuntu-latest
+    needs:
+      - build
+      - reconcile
+    if: ${{ needs.reconcile.outputs.needs_repair == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.reconcile.outputs.repair_candidates) }}
+
+    env:
+      TZ: 'UTC'
+      TEST_DAY: ${{ inputs.day }}
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v6
+
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output-xml-bim-debug
+        path: vendor/grib2_solarchvision/build/
+
+    - name: Repair XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        # 2 minutes here too, not the real workflow's 5 - speed over
+        # realism is the whole point of this debug duplicate.
+        timeout_minutes: 2
+        command: |
+          cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
+          xvfb-run --auto-servernum ./gradlew --offline \
+          run --args="domain=${{ matrix.range.domain }} run=00Z \
+          begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=${{ matrix.range.step }} auto=XML $DAY_ARG \
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: ${{ matrix.range.domain }}-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}-bim-debug
+        path: vendor/grib2_solarchvision/output/**/*.xml
+        if-no-files-found: error
+        retention-days: 1
+
+  collect-all-models:
+    runs-on: ubuntu-latest
+    needs:
+      - export-domains
+      - repair-domains
+    if: ${{ !cancelled() }}
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Download REPS XML Artifacts
+      uses: actions/download-artifact@v7
+      with:
+        pattern: 'REPS-xml-output*-bim-debug'
+        path: vendor/grib2_solarchvision/all-xml
+
+    - name: Merge All Domains Into One File Per Location
+      working-directory: vendor/grib2_solarchvision
+      run: ../../.github/scripts/merge_all_domains.sh output/final --fail-on-empty
+
+    - name: Upload Combined Artifact
+      uses: actions/upload-artifact@v6
+      with:
+        name: all-models-xml-output-bim-debug
+        path: vendor/grib2_solarchvision/output/final/*.xml
+        if-no-files-found: error
+        retention-days: 1
