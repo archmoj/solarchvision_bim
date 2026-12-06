@@ -299,7 +299,11 @@ public class App extends PApplet {
 
     { "GDPS", "GDPS", "CMC", "https://dd.weather.gc.ca/", "model_gdps/15km", "MSC_GDPS", "LatLon0.15", ".grib2", "25", "1", "1", "240" },
 
-    { "RDPS", "RDPS", "CMC", "https://dd.weather.gc.ca/", "model_rdps/10km", "MSC_RDPS", "RLatLon0.09", ".grib2", "10", "1", "1", "54" },
+    // Forecast length updated 54 -> 84 (2026-12-06): confirmed live on
+    // the MSC Datamart - today's 00Z RDPS run has forecast-hour folders
+    // 000 through 084, not capped at 54. The old 54 was stale relative
+    // to what CMC actually publishes now.
+    { "RDPS", "RDPS", "CMC", "https://dd.weather.gc.ca/", "model_rdps/10km", "MSC_RDPS", "RLatLon0.09", ".grib2", "10", "1", "1", "84" },
 
     { "HRDPS", "HRDPS", "CMC", "https://dd.weather.gc.ca/", "model_hrdps/continental/2.5km", "MSC_HRDPS", "RLatLon0.0225", ".grib2", "2.5", "1", "1", "48" },
 

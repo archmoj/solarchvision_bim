@@ -273,14 +273,12 @@ jobs:
   # (3 samples at step=3: begin, begin+3, begin+6) rather than HRDPS's
   # 2-hour ones, continuing the same "this range's end + step = the
   # next range's begin" seam math at the wider spacing: 12+3=15,
-  # 21+3=24, and so on up to 72. NOTE: RDPS's own domain-table forecast
-  # length (DATA_allDomains, App.java) is 54, not 72 - CMC's real RDPS
-  # product may not actually publish hours past 54, so the 60-66 and
-  # 69-72 ranges below are likely to come back empty/404, the same
-  # "per domain, not unified" treatment already accepted elsewhere in
-  # this project. Flagging it here rather than silently capping at 54,
-  # since 72 was asked for explicitly.
-  RDPS00Z-006-072:
+  # 21+3=24, and so on up to 84 - confirmed live on the MSC Datamart
+  # (2026-12-06): today's 00Z RDPS run has forecast-hour folders 000
+  # through 084, so this isn't past what CMC actually publishes (the
+  # App.java domain-table "54" this used to be checked against was
+  # just stale, and has been updated to 84 to match).
+  RDPS00Z-006-084:
     runs-on: ubuntu-latest
     needs: build
     strategy:
@@ -294,7 +292,8 @@ jobs:
           - { begin: 42, end: 48 }
           - { begin: 51, end: 57 }
           - { begin: 60, end: 66 }
-          - { begin: 69, end: 72 } # only 2 samples (69,72) - 72-69=3=step
+          - { begin: 69, end: 75 }
+          - { begin: 78, end: 84 }
     env:
       TZ: 'UTC'
       TEST_DAY: ${{ inputs.day }}
@@ -556,7 +555,7 @@ jobs:
       - GEPS00Z-006-021
       - REPS00Z-006-021
       - GDPS00Z-006-021
-      - RDPS00Z-006-072
+      - RDPS00Z-006-084
       - HRDPS00Z-006-048
       - GFS00Z-006-021
       - HRRR00Z-006-021
