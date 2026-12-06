@@ -292,7 +292,7 @@ jobs:
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
-        timeout_minutes: 8
+        timeout_minutes: 5
         command: |
           DAY_ARG=""
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
