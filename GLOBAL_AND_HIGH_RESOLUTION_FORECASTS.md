@@ -7,10 +7,12 @@ from Environment Canada, NOAA, and (planned) ECMWF, and can export
 what it decodes as self-contained XML files, one per requested
 location per model run. This document describes that export's design:
 the file layout, the schema, how fallback sampling works, and the
-command-line options that drive it - and it's the format a planned
-`solarchvision_bim` menu and command option will import directly into
-the same underlying ensemble-forecast data array the existing NAEFS
-feature already populates (see
+command-line options that drive it - and it's the format
+`solarchvision_bim`'s own `Use Collection of Forecasts` menu and
+command option (see [Phase 1 integration with
+solarchvision_bim](#phase-1-integration-with-solarchvision_bim) below)
+imports directly into the same underlying ensemble-forecast data array
+the existing NAEFS feature already populates (see
 [Related projects](README.md#related-projects) in the main README).
 
 Two tiers of domain are covered, and they matter for different
@@ -43,7 +45,7 @@ planet-wide picture alongside NAEFS, not instead of it.
 -   [Ensemble members](#ensemble-members)
 -   [Model run, time step, and forecast window](#model-run-time-step-and-forecast-window)
 -   [Merging across domains](#merging-across-domains)
--   [Planned integration with solarchvision_bim](#planned-integration-with-solarchvision_bim)
+-   [Phase 1 integration with solarchvision_bim](#phase-1-integration-with-solarchvision_bim)
 
 ------------------------------------------------------------------------
 
@@ -281,18 +283,61 @@ schema would have forced the merge step itself to become tree-aware,
 trading a simple, robust append-and-dedup for a considerably more
 complex general XML merge.
 
-# Planned integration with solarchvision_bim
+# Phase 1 integration with solarchvision_bim
 
-None of what follows is implemented yet - this section records the
-intended direction, not current behaviour.
+A first phase of this integration is implemented: the
+`Use Collection of Forecasts <filename>` menu and command option (see
+[command/README.md](command/README.md)) loads one of these exported
+XML files and merges it into the same underlying ensemble-forecast
+data array `Use NAEFS Forecast` already populates, so every analysis
+and Calendar-season scheduling feature built around that array keeps
+working unchanged regardless of which source filled it in. Typed bare
+from the menu it opens a file-open dialog; given a filename (from a
+script or `RUN=`) it loads that file directly - there's no fixed
+per-station/per-date path to derive here the way NAEFS has, so the
+filename itself is what gets persisted and replayed on project
+reload.
 
--   A new menu and command option, alongside the existing NAEFS ones
-    (`Download NAEFS Forecast`, `Update NAEFS Forecast`, `NAEFS
-    Forecast Display Near/All`), to load these exported files and
-    write them into the same underlying ensemble-forecast data array
-    NAEFS already populates - so every analysis and Calendar-season
-    scheduling feature built around that array keeps working
-    unchanged, regardless of which source filled it in.
+Phase 1 is deliberately narrow, to get something real working end to
+end before widening it:
+
+-   **ring0 only.** Each sample's ring1/ring2 neighbours (see
+    [Fallback sampling](#fallback-sampling-ring0-ring1-ring2)) are
+    read from the file but not consumed yet - they're meant for a
+    later uncertainty/interpolation-quality feature, not phase 1.
+-   **Three fixed stations.** Toronto Pearson, Montreal Dorval, and
+    Vancouver Intl, reusing NAEFS's own exact coordinates
+    (`input/coordinates/GRIB2.txt` duplicates the relevant rows of
+    `input/coordinates/NAEFS.txt`) rather than opening up arbitrary
+    lat/lon requests yet.
+-   **Five of the file's parameters are wired up** - exactly the ones
+    with a clean, unambiguous match to an existing data layer:
+    Temperature, Relative Humidity, Wind Direction, Wind Speed (converted
+    m/s -> km/h to match that layer's own unit), and Total
+    Precipitation. The file's two pressure parameter ids and three
+    cloud-cover parameter ids are each individually plausible matches
+    for an existing layer, but which one is actually right isn't
+    resolved yet, so phase 1 skips all five rather than guessing; the
+    U/V wind components have no matching layer at all.
+-   **First-come-first-served ensemble slots, no legend yet.** Every
+    distinct `model_id`/`member` combination encountered gets the next
+    free slot in the shared array, in file order, with no reserved
+    per-domain ranges and no `<model_id, member>` lookup recorded
+    anywhere yet to say which slot is which - a "nice to have" left
+    for later rather than a phase-1 requirement.
+-   **Reloading the same file again appends rather than replaces.**
+    There's no recognition yet that a given load is "the same file as
+    before" (or "the same slots NAEFS itself already filled") versus
+    a genuinely new source - so loading twice, or loading after NAEFS,
+    grows the array with a second set of slots instead of reusing the
+    first. Acceptable for phase 1, called out directly in
+    `loadGribForecast.pde`'s own comments.
+
+Covered by `test/LoadGribForecastTest.java`, against a real exported
+file trimmed down to its ring0 samples at one forecast hour.
+
+# Beyond phase 1
+
 -   Growing domain coverage further: GEFS and ECMWF's IFS directly
     (both currently absent - only GEPS, REPS, GDPS, RDPS, HRDPS, GFS,
     and HRRR are decoded today), and extending the forecast window on
@@ -301,3 +346,9 @@ intended direction, not current behaviour.
     visibility, and precipitation-type distinctions such as freezing
     rain - beyond the temperature, wind, pressure, cloud cover and
     precipitation set exported today.
+-   Resolving the pressure and cloud-cover parameter ambiguity, wiring
+    up ring1/ring2 for uncertainty and interpolation-quality work, a
+    `<model_id, member>` legend for the k-slot axis, letting a reload
+    recognize and replace a source's own previous slots instead of
+    appending new ones, and opening station choice up beyond the
+    current fixed three.
