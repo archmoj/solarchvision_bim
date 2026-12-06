@@ -359,26 +359,42 @@ public class App extends PApplet {
     {"AICEP_Sfc", "", "", "", "", "", "", "", ""}, // accumuative
     {"ASNOW_Sfc", "", "", "", "", "", "", "", ""}, // accumuative
 
-    // RPRATE/SPRATE/FPRATE/IPRATE are NCEP's own official field
-    // abbreviations for these 4 (confirmed against
-    // nco.ncep.noaa.gov/pmb/docs/grib2/grib2_doc/grib2_table4-2-0-1.shtml),
-    // not a guess - but checked against several real operational
-    // inventories (HRRR's own published 2D field table explicitly, plus
-    // NAM/SREF/NARRE), none of them actually appear in real output from
-    // any domain this project uses: NOAA's real products carry only the
-    // categorical CRAIN/CFRZR/CICEP/CSNOW flags (LAYER_rain etc. above),
-    // and CMC's own documented precip-by-type fields are either
-    // categorical or probability-based (their "Weather Elements on Grid"
-    // product), never this continuous rate. So these 4 rows are very
-    // likely to come back entirely empty from every domain as things
-    // stand - not a per-domain gap, a hole in what either center
-    // publishes at all. Left in (correctly spelled) in case a domain
-    // variant or a future product proves this wrong - cheap to keep,
-    // confirmed only by an actual run either way.
-    {"RPRATE_Sfc", "", "", "", "", "", "", "", ""},
-    {"SPRATE_Sfc", "", "", "", "", "", "", "", ""},
-    {"FPRATE_Sfc", "", "", "", "", "", "", "", ""},
-    {"IPRATE_Sfc", "", "", "", "", "", "", "", ""},
+    // Superseded the RPRATE/SPRATE/FPRATE/IPRATE rate fields that used to
+    // be here: those were NCEP's own official field abbreviations
+    // (confirmed against
+    // nco.ncep.noaa.gov/pmb/docs/grib2/grib2_doc/grib2_table4-2-0-1.shtml)
+    // but turned out not to be produced by any domain this project uses
+    // (checked against HRRR/NAM/SREF/NARRE's own published inventories).
+    // Switched to a 3-hour accumulation instead (matching this app's own
+    // 3h XML export/import step), after a live MSC Datamart directory
+    // listing (2026-12-06, 00Z run, forecast hour 3) confirmed real
+    // accumulated-by-type fields do exist:
+    //   - GDPS/RDPS: Rain-Accum3h / FreezingRain-Accum3h /
+    //     IcePellets-Accum3h / Snow-Accum3h (confirmed live, this run)
+    //   - HRDPS: WEARN-Accum1h / WEAFR-Accum1h / WEAPE-Accum1h /
+    //     WEASN-Accum1h (confirmed live, this run - HRDPS has no 3h
+    //     variant of these, only 1h or the full since-forecast-start
+    //     "-Accum", so it falls back to 1h, the finest available window)
+    // The default rows below ("ARAIN3H_Sfc" etc.) are placeholder tokens
+    // in this same family as the pre-existing ARAIN_Sfc/AFRAIN_Sfc/
+    // AICEP_Sfc/ASNOW_Sfc rows above (LAYER_rain etc.'s own defaults) -
+    // getGrib2Filename()'s GDPS/RDPS .replace() chain turns them into the
+    // real "...-Accum3h_" names, and its CMC/HRDPS branch overrides F_L
+    // outright to the real "WEARN-Accum1h_Sfc" etc. names, the same way
+    // it already does for LAYER_rain/freezingrain/icepellets/snow.
+    //
+    // NOAA side: no equivalent accumulated-by-type field was found for
+    // rain/freezing-rain/ice-pellets specifically on any NOAA domain, so
+    // those 3 rows are left as-is (will come back empty on NOAA, same as
+    // before) - consistent with this project's "per domain, not
+    // unified" acceptance of uneven coverage. Snow is the one exception:
+    // NOAA's WEASD ("Water Equivalent of Accumulated Snow Depth",
+    // 0|1|13) is real and confirmed, so the NOAA substitution block
+    // below wires it in for that one row.
+    {"ARAIN3H_Sfc", "", "", "", "", "", "", "", ""},
+    {"ASNOW3H_Sfc", "", "", "", "", "", "", "", ""},
+    {"AFRAIN3H_Sfc", "", "", "", "", "", "", "", ""},
+    {"AICEP3H_Sfc", "", "", "", "", "", "", "", ""},
 
     // VIS is NCEP's own real field (surface, meters) - confirmed present
     // in actual GFS/HRRR inventories, so this one row should work for
@@ -515,20 +531,26 @@ public class App extends PApplet {
   static int LAYER_icepellets         = addLayer();
   static int LAYER_snow               = addLayer();
 
-  // Precipitation rate BY TYPE (kg m-2 s-1, WMO GRIB2 Table 4.2-0-1 numbers
-  // 65-68) - continuous intensity, unlike LAYER_rain/freezingrain/icepellets/
-  // snow just above, which are the 0/1 categorical "is it happening right
-  // now" flags (Code table 4.222, CRAIN/CFRZR/CICEP/CSNOW on NOAA domains,
-  // WEARN/WEAFR/WEAPE/WEASN-style codes on CMC ones). Added without a real
-  // decoded file to test against (no network access to Environment Canada/
-  // NOAA from this environment) - the DATA_ParameterLevel default below for
-  // each is a best-effort guess at the field name, not a confirmed one; the
-  // first real export run is what actually confirms or corrects it, same as
-  // any other domain gap under this project's "missing is fine" convention.
-  static int LAYER_rainrate           = addLayer();
-  static int LAYER_snowrate           = addLayer();
-  static int LAYER_freezingrainrate   = addLayer();
-  static int LAYER_icepelletsrate     = addLayer();
+  // Accumulated precipitation BY TYPE (kg m-2 over a 3-hour window,
+  // matching this app's own 3h XML export/import step) - distinct from
+  // LAYER_rain/freezingrain/icepellets/snow just above, which are the 0/1
+  // categorical "is it happening right now" flags (Code table 4.222,
+  // CRAIN/CFRZR/CICEP/CSNOW on NOAA domains, WEARN/WEAFR/WEAPE/WEASN-style
+  // codes on CMC ones). These 4 started as a precipitation-RATE-by-type
+  // attempt (kg m-2 s-1, WMO numbers 65-68) that turned out not to be
+  // produced by any domain this project uses; switched to accumulation
+  // after a live MSC Datamart directory listing (2026-12-06) confirmed
+  // real accumulated-by-type fields exist on GDPS/RDPS ("Rain-Accum3h"
+  // etc.) and HRDPS ("WEARN-Accum1h" etc. - no 3h variant there, so it
+  // falls back to 1h). See DATA_ParameterLevel's own comment on these 4
+  // rows and getGrib2Filename()'s CMC branch for the real per-domain
+  // field names. NOAA side stays unmapped for rain/freezing-rain/ice-
+  // pellets (no equivalent field found there); snow is wired to NOAA's
+  // own real WEASD field via the NOAA substitution block.
+  static int LAYER_rainaccum          = addLayer();
+  static int LAYER_snowaccum          = addLayer();
+  static int LAYER_freezingrainaccum  = addLayer();
+  static int LAYER_icepelletsaccum    = addLayer();
 
   // Visibility (m, WMO GRIB2 discipline 0 / category 19 / number 0) - same
   // unverified-default caveat as the 4 rate layers above.
@@ -821,17 +843,17 @@ public class App extends PApplet {
             else if (input_str.equals("snow".toUpperCase())) {
                     newLayer[0] = LAYER_snow;
             }
-            else if (input_str.equals("rainrate".toUpperCase())) {
-                    newLayer[0] = LAYER_rainrate;
+            else if (input_str.equals("rainaccum".toUpperCase())) {
+                    newLayer[0] = LAYER_rainaccum;
             }
-            else if (input_str.equals("snowrate".toUpperCase())) {
-                    newLayer[0] = LAYER_snowrate;
+            else if (input_str.equals("snowaccum".toUpperCase())) {
+                    newLayer[0] = LAYER_snowaccum;
             }
-            else if (input_str.equals("freezingrainrate".toUpperCase())) {
-                    newLayer[0] = LAYER_freezingrainrate;
+            else if (input_str.equals("freezingrainaccum".toUpperCase())) {
+                    newLayer[0] = LAYER_freezingrainaccum;
             }
-            else if (input_str.equals("icepelletsrate".toUpperCase())) {
-                    newLayer[0] = LAYER_icepelletsrate;
+            else if (input_str.equals("icepelletsaccum".toUpperCase())) {
+                    newLayer[0] = LAYER_icepelletsaccum;
             }
             else if (input_str.equals("visibility".toUpperCase())) {
                     newLayer[0] = LAYER_visibility;
@@ -1212,6 +1234,16 @@ public class App extends PApplet {
           if (DATA_ParameterLevel[i][j].equals("AFRAIN_Sfc")) { DATA_ParameterLevel[i][j] = "CFRZR_Sfc"; }
           if (DATA_ParameterLevel[i][j].equals("AICEP_Sfc")) { DATA_ParameterLevel[i][j] = "CICEP_Sfc"; }
           if (DATA_ParameterLevel[i][j].equals("ASNOW_Sfc")) { DATA_ParameterLevel[i][j] = "CSNOW_Sfc"; }
+
+          // LAYER_snowaccum's default ("ASNOW3H_Sfc") has a real NOAA
+          // counterpart, unlike its 3 accum siblings (no equivalent
+          // found for rain/freezing-rain/ice-pellets on any NOAA domain -
+          // those stay unmapped here, same as the dead RPRATE/SPRATE/
+          // FPRATE/IPRATE guesses they replaced): WEASD, "Water
+          // Equivalent of Accumulated Snow Depth" (0|1|13), confirmed
+          // real and in active use via HRRR's own published field table
+          // and the hi-res window models' inventories.
+          if (DATA_ParameterLevel[i][j].equals("ASNOW3H_Sfc")) { DATA_ParameterLevel[i][j] = "WEASD_Sfc"; }
         }
       }
     }
@@ -2375,6 +2407,42 @@ public class App extends PApplet {
         }
       }
 
+      // GDPS/RDPS don't need an override here - their generic
+      // DATA_ParameterLevel default ("ARAIN3H_Sfc" etc.) is turned into
+      // the real "Rain-Accum3h_" etc. name by the .replace() chain
+      // further below, the same way ARAIN_Sfc already becomes
+      // "Rain-Accum_" for LAYER_rain. HRDPS needs an explicit override
+      // (not a .replace(), since its own filename branch below uses F_L
+      // directly) because its real field only exists at a 1h window, not
+      // 3h: confirmed via a live MSC Datamart listing, 2026-12-06.
+      if (l == LAYER_rainaccum) {
+        if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("HRDPS")) {
+          F_L = "WEARN-Accum1h_Sfc";
+          DATA_ParameterLevel[l][h] = F_L;
+        }
+      }
+
+      if (l == LAYER_freezingrainaccum) {
+        if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("HRDPS")) {
+          F_L = "WEAFR-Accum1h_Sfc";
+          DATA_ParameterLevel[l][h] = F_L;
+        }
+      }
+
+      if (l == LAYER_icepelletsaccum) {
+        if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("HRDPS")) {
+          F_L = "WEAPE-Accum1h_Sfc";
+          DATA_ParameterLevel[l][h] = F_L;
+        }
+      }
+
+      if (l == LAYER_snowaccum) {
+        if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("HRDPS")) {
+          F_L = "WEASN-Accum1h_Sfc";
+          DATA_ParameterLevel[l][h] = F_L;
+        }
+      }
+
       if (l == LAYER_windU) {
         if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("GEPS")) {
           F_L = "UGRD_TGL_10m";
@@ -2506,7 +2574,23 @@ public class App extends PApplet {
         (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("REPS")) ||
         (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("HRDPS"))
       ) {
-        return_txt = nf(DATA_ModelYear, 4) + nf(DATA_ModelMonth, 2) + nf(DATA_ModelDay, 2) + "T" + nf(DATA_ModelRun, 2) + "Z_" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY05] + "_" + F_L + "_" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY06] + "_PT" + nf(k, 3) + "H" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY07];
+        // The 4 accum layers below are confirmed (live MSC Datamart
+        // listing, 2026-12-06) to live under HRDPS's separate "Weather
+        // Elements on Grid" (WEonG) product, whose model-name segment is
+        // "MSC_HRDPS-WEonG" rather than plain "MSC_HRDPS" - e.g.
+        // 20261206T00Z_MSC_HRDPS-WEonG_WEARN-Accum1h_Sfc_RLatLon0.0225_PT003H.grib2
+        // The pre-existing LAYER_rain/freezingrain/icepellets/snow
+        // WEARN_Sfc/etc. wiring above likely has this same gap (it was
+        // never WEonG-prefixed either) - left alone here since it's
+        // outside what was asked this round, but worth the identical fix
+        // if it's revisited.
+        String domainNamePrefix = DATA_allDomains[Current_domainID][DOMAIN_PROPERTY05];
+        if ((DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("HRDPS")) &&
+            ((l == LAYER_rainaccum) || (l == LAYER_snowaccum) ||
+             (l == LAYER_freezingrainaccum) || (l == LAYER_icepelletsaccum))) {
+          domainNamePrefix += "-WEonG";
+        }
+        return_txt = nf(DATA_ModelYear, 4) + nf(DATA_ModelMonth, 2) + nf(DATA_ModelDay, 2) + "T" + nf(DATA_ModelRun, 2) + "Z_" + domainNamePrefix + "_" + F_L + "_" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY06] + "_PT" + nf(k, 3) + "H" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY07];
       }
       else if (
         (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("GDPS")) ||
@@ -2527,6 +2611,10 @@ public class App extends PApplet {
             .replace("AFRAIN_", "FreezingRain-Accum_")
             .replace("AICEP_", "IcePellets-Accum_")
             .replace("ASNOW_", "Snow-Accum_")
+            .replace("ARAIN3H_", "Rain-Accum3h_")
+            .replace("AFRAIN3H_", "FreezingRain-Accum3h_")
+            .replace("AICEP3H_", "IcePellets-Accum3h_")
+            .replace("ASNOW3H_", "Snow-Accum3h_")
             .replace("DSWRF_", "DownwardShortwaveRadiationFlux-Accum_")
             .replace("NLWRS_", "NetLongwaveRadiationFlux-Accum_")
             .replace("NSWRS_", "NetShortwaveRadiationFlux-Accum_")
