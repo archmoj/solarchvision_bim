@@ -347,7 +347,7 @@ jobs:
         name: gradle-build-output-xml
         path: build/
 
-    - name: Export HRDPS XML (hours 6-12)
+    - name: Export HRDPS XML (hours 6-14)
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -357,9 +357,21 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRDPS run=00Z \
-          begin=6 end=12 step=3 auto=XML $DAY_ARG \
+          begin=6 end=14 step=1 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+        # end=14 here (not 12) is deliberate: with step=1, this run's own
+        # hours are 6,7,...,14, and the second run below picks up right
+        # at 15 - so the two together still cover every hour from 6 to 21
+        # with no gap and no overlap at the seam, the same property
+        # step=3/end=12/begin=15 had before (12+3=15) just at a finer
+        # step. Only HRDPS switched to step=1 - the 3h window it used to
+        # share with every other domain here is exactly what turned out
+        # not to exist for HRDPS's own accumulated-by-type fields
+        # (LAYER_rainaccum etc. - see App.java's DATA_ParameterLevel and
+        # getGrib2Filename for why), so this job alone needs the finer
+        # step to actually capture them; the other domains' own jobs
+        # above keep step=3, begin=6/end=12 and begin=15/end=21 unchanged.
 
     - name: Export HRDPS XML (hours 15-21)
       uses: nick-fields/retry@v4
@@ -371,7 +383,7 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRDPS run=00Z \
-          begin=15 end=21 step=3 auto=XML $DAY_ARG \
+          begin=15 end=21 step=1 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
         # Same output file both times (no outdir= override): App.java's
