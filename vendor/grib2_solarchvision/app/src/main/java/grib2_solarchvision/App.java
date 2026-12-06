@@ -360,7 +360,16 @@ public class App extends PApplet {
   static int Current_domainID = -1;
 
   static String[][] DATA_ParameterLevel = {
-    {"APCP-Accum6h_Sfc", "", "", "", "", "", "", "", ""},
+    // Fixed 2026-12-06: was "APCP-Accum6h_Sfc" (hyphen before "Accum"),
+    // which the GDPS/RDPS .replace() chain below never matches (it only
+    // matches "APCP_", underscore) - this row passed through unchanged
+    // and never matched the real file. Confirmed live on RDPS the same
+    // day: the real file is "Precip-Accum6h_Sfc". Renamed to match the
+    // naming convention already used for the 3h rows below it
+    // ("ARAIN3H_" etc.) - a number+H suffix glued onto the prefix with
+    // no hyphen - and paired with a new .replace() rule
+    // ("APCP6H_"->"Precip-Accum6h_") in the GDPS/RDPS chain.
+    {"APCP6H_Sfc", "", "", "", "", "", "", "", ""},
 
     {"PRATE_Sfc", "", "", "", "", "", "", "", ""},
     {"APCP_Sfc", "", "", "", "", "", "", "", ""}, // accumuative
@@ -423,15 +432,31 @@ public class App extends PApplet {
     {"DLWRF_Sfc", "", "", "", "", "", "", "", ""}, // accumuative
     {"DSWRF_Sfc", "", "", "", "", "", "", "", ""}, // accumuative
 
-    {"USWRF_NTAtm", "", "", "", "", "", "", "", ""}, // not accumuative W/m2
+    // These 2 rows are positional (this array is indexed by layer ID, in
+    // addLayer() declaration order) - LAYER_solaruplong comes before
+    // LAYER_solarupshort, so this row (not the next one) is the one that
+    // feeds solaruplong. Previously this row was "USWRF_NTAtm" (upward
+    // SHORTwave) even though it feeds the "uplong" layer, and the next
+    // row was "ULWRF_NTAtm" (upward LONGwave) feeding "upshort" - the two
+    // were swapped relative to their names. Fixed 2026-12-06.
     {"ULWRF_NTAtm", "", "", "", "", "", "", "", ""}, // not accumuative W/m2
+    {"USWRF_NTAtm", "", "", "", "", "", "", "", ""}, // not accumuative W/m2
     {"SHTFL_Sfc", "", "", "", "", "", "", "", ""}, // not accumuative W/m2
     {"LHTFL_Sfc", "", "", "", "", "", "", "", ""}, // not accumuative W/m2
 
     {"SHOWA_Sfc", "", "", "", "", "", "", "", ""},
     {"4LFTX_Sfc", "", "", "", "", "", "", "", ""},
-    {"CAPE_ETAL_10000", "", "", "", "", "", "", "", ""},
-    {"HLCY_ETAL_10000", "", "", "", "", "", "", "", ""},
+    // CAPE/HLCY level fixed 2026-12-06: was "ETAL_10000", a placeholder
+    // that never matched anything real. Confirmed live on MSC Datamart
+    // the same day that CAPE is "Sfc" on all 3 of GDPS/RDPS/HRDPS, and
+    // HLCY is "Sfc" too on HRDPS (not confirmed present at all on
+    // GDPS/RDPS - same uneven-per-domain-coverage situation as VIS_Sfc
+    // above, so leaving it as "Sfc" is harmless there: still empty, but
+    // because the field doesn't exist, not because of a bad level name).
+    // Neither CAPE_ nor HLCY_ has a GDPS/RDPS .replace() rule below, so
+    // they pass through to the filename unchanged on every CMC domain.
+    {"CAPE_Sfc", "", "", "", "", "", "", "", ""},
+    {"HLCY_Sfc", "", "", "", "", "", "", "", ""},
 
     {"WTMP_Sfc", "", "", "", "", "", "", "", ""},
     {"ICEC_Sfc", "", "", "", "", "", "", "", ""},
@@ -439,8 +464,21 @@ public class App extends PApplet {
 
     {"SNOD_Sfc", "", "", "", "", "", "", "", ""},
     {"WEASD_Sfc", "", "", "", "", "", "", "", ""},
-    {"TSOIL_DBLL_10c", "", "", "", "", "", "", "", ""},
-    {"VSOILM_DBLL_10c", "", "", "", "", "", "", "", ""},
+
+    // TSOIL/VSOILM fixed 2026-12-06: were "DBLL_10c", a level string that
+    // doesn't match anything on any domain (also missing the trailing
+    // "m"). Confirmed live on MSC Datamart the same day:
+    // - GDPS/RDPS publish these translated, as "SoilTemp_DBS-0to10cm"
+    //   and "SoilVolumetricWaterContent_DBS-0to10cm" (note "0to10cm",
+    //   not a hyphen) - see the 2 new .replace() rules below that turn
+    //   this row's "TSOIL_"/"VSOILM_" prefix into those real names.
+    // - HRDPS does NOT translate these (its filename branch uses F_L
+    //   directly) and uses a different level-string format, "DBS-0-10cm"
+    //   (hyphen, not "to"), plus a different field name for soil
+    //   moisture, "SOILW_" rather than "VSOILM_" - see the HRDPS-specific
+    //   overrides below for both rows.
+    {"TSOIL_DBS-0to10cm", "", "", "", "", "", "", "", ""},
+    {"VSOILM_DBS-0to10cm", "", "", "", "", "", "", "", ""},
 
     {""         ,             "",             "",             "", "ABSV_ISBL_1000", "ABSV_ISBL_0850", "ABSV_ISBL_0700", "ABSV_ISBL_0500", "ABSV_ISBL_0250"},
     {""         ,             "",             "",             "", "VVEL_ISBL_1000", "VVEL_ISBL_0850", "VVEL_ISBL_0700", "VVEL_ISBL_0500", "VVEL_ISBL_0250"},
@@ -458,7 +496,13 @@ public class App extends PApplet {
     {"WDIR_AGL-10m", "WDIR_AGL-40m", "WDIR_AGL-80m", "WDIR_AGL-120m", "WDIR_ISBL_1000", "WDIR_ISBL_0850", "WDIR_ISBL_0700", "WDIR_ISBL_0500", "WDIR_ISBL_0250"},
 
     {"WVDIR_Sfc", "", "", "", "", "", "", "", ""},
-    {"SWDIR_Sfc", "", "", "", "", "", "", "", ""},
+    // Fixed 2026-12-06: was "SWDIR_Sfc", which doesn't exist anywhere
+    // in GDWPS's live listing. GDWPS/WAVEWATCH III's swell fields use
+    // "first swell" (FSWEL) partition naming, confirmed by the real
+    // SWHFSWEL (height) and PWPFSWEL (period) rows below - the matching
+    // direction field is MWDFSWEL ("MSC_GDWPS_MWDFSWEL_Sfc_..."
+    // confirmed live), not SWDIR.
+    {"MWDFSWEL_Sfc", "", "", "", "", "", "", "", ""},
     {"WVHGT_Sfc", "", "", "", "", "", "", "", ""},
     {"SWHFSWEL_Sfc", "", "", "", "", "", "", "", ""},
     {"HTSGW_Sfc", "", "", "", "", "", "", "", ""},
@@ -658,6 +702,20 @@ public class App extends PApplet {
   static int LAYER_flowXdirecteffect  = addLayer();
 
   static boolean[] DATA_recLayers = new boolean[0];
+  // Parallel to DATA_allLayers: true for a layer requested as
+  // "layers+=?name" / "layers:=?name" (leading "?" right after "=",
+  // same position "+="/":=" already occupy as a compound operator). An
+  // optional layer whose GRIB2 fetch fails is filled with
+  // FLOAT_undefined and logged instead of aborting the whole run -
+  // level and time stay non-optional by design, since domain coverage
+  // varies by layer, not by level or time. See the fetch loop below
+  // (search DATA_optionalLayers) and DATA_skippedOptionalLayers for
+  // the end-of-run summary.
+  static boolean[] DATA_optionalLayers = new boolean[0];
+  // One entry per optional-layer fetch that actually got skipped during
+  // this run, built up as the download proceeds and printed as one
+  // summary block at the end (search printSkippedOptionalLayersSummary).
+  static String[] DATA_skippedOptionalLayers = new String[0];
   static int[] DATA_allLayers = new int[0];
   static int[] DATA_allLevels = new int[0];
 
@@ -829,6 +887,14 @@ public class App extends PApplet {
           _tokens = split(CAP_arg, '=');
           if (_tokens.length > 1) {
             input_str = _tokens[1];
+
+            // "?" right after "=" marks this layer optional (e.g.
+            // "layers+=?cloudhigh") - strip it before matching the
+            // name below, same as the rest of this block does.
+            boolean layerIsOptional = input_str.startsWith("?");
+            if (layerIsOptional) {
+              input_str = input_str.substring(1);
+            }
 
             int[] newLayer = {-1};
 
@@ -1102,6 +1168,9 @@ public class App extends PApplet {
               DATA_recLayers = (boolean[]) concat (DATA_recLayers,
                 new boolean[] {(q == "LAYERS:") ? false : true}
               );
+              DATA_optionalLayers = (boolean[]) concat (DATA_optionalLayers,
+                new boolean[] {layerIsOptional}
+              );
             }
           }
         }
@@ -1236,8 +1305,27 @@ public class App extends PApplet {
     if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY02].equals("NOAA")) {
       for (int i = 0; i < DATA_ParameterLevel.length; i++) {
         for (int j = 0; j < DATA_ParameterLevel[i].length; j++) {
-          if(DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("HRRR")) {
+          // RAP doesn't publish PRMSL either, same as HRRR - confirmed
+          // live, 2026-12-06 ("PRMSL: Not present. The closest entry is
+          // ... MSLMA M, at mean sea level").
+          if(DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("HRRR") ||
+             DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("RAP")) {
             if (DATA_ParameterLevel[i][j].equals("PRMSL_MSL")) { DATA_ParameterLevel[i][j] = "MSLMA_MSL"; }
+          }
+
+          // GLWU (NOAA's Great Lakes Wave model) doesn't use CMC's
+          // WAVEWATCH III "FSWEL"/"SSWEL" swell-partition naming at
+          // all - it uses the plain WMO/NCEP wave abbreviations
+          // instead, confirmed live against its own real inventory,
+          // 2026-12-06 ("glwu.grlr_500m.t00z.grib2": WVPER, SWELL,
+          // SWPER, SWDIR, PERPW all present at "surface" or
+          // "N in sequence", none of the CMC names present at all).
+          if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("GLWU")) {
+            if (DATA_ParameterLevel[i][j].equals("PPERWW_Sfc")) { DATA_ParameterLevel[i][j] = "WVPER_Sfc"; }
+            if (DATA_ParameterLevel[i][j].equals("PWPER_Sfc")) { DATA_ParameterLevel[i][j] = "PERPW_Sfc"; }
+            if (DATA_ParameterLevel[i][j].equals("SWHFSWEL_Sfc")) { DATA_ParameterLevel[i][j] = "SWELL_Sfc"; }
+            if (DATA_ParameterLevel[i][j].equals("PWPFSWEL_Sfc")) { DATA_ParameterLevel[i][j] = "SWPER_Sfc"; }
+            if (DATA_ParameterLevel[i][j].equals("MWDFSWEL_Sfc")) { DATA_ParameterLevel[i][j] = "SWDIR_Sfc"; }
           }
 
           if (DATA_ParameterLevel[i][j].equals("ARAIN_Sfc")) { DATA_ParameterLevel[i][j] = "CRAIN_Sfc"; }
@@ -1421,6 +1509,8 @@ public class App extends PApplet {
         if (progressID == downloadList.length) {
           DATA_Downloaded = true;
           progressID = -1;
+
+          printSkippedOptionalLayersSummary();
 
           POST_PROCESS_RATES_FROM_ACCUMULATIONS();
         }
@@ -2453,6 +2543,37 @@ public class App extends PApplet {
         }
       }
 
+      // The 3 top-of-atmosphere radiation rows default to level "NTAtm"
+      // (matches GDPS's and RDPS's real filenames, confirmed live on MSC
+      // Datamart, 2026-12-06: e.g.
+      // "..._DownwardShortwaveRadiationFlux-Accum_NTAtm_..." for GDPS/RDPS,
+      // and "..._UpwardLongwaveRadiationFlux_NTAtm_..." for RDPS). HRDPS
+      // uses a different level string for the same level, "NTAT" (no
+      // lowercase "tm") - also confirmed live the same day, e.g.
+      // "..._DSWRF_NTAT_...". HRDPS's filename branch below uses F_L
+      // directly (no .replace() chain), so without this override these 3
+      // rows would build a filename MSC Datamart never actually serves.
+      if (l == LAYER_solarcomingshort) {
+        if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("HRDPS")) {
+          F_L = "DSWRF_NTAT";
+          DATA_ParameterLevel[l][h] = F_L;
+        }
+      }
+
+      if (l == LAYER_solaruplong) {
+        if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("HRDPS")) {
+          F_L = "ULWRF_NTAT";
+          DATA_ParameterLevel[l][h] = F_L;
+        }
+      }
+
+      if (l == LAYER_solarupshort) {
+        if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("HRDPS")) {
+          F_L = "USWRF_NTAT";
+          DATA_ParameterLevel[l][h] = F_L;
+        }
+      }
+
       if (l == LAYER_windU) {
         if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("GEPS")) {
           F_L = "UGRD_TGL_10m";
@@ -2468,17 +2589,54 @@ public class App extends PApplet {
       }
 
       if (l == LAYER_soilmoisture) {
-        if ((DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("GEPS")) ||
-            (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("REPS"))) {
-          F_L = "VSOILM_DBLL_10cm";
+        // GEPS and REPS turned out to need 2 DIFFERENT fixes, confirmed
+        // live on MSC Datamart, 2026-12-06 - they were wrongly sharing
+        // one override:
+        // - GEPS's real field isn't named "VSOILM_" at all - it's
+        //   "SWAT_", at level "DBLL_10cm" (matches GEPS's own TSOIL
+        //   level below), e.g.
+        //   "CMC_geps-raw_SWAT_DBLL_10cm_latlon0p5x0p5_..._allmbrs.grib2".
+        // - REPS does use "VSOILM_", but at level "DBS-10cm" (hyphen,
+        //   no leading "0-"), not "DBLL_10cm" - e.g.
+        //   "..._MSC_REPS_VSOILM_DBS-10cm_RLatLon0.09x0.09_PT006H.grib2".
+        if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("GEPS")) {
+          F_L = "SWAT_DBLL_10cm";
+          DATA_ParameterLevel[l][h] = F_L;
+        }
+        if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("REPS")) {
+          F_L = "VSOILM_DBS-10cm";
+          DATA_ParameterLevel[l][h] = F_L;
+        }
+        // HRDPS doesn't translate this row (its filename branch uses F_L
+        // directly) and its real field is named "SOILW_", not "VSOILM_",
+        // at level "DBS-0-10cm" (hyphen, not "to") - confirmed live on
+        // MSC Datamart, 2026-12-06.
+        if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("HRDPS")) {
+          F_L = "SOILW_DBS-0-10cm";
           DATA_ParameterLevel[l][h] = F_L;
         }
       }
 
       if (l == LAYER_soiltemperature) {
-        if ((DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("GEPS")) ||
-            (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("REPS"))) {
+        // GEPS's real TSOIL level is "DBLL_10cm" (matches the default
+        // row already, confirmed live 2026-12-06) - kept here anyway for
+        // symmetry/clarity with the soilmoisture block above. REPS's
+        // real level is "DBS-10cm" (hyphen, no leading "0-"), not
+        // "DBLL_10cm" - confirmed live the same day, e.g.
+        // "..._MSC_REPS_TSOIL_DBS-10cm_RLatLon0.09x0.09_PT006H.grib2".
+        if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("GEPS")) {
           F_L = "TSOIL_DBLL_10cm";
+          DATA_ParameterLevel[l][h] = F_L;
+        }
+        if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("REPS")) {
+          F_L = "TSOIL_DBS-10cm";
+          DATA_ParameterLevel[l][h] = F_L;
+        }
+        // HRDPS keeps the "TSOIL_" name but uses level "DBS-0-10cm"
+        // (hyphen, not "to") rather than the GDPS/RDPS-style
+        // "DBS-0to10cm" - confirmed live on MSC Datamart, 2026-12-06.
+        if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("HRDPS")) {
+          F_L = "TSOIL_DBS-0-10cm";
           DATA_ParameterLevel[l][h] = F_L;
         }
       }
@@ -2512,8 +2670,14 @@ public class App extends PApplet {
       }
 
       if (l == LAYER_spchum) {
+        // GEPS's SPFH is at level "TGL_2" (no trailing "m"), unlike
+        // TMP/RH's "TGL_2m" - confirmed live on MSC Datamart, 2026-12-06
+        // ("CMC_geps-raw_SPFH_TGL_2_latlon0p5x0p5_..."). DPT and DEPR
+        // (dewpoint/depression) don't appear anywhere in GEPS's own
+        // listing at all, confirmed absent the same day, so those 2
+        // overrides are left as-is - empty either way.
         if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("GEPS")) {
-          F_L = "SPFH_TGL_2m";
+          F_L = "SPFH_TGL_2";
           DATA_ParameterLevel[l][h] = F_L;
         }
       }
@@ -2553,6 +2717,32 @@ public class App extends PApplet {
         }
       }
 
+      // REPS doesn't translate this row (uses F_L directly, like
+      // HRDPS) and its real level string is all-caps "SFC", not the
+      // shared default row's "Sfc" - confirmed live on MSC Datamart,
+      // 2026-12-06 ("..._MSC_REPS_PRES_SFC_RLatLon0.09x0.09_..."). A
+      // case mismatch like this would silently 404 since the server is
+      // case-sensitive.
+      if (l == LAYER_surfpressure) {
+        if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("REPS")) {
+          F_L = "PRES_SFC";
+          DATA_ParameterLevel[l][h] = F_L;
+        }
+      }
+
+      // GEPS uses the same "_SFC_0" ensemble-style level suffix as
+      // PRMSL/APCP/TCDC above for CAPE too, not the plain "Sfc" the
+      // shared default row uses - confirmed live on MSC Datamart,
+      // 2026-12-06 ("CMC_geps-raw_CAPE_SFC_0_latlon0p5x0p5_..."). HLCY
+      // wasn't found at all in GEPS's own listing, so it's left as-is
+      // (comes back empty either way, same as GDPS/RDPS).
+      if (l == LAYER_convpotenergy) {
+        if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("GEPS")) {
+          F_L = "CAPE_SFC_0";
+          DATA_ParameterLevel[l][h] = F_L;
+        }
+      }
+
       if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("SHOP")) {
         Calendar timeNow = Calendar.getInstance();
         timeNow.set(Calendar.YEAR,  DATA_ModelYear);
@@ -2578,7 +2768,24 @@ public class App extends PApplet {
         timeNow.set(Calendar.HOUR_OF_DAY, DATA_ModelRun);
         timeNow.add(Calendar.HOUR_OF_DAY, DATA_ModelTime);
 
-        return_txt = nf(timeNow.get(Calendar.YEAR), 4) + nf(timeNow.get(Calendar.MONTH) + 1, 2) + nf(timeNow.get(Calendar.DATE), 2) + "T" + nf(timeNow.get(Calendar.HOUR_OF_DAY), 2) + "Z_" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY05] + "_" + F_L + "_" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY06] + "_PT0H" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY07];
+        // RDPA/HRDPA's raw F_L branch needs 2 fixes, both confirmed
+        // live, 2026-12-06:
+        // 1) This row's default ("APCP6H_Sfc") never matches anything
+        //    real here - RDPA/HRDPA don't translate it like
+        //    GDPS/RDPS do, they publish it literally as
+        //    "APCP-Accum6h_Sfc" (hyphenated), so it needs the same
+        //    override as the dedicated LAYER_rain/freezingrain/
+        //    icepellets/snow overrides already use elsewhere.
+        // 2) Every recent run (the only kind this app actually
+        //    fetches) is published as "MSC_HRDPA-Prelim_..."/
+        //    "MSC_RDPA-Prelim_..." - the plain "MSC_HRDPA_"/
+        //    "MSC_RDPA_" name (no "-Prelim") only appears once MSC
+        //    finalizes that hour, roughly 6 hours later - so the
+        //    domain name needs the "-Prelim" suffix added here to
+        //    match what is actually available for anything recent.
+        String F_L_RDPA_HRDPA = F_L;
+        if (F_L_RDPA_HRDPA.equals("APCP6H_Sfc")) { F_L_RDPA_HRDPA = "APCP-Accum6h_Sfc"; }
+        return_txt = nf(timeNow.get(Calendar.YEAR), 4) + nf(timeNow.get(Calendar.MONTH) + 1, 2) + nf(timeNow.get(Calendar.DATE), 2) + "T" + nf(timeNow.get(Calendar.HOUR_OF_DAY), 2) + "Z_" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY05] + "-Prelim_" + F_L_RDPA_HRDPA + "_" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY06] + "_PT0H" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY07];
       }
       else if (
         (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("REPS")) ||
@@ -2617,6 +2824,7 @@ public class App extends PApplet {
             .replace("PRMSL_", "Pressure_")
             .replace("PRATE_", "PrecipRate_")
             .replace("APCP_", "Precip-Accum_")
+            .replace("APCP6H_", "Precip-Accum6h_")
             .replace("ARAIN_", "Rain-Accum_")
             .replace("AFRAIN_", "FreezingRain-Accum_")
             .replace("AICEP_", "IcePellets-Accum_")
@@ -2638,6 +2846,9 @@ public class App extends PApplet {
             .replace("DPT_", "DewPoint_")
             .replace("DEPR_", "DewPointDepression_")
             .replace("TMP_", "AirTemp_")
+            // Confirmed live on GDPS/RDPS, 2026-12-06.
+            .replace("TSOIL_", "SoilTemp_")
+            .replace("VSOILM_", "SoilVolumetricWaterContent_")
           + "_" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY06] + "_PT" + nf(k, 3) + "H" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY07];
       }
       else if (
@@ -2674,10 +2885,44 @@ public class App extends PApplet {
         return_txt = DATA_allDomains[Current_domainID][DOMAIN_PROPERTY05] + ".t" + nf(DATA_ModelRun, 2) + "z." + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY06] + nf(k, 2) + "." + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY07];
       }
 
-      return_txt += "&var_" + split(F_L, "_")[0] +"=on";
+      // LAYER_soilmoisture's row carries the CMC-side name "VSOILM_..."
+      // (for GDPS/RDPS's .replace() chain) or the HRDPS-side "SOILW_..."
+      // override, but GFS's own real var is "SOILW" too, not "VSOILM" -
+      // confirmed live on GFS's pgrb2 inventory, 2026-12-06 ("0-0.1 m
+      // below ground | SOILW | Volumetric Soil Moisture Content"). HRRR
+      // doesn't publish any soil temperature/moisture field at all in
+      // its main surface product (confirmed absent the same day), so no
+      // override is added for it here - it stays empty either way.
+      // GEFS's pgrb2s product carries the same TSOIL/SOILW pair at the
+      // same 0-0.1 m below ground level as GFS - confirmed live on
+      // gep01, 2026-12-06 - so it needs this same var override too.
+      // All 3 NAM products (awip32/conusnest.hiresf/awak3d) confirmed
+      // the same TSOIL/SOILW naming at the same depth, 2026-12-06.
+      if ((l == LAYER_soilmoisture) && (
+        DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("GFS") ||
+        DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("GEFS") ||
+        DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("NAM11") ||
+        DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("NAM12") ||
+        DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("NAM32")
+      )) {
+        return_txt += "&var_SOILW=on";
+      }
+      else {
+        return_txt += "&var_" + split(F_L, "_")[0] +"=on";
+      }
 
       if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01].equals("GLWU")) {
-        return_txt += "&lev_surface=on";
+        // The 3 swell fields (now SWELL/SWPER/SWDIR after the rename
+        // above) aren't at "surface" on GLWU like the rest of its wave
+        // fields - they're at "1 in sequence" (the first/dominant
+        // swell partition), confirmed live, 2026-12-06, same as every
+        // other NCEP WAVEWATCH III wave product (gfswave, gwes, akw).
+        if ((l == LAYER_swellwavesheight) || (l == LAYER_swellwaveperiod) || (l == LAYER_swellwavedirtrue)) {
+          return_txt += "&lev_1_in_sequence=on";
+        }
+        else {
+          return_txt += "&lev_surface=on";
+        }
       }
       else {
         if (l == LAYER_cloudcover) {
@@ -2698,8 +2943,22 @@ public class App extends PApplet {
         else if (l == LAYER_cloudtop) {
           return_txt += "&lev_cloud_top=on";
         }
+        // GFS's TSOIL/SOILW are at "0-0.1 m below ground" for the
+        // shallowest layer, not "surface" - confirmed live, 2026-12-06.
+        else if ((l == LAYER_soiltemperature) || (l == LAYER_soilmoisture)) {
+          return_txt += "&lev_0-0.1_m_below_ground=on";
+        }
         else if (l == LAYER_meanpressure) {
           return_txt += "&lev_mean_sea_level=on";
+        }
+        // HLCY (storm relative helicity) was falling through to the
+        // generic "surface" default below, but it isn't published at
+        // the surface on NOAA domains - confirmed live on HRRR,
+        // 2026-12-06 ("row 134: 3000-0 m above ground, row 135:
+        // 1000-0 m above ground"); this wires in the standard 0-3km
+        // layer, the one commonly used for storm-relative helicity.
+        else if (l == LAYER_surfhelicity) {
+          return_txt += "&lev_3000-0_m_above_ground=on";
         }
 
         else {
@@ -2725,7 +2984,10 @@ public class App extends PApplet {
             return_txt += "&lev_80_m_above_ground=on";
           }
           else if (h == 3) {
-            return_txt += "&lev_100_m_above_ground=o";
+            // Fixed 2026-12-06: was missing the trailing "n"
+            // ("=o" instead of "=on"), which built an invalid
+            // query parameter.
+            return_txt += "&lev_100_m_above_ground=on";
           }
           else if (h == 4) {
             return_txt += "&lev_850_mb=on";
@@ -4746,6 +5008,23 @@ public class App extends PApplet {
 
   }
 
+  // Prints the collected "layers+=?name" skip messages (built up by
+  // DOWNLOAD_DATA_GRID, search DATA_skippedOptionalLayers) as one
+  // block once the whole download finishes, so a run with several
+  // optional misses doesn't scatter them across thousands of
+  // in-progress console lines. Added 2026-12-06.
+  void printSkippedOptionalLayersSummary () {
+    if (DATA_skippedOptionalLayers.length == 0) {
+      return;
+    }
+    println("=============================================================");
+    println(DATA_skippedOptionalLayers.length + " optional layer fetch(es) were skipped during this run:");
+    for (int i = 0; i < DATA_skippedOptionalLayers.length; i++) {
+      println("  - " + DATA_skippedOptionalLayers[i]);
+    }
+    println("=============================================================");
+  }
+
   String [] DOWNLOAD_DATA_GRID (int progressID) {
     String[] progressList = new String[0];
 
@@ -4838,9 +5117,63 @@ public class App extends PApplet {
                           String param = item.getString("param");
                           String levtype = item.getString("levtype");
 
+                          // "levelist" (a quoted string, e.g. "850",
+                          // "2") only appears on pl/sol records -
+                          // confirmed absent on sfc records like "2t"
+                          // in the live index checked 2026-12-06.
+                          String levelist = item.hasKey("levelist") ? item.getString("levelist") : "";
+
                           boolean foundParam = false;
                           boolean foundLevel = false;
-                          if ((DATA_allLevels[levelID] == LEVEL_surface) && (levtype.equals("sfc"))) foundLevel = true;
+
+                          // Soil layers don't have height/pressure
+                          // variants in this app, so they always
+                          // target the shallowest soil layer
+                          // (levelist "1", ECMWF's 0-7cm layer,
+                          // matching the "0 to ~10cm" convention used
+                          // for soil on every other domain) regardless
+                          // of which height bucket (DATA_allLevels[
+                          // levelID]) is actually being requested.
+                          if ((DATA_allLayers[layerID] == LAYER_soiltemperature) ||
+                              (DATA_allLayers[layerID] == LAYER_soilmoisture)) {
+                            if (levtype.equals("sol") && levelist.equals("1")) foundLevel = true;
+                          }
+                          else if (DATA_allLevels[levelID] == LEVEL_surface) {
+                            if (levtype.equals("sfc")) foundLevel = true;
+                          }
+                          // IFS's pressure-level ("pl") fields, added
+                          // 2026-12-06 - confirmed live against the
+                          // real index for today's 00z run: 14 real
+                          // levels exist (10/50/100/150/200/250/300/
+                          // 400/500/600/700/850/925/1000 mb), not the
+                          // literal numbers in these bucket names
+                          // (there is no 650 or 450 mb level), so this
+                          // mirrors the same 850/700/500/250 mb
+                          // substitution already used for GFS/HRRR's
+                          // own same-named buckets.
+                          else if (DATA_allLevels[levelID] == LEVEL_ISBL_1000) {
+                            if (levtype.equals("pl") && levelist.equals("1000")) foundLevel = true;
+                          }
+                          else if (DATA_allLevels[levelID] == LEVEL_ISBL_0850) {
+                            if (levtype.equals("pl") && levelist.equals("850")) foundLevel = true;
+                          }
+                          else if (DATA_allLevels[levelID] == LEVEL_ISBL_0650) {
+                            if (levtype.equals("pl") && levelist.equals("700")) foundLevel = true;
+                          }
+                          else if (DATA_allLevels[levelID] == LEVEL_ISBL_0450) {
+                            if (levtype.equals("pl") && levelist.equals("500")) foundLevel = true;
+                          }
+                          else if (DATA_allLevels[levelID] == LEVEL_ISBL_0250) {
+                            if (levtype.equals("pl") && levelist.equals("250")) foundLevel = true;
+                          }
+                          // LEVEL_40m/80m/120m have no real IFS
+                          // equivalent (its only above-surface,
+                          // below-pressure-level wind field is 100m,
+                          // already a near-miss for all 3 buckets and
+                          // not worth guessing which one it should
+                          // stand in for) - left unmatched, same as
+                          // every other field this sweep found
+                          // genuinely absent elsewhere.
 
                           if ((DATA_allLayers[layerID] == LAYER_cloudcover) && (param.equals("tcc"))) foundParam = true;
                           if ((DATA_allLayers[layerID] == LAYER_precipitation) && (param.equals("tp"))) foundParam = true;
@@ -4848,9 +5181,74 @@ public class App extends PApplet {
                           if ((DATA_allLayers[layerID] == LAYER_meanpressure) && (param.equals("msl"))) foundParam = true;
                           if ((DATA_allLayers[layerID] == LAYER_drybulb) && (param.equals("2t"))) foundParam = true;
                           if ((DATA_allLayers[layerID] == LAYER_dewpoint) && (param.equals("2d"))) foundParam = true;
+                          // Was flagged 2026-12-06 as permanently dead
+                          // (no "r" field existed at levtype "sfc" at
+                          // all) - now reachable via the new pl levels
+                          // added below, since "r" does exist there.
+                          // Still comes back empty for a plain surface
+                          // request, same as before.
                           if ((DATA_allLayers[layerID] == LAYER_relhum) && (param.equals("r"))) foundParam = true;
                           if ((DATA_allLayers[layerID] == LAYER_windU) && (param.equals("10u"))) foundParam = true;
                           if ((DATA_allLayers[layerID] == LAYER_windV) && (param.equals("10v"))) foundParam = true;
+                          // Pressure-level fields, added 2026-12-06 -
+                          // all confirmed present at levtype "pl" with
+                          // all 14 levels in the live index.
+                          if ((DATA_allLayers[layerID] == LAYER_drybulb) && (param.equals("t"))) foundParam = true;
+                          if ((DATA_allLayers[layerID] == LAYER_windU) && (param.equals("u"))) foundParam = true;
+                          if ((DATA_allLayers[layerID] == LAYER_windV) && (param.equals("v"))) foundParam = true;
+                          if ((DATA_allLayers[layerID] == LAYER_spchum) && (param.equals("q"))) foundParam = true;
+                          if ((DATA_allLayers[layerID] == LAYER_height) && (param.equals("gh"))) foundParam = true;
+                          if ((DATA_allLayers[layerID] == LAYER_verticalvelocity) && (param.equals("w"))) foundParam = true;
+                          // ECMWF's "vo" is relative vorticity, not
+                          // absolute (= relative + Coriolis term) -
+                          // the closest available field, same kind of
+                          // substitution as mucape for CAPE below, but
+                          // worth noting since the two aren't the same
+                          // physical quantity.
+                          if ((DATA_allLayers[layerID] == LAYER_absolutevorticity) && (param.equals("vo"))) foundParam = true;
+                          // Soil fields, added 2026-12-06 - confirmed
+                          // present at levtype "sol", levelist 1-4.
+                          if ((DATA_allLayers[layerID] == LAYER_soiltemperature) && (param.equals("sot"))) foundParam = true;
+                          if ((DATA_allLayers[layerID] == LAYER_soilmoisture) && (param.equals("vsw"))) foundParam = true;
+                          // The rest of these are new, added 2026-12-06
+                          // to complete IFS's links - all confirmed
+                          // present at levtype "sfc" in the same live
+                          // index file used above.
+                          if ((DATA_allLayers[layerID] == LAYER_cloudhigh) && (param.equals("hcc"))) foundParam = true;
+                          if ((DATA_allLayers[layerID] == LAYER_cloudmiddle) && (param.equals("mcc"))) foundParam = true;
+                          if ((DATA_allLayers[layerID] == LAYER_cloudlow) && (param.equals("lcc"))) foundParam = true;
+                          // Downward components map 1:1 (ssrd/strd are
+                          // literally "surface solar/thermal radiation
+                          // downwards"). The "absorbed" layers are
+                          // mapped to ECMWF's *net* radiation fields
+                          // (ssr/str = down minus up) as the closest
+                          // available equivalent - ECMWF's open data
+                          // doesn't expose the upward component on its
+                          // own, so LAYER_solaruplong/solarupshort have
+                          // no equivalent here and are left unmapped,
+                          // same as on domains that don't publish them.
+                          if ((DATA_allLayers[layerID] == LAYER_solardownshort) && (param.equals("ssrd"))) foundParam = true;
+                          if ((DATA_allLayers[layerID] == LAYER_solardownlong) && (param.equals("strd"))) foundParam = true;
+                          if ((DATA_allLayers[layerID] == LAYER_solarabsrbdshort) && (param.equals("ssr"))) foundParam = true;
+                          if ((DATA_allLayers[layerID] == LAYER_solarabsrbdlong) && (param.equals("str"))) foundParam = true;
+                          // ECMWF open data's only CAPE field is
+                          // "mucape" (most-unstable CAPE, not a plain
+                          // surface-based CAPE) - confirmed it's the
+                          // only "cape"-family param in the live index,
+                          // so it's the closest available fit for this
+                          // layer.
+                          if ((DATA_allLayers[layerID] == LAYER_convpotenergy) && (param.equals("mucape"))) foundParam = true;
+                          // "sf" (snowfall water equivalent, accumulated
+                          // since forecast start) is ECMWF's direct
+                          // counterpart to the accumulated-snow layer.
+                          if ((DATA_allLayers[layerID] == LAYER_snowaccum) && (param.equals("sf"))) foundParam = true;
+                          // "sd" (snow depth) is documented by ECMWF as
+                          // being in metres of water equivalent, not
+                          // physical snow depth - so it matches this
+                          // app's "water equivalent of snow" layer, not
+                          // LAYER_depthsnow (which has no equivalent
+                          // field here and is left unmapped).
+                          if ((DATA_allLayers[layerID] == LAYER_watersnow) && (param.equals("sd"))) foundParam = true;
 
                           if (foundLevel && foundParam) {
                             _offset = item.getLong("_offset");
@@ -4894,6 +5292,66 @@ public class App extends PApplet {
                       println(grib2Link);
                     }
 
+                    // fileBytes is null on a 404/unreachable fetch for
+                    // CMC/NOAA (loadBytes' own behaviour), or a
+                    // present-but-empty byte[0] for ECMWF when the
+                    // param/level pair was never found in the live
+                    // .index (search "_offset >= 0 && _length > 0"
+                    // above). Either way, handing this to
+                    // readGrib2Members would throw (NPE or an
+                    // array-index exception reading the header off a
+                    // null/0-length array) - added 2026-12-06 so an
+                    // optional layer ("layers+=?name") degrades
+                    // gracefully instead of aborting the whole run,
+                    // while a required layer still aborts, now with a
+                    // clear message first instead of a raw exception.
+                    boolean fetchFailed = (fileBytes == null) || (fileBytes.length == 0);
+
+                    if (fetchFailed) {
+                      String what = "domain=" + DATA_allDomains[Current_domainID][DOMAIN_PROPERTY01] +
+                        " file=" + DATA_Filename +
+                        " hour=" + DATA_ModelTime;
+
+                      if (DATA_optionalLayers[layerID]) {
+                        String msg = what + " - optional layer skipped (no data returned)";
+                        println("SKIPPING OPTIONAL LAYER: " + msg);
+                        DATA_skippedOptionalLayers = (String[]) concat(DATA_skippedOptionalLayers, new String[] {msg});
+
+                        // Sized by DATA_numLayers/DATA_numLevels (known
+                        // from config parsing, unlike gridNx/gridNy),
+                        // so this is safe even on the very-first-fetch
+                        // edge case below. Needed so the K->C / J->W /
+                        // gpm->m unit-conversion blocks further down,
+                        // which call .replace(...) on this string,
+                        // don't NPE on its otherwise-null default.
+                        allParameterNamesAndUnits[layerID][levelID] = STRING_undefined;
+
+                        if (Allocated_allDataValues) {
+                          for (int memberID = 0; memberID < DATA_numMembers; memberID += 1) {
+                            for (int q = 0; q < gridNx * gridNy; q++) {
+                              allDataValues[timeID][layerID][levelID][memberID][q] = FLOAT_undefined;
+                            }
+                            allDataTitles[timeID][layerID][levelID][memberID] = STRING_undefined;
+                          }
+                        }
+                        else {
+                          // This is the very first fetch of the whole
+                          // run (grid size isn't known yet, since it
+                          // only ever comes from a successful fetch's
+                          // own header), and it happened to be an
+                          // optional layer that failed - there's
+                          // nothing to size the fill array to yet, so
+                          // this slot is simply left at its Java
+                          // default (0) rather than FLOAT_undefined.
+                          println("NOTE: this was the first fetch of the run, so grid size isn't known yet - this slot stays at its default value rather than FLOAT_undefined.");
+                        }
+                      }
+                      else {
+                        println("ERROR: REQUIRED LAYER FAILED: " + what + " - aborting.");
+                      }
+                    }
+
+                    if (!fetchFailed) {
                     GRIB2CLASS myGrid = new GRIB2CLASS();
 
                     myGrid.fileBytes = fileBytes;
@@ -4967,6 +5425,7 @@ public class App extends PApplet {
                     allParameterCategory[layerID][levelID]    = myGrid.CategoryOfParametersByProductDiscipline;
                     allParameterNumber[layerID][levelID]      = myGrid.ParameterNumberByProductDisciplineAndParameterCategory;
                     allParameterSurfaceType[layerID][levelID] = myGrid.TypeOfFirstFixedSurface;
+                    } // if (!fetchFailed)
                   }
 
                   if ((DATA_allLayers[layerID] == LAYER_drybulb) ||
