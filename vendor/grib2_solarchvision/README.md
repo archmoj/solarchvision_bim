@@ -6,6 +6,7 @@ developed by [Mojtaba Samimi
 
 # Table of contents
 
+-   [Why this exists](#why-this-exists)
 -   [Copyright and license](#copyright-and-license)
 -   [Installation](#installation)
     -   [Clone using SSH](#clone-using-ssh)
@@ -15,12 +16,37 @@ developed by [Mojtaba Samimi
 -   [Command-line usage](#command-line-usage)
 -   [Graphical User Interface](#graphical-user-interface)
 -   [Supported forecast models](#supported-forecast-models)
+-   [Post-processing](#post-processing)
 -   [Output format](#output-format)
 -   [Fetching live forecast data reliably](#fetching-live-forecast-data-reliably)
 -   [Automated export pipeline](#automated-export-pipeline)
 -   [Additional resources](#additional-resources)
 
 ------------------------------------------------------------------------
+
+# Why this exists
+
+The sibling project, [`solarchvision_bim`](../../README.md), already
+computes real solar-climatic *effect* - not just raw radiation, but
+radiation weighted by how far it actually sits from a comfortable
+indoor temperature - from weather/climate station files and
+bulletin-style ensemble forecasts. That's accurate at a station, but
+a station is a point: a single regional bulletin stands in for
+everywhere between stations, and by the time a forecast reaches a
+bulletin it has already been distilled down from the model's own
+native resolution.
+
+This project exists to close that gap: decode the actual, full-
+resolution gridded forecast each operating centre runs - the same
+grid a meteorologist would look at, not a bulletin derived from it -
+at every one of that model's own native grid points, globally, across
+every available domain and resolution tier, from a ~39 km global
+ensemble down to a ~2.5 km convection-allowing regional model. Doing
+that live, on every forecast cycle, as each new run becomes
+available, is what makes a real-time, global-scale, highest-resolution
+solar-climatic study possible at all - with as little of the original
+forecast's own resolution and detail thrown away along the way as the
+format allows.
 
 # Copyright and license
 
@@ -198,6 +224,59 @@ A few details worth knowing if you're working with this data:
 
 Two further domains are planned but not yet decoded: GEFS (NOAA's
 global ensemble, the counterpart to GEPS) and ECMWF's IFS.
+
+# Post-processing
+
+Fetching and decoding a layer is only the first half of
+`DOWNLOAD_DATA_GRID`'s job; `POST_PROCESS_WIND_AND_SOLAR()` runs
+immediately after it, computing several further layers directly from
+what was just decoded, grid point by grid point, rather than fetching
+each as its own GRIB2 message - several of them have no GRIB2 message
+to fetch in the first place:
+
+-   **Wind.** `windU`/`windV` (marked `layers:=`, input-only - see
+    [Command-line usage](#command-line-usage)) are rotated from
+    grid-relative to earth-relative where a domain's own projection
+    requires it, then combined into wind speed and meteorological
+    wind direction (the direction the wind is blowing *from*). Wind
+    power density follows directly from speed, using the standard
+    ½·ρ·v³ formula at sea-level air density.
+-   **Solar radiation and effect, derived at every grid point.**
+    Several forecast domains don't publish solar radiation fields at
+    all, let alone the *effect* of that radiation against a target
+    indoor temperature. Wherever cloud cover is available, this
+    project runs the same `SOLARCHVISION_SunPositionRadiation()` /
+    `SolarAtSurface()` engine `solarchvision_bim` itself uses - sun
+    position, cloud-modulated clear-sky radiation, surface albedo and
+    pressure - to derive Direct Normal, Diffuse Horizontal, and
+    Global Horizontal radiation, plus the same Direct/Diffuse
+    *Effect* metric described in `solarchvision_bim`'s own
+    [Method and publications](../../README.md#method-and-publications)
+    (radiation weighted by how far the air temperature sits from
+    18°C), at the model's own native resolution rather than a single
+    bulletin station.
+-   **Orientation and tracking studies, without any building
+    geometry.** The same radiation engine is also evaluated against
+    seven fixed surface orientations - a two-axis tracker, a
+    fixed-latitude tilt, a 45°-tilted south face, and flat-mounted
+    south/north/east/west faces - at every grid point, so a whole
+    region's relative exposure by orientation can be mapped before a
+    single building is ever modeled.
+-   **Flow-field overlays for the viewport.** The `flowXonly` /
+    `flowXmeanpressure` / `flowXprecipitation` / `flowXdirecteffect`
+    layers don't compute new physics - they package the wind
+    direction/speed vector field together with whichever background
+    field (mean pressure, precipitation, or direct solar effect) the
+    GUI's wind-flow view happens to be coloring arrows against, the
+    same visual language `solarchvision_bim`'s own
+    [wind-flow patterns and solid-impact shading](../../README.md#climate-and-environmental-studies)
+    feature uses.
+-   **Missing data stays missing.** If cloud cover - or any other
+    input a derived layer depends on - is undefined at a point, every
+    layer derived from it is written back as undefined rather than
+    silently defaulting to zero, the same discipline
+    `solarchvision_bim`'s own statistical scenarios apply to missing
+    ensemble samples.
 
 # Output format
 
