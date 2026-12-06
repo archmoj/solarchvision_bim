@@ -202,6 +202,42 @@ jobs:
         if-no-files-found: warn
         retention-days: 1
 
+  # TEMPORARY - fully synthetic isolation test, decoupled from our
+  # real data/script entirely. The one thing every broken matrix job
+  # so far has in common, and the one working case (export-domains,
+  # sourced from generate-matrix) lacks: its matrix-supplying job
+  # (reconcile) itself depends on export-domains, which is ITSELF a
+  # matrix job - a "matrix job -> plain job -> matrix job" chain,
+  # vs. export-domains' own working "plain job -> matrix job" chain.
+  # This hardcodes a trivial, guaranteed-valid 3-element JSON array,
+  # bypassing reconcile_exports.py, jq, Python's json.dumps and our
+  # actual REPS data entirely - if a downstream matrix sourced from
+  # THIS still collapses to "1 job completed", the cause is the chain
+  # depth/shape itself, nothing to do with our pipeline's data.
+  debug-synthetic-source:
+    runs-on: ubuntu-latest
+    needs:
+      - export-domains
+    if: ${{ !cancelled() }}
+    outputs:
+      data: ${{ steps.emit.outputs.data }}
+    steps:
+    - name: Emit a hardcoded 3-element matrix JSON
+      id: emit
+      run: echo 'data={"range":[{"x":1},{"x":2},{"x":3}]}' >> "$GITHUB_OUTPUT"
+
+  debug-synthetic-matrix:
+    runs-on: ubuntu-latest
+    needs:
+      - build
+      - debug-synthetic-source
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.debug-synthetic-source.outputs.data) }}
+    steps:
+    - name: Echo synthetic matrix entry
+      run: echo "Got x=${{ matrix.range.x }}"
+
   # Same diagnostic job xml-export.yml's own debug-repair-decision
   # runs - kept identical on purpose so this run is directly
   # comparable to the real workflow's.
