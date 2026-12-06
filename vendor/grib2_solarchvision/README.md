@@ -21,6 +21,7 @@ developed by [Mojtaba Samimi
 -   [Output format](#output-format)
 -   [Fetching live forecast data reliably](#fetching-live-forecast-data-reliably)
 -   [Automated export pipeline](#automated-export-pipeline)
+-   [Daily render videos](#daily-render-videos)
 -   [Additional resources](#additional-resources)
 
 ------------------------------------------------------------------------
@@ -452,7 +453,33 @@ domain's forecast window in one shot:
     artifacts are kept for 1 or 7 days - just long enough to debug a
     failed run, not meant to be a durable archive on their own.
 
+# Daily render videos
+
+A second scheduled workflow,
+[`scheduled-job.yml`](.github/workflows/scheduled-job.yml), runs once
+a day (05:30 UTC) and renders the application's own GUI headlessly
+(`xvfb-run`) across the forecast window, capturing one frame per
+forecast hour and encoding the sequence into an MP4 with `ffmpeg` -
+sixteen videos in all, covering both atmospheric and wave domains:
+
+-   **Atmospheric:** `HRRR`, `HRDPS` (plus zoomed `East`/`West`
+    crops), `RDPS`, and `GDPS` (plus four zoomed regional crops -
+    Eurasia, South America, Central America, Middle East).
+-   **Wave:** `GDWPS`, `RDWPS`, and the four named Great Lakes grids
+    (Erie, Huron-Michigan, Ontario, Superior).
+
+Each video is uploaded as its own GitHub Actions artifact, kept for 2
+days - anyone with access to this repository can open a recent
+`scheduled-job.yml` run and download any of them for free, no
+YouTube upload required to see one. They aren't yet published to the
+project's own [YouTube channel](https://www.youtube.com/@SOLARCHVISION),
+which exists and is ready for them - that last step just hasn't
+happened yet, so for now the daily archive lives entirely in this
+repository's own Actions history, free to anyone who has access to
+it, for as long as each run's 2-day retention window lasts.
+
 # Additional resources
+## [SOLARCHVISION on YouTube](https://www.youtube.com/@SOLARCHVISION)
 ## [BIM6D Presentation](https://www.dropbox.com/scl/fi/vyfqllzj7hnb3rhvpnwus/BatimentDurable_MojtabaSamimi_20171123.pdf?rlkey=lzpoqyu59vp8wb4qidqtradaw&e=1)
 ## [Presentation at Ouranos](https://www.dropbox.com/scl/fo/5r66ns7r9j0rezprwa567/ADuKLQ_qQo98gDnlqDQMXVY?dl=0&e=2&preview=SOLARCHVISION_2015_12_09_Ouranos.pdf&rlkey=0x1wzfy5dll3bvx6j9ltw96v6)
 ## [TU-Berlin book: Intelligent Design using Solar-Climatic Vision (Energy and Comfort Improvement in Architecture and Urban Planning using SOLARCHVISION)](https://depositonce.tu-berlin.de/items/c091139a-09cf-44c3-99a9-6adf59f7eaf8)
