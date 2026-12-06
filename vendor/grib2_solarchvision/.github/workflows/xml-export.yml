@@ -370,22 +370,36 @@ jobs:
 
         RUNSTAMP=$(basename "${ALL_FILES[0]}" | grep -oE '^[0-9]+')
 
-        # Every filename is "<RUNSTAMP>_<DOMAIN>_<LOCATION>.xml" - one
-        # file per domain per stationAndNearbyPoints+= location (see
-        # exportRunSamplesXML). <LOCATION> itself can contain
-        # underscores (e.g. TORONTO_PEARSON_INTL_ON_CA), so stripping
-        # only the two known-underscore-free leading tokens
-        # (<RUNSTAMP>_<DOMAIN>_) is what actually isolates it -
-        # stripping "everything up to the last underscore" instead
-        # left just the trailing province/country code (every station
-        # in XML_config.txt happens to end in "_CA"), collapsing all
-        # locations into one.
-        LOCATIONS=$(for f in "${ALL_FILES[@]}"; do basename "$f" .xml | sed -E 's/^[0-9]+_[^_]+_//'; done | sort -u)
+        # Every filename is "<RUNSTAMP>_<DOMAIN>_<LOCATION>.xml". Both
+        # <DOMAIN> and <LOCATION> can contain underscores (no current
+        # domain does, but nothing guarantees a future one - e.g. a
+        # wave model - won't), so instead of guessing that boundary
+        # from the filename's own underscore structure, read the real
+        # location names straight from XML_config.txt's own
+        # stationAndNearbyPoints+= lines - the actual source of every
+        # <LOCATION> - longest name first, so one location name can
+        # never be mistaken for a trailing suffix of another.
+        KNOWN_LOCATIONS=$(grep -oE '^stationAndNearbyPoints\+=.*' test/grid/XML_config.txt \
+          | awk -F, '{print $NF}' | awk '{ print length, $0 }' | sort -rn | cut -d' ' -f2-)
 
-        for LOCATION in $LOCATIONS; do
+        declare -A FILES_BY_LOCATION
+        for f in "${ALL_FILES[@]}"; do
+          base=$(basename "$f" .xml)
+          for LOC in $KNOWN_LOCATIONS; do
+            case "$base" in
+              *_"$LOC")
+                FILES_BY_LOCATION["$LOC"]+="$f "
+                continue 2
+                ;;
+            esac
+          done
+          echo "::warning::$f doesn't end in any location listed in test/grid/XML_config.txt - skipping it."
+        done
+
+        for LOC in "${!FILES_BY_LOCATION[@]}"; do
           python3 .github/scripts/merge_xml_samples.py \
-            "output/final/${RUNSTAMP}_${LOCATION}_all-models.xml" \
-            all-xml/*/*"_${LOCATION}.xml"
+            "output/final/${RUNSTAMP}_${LOC}_all-models.xml" \
+            ${FILES_BY_LOCATION[$LOC]}
         done
 
     - name: Upload Combined Artifact
