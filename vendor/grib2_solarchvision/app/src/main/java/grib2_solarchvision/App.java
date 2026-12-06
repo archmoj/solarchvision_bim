@@ -11950,7 +11950,20 @@ public class App extends PApplet {
             "in one export.");
         }
 
-        legendLines.add(buildParameterLegendXML(layerID, levelID));
+        // Legend line is only added once at least one real sample is
+        // found below, not unconditionally up front - added
+        // 2026-12-06. allParameterNamesAndUnits[layerID][levelID] is
+        // pre-filled with "" for every configured layer/level by
+        // setup(), before any fetch ever runs, so it is NEVER null by
+        // the time this function runs (the "== null" check just above
+        // can't actually trigger) - it says nothing about whether this
+        // layer ever produced real data this run. An optional layer
+        // ("layers+=?name") that gave up on every forecast hour would
+        // otherwise still get a <parameter> legend entry in <head>
+        // (blank, or "N/A" from the skip-fill code in
+        // DOWNLOAD_DATA_GRID) despite having zero <sample> lines in
+        // <body> - this flag defers the legend until we actually know.
+        boolean anySampleThisLayerLevel = false;
 
         for (int timeID = 0; timeID < DATA_numTimes; timeID++) {
           for (int memberID = 0; memberID < DATA_numMembers; memberID++) {
@@ -11960,15 +11973,21 @@ public class App extends PApplet {
                 cornerIx0, cornerIy0, fracX, fracY, stationLon, stationLat, isEnsemble);
             if (ring0Sample != null) {
               body.add(ring0Sample);
+              anySampleThisLayerLevel = true;
             }
 
             for (int[] pt : points) {
               String sample = buildSampleXML(timeID, layerID, levelID, memberID, pt[0], pt[1], pt[2], isEnsemble, false);
               if (sample != null) {
                 body.add(sample);
+                anySampleThisLayerLevel = true;
               }
             }
           }
+        }
+
+        if (anySampleThisLayerLevel) {
+          legendLines.add(buildParameterLegendXML(layerID, levelID));
         }
       }
     }
