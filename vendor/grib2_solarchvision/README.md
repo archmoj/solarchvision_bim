@@ -22,7 +22,7 @@ developed by [Mojtaba Samimi
 -   [Fetching live forecast data reliably](#fetching-live-forecast-data-reliably)
 -   [Automated export pipeline](#automated-export-pipeline)
 -   [Daily render videos](#daily-render-videos)
--   [Additional resources](#additional-resources)
+-   [Method and publications](#method-and-publications)
 
 ------------------------------------------------------------------------
 
@@ -478,8 +478,45 @@ happened yet, so for now the daily archive lives entirely in this
 repository's own Actions history, free to anyone who has access to
 it, for as long as each run's 2-day retention window lasts.
 
-# Additional resources
-## [SOLARCHVISION on YouTube](https://www.youtube.com/@SOLARCHVISION)
-## [BIM6D Presentation](https://www.dropbox.com/scl/fi/vyfqllzj7hnb3rhvpnwus/BatimentDurable_MojtabaSamimi_20171123.pdf?rlkey=lzpoqyu59vp8wb4qidqtradaw&e=1)
-## [Presentation at Ouranos](https://www.dropbox.com/scl/fo/5r66ns7r9j0rezprwa567/ADuKLQ_qQo98gDnlqDQMXVY?dl=0&e=2&preview=SOLARCHVISION_2015_12_09_Ouranos.pdf&rlkey=0x1wzfy5dll3bvx6j9ltw96v6)
-## [TU-Berlin book: Intelligent Design using Solar-Climatic Vision (Energy and Comfort Improvement in Architecture and Urban Planning using SOLARCHVISION)](https://depositonce.tu-berlin.de/items/c091139a-09cf-44c3-99a9-6adf59f7eaf8)
+# Method and publications
+
+grib2_solarchvision fetches and decodes the data; the solar-climatic
+method its [post-processing](#post-processing) step applies to that
+data - sun position, cloud-modulated radiation, and the *Degree of
+Need to Shade/Shine* effect metric - is the same author's own
+research into solar-climatic design, carried on for decades, that
+`solarchvision_bim` itself is built on. See that project's own
+[Method and publications](../../README.md#method-and-publications)
+for the full list and context; the milestones that list marks are
+reproduced here too, for anyone who lands on this repository on its
+own:
+
+-   Samimi, Mojtaba. *From the Sun to the Architect (AZ MEHR TA
+    MEHRAZ): Calculation of General Patterns of Direct and Diffuse
+    Solar Radiation for 16 Cities of Iran, Analysis of the Sun's
+    Positive and Negative Effects on Different Building Orientations
+    and Inclinations and Design Optimization using the Perspectives
+    from the Sun*. M.Arch thesis (Supervisor: M. Tahbaz), Faculty of
+    Architecture and Urban Planning, Shahid Beheshti University,
+    Tehran, 2002–2007, completed 2007 *(recipient of two national
+    awards)*.
+-   Samimi, Mojtaba, and Farshad Nasrollahi. [*Intelligent Design
+    using Solar-Climatic Vision: Energy and Comfort Improvement in
+    Architecture and Urban Planning using
+    SOLARCHVISION*](https://depositonce.tu-berlin.de/items/c091139a-09cf-44c3-99a9-6adf59f7eaf8).
+    Young Cities Research Paper Series, Volume 09, 2014.
+-   Samimi, Mojtaba. [“Weather Data and Solar
+    Orientations.”](https://doi.org/10.1007/978-3-319-15030-7_12) In
+    *Future City: Architecture for Optimal Living*, edited by
+    Stamatina Th. Rassia and Panos M. Pardalos, Springer, 2015, pp.
+    221–240.
+-   [SOLARCHVISION presentation at Ouranos](https://www.dropbox.com/scl/fo/5r66ns7r9j0rezprwa567/ADuKLQ_qQo98gDnlqDQMXVY?dl=0&e=2&preview=SOLARCHVISION_2015_12_09_Ouranos.pdf&rlkey=0x1wzfy5dll3bvx6j9ltw96v6)
+-   [BIM6D presentation](https://www.dropbox.com/scl/fi/vyfqllzj7hnb3rhvpnwus/BatimentDurable_MojtabaSamimi_20171123.pdf?rlkey=lzpoqyu59vp8wb4qidqtradaw&e=1)
+-   [SOLARCHVISION on YouTube](https://www.youtube.com/@SOLARCHVISION)
+    - see [Daily render videos](#daily-render-videos) for what's
+      generated daily but not yet uploaded there
+
+If you build upon, adapt, or reimplement this method in academic
+research or software tools, **please acknowledge prior art** -
+especially when foundational concepts trace back to the same
+academic lineage.
