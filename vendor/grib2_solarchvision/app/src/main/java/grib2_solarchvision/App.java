@@ -269,6 +269,12 @@ public class App extends PApplet {
   static int DATA_ModelBegin = -1;
   static int DATA_ModelStep = -1;
   static int DATA_ModelEnd = -1;
+  // Defaults for the optional-layer retry/giveup mechanism (see the
+  // ATTEMPT/GIVEUP config parsing and DOWNLOAD_DATA_GRID below) -
+  // overridable per run via "attempt="/"giveup=" config lines, added
+  // 2026-12-06.
+  static int DATA_OptionalAttempt = 2;
+  static int DATA_OptionalGiveup = 3;
 
   static int[] DATA_allStatistics = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}; // 0:Base 1:Mid-Low 2:Middle 3:Mid-High 4:25th-Percentile 5:Median 6:75th-Percentile 7:Minimum 8:Average 9:Maximum 10:Spetial-Mention
 
@@ -1213,6 +1219,38 @@ public class App extends PApplet {
           input_int = PApplet.parseInt(_tokens[1]);
           DATA_ModelStep = input_int;
           println("ModelStep is set to:", DATA_ModelStep);
+        }
+      }
+
+      // Global, run-wide settings for how optional ("layers+=?name")
+      // layers are retried and eventually given up on - added
+      // 2026-12-06. ATTEMPT is how many times a single forecast
+      // hour's fetch is tried before it counts as a real miss (rules
+      // out a one-off network blip). GIVEUP is how many consecutive
+      // forecast-hour misses (after ATTEMPT retries each) a given
+      // (layer, level) pair tolerates before DOWNLOAD_DATA_GRID stops
+      // even trying it for the rest of the run (search
+      // DATA_consecutiveFailures). Not config-file-required: both
+      // default to sensible values (see the same defaults set where
+      // DATA_OptionalAttempt/DATA_OptionalGiveup are declared) when
+      // these lines are absent.
+      _at = CAP_arg.indexOf("ATTEMPT");
+      if (_at == 0) {
+        _tokens = split(CAP_arg, '=');
+        if (_tokens.length > 1) {
+          input_int = PApplet.parseInt(_tokens[1]);
+          DATA_OptionalAttempt = input_int;
+          println("OptionalAttempt is set to:", DATA_OptionalAttempt);
+        }
+      }
+
+      _at = CAP_arg.indexOf("GIVEUP");
+      if (_at == 0) {
+        _tokens = split(CAP_arg, '=');
+        if (_tokens.length > 1) {
+          input_int = PApplet.parseInt(_tokens[1]);
+          DATA_OptionalGiveup = input_int;
+          println("OptionalGiveup is set to:", DATA_OptionalGiveup);
         }
       }
 
@@ -5032,10 +5070,25 @@ public class App extends PApplet {
 
     // downloads required GRIB files and then load the values into memory.
 
-    DATA_ModelTime = DATA_ModelEnd + DATA_ModelStep;
+    // Forward order (Begin -> End, oldest forecast hour first) -
+    // changed from backward (End -> Begin) on 2026-12-06. Backward
+    // order's original purpose was to fail fast on a required layer
+    // if the model run was still mid-upload (the newest hour 404s
+    // immediately instead of downloading everything first). But it
+    // interacts badly with a changing publish cadence (e.g. 0.25deg
+    // GFS: hourly to F120, 3-hourly to F240, 12-hourly to F384): an
+    // optional layer's consecutive-failure giveup counter (see
+    // DATA_consecutiveFailures/DATA_OptionalGiveup below) would hit
+    // its threshold almost immediately in the sparse tail and
+    // blacklist the layer before ever reaching the dense data close
+    // to now. Forward order collects all the dense, valid data first
+    // and only gives up once it reaches a genuinely sparse/missing
+    // tail, so the giveup mechanism self-adapts to cadence changes
+    // instead of being tripped by the coarsest part of the range.
+    DATA_ModelTime = DATA_ModelBegin - DATA_ModelStep;
 
-    for (int timeID = DATA_numTimes - 1; timeID >= 0; timeID -= 1) {
-      DATA_ModelTime -= DATA_ModelStep;
+    for (int timeID = 0; timeID < DATA_numTimes; timeID += 1) {
+      DATA_ModelTime += DATA_ModelStep;
 
       for (int levelID = 0; levelID < DATA_numLevels; levelID += 1) {
         for (int layerID = 0; layerID < DATA_numLayers; layerID += 1) {
@@ -5088,7 +5141,34 @@ public class App extends PApplet {
                   else {
                     String grib2Link = getGrib2Link();
 
+                    // If this (layer, level) is optional and already
+                    // hit DATA_OptionalGiveup consecutive misses on
+                    // an earlier forecast hour this run, don't even
+                    // attempt the network call - go straight to the
+                    // "skip" handling below. Required layers are
+                    // never given up on (DATA_optionalLayers[layerID]
+                    // guards this), so they always try. Added
+                    // 2026-12-06.
+                    boolean alreadyGivenUp = DATA_optionalLayers[layerID] &&
+                      (DATA_consecutiveFailures[layerID][levelID] >= DATA_OptionalGiveup);
+
                     byte fileBytes[] = new byte[0];
+
+                    // Retry a single forecast hour's fetch up to
+                    // DATA_OptionalAttempt times before counting it as
+                    // a real miss, to rule out a one-off network blip
+                    // rather than a genuinely missing field - applies
+                    // to every fetch, required or optional, since it's
+                    // a pure robustness improvement either way. For
+                    // ECMWF, only the final ranged HTTP GET is re-done
+                    // on a retry (the index lookup above this block is
+                    // already cached via prev_indexLink/prev_indexLines,
+                    // and the param/level match it feeds from is cheap
+                    // CPU work, not a network call). Added 2026-12-06.
+                    for (int attemptNum = 1; attemptNum <= max(1, DATA_OptionalAttempt); attemptNum += 1) {
+                      if (alreadyGivenUp) {
+                        break;
+                      }
 
                     if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY02].equals("ECMWF")) {
                       String indexLink = grib2Link.replace(".grib2", ".index");
@@ -5292,6 +5372,12 @@ public class App extends PApplet {
                       println(grib2Link);
                     }
 
+                      if ((fileBytes != null) && (fileBytes.length > 0)) {
+                        break; // got real data, no need to retry further
+                      }
+                      fileBytes = new byte[0]; // normalize a null result so the next attempt (or the failure handling below) has a consistent empty-but-non-null value
+                    } // for (attemptNum)
+
                     // fileBytes is null on a 404/unreachable fetch for
                     // CMC/NOAA (loadBytes' own behaviour), or a
                     // present-but-empty byte[0] for ECMWF when the
@@ -5313,8 +5399,30 @@ public class App extends PApplet {
                         " hour=" + DATA_ModelTime;
 
                       if (DATA_optionalLayers[layerID]) {
-                        String msg = what + " - optional layer skipped (no data returned)";
-                        println("SKIPPING OPTIONAL LAYER: " + msg);
+                        String msg;
+
+                        if (alreadyGivenUp) {
+                          // No network call was even made this time
+                          // (see the "for (attemptNum)" loop above) -
+                          // just a quiet, cheap skip, still counted in
+                          // the end-of-run summary.
+                          msg = what + " - gave up on this layer+level after " +
+                            DATA_OptionalGiveup + " consecutive misses, not retrying";
+                        }
+                        else {
+                          DATA_consecutiveFailures[layerID][levelID] += 1;
+
+                          msg = what + " - optional layer fetch failed after " +
+                            max(1, DATA_OptionalAttempt) + " attempt(s) (" +
+                            DATA_consecutiveFailures[layerID][levelID] + "/" + DATA_OptionalGiveup +
+                            " consecutive misses for this layer+level)";
+
+                          if (DATA_consecutiveFailures[layerID][levelID] >= DATA_OptionalGiveup) {
+                            msg += " - giving up on this layer+level for the rest of this run";
+                          }
+                        }
+
+                        println(msg);
                         DATA_skippedOptionalLayers = (String[]) concat(DATA_skippedOptionalLayers, new String[] {msg});
 
                         // Sized by DATA_numLayers/DATA_numLevels (known
@@ -5347,8 +5455,30 @@ public class App extends PApplet {
                         }
                       }
                       else {
-                        println("ERROR: REQUIRED LAYER FAILED: " + what + " - aborting.");
+                        // Required layers are never retried-and-given-up
+                        // (alreadyGivenUp is always false for them, see
+                        // its definition above) - they already got
+                        // DATA_OptionalAttempt tries from the retry loop
+                        // above, and a required layer genuinely missing
+                        // data must stop the run rather than silently
+                        // produce incomplete output. Wrapping the real
+                        // fetch/decode below in "if (!fetchFailed)" means
+                        // the exception readGrib2Members used to throw on
+                        // null/empty bytes no longer happens on its own,
+                        // so this now throws explicitly instead - added
+                        // 2026-12-06, fixing what would otherwise be a
+                        // silent-failure regression from that change.
+                        String msg = "REQUIRED LAYER FAILED: " + what + " - aborting after " +
+                          max(1, DATA_OptionalAttempt) + " attempt(s).";
+                        println("ERROR: " + msg);
+                        throw new RuntimeException(msg);
                       }
+                    }
+                    else if (DATA_optionalLayers[layerID]) {
+                      // A later forecast hour for this layer+level
+                      // succeeded after an earlier one failed - don't
+                      // let a transient miss count toward giveup.
+                      DATA_consecutiveFailures[layerID][levelID] = 0;
                     }
 
                     if (!fetchFailed) {
@@ -7171,6 +7301,16 @@ public class App extends PApplet {
   int[][] allParameterCategory     = new int [DATA_numLayers][DATA_numLevels];
   int[][] allParameterNumber       = new int [DATA_numLayers][DATA_numLevels];
   int[][] allParameterSurfaceType  = new int [DATA_numLayers][DATA_numLevels];
+
+  // Consecutive forecast-hour fetch failures for each (layer, level)
+  // pair, used only for optional ("layers+=?name") layers - once a
+  // pair hits DATA_OptionalGiveup in a row, DOWNLOAD_DATA_GRID stops
+  // attempting it for the rest of this run (search
+  // DATA_consecutiveFailures in DOWNLOAD_DATA_GRID). Reset to 0 for
+  // every slot each time this object is (re)built, i.e. once per
+  // domain run, same lifetime as allParameterNamesAndUnits above.
+  // Added 2026-12-06.
+  int[][] DATA_consecutiveFailures = new int [DATA_numLayers][DATA_numLevels];
 
   class GRIB2CLASS {
     String ParameterNameAndUnit;
