@@ -387,7 +387,7 @@ file trimmed down to its ring0 samples at one forecast hour.
     `LAYER_icepelletsaccum`/`LAYER_visibility` mapping on the
     solarchvision_bim side, the matching
     `layers+=`/`DATA_ParameterLevel` wiring on the vendor side, and
-    `test/grid/XML_layers.txt` all exist now. These 4 started as a
+    `test/grid/XML_config.txt` all exist now. These 4 started as a
     precipitation-RATE-by-type attempt: NCEP's own field table gives
     `RPRATE`/`SPRATE`/`FPRATE`/`IPRATE` as the official abbreviations for
     a continuous rate, but checking real operational inventories (HRRR's

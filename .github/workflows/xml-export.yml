@@ -109,8 +109,7 @@ jobs:
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GEPS run=00Z \
           begin=6 end=12 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
 
     - name: Export GEPS XML (hours 15-21)
       uses: nick-fields/retry@v4
@@ -124,8 +123,7 @@ jobs:
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GEPS run=00Z \
           begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
         # Same output file both times (no outdir= override): App.java's
         # exportRunSamplesXML reads the file this first pass wrote and
         # folds its legend + samples in before writing again, so the
@@ -174,8 +172,7 @@ jobs:
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=REPS run=00Z \
           begin=6 end=12 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
 
     - name: Export REPS XML (hours 15-21)
       uses: nick-fields/retry@v4
@@ -189,8 +186,7 @@ jobs:
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=REPS run=00Z \
           begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
         # Same output file both times (no outdir= override): App.java's
         # exportRunSamplesXML reads the file this first pass wrote and
         # folds its legend + samples in before writing again, so the
@@ -239,8 +235,7 @@ jobs:
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GDPS run=00Z \
           begin=6 end=12 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
 
     - name: Export GDPS XML (hours 15-21)
       uses: nick-fields/retry@v4
@@ -254,8 +249,7 @@ jobs:
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GDPS run=00Z \
           begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
         # Same output file both times (no outdir= override): App.java's
         # exportRunSamplesXML reads the file this first pass wrote and
         # folds its legend + samples in before writing again, so the
@@ -304,8 +298,7 @@ jobs:
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=RDPS run=00Z \
           begin=6 end=12 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
 
     - name: Export RDPS XML (hours 15-21)
       uses: nick-fields/retry@v4
@@ -319,8 +312,7 @@ jobs:
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=RDPS run=00Z \
           begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
         # Same output file both times (no outdir= override): App.java's
         # exportRunSamplesXML reads the file this first pass wrote and
         # folds its legend + samples in before writing again, so the
@@ -369,8 +361,7 @@ jobs:
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRDPS run=00Z \
           begin=6 end=12 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
 
     - name: Export HRDPS XML (hours 15-21)
       uses: nick-fields/retry@v4
@@ -384,8 +375,7 @@ jobs:
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRDPS run=00Z \
           begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
         # Same output file both times (no outdir= override): App.java's
         # exportRunSamplesXML reads the file this first pass wrote and
         # folds its legend + samples in before writing again, so the
@@ -434,8 +424,7 @@ jobs:
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GFS run=00Z \
           begin=6 end=12 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
 
     - name: Export GFS XML (hours 15-21)
       uses: nick-fields/retry@v4
@@ -449,8 +438,7 @@ jobs:
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GFS run=00Z \
           begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
         # Same output file both times (no outdir= override): App.java's
         # exportRunSamplesXML reads the file this first pass wrote and
         # folds its legend + samples in before writing again, so the
@@ -499,8 +487,7 @@ jobs:
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRRR run=00Z \
           begin=6 end=12 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
 
     - name: Export HRRR XML (hours 15-21)
       uses: nick-fields/retry@v4
@@ -514,8 +501,7 @@ jobs:
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRRR run=00Z \
           begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
         # Same output file both times (no outdir= override): App.java's
         # exportRunSamplesXML reads the file this first pass wrote and
         # folds its legend + samples in before writing again, so the
