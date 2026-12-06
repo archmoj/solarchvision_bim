@@ -29,7 +29,7 @@ name: Multi-Model Forecast XML Export (solarchvision_bim)
 # collect-all-models downloads every "*-xml-output*-bim" artifact and
 # merges them per location, regardless of how many there are or
 # which domain each came from. Because it's one job, GitHub marks
-# export-domains failed if even a single one of its 156 instances
+# export-domains failed if even a single one of its 149 instances
 # fails - so collect-all-models sets if: !cancelled() (see its own
 # comment) to still run and merge whatever did succeed, rather than
 # being skipped outright and losing every domain's output over one
@@ -42,6 +42,23 @@ name: Multi-Model Forecast XML Export (solarchvision_bim)
 # HRRR's old 15) turned out to be stale and have been corrected to
 # match (84 and 48 respectively). See the matrix below for each
 # domain's own comment.
+#
+# The matrix itself lives in .github/scripts/xml_export_matrix.json,
+# not inline here - generate-matrix reads that file once and hands it
+# to export-domains' own strategy.matrix via fromJson(), and
+# collect-all-models' own reconciliation step (below) reads the exact
+# same file straight from its checkout, so there is exactly one list
+# of what's supposed to exist rather than two copies that could drift
+# apart. A sporadic single-job timeout (one bad range on an otherwise
+# healthy domain - the common case, not a producer outage) no longer
+# has to just stay missing for the day: collect-all-models reconciles
+# every downloaded artifact against that one list, repairs whatever
+# gaps look isolated rather than systemic, and only then runs the
+# merge below - see that job's own comments for the detail, and
+# reconcile_exports.py's own module comment for why this is the same
+# detect-then-repair shape src/solarchvision_bim/shadeViewport3D.pde
+# already uses for its own pass-1 pixel holes, applied to a CI matrix
+# instead of a frame buffer.
 #
 # The scheduled 09:00 UTC trigger always targets a 00Z cycle that's
 # already 9h old, so its data is reliably published by the time any
@@ -97,171 +114,33 @@ jobs:
         path: vendor/grib2_solarchvision/build/
         retention-days: 1
 
+  # generate-matrix turns .github/scripts/xml_export_matrix.json (the
+  # one authoritative list of every domain/range/step entry - see this
+  # workflow's own header comment on why it isn't inlined here anymore)
+  # into export-domains' own dynamic strategy.matrix. collect-all-models
+  # doesn't need this job at all - it already checks out the repo for
+  # its own merge step, so its reconciliation step reads the exact same
+  # file straight off disk.
+  generate-matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.load.outputs.matrix }}
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Load The Export Matrix
+      id: load
+      run: echo "matrix=$(jq -c . .github/scripts/xml_export_matrix.json)" >> "$GITHUB_OUTPUT"
+
   export-domains:
     runs-on: ubuntu-latest
-    needs: build
+    needs:
+      - build
+      - generate-matrix
     strategy:
       fail-fast: false
-      matrix:
-        range:
-          # GEPS: 6-384, mixed step (3h to 192, then 6h) - confirmed live on MSC Datamart.
-          - { domain: GEPS , begin: 6  , end: 12 , step: 3 }
-          - { domain: GEPS , begin: 15 , end: 21 , step: 3 }
-          - { domain: GEPS , begin: 24 , end: 30 , step: 3 }
-          - { domain: GEPS , begin: 33 , end: 39 , step: 3 }
-          - { domain: GEPS , begin: 42 , end: 48 , step: 3 }
-          - { domain: GEPS , begin: 51 , end: 57 , step: 3 }
-          - { domain: GEPS , begin: 60 , end: 66 , step: 3 }
-          - { domain: GEPS , begin: 69 , end: 75 , step: 3 }
-          - { domain: GEPS , begin: 78 , end: 84 , step: 3 }
-          - { domain: GEPS , begin: 87 , end: 93 , step: 3 }
-          - { domain: GEPS , begin: 96 , end: 102, step: 3 }
-          - { domain: GEPS , begin: 105, end: 111, step: 3 }
-          - { domain: GEPS , begin: 114, end: 120, step: 3 }
-          - { domain: GEPS , begin: 123, end: 129, step: 3 }
-          - { domain: GEPS , begin: 132, end: 138, step: 3 }
-          - { domain: GEPS , begin: 141, end: 147, step: 3 }
-          - { domain: GEPS , begin: 150, end: 156, step: 3 }
-          - { domain: GEPS , begin: 159, end: 165, step: 3 }
-          - { domain: GEPS , begin: 168, end: 174, step: 3 }
-          - { domain: GEPS , begin: 177, end: 183, step: 3 }
-          - { domain: GEPS , begin: 186, end: 192, step: 3 }
-          - { domain: GEPS , begin: 198, end: 210, step: 6 }
-          - { domain: GEPS , begin: 216, end: 228, step: 6 }
-          - { domain: GEPS , begin: 234, end: 246, step: 6 }
-          - { domain: GEPS , begin: 252, end: 264, step: 6 }
-          - { domain: GEPS , begin: 270, end: 282, step: 6 }
-          - { domain: GEPS , begin: 288, end: 300, step: 6 }
-          - { domain: GEPS , begin: 306, end: 318, step: 6 }
-          - { domain: GEPS , begin: 324, end: 336, step: 6 }
-          - { domain: GEPS , begin: 342, end: 354, step: 6 }
-          - { domain: GEPS , begin: 360, end: 372, step: 6 }
-          - { domain: GEPS , begin: 378, end: 384, step: 6 }
-          # REPS: 6-72, constant step=3 - confirmed live on MSC Datamart.
-          - { domain: REPS , begin: 6  , end: 12 , step: 3 }
-          - { domain: REPS , begin: 15 , end: 21 , step: 3 }
-          - { domain: REPS , begin: 24 , end: 30 , step: 3 }
-          - { domain: REPS , begin: 33 , end: 39 , step: 3 }
-          - { domain: REPS , begin: 42 , end: 48 , step: 3 }
-          - { domain: REPS , begin: 51 , end: 57 , step: 3 }
-          - { domain: REPS , begin: 60 , end: 66 , step: 3 }
-          - { domain: REPS , begin: 69 , end: 72 , step: 3 }
-          # GDPS: 6-240, constant step=3 - confirmed live on MSC Datamart.
-          - { domain: GDPS , begin: 6  , end: 12 , step: 3 }
-          - { domain: GDPS , begin: 15 , end: 21 , step: 3 }
-          - { domain: GDPS , begin: 24 , end: 30 , step: 3 }
-          - { domain: GDPS , begin: 33 , end: 39 , step: 3 }
-          - { domain: GDPS , begin: 42 , end: 48 , step: 3 }
-          - { domain: GDPS , begin: 51 , end: 57 , step: 3 }
-          - { domain: GDPS , begin: 60 , end: 66 , step: 3 }
-          - { domain: GDPS , begin: 69 , end: 75 , step: 3 }
-          - { domain: GDPS , begin: 78 , end: 84 , step: 3 }
-          - { domain: GDPS , begin: 87 , end: 93 , step: 3 }
-          - { domain: GDPS , begin: 96 , end: 102, step: 3 }
-          - { domain: GDPS , begin: 105, end: 111, step: 3 }
-          - { domain: GDPS , begin: 114, end: 120, step: 3 }
-          - { domain: GDPS , begin: 123, end: 129, step: 3 }
-          - { domain: GDPS , begin: 132, end: 138, step: 3 }
-          - { domain: GDPS , begin: 141, end: 147, step: 3 }
-          - { domain: GDPS , begin: 150, end: 156, step: 3 }
-          - { domain: GDPS , begin: 159, end: 165, step: 3 }
-          - { domain: GDPS , begin: 168, end: 174, step: 3 }
-          - { domain: GDPS , begin: 177, end: 183, step: 3 }
-          - { domain: GDPS , begin: 186, end: 192, step: 3 }
-          - { domain: GDPS , begin: 195, end: 201, step: 3 }
-          - { domain: GDPS , begin: 204, end: 210, step: 3 }
-          - { domain: GDPS , begin: 213, end: 219, step: 3 }
-          - { domain: GDPS , begin: 222, end: 228, step: 3 }
-          - { domain: GDPS , begin: 231, end: 237, step: 3 }
-          - { domain: GDPS , begin: 240, end: 240, step: 3 }
-          # RDPS: 6-84, constant step=3 - confirmed live on MSC Datamart (App.java forecast length 54->84).
-          - { domain: RDPS , begin: 6  , end: 12 , step: 3 }
-          - { domain: RDPS , begin: 15 , end: 21 , step: 3 }
-          - { domain: RDPS , begin: 24 , end: 30 , step: 3 }
-          - { domain: RDPS , begin: 33 , end: 39 , step: 3 }
-          - { domain: RDPS , begin: 42 , end: 48 , step: 3 }
-          - { domain: RDPS , begin: 51 , end: 57 , step: 3 }
-          - { domain: RDPS , begin: 60 , end: 66 , step: 3 }
-          - { domain: RDPS , begin: 69 , end: 75 , step: 3 }
-          - { domain: RDPS , begin: 78 , end: 84 , step: 3 }
-          # HRDPS: 6-48, constant step=1 (no 3h variant for its accum-by-type fields).
-          # 3 samples/job now (was 2) - matches every other domain's
-          # own shape; this was the one domain still left at 2.
-          - { domain: HRDPS, begin: 6  , end: 8  , step: 1 }
-          - { domain: HRDPS, begin: 9  , end: 11 , step: 1 }
-          - { domain: HRDPS, begin: 12 , end: 14 , step: 1 }
-          - { domain: HRDPS, begin: 15 , end: 17 , step: 1 }
-          - { domain: HRDPS, begin: 18 , end: 20 , step: 1 }
-          - { domain: HRDPS, begin: 21 , end: 23 , step: 1 }
-          - { domain: HRDPS, begin: 24 , end: 26 , step: 1 }
-          - { domain: HRDPS, begin: 27 , end: 29 , step: 1 }
-          - { domain: HRDPS, begin: 30 , end: 32 , step: 1 }
-          - { domain: HRDPS, begin: 33 , end: 35 , step: 1 }
-          - { domain: HRDPS, begin: 36 , end: 38 , step: 1 }
-          - { domain: HRDPS, begin: 39 , end: 41 , step: 1 }
-          - { domain: HRDPS, begin: 42 , end: 44 , step: 1 }
-          - { domain: HRDPS, begin: 45 , end: 47 , step: 1 }
-          - { domain: HRDPS, begin: 48 , end: 48 , step: 1 }
-          # GFS: 6-384, constant step=3 (hourly front half already includes every multiple of 3) - confirmed live on NOAA NOMADS.
-          - { domain: GFS  , begin: 6  , end: 12 , step: 3 }
-          - { domain: GFS  , begin: 15 , end: 21 , step: 3 }
-          - { domain: GFS  , begin: 24 , end: 30 , step: 3 }
-          - { domain: GFS  , begin: 33 , end: 39 , step: 3 }
-          - { domain: GFS  , begin: 42 , end: 48 , step: 3 }
-          - { domain: GFS  , begin: 51 , end: 57 , step: 3 }
-          - { domain: GFS  , begin: 60 , end: 66 , step: 3 }
-          - { domain: GFS  , begin: 69 , end: 75 , step: 3 }
-          - { domain: GFS  , begin: 78 , end: 84 , step: 3 }
-          - { domain: GFS  , begin: 87 , end: 93 , step: 3 }
-          - { domain: GFS  , begin: 96 , end: 102, step: 3 }
-          - { domain: GFS  , begin: 105, end: 111, step: 3 }
-          - { domain: GFS  , begin: 114, end: 120, step: 3 }
-          - { domain: GFS  , begin: 123, end: 129, step: 3 }
-          - { domain: GFS  , begin: 132, end: 138, step: 3 }
-          - { domain: GFS  , begin: 141, end: 147, step: 3 }
-          - { domain: GFS  , begin: 150, end: 156, step: 3 }
-          - { domain: GFS  , begin: 159, end: 165, step: 3 }
-          - { domain: GFS  , begin: 168, end: 174, step: 3 }
-          - { domain: GFS  , begin: 177, end: 183, step: 3 }
-          - { domain: GFS  , begin: 186, end: 192, step: 3 }
-          - { domain: GFS  , begin: 195, end: 201, step: 3 }
-          - { domain: GFS  , begin: 204, end: 210, step: 3 }
-          - { domain: GFS  , begin: 213, end: 219, step: 3 }
-          - { domain: GFS  , begin: 222, end: 228, step: 3 }
-          - { domain: GFS  , begin: 231, end: 237, step: 3 }
-          - { domain: GFS  , begin: 240, end: 246, step: 3 }
-          - { domain: GFS  , begin: 249, end: 255, step: 3 }
-          - { domain: GFS  , begin: 258, end: 264, step: 3 }
-          - { domain: GFS  , begin: 267, end: 273, step: 3 }
-          - { domain: GFS  , begin: 276, end: 282, step: 3 }
-          - { domain: GFS  , begin: 285, end: 291, step: 3 }
-          - { domain: GFS  , begin: 294, end: 300, step: 3 }
-          - { domain: GFS  , begin: 303, end: 309, step: 3 }
-          - { domain: GFS  , begin: 312, end: 318, step: 3 }
-          - { domain: GFS  , begin: 321, end: 327, step: 3 }
-          - { domain: GFS  , begin: 330, end: 336, step: 3 }
-          - { domain: GFS  , begin: 339, end: 345, step: 3 }
-          - { domain: GFS  , begin: 348, end: 354, step: 3 }
-          - { domain: GFS  , begin: 357, end: 363, step: 3 }
-          - { domain: GFS  , begin: 366, end: 372, step: 3 }
-          - { domain: GFS  , begin: 375, end: 381, step: 3 }
-          - { domain: GFS  , begin: 384, end: 384, step: 3 }
-          # HRRR: 6-48, constant step=1 - confirmed live on NOAA NOMADS (App.java forecast length 15->48).
-          - { domain: HRRR , begin: 6  , end: 8  , step: 1 }
-          - { domain: HRRR , begin: 9  , end: 11 , step: 1 }
-          - { domain: HRRR , begin: 12 , end: 14 , step: 1 }
-          - { domain: HRRR , begin: 15 , end: 17 , step: 1 }
-          - { domain: HRRR , begin: 18 , end: 20 , step: 1 }
-          - { domain: HRRR , begin: 21 , end: 23 , step: 1 }
-          - { domain: HRRR , begin: 24 , end: 26 , step: 1 }
-          - { domain: HRRR , begin: 27 , end: 29 , step: 1 }
-          - { domain: HRRR , begin: 30 , end: 32 , step: 1 }
-          - { domain: HRRR , begin: 33 , end: 35 , step: 1 }
-          - { domain: HRRR , begin: 36 , end: 38 , step: 1 }
-          - { domain: HRRR , begin: 39 , end: 41 , step: 1 }
-          - { domain: HRRR , begin: 42 , end: 44 , step: 1 }
-          - { domain: HRRR , begin: 45 , end: 47 , step: 1 }
-          - { domain: HRRR , begin: 48 , end: 48 , step: 1 }
+      matrix: ${{ fromJson(needs.generate-matrix.outputs.matrix) }}
 
     env:
       TZ: 'UTC'
@@ -280,7 +159,7 @@ jobs:
     # Was missing here (only `build` above had it) - without it, every
     # matrix job cold-resolved its full dependency graph against Maven
     # Central (`run` still does this even against prebuilt classes),
-    # and 156 of those at once is what was tripping Maven Central's
+    # and 149 of those at once is what was tripping Maven Central's
     # rate limit - a same-runner retry can't fix that. This shares the
     # cache `build` already warmed instead.
     - name: Setup Gradle
@@ -317,12 +196,12 @@ jobs:
         if-no-files-found: error
         retention-days: 7
 
-  # export-domains is a single job covering all 156 matrix entries
+  # export-domains is a single job covering all 149 matrix entries
   # (every domain, every range), with fail-fast: false - so one bad
   # entry (say a single HRRR range 404ing) no longer only costs that
   # one domain the way separate per-domain jobs used to: it fails the
   # *entire* export-domains job, because GitHub marks a matrix job
-  # failed if any of its instances fail, even when 155/156 succeeded.
+  # failed if any of its instances fail, even when 148/149 succeeded.
   # Left alone, needs: export-domains would then skip this job
   # entirely and no merge would run at all that day, for any domain -
   # worse than before consolidating, where a bad domain only meant
@@ -331,15 +210,28 @@ jobs:
   # still runs after export-domains fails (partially or completely),
   # or even if it's skipped outright (e.g. build itself failed), and
   # only cancelled() (a manual workflow cancellation) still skips it.
-  # The merge step below explicitly checks for zero downloaded files
-  # itself - the one case this is meant NOT to paper over, since a
-  # cryptic bash error on an empty array would be worse than a clear
-  # "nothing to merge" failure.
+  #
+  # Between the download and the merge, this job now also reconciles
+  # what actually got downloaded against the full matrix and repairs
+  # whatever gaps look like the ordinary flaky case (see reconcile_
+  # exports.py's own module comment and this workflow's own header
+  # comment for the full reasoning) - so the merge below usually has
+  # more to work with than "whatever export-domains happened to leave
+  # behind". The merge step's own explicit check for zero downloaded
+  # files is still the one case none of this is meant to paper over -
+  # a cryptic bash error on an empty array would be worse than a clear
+  # "nothing to merge" failure, and a day where every domain is
+  # genuinely unavailable should still read as a clear failure, not a
+  # silently-empty success.
   collect-all-models:
     runs-on: ubuntu-latest
     needs:
       - export-domains
     if: ${{ !cancelled() }}
+
+    env:
+      TZ: 'UTC'
+      TEST_DAY: ${{ inputs.day }}
 
     steps:
     - name: Checkout Code
@@ -350,7 +242,7 @@ jobs:
       with:
         # Every export-domains matrix instance uploads its own
         # "<domain>-xml-output-<begin>-<end>-bim" artifact, so the
-        # trailing '*' here catches all 156 of them regardless of
+        # trailing '*' here catches all 149 of them regardless of
         # domain or range. if-no-artifact-found: warn (rather than
         # the default error) means a total export-domains failure -
         # zero artifacts uploaded at all - doesn't fail this download
@@ -359,6 +251,87 @@ jobs:
         pattern: '*-xml-output*-bim'
         path: vendor/grib2_solarchvision/all-xml
         if-no-artifact-found: warn
+
+    # Always runs, whether or not anything is missing - this is this
+    # pipeline's own standing QA report (see reconcile_exports.py's own
+    # module comment), not just a repair trigger, so a clean day still
+    # gets a "149/149 present" line in that day's job summary. Only the
+    # repair step right after this one is actually conditional.
+    - name: Reconcile Exports Against The Matrix (QA)
+      id: reconcile
+      working-directory: vendor/grib2_solarchvision
+      run: python3 .github/scripts/reconcile_exports.py .github/scripts/xml_export_matrix.json all-xml
+
+    # The three steps below only run on a day reconcile_exports.py
+    # found at least one gap worth retrying - so a clean run (the
+    # common case) pays no extra JDK/Gradle setup cost at all, and a
+    # day where every gap is above the skip threshold (reconcile_
+    # exports.py's own REPAIR_SKIP_THRESHOLD) skips them too, since
+    # there's nothing queued to repair.
+    - name: Set up JDK (repair)
+      if: steps.reconcile.outputs.needs_repair == 'true'
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Setup Gradle (repair)
+      if: steps.reconcile.outputs.needs_repair == 'true'
+      uses: gradle/actions/setup-gradle@v6
+
+    - name: Download Build Artifacts (repair)
+      if: steps.reconcile.outputs.needs_repair == 'true'
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output-xml-bim
+        path: vendor/grib2_solarchvision/build/
+
+    # Re-runs export-domains' own command, one gap at a time, for only
+    # the entries reconcile_exports.py queued - straight into the same
+    # all-xml/<domain>-xml-output-<begin>-<end>-bim/ directory the
+    # download step above already populated, so the merge step right
+    # after this one needs no changes at all to pick these up: its own
+    # all-xml/*/*.xml glob already covers them. Same 2-attempt, 5-
+    # minute-each shape as export-domains' own nick-fields/retry step -
+    # a gap that still times out twice here stays missing for today and
+    # gets reconsidered on tomorrow's run, rather than being retried
+    # indefinitely.
+    - name: Repair Missing Exports
+      if: steps.reconcile.outputs.needs_repair == 'true'
+      working-directory: vendor/grib2_solarchvision
+      run: |
+        set -euo pipefail
+        DAY_ARG=""
+        if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
+
+        jq -c '.[]' all-xml/_repair_candidates.json | while read -r entry; do
+          domain=$(echo "$entry" | jq -r '.domain')
+          begin=$(echo "$entry" | jq -r '.begin')
+          end=$(echo "$entry" | jq -r '.end')
+          step=$(echo "$entry" | jq -r '.step')
+
+          echo "::group::Repairing $domain hours $begin-$end (step=$step)"
+          rm -rf output
+          ok=0
+          for attempt in 1 2; do
+            if timeout 300 xvfb-run --auto-servernum ./gradlew --offline \
+                 run --args="domain=$domain run=00Z begin=$begin end=$end step=$step auto=XML $DAY_ARG \
+                 $(tr '\n' ' ' < test/grid/XML_config.txt)"; then
+              ok=1
+              break
+            fi
+            echo "Attempt $attempt failed for $domain hours $begin-$end"
+          done
+          echo "::endgroup::"
+
+          if [ "$ok" -eq 1 ]; then
+            dest="all-xml/${domain}-xml-output-${begin}-${end}-bim"
+            mkdir -p "$dest"
+            find output -name '*.xml' -exec cp {} "$dest/" \;
+          else
+            echo "::warning::Repair still failed for $domain hours $begin-$end after 2 attempts - leaving it missing for today."
+          fi
+        done
 
     - name: Merge All Domains Into One File Per Location
       working-directory: vendor/grib2_solarchvision/
