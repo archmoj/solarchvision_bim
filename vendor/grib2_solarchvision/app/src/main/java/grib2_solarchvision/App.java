@@ -346,7 +346,13 @@ public class App extends PApplet {
 
     { "RAP", "RAP", "NOAA", "https://nomads.ncep.noaa.gov/cgi-bin/filter", ".pl", "rap", "awp130pgrbf", "grib2", "13", "1", "1", "18" },
 
-    { "HRRR", "HRRR", "NOAA", "https://nomads.ncep.noaa.gov/cgi-bin/filter", "_2d.pl", "hrrr", "wrfsfcf", "grib2", "3", "1", "1", "15" },
+    // Forecast length updated 15 -> 48 (2026-12-06): confirmed live on
+    // NOAA's NOMADS directory - today's 00Z HRRR run has hourly files
+    // f00 through f48, not capped at 15. The old 15 was stale relative
+    // to what NOAA actually publishes for this cycle (48 is HRRR's
+    // normal reach on 00/06/12/18Z; other cycles are shorter, but the
+    // app always hardcodes run=00Z here anyway - see xml-export.yml).
+    { "HRRR", "HRRR", "NOAA", "https://nomads.ncep.noaa.gov/cgi-bin/filter", "_2d.pl", "hrrr", "wrfsfcf", "grib2", "3", "1", "1", "48" },
 
     { "GLWU", "GLWU", "NOAA", "https://nomads.ncep.noaa.gov/cgi-bin/filter", ".pl", "glwu", "glwu.grlr_500m", "grib2", "0.5", "1", "1", "23"}
   };

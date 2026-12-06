@@ -30,8 +30,12 @@ name: Multi-Model Forecast XML Export
 # whole way, just like GDPS/RDPS, over its own 72-hour reach.
 # GFS00Z-006-384 is back to the simple constant-step=3 case too -
 # its hourly front half (f000-f120) already includes every multiple
-# of 3, so no mixed-step matrix was needed there, unlike GEPS. See
-# each job's own comment.
+# of 3, so no mixed-step matrix was needed there, unlike GEPS.
+# HRRR00Z-006-048 is the last domain here, and needs step=1 the
+# whole way (same as HRDPS) over its own 48-hour reach, confirmed
+# live on NOAA's NOMADS directory - App.java's own forecast-length
+# constant for HRRR was updated from a stale 15 to 48 to match.
+# See each job's own comment.
 # Once every domain job has succeeded, collect-all-models merges
 # every per-domain (and, for the matrix-based jobs, per-range) file
 # into a single combined XML covering every source - that merge
@@ -608,9 +612,38 @@ jobs:
         if-no-files-found: error
         retention-days: 7
 
-  HRRR00Z-006-021:
+  # Same matrix treatment as HRDPS00Z-006-048 above: HRRR needs
+  # step=1 too (that's what the person asked for here, and it also
+  # matches what's actually live - NOAA's NOMADS directory confirms,
+  # 2026-12-06, that today's 00Z HRRR run has hourly files f00
+  # through f48, not the stale "15" App.java's own DATA_allDomains
+  # table had for HRRR's forecast length - that constant is now
+  # updated to 48 to match). So each matrix instance here covers a
+  # 2-hour-wide range (3 samples at step=1: begin, begin+1, begin+2),
+  # same seam math as HRDPS: this range's end + step = the next
+  # range's begin (8+1=9, 11+1=12, and so on up to 48).
+  HRRR00Z-006-048:
     runs-on: ubuntu-latest
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        range:
+          - { begin: 6,  end: 8 }
+          - { begin: 9,  end: 11 }
+          - { begin: 12, end: 14 }
+          - { begin: 15, end: 17 }
+          - { begin: 18, end: 20 }
+          - { begin: 21, end: 23 }
+          - { begin: 24, end: 26 }
+          - { begin: 27, end: 29 }
+          - { begin: 30, end: 32 }
+          - { begin: 33, end: 35 }
+          - { begin: 36, end: 38 }
+          - { begin: 39, end: 41 }
+          - { begin: 42, end: 44 }
+          - { begin: 45, end: 47 }
+          - { begin: 48, end: 48 }
     env:
       TZ: 'UTC'
       TEST_DAY: ${{ inputs.day }}
@@ -631,7 +664,7 @@ jobs:
         name: gradle-build-output-xml
         path: build/
 
-    - name: Export HRRR XML (hours 6-12)
+    - name: Export HRRR XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -641,32 +674,14 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=HRRR run=00Z \
-          begin=6 end=12 step=3 auto=XML $DAY_ARG \
+          begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=1 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Export HRRR XML (hours 15-21)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=HRRR run=00Z \
-          begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-        # Same output file both times (no outdir= override): App.java's
-        # exportRunSamplesXML reads the file this first pass wrote and
-        # folds its legend + samples in before writing again, so the
-        # second pass merges into the first rather than overwriting it.
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
-        name: HRRR-xml-output
+        name: HRRR-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}
         path: output/**/*.xml
         if-no-files-found: error
         retention-days: 7
@@ -680,7 +695,7 @@ jobs:
       - RDPS00Z-006-084
       - HRDPS00Z-006-048
       - GFS00Z-006-384
-      - HRRR00Z-006-021
+      - HRRR00Z-006-048
 
     steps:
     - name: Checkout Code
