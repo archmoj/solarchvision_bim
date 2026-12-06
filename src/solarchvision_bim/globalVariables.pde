@@ -422,6 +422,15 @@ boolean climateArchiveShouldLoad = false;
 boolean naefsForecastShouldLoad = false;
 boolean ensembleObservationShouldLoad = false;
 
+// grib2_solarchvision ("Collection of Forecasts") - one combined flag
+// covering every domain in the loaded file (HRDPS/HRRR/RDPS/REPS/GDPS/GEPS/
+// GFS/...), same shape as naefsForecastShouldLoad above, but it also needs
+// to remember *which* exported XML file to reload, since - unlike NAEFS's
+// fixed per-station filenames - "Use Collection of Forecasts" is handed an
+// explicit filename argument rather than deriving the path from the date.
+boolean gribForecastShouldLoad = false;
+String gribForecastFilename = "";
+
 final int DEV_WindPower = 0;
 final int DEV_RadiationOnTracker = 1;
 final int DEV_RadiationOnSurface = 2;

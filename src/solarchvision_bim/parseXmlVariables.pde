@@ -82,6 +82,8 @@ void parse_XML_variables (XML xml, boolean desired_diag, boolean restoreViewport
   climateArchiveShouldLoad = XML_getBoolean(climate, "climateArchiveShouldLoad");
   naefsForecastShouldLoad = XML_getBoolean(climate, "naefsForecastShouldLoad");
   ensembleObservationShouldLoad = XML_getBoolean(climate, "ensembleObservationShouldLoad");
+  gribForecastShouldLoad = XML_getBoolean(climate, "gribForecastShouldLoad");
+  gribForecastFilename = XML_getString(climate, "gribForecastFilename", "");
   developLayerOption = XML_getInt(layer, "developLayerOption");
   developLayerInterval = XML_getInt(layer, "developLayerInterval");
   //developDataUpdate = XML_getBoolean(layer, "developDataUpdate");

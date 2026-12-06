@@ -113,6 +113,12 @@ void load_project (String myFile) {
     if (climateArchiveShouldLoad) updateClimateArchive();
     if (ensembleObservationShouldLoad) update_ensembleObservation(TIME.year, TIME.month, TIME.day, TIME.hour);
     if (naefsForecastShouldLoad) update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
+    // gribForecastShouldLoad's own reload differs from the two calls above:
+    // it has no "as of TIME.year/month/day/hour" notion to re-derive a path
+    // from, because "Use Collection of Forecasts" is handed an explicit
+    // filename rather than a fixed per-station/per-date name - so the
+    // filename itself has to be the thing persisted and replayed here.
+    if (gribForecastShouldLoad && !gribForecastFilename.isEmpty()) load_gribForecast(gribForecastFilename);
 
     // loading only weather data //
     update_station(1);

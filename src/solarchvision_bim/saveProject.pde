@@ -102,6 +102,8 @@ XML buildProjectSnapshot (boolean copyTexturesAlongside) {
     XML_setBoolean(climate, "climateArchiveShouldLoad", climateArchiveShouldLoad);
     XML_setBoolean(climate, "naefsForecastShouldLoad", naefsForecastShouldLoad);
     XML_setBoolean(climate, "ensembleObservationShouldLoad", ensembleObservationShouldLoad);
+    XML_setBoolean(climate, "gribForecastShouldLoad", gribForecastShouldLoad);
+    XML_setString(climate, "gribForecastFilename", gribForecastFilename);
     XML_setInt(climate, "currentDataSource", currentDataSource);
 
     XML_setInt(layer, "developLayerOption", developLayerOption);
