@@ -1334,21 +1334,11 @@ public class App extends PApplet {
 
 
     DATA_numLevels = DATA_allLevels.length;
+    DATA_numLayers = DATA_allLayers.length;
     DATA_numMembers = PApplet.parseInt(DATA_allDomains[Current_domainID][DOMAIN_PROPERTY09]);
     if (DATA_ModelStep == -1) { // use the default interval value of the model, if the interval is not defined by the arguments
       DATA_ModelStep = PApplet.parseInt(DATA_allDomains[Current_domainID][DOMAIN_PROPERTY10]);
     }
-
-    // Drops an optional layer entirely (from DATA_allLayers itself,
-    // before DATA_numLayers below is fixed) if this domain publishes
-    // it at none of a few probed forecast hours - so allDataValues
-    // (see "Allocating memory to main data" further down) never pays
-    // for a layer's slot across every time/level/member/gridpoint
-    // when that layer will never produce real data this run at all.
-    // Needs DATA_ModelStep resolved above first.
-    dropOptionalLayersUnavailableForThisDomain();
-
-    DATA_numLayers = DATA_allLayers.length;
     DATA_numTimes = 1 + floor((DATA_ModelEnd - DATA_ModelBegin) / DATA_ModelStep);
 
     if (DATA_allDomains[Current_domainID][DOMAIN_PROPERTY02].equals("NOAA")) {
@@ -1428,6 +1418,23 @@ public class App extends PApplet {
   String[] postprocessList;
 
   public void setup () {
+    // Must run here, not in the static parseArgs() that originally
+    // set DATA_numLayers - this calls getGrib2Filename()/getGrib2Link()
+    // /printSkipped(), all non-static, which need an App instance that
+    // doesn't exist yet while parseArgs() is still running in main().
+    // A handful of small instance fields keyed by DATA_numLayers
+    // (DATA_consecutiveFailures, gridPalettes, the gridYear/Month/...
+    // family, allParameterNamesAndUnits and its siblings) were already
+    // allocated at construction time, just before setup() runs, using
+    // the pre-drop count set in parseArgs() - harmlessly oversized,
+    // never indexed past the smaller count set here. The one array
+    // actually sized to matter, allDataValues (and its allDataTitles/
+    // allDataMembers siblings), is allocated later, inside
+    // DOWNLOAD_DATA_GRID, by which point DATA_numLayers below is
+    // already final for this domain.
+    dropOptionalLayersUnavailableForThisDomain();
+    DATA_numLayers = DATA_allLayers.length;
+
     // Set a global handler for any thread that encounters an unhandled runtime error
     Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
       @Override
