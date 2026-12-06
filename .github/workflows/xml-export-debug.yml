@@ -151,7 +151,6 @@ jobs:
     outputs:
       needs_repair: ${{ steps.reconcile.outputs.needs_repair }}
       repair_candidates: ${{ steps.reconcile.outputs.repair_candidates }}
-      repair_candidates_jq: ${{ steps.reconcile_jq.outputs.repair_candidates_jq }}
 
     steps:
     - name: Checkout Code
@@ -176,19 +175,22 @@ jobs:
       working-directory: vendor/grib2_solarchvision
       run: python3 ../../.github/scripts/reconcile_exports.py /tmp/reps_only_matrix.json all-xml
 
-    # TEMPORARY A/B test: re-emits the exact same candidates reconcile
-    # just computed (reconcile_exports.py already wrote the plain
-    # array to all-xml/_repair_candidates.json), but via jq -c, the
-    # same tool and one-line style generate-matrix's own working
-    # matrix output uses - rather than Python's json.dumps(). If a
-    # matrix sourced from THIS output expands correctly where the
-    # Python-written one doesn't, the difference is in how the two
-    # serialize, not in the data or the if:/needs:/matrix wiring
-    # (all already ruled out above).
-    - name: Re-emit repair candidates via jq (A/B test vs Python json.dumps)
-      id: reconcile_jq
-      run: |
-        echo "repair_candidates_jq=$(jq -c '{range: .}' vendor/grib2_solarchvision/all-xml/_repair_candidates.json)" >> "$GITHUB_OUTPUT"
+    # Workaround for the chain-depth issue confirmed above: rather
+    # than thread repair_candidates through another job's own
+    # strategy.matrix (which has consistently failed to expand, 5 for
+    # 5, whenever the supplying job itself depends - even transitively
+    # - on a matrix job), hand the plain candidates file to a STATIC,
+    # fixed-size matrix job instead (repair-domains-static below),
+    # the same shape export-domains' own matrix already uses
+    # successfully (a file, read directly, no needs.<job>.outputs hop
+    # for the matrix itself).
+    - name: Upload Repair Candidates File
+      uses: actions/upload-artifact@v6
+      with:
+        name: repair-candidates-json-debug
+        path: vendor/grib2_solarchvision/all-xml/_repair_candidates.json
+        if-no-files-found: error
+        retention-days: 1
 
     - name: Merge Whatever Is Present So Far (preliminary)
       working-directory: vendor/grib2_solarchvision
@@ -201,42 +203,6 @@ jobs:
         path: vendor/grib2_solarchvision/output/preliminary/*.xml
         if-no-files-found: warn
         retention-days: 1
-
-  # TEMPORARY - fully synthetic isolation test, decoupled from our
-  # real data/script entirely. The one thing every broken matrix job
-  # so far has in common, and the one working case (export-domains,
-  # sourced from generate-matrix) lacks: its matrix-supplying job
-  # (reconcile) itself depends on export-domains, which is ITSELF a
-  # matrix job - a "matrix job -> plain job -> matrix job" chain,
-  # vs. export-domains' own working "plain job -> matrix job" chain.
-  # This hardcodes a trivial, guaranteed-valid 3-element JSON array,
-  # bypassing reconcile_exports.py, jq, Python's json.dumps and our
-  # actual REPS data entirely - if a downstream matrix sourced from
-  # THIS still collapses to "1 job completed", the cause is the chain
-  # depth/shape itself, nothing to do with our pipeline's data.
-  debug-synthetic-source:
-    runs-on: ubuntu-latest
-    needs:
-      - export-domains
-    if: ${{ !cancelled() }}
-    outputs:
-      data: ${{ steps.emit.outputs.data }}
-    steps:
-    - name: Emit a hardcoded 3-element matrix JSON
-      id: emit
-      run: echo 'data={"range":[{"x":1},{"x":2},{"x":3}]}' >> "$GITHUB_OUTPUT"
-
-  debug-synthetic-matrix:
-    runs-on: ubuntu-latest
-    needs:
-      - build
-      - debug-synthetic-source
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJson(needs.debug-synthetic-source.outputs.data) }}
-    steps:
-    - name: Echo synthetic matrix entry
-      run: echo "Got x=${{ matrix.range.x }}"
 
   # Same diagnostic job xml-export.yml's own debug-repair-decision
   # runs - kept identical on purpose so this run is directly
@@ -255,70 +221,6 @@ jobs:
         echo "reconcile job result: ${{ needs.reconcile.result }}"
       env:
         NEEDS_REPAIR_RAW: ${{ needs.reconcile.outputs.needs_repair }}
-
-  # TEMPORARY - isolates which part of repair-domains' own shape is
-  # causing it to show "This job was skipped" even on a run where
-  # debug-repair-decision (same upstream, same expression, but only
-  # needs:[reconcile] and no matrix) echoes needs_repair=true. Mirrors
-  # repair-domains' own needs:/if:/strategy.matrix exactly, but with a
-  # trivial, instant step instead of the real Gradle repair command -
-  # if this ALSO shows skipped, the bug is in the needs:[build,
-  # reconcile] + matrix + if combination itself, nothing to do with
-  # Gradle/timeouts/retry. If this expands into real per-entry jobs,
-  # the bug is specific to repair-domains' own heavier steps instead.
-  debug-repair-matrix-only:
-    runs-on: ubuntu-latest
-    needs:
-      - build
-      - reconcile
-    if: ${{ needs.reconcile.outputs.needs_repair == 'true' }}
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJson(needs.reconcile.outputs.repair_candidates) }}
-    steps:
-    - name: Echo matrix entry (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
-      run: echo "Got ${{ matrix.range.domain }} ${{ matrix.range.begin }}-${{ matrix.range.end }} step ${{ matrix.range.step }}"
-
-  # TEMPORARY - same as debug-repair-matrix-only above, minus the
-  # if: entirely. GitHub Actions already skips a matrix job on its
-  # own when strategy.matrix evaluates to zero combinations (an empty
-  # "range" array), so the if: may be pure redundancy for the
-  # nothing-to-repair case - and if having both if: and a matrix
-  # sourced from the same upstream output is itself what's causing
-  # the false skip, dropping if: should make this one actually expand
-  # into real per-entry jobs where debug-repair-matrix-only (above,
-  # identical except for if:) did not.
-  debug-repair-matrix-no-if:
-    runs-on: ubuntu-latest
-    needs:
-      - build
-      - reconcile
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJson(needs.reconcile.outputs.repair_candidates) }}
-    steps:
-    - name: Echo matrix entry (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
-      run: echo "Got ${{ matrix.range.domain }} ${{ matrix.range.begin }}-${{ matrix.range.end }} step ${{ matrix.range.step }}"
-
-  # TEMPORARY - A/B test companion to reconcile's own "Re-emit repair
-  # candidates via jq" step: identical to debug-repair-matrix-no-if
-  # above except its matrix sources from repair_candidates_jq (jq-
-  # emitted) instead of repair_candidates (Python json.dumps-emitted).
-  # Same data, same if:-free shape - only the serializer differs. If
-  # this one expands into real per-entry jobs where the other two
-  # didn't, the bug is in how Python's json.dumps output differs from
-  # jq's, not in the if:/needs:/matrix wiring itself.
-  debug-repair-matrix-jq:
-    runs-on: ubuntu-latest
-    needs:
-      - build
-      - reconcile
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJson(needs.reconcile.outputs.repair_candidates_jq) }}
-    steps:
-    - name: Echo matrix entry (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
-      run: echo "Got ${{ matrix.range.domain }} ${{ matrix.range.begin }}-${{ matrix.range.end }} step ${{ matrix.range.step }}"
 
   repair-domains:
     runs-on: ubuntu-latest
@@ -375,6 +277,104 @@ jobs:
       uses: actions/upload-artifact@v6
       with:
         name: ${{ matrix.range.domain }}-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}-bim
+        path: vendor/grib2_solarchvision/output/**/*.xml
+        if-no-files-found: error
+        retention-days: 1
+
+  # The workaround: a STATIC, fixed-size matrix (20 slots, matching
+  # reconcile_exports.py's own REPAIR_TOTAL_CAP) instead of a matrix
+  # dynamically sourced through needs.<job>.outputs.<name> - the
+  # shape proven, 5 for 5, to never actually expand once its
+  # supplying job (even transitively) depends on a matrix job. This
+  # one is the same shape export-domains' own matrix already uses
+  # successfully: a plain, inline list, no needs.<job>.outputs hop
+  # for the matrix value itself. Each slot looks up whether it has a
+  # real candidate (from reconcile's own _repair_candidates.json,
+  # shared via artifact) and no-ops near-instantly if not - so unused
+  # slots on a normal day cost almost nothing.
+  #
+  # TEMPORARY for this debug workflow: not yet wired into collect-
+  # all-models below - this run is only to confirm the matrix itself
+  # actually expands into real per-slot jobs and picks up the right
+  # candidates, before swapping it in as the real repair-domains.
+  repair-domains-static:
+    runs-on: ubuntu-latest
+    needs:
+      - build
+      - reconcile
+    strategy:
+      fail-fast: false
+      matrix:
+        slot: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+
+    env:
+      TZ: 'UTC'
+      TEST_DAY: ${{ inputs.day }}
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Download Repair Candidates File
+      uses: actions/download-artifact@v7
+      with:
+        name: repair-candidates-json-debug
+        path: /tmp/repair-candidates
+
+    - name: Look Up This Slot's Candidate
+      id: lookup
+      run: |
+        candidate=$(jq -c --argjson i ${{ matrix.slot }} '.[$i] // empty' /tmp/repair-candidates/_repair_candidates.json)
+        if [ -z "$candidate" ]; then
+          echo "has_candidate=false" >> "$GITHUB_OUTPUT"
+          echo "Slot ${{ matrix.slot }}: no repair candidate assigned - nothing to do."
+        else
+          echo "has_candidate=true" >> "$GITHUB_OUTPUT"
+          echo "domain=$(echo "$candidate" | jq -r '.domain')" >> "$GITHUB_OUTPUT"
+          echo "begin=$(echo "$candidate" | jq -r '.begin')" >> "$GITHUB_OUTPUT"
+          echo "end=$(echo "$candidate" | jq -r '.end')" >> "$GITHUB_OUTPUT"
+          echo "step=$(echo "$candidate" | jq -r '.step')" >> "$GITHUB_OUTPUT"
+          echo "Slot ${{ matrix.slot }}: repairing $candidate"
+        fi
+
+    - name: Set up JDK
+      if: steps.lookup.outputs.has_candidate == 'true'
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Setup Gradle
+      if: steps.lookup.outputs.has_candidate == 'true'
+      uses: gradle/actions/setup-gradle@v6
+
+    - name: Download Build Artifacts
+      if: steps.lookup.outputs.has_candidate == 'true'
+      uses: actions/download-artifact@v7
+      with:
+        name: gradle-build-output-xml-bim-debug
+        path: vendor/grib2_solarchvision/build/
+
+    - name: Repair XML (hours ${{ steps.lookup.outputs.begin }}-${{ steps.lookup.outputs.end }})
+      if: steps.lookup.outputs.has_candidate == 'true'
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 4
+        command: |
+          cd vendor/grib2_solarchvision
+          DAY_ARG=""
+          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
+          xvfb-run --auto-servernum ./gradlew --offline \
+          run --args="domain=${{ steps.lookup.outputs.domain }} run=00Z \
+          begin=${{ steps.lookup.outputs.begin }} end=${{ steps.lookup.outputs.end }} step=${{ steps.lookup.outputs.step }} auto=XML $DAY_ARG \
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
+
+    - name: Upload Artifacts
+      if: steps.lookup.outputs.has_candidate == 'true'
+      uses: actions/upload-artifact@v6
+      with:
+        name: ${{ steps.lookup.outputs.domain }}-xml-output-${{ steps.lookup.outputs.begin }}-${{ steps.lookup.outputs.end }}-bim-static
         path: vendor/grib2_solarchvision/output/**/*.xml
         if-no-files-found: error
         retention-days: 1
