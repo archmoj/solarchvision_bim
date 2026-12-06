@@ -419,7 +419,7 @@ boolean[][][][] ensembleObservationFlags;
 boolean climateTypicalYearShouldLoad = true;
 boolean climateEngineeringShouldLoad = false;
 boolean climateArchiveShouldLoad = false;
-boolean ensembleForecastShouldLoad = false;
+boolean naefsForecastShouldLoad = false;
 boolean ensembleObservationShouldLoad = false;
 
 final int DEV_WindPower = 0;

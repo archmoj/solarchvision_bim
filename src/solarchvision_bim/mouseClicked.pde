@@ -1498,9 +1498,9 @@ StationPicker climateEngineeringPicker = new StationPicker("Climate Engineering 
   void select (int f, float lon, float lat) { selectClimateEngineeringStation(f, lon, lat); }
 };
 
-StationPicker ensembleForecastPicker = new StationPicker("NAEFS Forecast", 50000, 50, dataID_ensembleForecast) {
-  STATION[] getCoords () { return ensembleForecastCoordinates; }
-  String getLabel (int f) { return ensembleForecastCoordinates[f].getEnsembleForecastFilename(); }
+StationPicker naefsForecastPicker = new StationPicker("NAEFS Forecast", 50000, 50, dataID_ensembleForecast) {
+  STATION[] getCoords () { return naefsForecastCoordinates; }
+  String getLabel (int f) { return naefsForecastCoordinates[f].getEnsembleForecastFilename(); }
   void select (int f, float lon, float lat) { selectEnsembleForecastStation(f, lon, lat); }
 };
 
@@ -1513,7 +1513,7 @@ StationPicker ensembleObservationPicker = new StationPicker("Ensemble Observatio
 // At most one of these is ever active at once, since a picker only opens
 // while its own dataset is currentDataSource - but each dispatcher below
 // still has to check all of them to find out which (if any) that is.
-StationPicker[] ALL_PICKERS = { climateTypicalYearPicker, climateArchivePicker, climateEngineeringPicker, ensembleForecastPicker, ensembleObservationPicker };
+StationPicker[] ALL_PICKERS = { climateTypicalYearPicker, climateArchivePicker, climateEngineeringPicker, naefsForecastPicker, ensembleObservationPicker };
 
 void drawPickLists () {
   for (StationPicker picker : ALL_PICKERS) picker.draw();
@@ -1676,11 +1676,11 @@ void selectClimateEngineeringStation (int f, float mouse_lon, float mouse_lat) {
 // position before this function existed).
 void selectEnsembleForecastStation (int f, float mouse_lon, float mouse_lat) {
 
-  if (STATION.getEnsembleForecastFilename().equals(ensembleForecastCoordinates[f].getEnsembleForecastFilename())) return;
+  if (STATION.getEnsembleForecastFilename().equals(naefsForecastCoordinates[f].getEnsembleForecastFilename())) return;
 
-  STATION.setEnsembleForecastFilename(ensembleForecastCoordinates[f].getEnsembleForecastFilename());
+  STATION.setEnsembleForecastFilename(naefsForecastCoordinates[f].getEnsembleForecastFilename());
 
-  println("\nNearest naefs filename:", ensembleForecastCoordinates[f].getEnsembleForecastFilename());
+  println("\nNearest naefs filename:", naefsForecastCoordinates[f].getEnsembleForecastFilename());
 
   if (currentDataSource == dataID_ensembleForecast) {
     // See selectClimateTypicalYearStation's own comment on this same
@@ -1688,14 +1688,14 @@ void selectEnsembleForecastStation (int f, float mouse_lon, float mouse_lat) {
     STATION.setLatitude(mouse_lat);
     STATION.setLongitude(mouse_lon);
 
-    STATION.setCity(ensembleForecastCoordinates[f].getCity());
-    STATION.setProvince(ensembleForecastCoordinates[f].getProvince());
-    STATION.setCountry(ensembleForecastCoordinates[f].getCountry());
+    STATION.setCity(naefsForecastCoordinates[f].getCity());
+    STATION.setProvince(naefsForecastCoordinates[f].getProvince());
+    STATION.setCountry(naefsForecastCoordinates[f].getCountry());
 
-    //STATION.setLatitude((float) ensembleForecastCoordinates[f].getLatitude());
-    //STATION.setLongitude((float) ensembleForecastCoordinates[f].getLongitude());
-    STATION.setElevation(ensembleForecastCoordinates[f].getElevation());
-    STATION.setTimezoneLongitude(ensembleForecastCoordinates[f].getTimezoneLongitude());
+    //STATION.setLatitude((float) naefsForecastCoordinates[f].getLatitude());
+    //STATION.setLongitude((float) naefsForecastCoordinates[f].getLongitude());
+    STATION.setElevation(naefsForecastCoordinates[f].getElevation());
+    STATION.setTimezoneLongitude(naefsForecastCoordinates[f].getTimezoneLongitude());
 
     UI_rollout.revise();
 
@@ -1703,20 +1703,20 @@ void selectEnsembleForecastStation (int f, float mouse_lon, float mouse_lat) {
 
     download_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
 
-    boolean keep_ensembleForecastShouldLoad = ensembleForecastShouldLoad;
+    boolean keep_naefsForecastShouldLoad = naefsForecastShouldLoad;
 
-    float _lat = (float) ensembleForecastCoordinates[f].getLatitude();
-    float _lon = (float) ensembleForecastCoordinates[f].getLongitude();
+    float _lat = (float) naefsForecastCoordinates[f].getLatitude();
+    float _lon = (float) naefsForecastCoordinates[f].getLongitude();
     if (_lon > 180) _lon -= 360; // << important!
     float dist = funcs.lon_lat_dist(_lon, _lat, mouse_lon, mouse_lat);
 
     // do not load data if it is outside 100Km distance
     if (dist > 100000) {
-      ensembleForecastShouldLoad = false;
+      naefsForecastShouldLoad = false;
       STATION.setEnsembleForecastFilename("?");
     }
     update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
-    ensembleForecastShouldLoad = keep_ensembleForecastShouldLoad;
+    naefsForecastShouldLoad = keep_naefsForecastShouldLoad;
   }
 }
 
@@ -1825,7 +1825,7 @@ void handleWorldClickAt(float Image_X, float Image_Y) {
     // handlePickListClick() above, so no picker can
     // still be active here.
     ensembleObservationPicker.handleMapClick(mouse_lon, mouse_lat);
-    ensembleForecastPicker.handleMapClick(mouse_lon, mouse_lat);
+    naefsForecastPicker.handleMapClick(mouse_lon, mouse_lat);
     climateEngineeringPicker.handleMapClick(mouse_lon, mouse_lat);
     climateArchivePicker.handleMapClick(mouse_lon, mouse_lat);
     climateTypicalYearPicker.handleMapClick(mouse_lon, mouse_lat);

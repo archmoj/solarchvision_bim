@@ -1,4 +1,4 @@
-STATION[] ensembleForecastCoordinates;
+STATION[] naefsForecastCoordinates;
 
 void loadNAEFSCoordinates () {
 
@@ -8,7 +8,7 @@ void loadNAEFSCoordinates () {
 
   int num_stn = FileALL.length - 1; // to skip the first description line
 
-  ensembleForecastCoordinates = new STATION [num_stn];
+  naefsForecastCoordinates = new STATION [num_stn];
 
   for (int f = 0; f < num_stn; f++) {
     lineSTR = FileALL[f + 1]; // to skip the first description line
@@ -48,15 +48,15 @@ void loadNAEFSCoordinates () {
     l = parts[3].length();
     elevation = float(parts[3].substring(0, l - 1));
 
-    ensembleForecastCoordinates[f] = new STATION();
+    naefsForecastCoordinates[f] = new STATION();
 
-    ensembleForecastCoordinates[f].setCity(city);
-    ensembleForecastCoordinates[f].setProvince(province);
-    ensembleForecastCoordinates[f].setCountry(country);
-    ensembleForecastCoordinates[f].setLatitude(latitude);
-    ensembleForecastCoordinates[f].setLongitude(longitude);
-    ensembleForecastCoordinates[f].setTimezoneLongitude(funcs.roundTo(longitude, 15));
-    ensembleForecastCoordinates[f].setElevation(elevation);
-    ensembleForecastCoordinates[f].setEnsembleForecastFilename(filename);
+    naefsForecastCoordinates[f].setCity(city);
+    naefsForecastCoordinates[f].setProvince(province);
+    naefsForecastCoordinates[f].setCountry(country);
+    naefsForecastCoordinates[f].setLatitude(latitude);
+    naefsForecastCoordinates[f].setLongitude(longitude);
+    naefsForecastCoordinates[f].setTimezoneLongitude(funcs.roundTo(longitude, 15));
+    naefsForecastCoordinates[f].setElevation(elevation);
+    naefsForecastCoordinates[f].setEnsembleForecastFilename(filename);
   }
 }

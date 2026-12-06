@@ -14,14 +14,14 @@ void update_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
     }
   }
 
-  if (ensembleForecastShouldLoad) {
+  if (naefsForecastShouldLoad) {
 
     for (int f = 0; f < allLayers.length; f++) {
       if (allLayers[f].name.equals("")) {
       } else {
         String FN = nf(THE_YEAR, 4) + nf(THE_MONTH, 2) + nf(THE_DAY, 2) + nf(THE_HOUR, 2) + "_GEPS-NAEFS-RAW_" + STATION.getEnsembleForecastFilename() + "_" + allLayers[f].name + "_000-384.xml";
 
-        String the_source = Folder_ensembleForecast + "/" + FN;
+        String the_source = Folder_naefsForecast + "/" + FN;
 
         File dir = new File(the_source);
         if (dir.isFile()) load_NAEFS(the_source, f);
@@ -40,8 +40,8 @@ void update_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
     postProcess_solarEffects(dataID_ensembleForecast);
     postProcess_developDATA(dataID_ensembleForecast);
 
-    WORLD.ensembleForecastDisplayAll = 1;
-    WORLD.ensembleForecastDisplayNear = true;
+    WORLD.naefsForecastDisplayAll = 1;
+    WORLD.naefsForecastDisplayNear = true;
   }
 
   WORLD.revise();
@@ -54,7 +54,7 @@ void update_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
   sampleMemberEnd = ensembleForecastEnd;
 }
 
-// Keeps STATION's own ensembleForecastFilename (the NAEFS grid-point name
+// Keeps STATION's own naefsForecastFilename (the NAEFS grid-point name
 // its download/load filenames are built from, above and in
 // downloadNAEFS.pde) tracking STATION's actual current lon/lat,
 // instead of whatever was last set by a map click. findNearestStation()
@@ -66,7 +66,7 @@ void update_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
 // load - only from reloadClimateDataIfStationMovedAway() (extraCommands
 // .pde), itself only called right after a command-line SETLAT/SETLON/
 // SETLATLON/SETLONLAT move, and only once that move's own distance
-// exceeds ensembleForecastPicker's own "nearby" threshold (mouseClicked
+// exceeds naefsForecastPicker's own "nearby" threshold (mouseClicked
 // .pde). An earlier version of this fix (ebaeecd4aa92, reverted in
 // a9ddae2c93cd) called this unconditionally on every load instead - which
 // also fires at ordinary startup, on the "Load NAEFS Forecast" action,
@@ -87,15 +87,15 @@ void update_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
 // like every other non-relocation load above already does, while a real
 // relocation still re-derives and reloads, same as intended.
 //
-// Guarded against ensembleForecastCoordinates still being null/empty -
+// Guarded against naefsForecastCoordinates still being null/empty -
 // loadNAEFSCoordinates() (inputNAEFSCoordinates.pde)
 // populates it once at real startup, but any code path that drives this
 // without that having run yet would otherwise NPE on coords.length.
 void findNAEFSNearestStation () {
-  if (ensembleForecastCoordinates == null || ensembleForecastCoordinates.length == 0) return;
+  if (naefsForecastCoordinates == null || naefsForecastCoordinates.length == 0) return;
 
-  NearestStation nearest = findNearestStation(ensembleForecastCoordinates, ((float) STATION.getLongitude()), ((float) STATION.getLatitude()));
+  NearestStation nearest = findNearestStation(naefsForecastCoordinates, ((float) STATION.getLongitude()), ((float) STATION.getLatitude()));
   if (nearest.index != -1) {
-    STATION.setEnsembleForecastFilename(ensembleForecastCoordinates[nearest.index].getEnsembleForecastFilename());
+    STATION.setEnsembleForecastFilename(naefsForecastCoordinates[nearest.index].getEnsembleForecastFilename());
   }
 }

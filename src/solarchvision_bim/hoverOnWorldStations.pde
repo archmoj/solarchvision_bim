@@ -274,7 +274,7 @@ String[] collectNearbyWorldStationNames (float localMouseX, float localMouseY) {
   // name is never something different from what its own on-map label
   // (when "show all" labels are switched on) would already say.
   addNearbyWorldStationCandidates(ensembleObservationCoordinates, WORLD.ensembleObservationDisplayAll, true, localMouseX, localMouseY, names, distsSq);
-  addNearbyWorldStationCandidates(ensembleForecastCoordinates, WORLD.ensembleForecastDisplayAll, false, localMouseX, localMouseY, names, distsSq);
+  addNearbyWorldStationCandidates(naefsForecastCoordinates, WORLD.naefsForecastDisplayAll, false, localMouseX, localMouseY, names, distsSq);
   addNearbyWorldStationCandidates(climateEngineeringCoordinates, WORLD.climateEngineeringDisplayAll, false, localMouseX, localMouseY, names, distsSq);
   addNearbyWorldStationCandidates(climateArchiveCoordinates, WORLD.climateArchiveDisplayAll, false, localMouseX, localMouseY, names, distsSq);
   addNearbyWorldStationCandidates(climateTypicalYearCoordinates, WORLD.climateTypicalYearDisplayAll, false, localMouseX, localMouseY, names, distsSq);

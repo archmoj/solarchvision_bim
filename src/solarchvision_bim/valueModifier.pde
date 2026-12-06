@@ -689,7 +689,7 @@ class ValueModifier {
     }
     return out;
   }
-  int ensembleForecastDisplayAll (int created) {
+  int naefsForecastDisplayAll (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 0; // updateWIN3D
     int u3 = 1; // updateWORLD
@@ -702,16 +702,16 @@ class ValueModifier {
     String command = "NAEFS Forecast Display All";
     if (created == 0) {
       putValueAction(command,
-        () -> (float) WORLD.ensembleForecastDisplayAll,
-        (v) -> { WORLD.ensembleForecastDisplayAll = int(v); },
+        () -> (float) WORLD.naefsForecastDisplayAll,
+        (v) -> { WORLD.naefsForecastDisplayAll = int(v); },
         s1, s2, s3,
         u1, u2, u3);
     } else {
-      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, WORLD.ensembleForecastDisplayAll, s1, s2, s3);
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, WORLD.naefsForecastDisplayAll, s1, s2, s3);
     }
     return out;
   }
-  boolean ensembleForecastDisplayNear (int created) {
+  boolean naefsForecastDisplayNear (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 0; // updateWIN3D
     int u3 = 1; // updateWORLD
@@ -720,12 +720,12 @@ class ValueModifier {
     String command = "NAEFS Forecast Display Near";
     if (created == 0) {
       putValueAction(command,
-        () -> (WORLD.ensembleForecastDisplayNear ? 1f : 0f),
-        (v) -> { WORLD.ensembleForecastDisplayNear = (v >= 0.5f); },
+        () -> (WORLD.naefsForecastDisplayNear ? 1f : 0f),
+        (v) -> { WORLD.naefsForecastDisplayNear = (v >= 0.5f); },
         0, 1, 1,
         u1, u2, u3);
     } else {
-      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, WORLD.ensembleForecastDisplayNear);
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, WORLD.naefsForecastDisplayNear);
     }
     return out;
   }

@@ -29,7 +29,7 @@ void applyRolloutUpdate() {
   pre_climateTypicalYearShouldLoad = climateTypicalYearShouldLoad;
   pre_climateEngineeringShouldLoad = climateEngineeringShouldLoad;
   pre_climateArchiveShouldLoad = climateArchiveShouldLoad;
-  pre_ensembleForecastShouldLoad = ensembleForecastShouldLoad;
+  pre_naefsForecastShouldLoad = naefsForecastShouldLoad;
   pre_ensembleObservationShouldLoad = ensembleObservationShouldLoad;
 
   pre_locationLatitude = (float) locationLatitude;
@@ -206,7 +206,7 @@ void applyRolloutUpdate() {
   if (pre_climateEngineeringShouldLoad != climateEngineeringShouldLoad) update_climateEngineering();
   if (pre_climateArchiveShouldLoad != climateArchiveShouldLoad) updateClimateArchive();
   if (pre_ensembleObservationShouldLoad != ensembleObservationShouldLoad) update_ensembleObservation(TIME.year, TIME.month, TIME.day, TIME.hour);
-  if (pre_ensembleForecastShouldLoad != ensembleForecastShouldLoad) update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
+  if (pre_naefsForecastShouldLoad != naefsForecastShouldLoad) update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
 
   if (pre_WORLD_autoView != WORLD.autoView) {
     WORLD.VIEW_id = WORLD.FindGoodViewport((float) locationLongitude, (float) locationLatitude);
@@ -342,7 +342,7 @@ int pre_climateBasedWeatherForecast;
 boolean pre_climateTypicalYearShouldLoad;
 boolean pre_climateEngineeringShouldLoad;
 boolean pre_climateArchiveShouldLoad;
-boolean pre_ensembleForecastShouldLoad;
+boolean pre_naefsForecastShouldLoad;
 boolean pre_ensembleObservationShouldLoad;
 
 boolean pre_TerrainLoadMesh;

@@ -1129,8 +1129,8 @@ class UI_menuBar {
     // "Location" menu
     map.put(toggleKey(PARENT_LOCATION, "Show/Hide Ensemble Observation Stations"),   () -> WORLD.ensembleObservationDisplayAll == 0);
     map.put(toggleKey(PARENT_LOCATION, "Show/Hide Ensemble Observation Nearest"),    () -> !WORLD.ensembleObservationDisplayNear);
-    map.put(toggleKey(PARENT_LOCATION, "Show/Hide NAEFS Forecast Stations"),  () -> WORLD.ensembleForecastDisplayAll == 0);
-    map.put(toggleKey(PARENT_LOCATION, "Show/Hide NAEFS Forecast Nearest"),   () -> !WORLD.ensembleForecastDisplayNear);
+    map.put(toggleKey(PARENT_LOCATION, "Show/Hide NAEFS Forecast Stations"),  () -> WORLD.naefsForecastDisplayAll == 0);
+    map.put(toggleKey(PARENT_LOCATION, "Show/Hide NAEFS Forecast Nearest"),   () -> !WORLD.naefsForecastDisplayNear);
     map.put(toggleKey(PARENT_LOCATION, "Show/Hide Climate Engineering Stations"), () -> WORLD.climateEngineeringDisplayAll == 0);
     map.put(toggleKey(PARENT_LOCATION, "Show/Hide Climate Engineering Nearest"),  () -> !WORLD.climateEngineeringDisplayNear);
     map.put(toggleKey(PARENT_LOCATION, "Show/Hide Climate Archive Stations"), () -> WORLD.climateArchiveDisplayAll == 0);

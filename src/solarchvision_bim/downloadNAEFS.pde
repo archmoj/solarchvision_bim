@@ -12,17 +12,17 @@ void download_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
   // here over allLayers network downloads instead of file lines/entities,
   // on the calling thread, so the only way to show progress during it is
   // this same manual throttle-and-paint trick.
-  ProgressWindow ensembleForecastProgressWindow = (showEnsembleForecastDownloadProgress && canShowProgressWindow()) ? new ProgressWindow("\nDownloading NAEFS Forecast") : null;
-  if (ensembleForecastProgressWindow != null) ensembleForecastProgressWindow.setVisible(true);
+  ProgressWindow naefsForecastProgressWindow = (showEnsembleForecastDownloadProgress && canShowProgressWindow()) ? new ProgressWindow("\nDownloading NAEFS Forecast") : null;
+  if (naefsForecastProgressWindow != null) naefsForecastProgressWindow.setVisible(true);
 
   try {
     for (int f = 0; f < allLayers.length; f++) {
-      // Esc, caught by ensembleForecastProgressWindow's own Toolkit-level
+      // Esc, caught by naefsForecastProgressWindow's own Toolkit-level
       // listener (progressWindow.pde) regardless of which window has
       // focus - checked before this iteration's own network request, not
       // after, so aborting doesn't cost one more download past the
       // point Esc was pressed.
-      if ((ensembleForecastProgressWindow != null) && ensembleForecastProgressWindow.abortRequested) {
+      if ((naefsForecastProgressWindow != null) && naefsForecastProgressWindow.abortRequested) {
         echoAbortProgress();
         aborted = true;
         break;
@@ -34,7 +34,7 @@ void download_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
         if (delta >= 1) {
           printProgressBarChunk(delta);
           printed_Progress = floor(Progress);
-          if (ensembleForecastProgressWindow != null) ensembleForecastProgressWindow.updateFraction(Progress / 100.0f);
+          if (naefsForecastProgressWindow != null) naefsForecastProgressWindow.updateFraction(Progress / 100.0f);
         }
       }
 
@@ -45,7 +45,7 @@ void download_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
         String FN = dayStr + nf(THE_HOUR, 2) + "_GEPS-NAEFS-RAW_" +
           STATION.getEnsembleForecastFilename() + "_" + allLayers[f].name + "_000-384.xml";
 
-        String the_target = Folder_ensembleForecast + "/" + FN;
+        String the_target = Folder_naefsForecast + "/" + FN;
 
         File dir = new File(the_target);
         if (!dir.isFile()) {
@@ -71,7 +71,7 @@ void download_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
       }
     }
   } finally {
-    if (ensembleForecastProgressWindow != null) ensembleForecastProgressWindow.dispose();
+    if (naefsForecastProgressWindow != null) naefsForecastProgressWindow.dispose();
   }
 
   if (!aborted) {
@@ -82,7 +82,7 @@ void download_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
 
   if (new_files_downloaded) {
 
-    String folder_inout = Folder_ensembleForecast;
+    String folder_inout = Folder_naefsForecast;
 
     File dir = new File(folder_inout);
     File[] bz2Files = dir.listFiles((d, name) -> name.endsWith(".bz2"));
@@ -114,7 +114,7 @@ void download_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
       }
     }
 
-    ensembleForecastShouldLoad = true;
+    naefsForecastShouldLoad = true;
     update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
   }
 

@@ -96,7 +96,7 @@ void load_project (String myFile) {
     // checkbox click), never to one that arrives already-true straight out
     // of this parse.
     //
-    // ensembleObservationShouldLoad/ensembleForecastShouldLoad's own reload
+    // ensembleObservationShouldLoad/naefsForecastShouldLoad's own reload
     // calls use TIME.year/month/day/hour exactly like "Use Ensemble
     // Observation"/"Use NAEFS Forecast" already do (actions.pde) - TIME
     // itself is a live "what moment is the schedule being viewed as of"
@@ -112,7 +112,7 @@ void load_project (String myFile) {
     if (climateEngineeringShouldLoad) update_climateEngineering();
     if (climateArchiveShouldLoad) updateClimateArchive();
     if (ensembleObservationShouldLoad) update_ensembleObservation(TIME.year, TIME.month, TIME.day, TIME.hour);
-    if (ensembleForecastShouldLoad) update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
+    if (naefsForecastShouldLoad) update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
 
     // loading only weather data //
     update_station(1);

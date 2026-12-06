@@ -391,8 +391,8 @@ class UI_rollout {
     vm.climateArchiveDisplayNear(0);
     vm.ensembleObservationDisplayAll(0);
     vm.ensembleObservationDisplayNear(0);
-    vm.ensembleForecastDisplayAll(0);
-    vm.ensembleForecastDisplayNear(0);
+    vm.naefsForecastDisplayAll(0);
+    vm.naefsForecastDisplayNear(0);
     vm.addToLastGroup(0);
     vm.creatorMaterial(0);
     vm.creatorTessellation(0);
@@ -866,8 +866,8 @@ class UI_rollout {
         WORLD.climateArchiveDisplayNear = vm.climateArchiveDisplayNear(1);
         WORLD.ensembleObservationDisplayAll = vm.ensembleObservationDisplayAll(1);
         WORLD.ensembleObservationDisplayNear = vm.ensembleObservationDisplayNear(1);
-        WORLD.ensembleForecastDisplayAll = vm.ensembleForecastDisplayAll(1);
-        WORLD.ensembleForecastDisplayNear = vm.ensembleForecastDisplayNear(1);
+        WORLD.naefsForecastDisplayAll = vm.naefsForecastDisplayAll(1);
+        WORLD.naefsForecastDisplayNear = vm.naefsForecastDisplayNear(1);
         currentDataSource = vm.currentDataSource(1);
       }
     } else if (this.parent == PARENT_GEOMETRY) {

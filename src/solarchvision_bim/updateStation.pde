@@ -89,7 +89,7 @@ void update_station (int Step) {
 //
 // Climate Typical Year and Ensemble Forecast are judged and reloaded
 // independently - TMYEPW stations (climateTypicalYearPicker's own 10000m)
-// sit much closer together than NAEFS grid points (ensembleForecastPicker's
+// sit much closer together than NAEFS grid points (naefsForecastPicker's
 // own, much coarser 50000m), so a move that's "far" for one can still be
 // "near" for the other.
 void reloadClimateDataIfStationMovedAway (float oldLon, float oldLat) {
@@ -100,7 +100,7 @@ void reloadClimateDataIfStationMovedAway (float oldLon, float oldLat) {
     update_station(1);
   }
 
-  if (moved > ensembleForecastPicker.maxDist) {
+  if (moved > naefsForecastPicker.maxDist) {
     findNAEFSNearestStation();
     update_station(5);
   }

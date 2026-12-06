@@ -96,13 +96,13 @@ class WORLD {
   PImage[] VIEW_ImageCache;
 
   int ensembleObservationDisplayAll = 0; // 0-2
-  int ensembleForecastDisplayAll = 0; // 0-2
+  int naefsForecastDisplayAll = 0; // 0-2
   int climateEngineeringDisplayAll = 0; // 0-2
   int climateArchiveDisplayAll = 0; // 0-2
   int climateTypicalYearDisplayAll = 1; // 0-2
 
   boolean ensembleObservationDisplayNear = false;
-  boolean ensembleForecastDisplayNear = false;
+  boolean naefsForecastDisplayNear = false;
   boolean climateEngineeringDisplayNear = false;
   boolean climateArchiveDisplayNear = false;
   boolean climateTypicalYearDisplayNear = false;
@@ -116,8 +116,8 @@ class WORLD {
     this.climateArchiveDisplayNear = false;
     this.ensembleObservationDisplayAll = 0;
     this.ensembleObservationDisplayNear = false;
-    this.ensembleForecastDisplayAll = 0;
-    this.ensembleForecastDisplayNear = false;
+    this.naefsForecastDisplayAll = 0;
+    this.naefsForecastDisplayNear = false;
   }
 
   void listAllImages () {
@@ -741,7 +741,7 @@ class WORLD {
 
 
 
-      this.drawStationDataset(ensembleForecastCoordinates, this.ensembleForecastDisplayAll, this.ensembleForecastDisplayNear, R_station,
+      this.drawStationDataset(naefsForecastCoordinates, this.naefsForecastDisplayAll, this.naefsForecastDisplayNear, R_station,
                                0, 0, 63, 0, 127, true, 5, false, 1.0, 1.0);
 
 
@@ -839,13 +839,13 @@ class WORLD {
     XML_setInt(parent, "zoom", this.zoom);
 
     XML_setInt(parent, "ensembleObservationDisplayAll", this.ensembleObservationDisplayAll);
-    XML_setInt(parent, "ensembleForecastDisplayAll", this.ensembleForecastDisplayAll);
+    XML_setInt(parent, "naefsForecastDisplayAll", this.naefsForecastDisplayAll);
     XML_setInt(parent, "climateEngineeringDisplayAll", this.climateEngineeringDisplayAll);
     XML_setInt(parent, "climateArchiveDisplayAll", this.climateArchiveDisplayAll);
     XML_setInt(parent, "climateTypicalYearDisplayAll", this.climateTypicalYearDisplayAll);
 
     XML_setBoolean(parent, "ensembleObservationDisplayNear", this.ensembleObservationDisplayNear);
-    XML_setBoolean(parent, "ensembleForecastDisplayNear", this.ensembleForecastDisplayNear);
+    XML_setBoolean(parent, "naefsForecastDisplayNear", this.naefsForecastDisplayNear);
     XML_setBoolean(parent, "climateEngineeringDisplayNear", this.climateEngineeringDisplayNear);
     XML_setBoolean(parent, "climateArchiveDisplayNear", this.climateArchiveDisplayNear);
     XML_setBoolean(parent, "climateTypicalYearDisplayNear", this.climateTypicalYearDisplayNear);
@@ -859,13 +859,13 @@ class WORLD {
     this.zoom = XML_getInt(parent, "zoom");
 
     this.ensembleObservationDisplayAll = XML_getInt(parent, "ensembleObservationDisplayAll");
-    this.ensembleForecastDisplayAll = XML_getInt(parent, "ensembleForecastDisplayAll");
+    this.naefsForecastDisplayAll = XML_getInt(parent, "naefsForecastDisplayAll");
     this.climateEngineeringDisplayAll = XML_getInt(parent, "climateEngineeringDisplayAll");
     this.climateArchiveDisplayAll = XML_getInt(parent, "climateArchiveDisplayAll");
     this.climateTypicalYearDisplayAll = XML_getInt(parent, "climateTypicalYearDisplayAll");
 
     this.ensembleObservationDisplayNear = XML_getBoolean(parent, "ensembleObservationDisplayNear");
-    this.ensembleForecastDisplayNear = XML_getBoolean(parent, "ensembleForecastDisplayNear");
+    this.naefsForecastDisplayNear = XML_getBoolean(parent, "naefsForecastDisplayNear");
     this.climateEngineeringDisplayNear = XML_getBoolean(parent, "climateEngineeringDisplayNear");
     this.climateArchiveDisplayNear = XML_getBoolean(parent, "climateArchiveDisplayNear");
     this.climateTypicalYearDisplayNear = XML_getBoolean(parent, "climateTypicalYearDisplayNear");

@@ -11,7 +11,7 @@ class STATION {
   String province = "";
   String country = "";
   String ensembleObservationFilename = "";
-  String ensembleForecastFilename = "";
+  String naefsForecastFilename = "";
   String climateEngineeringFilename = "";
   String climateTypicalYearFilename = "";
   String climateTypicalYearDownload = "";
@@ -26,7 +26,7 @@ class STATION {
   public String getProvince () { return this.province; }
   public String getCountry () { return this.country; }
   public String getEnsembleObservationFilename () { return this.ensembleObservationFilename; }
-  public String getEnsembleForecastFilename () { return this.ensembleForecastFilename; }
+  public String getEnsembleForecastFilename () { return this.naefsForecastFilename; }
   public String getClimateEngineeringFilename () { return this.climateEngineeringFilename; }
   public String getClimateTypicalYearFilename () { return this.climateTypicalYearFilename; }
   public String getClimateTypicalYearDownload () { return this.climateTypicalYearDownload; }
@@ -59,8 +59,8 @@ class STATION {
   public void setEnsembleObservationFilename (String ensembleObservationFilename) {
     this.ensembleObservationFilename = ensembleObservationFilename;
   }
-  public void setEnsembleForecastFilename (String ensembleForecastFilename) {
-    this.ensembleForecastFilename = ensembleForecastFilename;
+  public void setEnsembleForecastFilename (String naefsForecastFilename) {
+    this.naefsForecastFilename = naefsForecastFilename;
   }
   public void setClimateEngineeringFilename (String climateEngineeringFilename) {
     this.climateEngineeringFilename = climateEngineeringFilename;
@@ -79,7 +79,7 @@ class STATION {
   public STATION (String code, String city, String province, String country,
                          float latitude, float longitude, float timezoneLongitude, float elevation,
                          String climateTypicalYearDownload, String climateTypicalYearFilename,
-                         String climateEngineeringFilename, String ensembleForecastFilename, String ensembleObservationFilename) {
+                         String climateEngineeringFilename, String naefsForecastFilename, String ensembleObservationFilename) {
 
     this.code = code;
     this.city = city;
@@ -87,7 +87,7 @@ class STATION {
     this.country = country;
 
     this.ensembleObservationFilename = ensembleObservationFilename;
-    this.ensembleForecastFilename = ensembleForecastFilename;
+    this.naefsForecastFilename = naefsForecastFilename;
     this.climateEngineeringFilename = climateEngineeringFilename;
     this.climateTypicalYearFilename = climateTypicalYearFilename;
     this.climateTypicalYearDownload = climateTypicalYearDownload;
@@ -113,7 +113,7 @@ class STATION {
     XML_setLatLon(child, "longitude", this.getLongitude());
     XML_setFloat(child, "timezoneLongitude", this.getTimezoneLongitude());
 
-    XML_setString(child, "ensembleForecastFileName", this.getEnsembleForecastFilename());
+    XML_setString(child, "naefsForecastFileName", this.getEnsembleForecastFilename());
     XML_setString(child, "climateEngineeringFileName", this.getClimateEngineeringFilename());
     XML_setString(child, "climateTypicalYearFileName", this.getClimateTypicalYearFilename());
   }
@@ -133,7 +133,7 @@ class STATION {
     this.setLongitude(XML_getLatLon(child, "longitude"));
     this.setTimezoneLongitude(XML_getFloat(child, "timezoneLongitude"));
 
-    this.setEnsembleForecastFilename(XML_getString(child, "ensembleForecastFileName"));
+    this.setEnsembleForecastFilename(XML_getString(child, "naefsForecastFileName"));
     this.setClimateEngineeringFilename(XML_getString(child, "climateEngineeringFileName"));
     this.setClimateTypicalYearFilename(XML_getString(child, "climateTypicalYearFileName"));
   }

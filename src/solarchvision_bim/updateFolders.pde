@@ -23,7 +23,7 @@ void update_project_folders () {
 
   Folder_GEOMET = Folder_Project + "/data/GEOMET" + "/" + RunStamp;
 
-  Folder_ensembleForecast = Folder_Project + "/data/NAEFS";
+  Folder_naefsForecast = Folder_Project + "/data/NAEFS";
   Folder_ensembleObservation = Folder_Project + "/data/SWOB";
 
   Folder_Shadings = Folder_Project + "/shadings";
@@ -52,7 +52,7 @@ String Folder_climateTypicalYear;
 String Folder_climateEngineering;
 String Folder_climateArchive;
 String Folder_ensembleObservation;
-String Folder_ensembleForecast;
+String Folder_naefsForecast;
 String Folder_GEOMET;
 
 String Folder_Coordinates;

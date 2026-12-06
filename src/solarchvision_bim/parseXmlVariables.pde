@@ -80,7 +80,7 @@ void parse_XML_variables (XML xml, boolean desired_diag, boolean restoreViewport
   climateTypicalYearShouldLoad = XML_getBoolean(climate, "climateTypicalYearShouldLoad");
   climateEngineeringShouldLoad = XML_getBoolean(climate, "climateEngineeringShouldLoad");
   climateArchiveShouldLoad = XML_getBoolean(climate, "climateArchiveShouldLoad");
-  ensembleForecastShouldLoad = XML_getBoolean(climate, "ensembleForecastShouldLoad");
+  naefsForecastShouldLoad = XML_getBoolean(climate, "naefsForecastShouldLoad");
   ensembleObservationShouldLoad = XML_getBoolean(climate, "ensembleObservationShouldLoad");
   developLayerOption = XML_getInt(layer, "developLayerOption");
   developLayerInterval = XML_getInt(layer, "developLayerInterval");
