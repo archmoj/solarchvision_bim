@@ -21,7 +21,12 @@ name: Multi-Model Forecast XML Export
 # instances - across all domains, not just within one - can collide.
 # collect-all-models downloads every "*-xml-output*" artifact and
 # merges them per location, regardless of how many there are or
-# which domain each came from.
+# which domain each came from. Because it's one job, GitHub marks
+# export-domains failed if even a single one of its 156 instances
+# fails - so collect-all-models sets if: !cancelled() (see its own
+# comment) to still run and merge whatever did succeed, rather than
+# being skipped outright and losing every domain's output over one
+# bad range.
 #
 # Each domain's own range/step reflects what's actually live for its
 # 00Z run, confirmed directly against MSC Datamart (CMC domains) or
@@ -296,10 +301,29 @@ jobs:
         if-no-files-found: error
         retention-days: 7
 
+  # export-domains is a single job covering all 156 matrix entries
+  # (every domain, every range), with fail-fast: false - so one bad
+  # entry (say a single HRRR range 404ing) no longer only costs that
+  # one domain the way separate per-domain jobs used to: it fails the
+  # *entire* export-domains job, because GitHub marks a matrix job
+  # failed if any of its instances fail, even when 155/156 succeeded.
+  # Left alone, needs: export-domains would then skip this job
+  # entirely and no merge would run at all that day, for any domain -
+  # worse than before consolidating, where a bad domain only meant
+  # its own data was missing from an otherwise-successful merge.
+  # if: ${{ !cancelled() }} restores that older behavior: this job
+  # still runs after export-domains fails (partially or completely),
+  # or even if it's skipped outright (e.g. build itself failed), and
+  # only cancelled() (a manual workflow cancellation) still skips it.
+  # The merge step below explicitly checks for zero downloaded files
+  # itself - the one case this is meant NOT to paper over, since a
+  # cryptic bash error on an empty array would be worse than a clear
+  # "nothing to merge" failure.
   collect-all-models:
     runs-on: ubuntu-latest
     needs:
       - export-domains
+    if: ${{ !cancelled() }}
 
     steps:
     - name: Checkout Code
@@ -311,14 +335,28 @@ jobs:
         # Every export-domains matrix instance uploads its own
         # "<domain>-xml-output-<begin>-<end>" artifact, so the
         # trailing '*' here catches all 156 of them regardless of
-        # domain or range.
+        # domain or range. if-no-artifact-found: warn (rather than
+        # the default error) means a total export-domains failure -
+        # zero artifacts uploaded at all - doesn't fail this download
+        # step outright; the merge step below is what turns that into
+        # a clear, deliberate failure instead of a silent empty merge.
         pattern: '*-xml-output*'
         path: all-xml
+        if-no-artifact-found: warn
 
     - name: Merge All Domains Into One File Per Location
       run: |
+        shopt -s nullglob
         mkdir -p output/final
         ALL_FILES=(all-xml/*/*.xml)
+
+        if [ "${#ALL_FILES[@]}" -eq 0 ]; then
+          echo "::error::No domain XML artifacts were found to merge - every export-domains matrix instance must have failed (or export-domains itself was skipped, e.g. because build failed). Nothing to merge." >&2
+          exit 1
+        fi
+
+        echo "Merging ${#ALL_FILES[@]} domain/range XML file(s) (some domains or ranges may be missing if any export-domains matrix instances failed)."
+
         RUNSTAMP=$(basename "${ALL_FILES[0]}" | grep -oE '^[0-9]+')
 
         # Every filename is "<RUNSTAMP>_<DOMAIN>_<LOCATION>.xml" - one
