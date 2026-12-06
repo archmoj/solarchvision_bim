@@ -13,17 +13,22 @@ name: Multi-Model Forecast XML Export
 # whatever the first pass already wrote (see the comment there),
 # so there's no separate part1/part2 location or extra merge step
 # to keep in sync with how the app resolves its own output path.
-# HRDPS00Z-006-048 is the one exception to all of this: it needs
-# 1-hour steps (its own accumulated-by-type fields have no 3h
-# variant - see App.java's DATA_ParameterLevel) across a 48-hour
-# window instead of 6-21, so it runs as a matrix of 22 separate
-# parallel jobs - one 2-hour range each - rather than a handful of
-# sequential steps in one job. See that job's own comment.
+# HRDPS00Z-006-048 is one exception to all of this: it needs 1-hour
+# steps (its own accumulated-by-type fields have no 3h variant - see
+# App.java's DATA_ParameterLevel) across a 48-hour window instead of
+# 6-21, so it runs as a matrix of 22 separate parallel jobs - one
+# 2-hour range each - rather than a handful of sequential steps in
+# one job. GDPS00Z-006-240 and RDPS00Z-006-084 are the other
+# exception: they keep the normal step=3, but each runs its own much
+# longer reach (240h and 84h respectively, both confirmed live on the
+# MSC Datamart) as a matrix of 6-hour-wide ranges instead of a
+# handful of sequential steps. See each job's own comment.
 # Once every domain job has succeeded, collect-all-models merges
-# every per-domain (and, for HRDPS, per-range) file into a single
-# combined XML covering every source - that merge genuinely needs
-# to happen outside the app, since each domain (or HRDPS range)
-# runs in its own job on its own runner with its own filesystem.
+# every per-domain (and, for the matrix-based jobs, per-range) file
+# into a single combined XML covering every source - that merge
+# genuinely needs to happen outside the app, since each domain (or
+# range) runs in its own job on its own runner with its own
+# filesystem.
 #
 # The scheduled 09:00 UTC trigger always targets a 00Z cycle that's
 # already 9h old, so its data is reliably published by the time any
@@ -204,9 +209,51 @@ jobs:
         if-no-files-found: error
         retention-days: 7
 
-  GDPS00Z-006-021:
+  # Same matrix treatment as RDPS00Z-006-084 below, same 6-hour-wide
+  # range per instance (3 samples at step=3: begin, begin+3, begin+6),
+  # same seam math (this range's end + step = the next range's begin:
+  # 12+3=15, 21+3=24, ...). GDPS's own reach is confirmed live on the
+  # MSC Datamart (2026-12-06): today's 00Z GDPS run has forecast-hour
+  # folders 000 through 240, exactly matching App.java's existing
+  # DATA_allDomains "240" column for GDPS - unlike RDPS's old "54",
+  # this constant was already correct, so App.java needed no edit
+  # here. 240 isn't a multiple of 9 (26 full 6-wide chunks only reach
+  # 237), so the last matrix entry is a single-point range (240-240)
+  # to pick up the leftover hour without breaking the step=3 seam.
+  GDPS00Z-006-240:
     runs-on: ubuntu-latest
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        range:
+          - { begin: 6,   end: 12 }
+          - { begin: 15,  end: 21 }
+          - { begin: 24,  end: 30 }
+          - { begin: 33,  end: 39 }
+          - { begin: 42,  end: 48 }
+          - { begin: 51,  end: 57 }
+          - { begin: 60,  end: 66 }
+          - { begin: 69,  end: 75 }
+          - { begin: 78,  end: 84 }
+          - { begin: 87,  end: 93 }
+          - { begin: 96,  end: 102 }
+          - { begin: 105, end: 111 }
+          - { begin: 114, end: 120 }
+          - { begin: 123, end: 129 }
+          - { begin: 132, end: 138 }
+          - { begin: 141, end: 147 }
+          - { begin: 150, end: 156 }
+          - { begin: 159, end: 165 }
+          - { begin: 168, end: 174 }
+          - { begin: 177, end: 183 }
+          - { begin: 186, end: 192 }
+          - { begin: 195, end: 201 }
+          - { begin: 204, end: 210 }
+          - { begin: 213, end: 219 }
+          - { begin: 222, end: 228 }
+          - { begin: 231, end: 237 }
+          - { begin: 240, end: 240 }
     env:
       TZ: 'UTC'
       TEST_DAY: ${{ inputs.day }}
@@ -227,7 +274,7 @@ jobs:
         name: gradle-build-output-xml
         path: build/
 
-    - name: Export GDPS XML (hours 6-12)
+    - name: Export GDPS XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -237,44 +284,26 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GDPS run=00Z \
-          begin=6 end=12 step=3 auto=XML $DAY_ARG \
+          begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Export GDPS XML (hours 15-21)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=GDPS run=00Z \
-          begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-        # Same output file both times (no outdir= override): App.java's
-        # exportRunSamplesXML reads the file this first pass wrote and
-        # folds its legend + samples in before writing again, so the
-        # second pass merges into the first rather than overwriting it.
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
-        name: GDPS-xml-output
+        name: GDPS-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}
         path: output/**/*.xml
         if-no-files-found: error
         retention-days: 7
 
-  # Same matrix treatment as HRDPS00Z-006-048 below, but RDPS keeps its
-  # own step=3 (only HRDPS's own fields needed step=1 - see that job's
-  # comment) - so each matrix instance here covers a 6-hour-wide range
-  # (3 samples at step=3: begin, begin+3, begin+6) rather than HRDPS's
-  # 2-hour ones, continuing the same "this range's end + step = the
-  # next range's begin" seam math at the wider spacing: 12+3=15,
-  # 21+3=24, and so on up to 84 - confirmed live on the MSC Datamart
-  # (2026-12-06): today's 00Z RDPS run has forecast-hour folders 000
+  # Same matrix treatment as GDPS00Z-006-240 above, but RDPS keeps its
+  # own 84-hour reach (only HRDPS's own fields needed step=1 - see that
+  # job's comment) - so each matrix instance here covers a 6-hour-wide
+  # range (3 samples at step=3: begin, begin+3, begin+6), continuing
+  # the same "this range's end + step = the next range's begin" seam
+  # math: 12+3=15, 21+3=24, and so on up to 84 - confirmed live on the
+  # MSC Datamart (2026-12-06): today's 00Z RDPS run has forecast-hour
+  # folders 000
   # through 084, so this isn't past what CMC actually publishes (the
   # App.java domain-table "54" this used to be checked against was
   # just stale, and has been updated to 84 to match).
@@ -554,7 +583,7 @@ jobs:
     needs:
       - GEPS00Z-006-021
       - REPS00Z-006-021
-      - GDPS00Z-006-021
+      - GDPS00Z-006-240
       - RDPS00Z-006-084
       - HRDPS00Z-006-048
       - GFS00Z-006-021
