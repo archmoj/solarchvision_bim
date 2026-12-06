@@ -3,20 +3,25 @@ import org.junit.jupiter.api.BeforeEach;
 import static org.junit.jupiter.api.Assertions.*;
 
 // load_gribForecast() (loadGribForecast.pde) was untested - parses a real
-// grib2_solarchvision export: projects/test/data/GRIB2/2026120500_TORONTO_
-// PEARSON_INTL_ON_CA_all-models.xml, trimmed from the real CI artifact
-// (aa89faed-all-models-xml-output-bim.zip, Toronto) down to its ring0
+// grib2_solarchvision export: projects/test/data/GRIB2/2026120600_TORONTO_
+// PEARSON_INTL_ON_CA_all-models.xml, trimmed from a real CI artifact
+// (85f97218-all-models-xml-output-bim.zip, Toronto) down to its ring0
 // samples at forecast_hour=6 only - ring1/ring2 and every other hour are
-// read by nothing here, so dropping them shrinks the fixture ~40x
-// (3.2MB -> ~84KB, comparable to LoadEnsembleForecastTest.java's own NAEFS
+// read by nothing here, so dropping them shrinks the fixture ~380x
+// (26.7MB -> ~69KB, comparable to LoadEnsembleForecastTest.java's own NAEFS
 // fixture) without losing anything load_gribForecast() itself looks at.
 // Confirmed by direct inspection before trimming: 47 distinct (model_id,
 // member) combinations survive (5 deterministic domains + GEPS's and
 // REPS's own 21 members each - the same 5+21+21=47 composition NAEFS's
 // own 21+1+21=43 uses, just without a deterministic GEM/NCEP-style member
-// baked into GEPS/REPS themselves), across all 12 of the file's own real
+// baked into GEPS/REPS themselves), across all 16 of the file's own real
 // <head> parameter ids - including the 2 ambiguous pressure ids and 3
-// ambiguous cloud-cover ids this loader is supposed to skip.
+// ambiguous cloud-cover ids this loader is supposed to skip (this run's
+// own <head> also carries real samples for a few params - visibility,
+// snow water-equivalent, precip rates - that an earlier fixture only had
+// a hand-crafted synthetic case for; see synthetic_new_params_test.xml
+// below, still kept as-is since it exercises precip *accumulation* ids
+// this real run doesn't publish).
 class LoadGribForecastTest {
 
   private solarchvision_bim app;
@@ -29,7 +34,7 @@ class LoadGribForecastTest {
   }
 
   private String realGribFixturePath () {
-    return System.getProperty("user.dir") + "/projects/test/data/GRIB2/2026120500_TORONTO_PEARSON_INTL_ON_CA_all-models.xml";
+    return System.getProperty("user.dir") + "/projects/test/data/GRIB2/2026120600_TORONTO_PEARSON_INTL_ON_CA_all-models.xml";
   }
 
   @Test
@@ -56,15 +61,15 @@ class LoadGribForecastTest {
     // The fixture's own first <sample> is GDPS (deterministic, no
     // member=); its first GEPS sample is member="0" - both for
     // Temperature (param "0|0|0|103" -> LAYER_drybulb), valid_time
-    // "2026120506" -> THE_YEAR=2026,MONTH=12,DAY=05,HOUR=06. Same
+    // "2026120606" -> THE_YEAR=2026,MONTH=12,DAY=06,HOUR=06. Same
     // STATION.getTimezoneLongitude()-based shift load_NAEFS() (and this
     // loader) both use: now_i = 6 - int(-(-75)/15) = 6 - 5 = 1, for
     // STATION's own real bare-construction default (-75, Toronto).
     int i = 1;
-    int j = app.TIME.convert2Date(12, 5);
+    int j = app.TIME.convert2Date(12, 6);
 
-    assertEquals(11.04f, app.ensembleForecastValues[i][j][app.LAYER_drybulb.id][0], EPS, "GDPS (k=0)");
-    assertEquals(9.89f, app.ensembleForecastValues[i][j][app.LAYER_drybulb.id][1], EPS, "GEPS member 0 (k=1)");
+    assertEquals(1.06f, app.ensembleForecastValues[i][j][app.LAYER_drybulb.id][0], EPS, "GDPS (k=0)");
+    assertEquals(0.00f, app.ensembleForecastValues[i][j][app.LAYER_drybulb.id][1], EPS, "GEPS member 0 (k=1)");
   }
 
   @Test
@@ -72,14 +77,14 @@ class LoadGribForecastTest {
     app.load_gribForecast(realGribFixturePath());
 
     int i = 1;
-    int j = app.TIME.convert2Date(12, 5);
+    int j = app.TIME.convert2Date(12, 6);
 
     // The fixture's own first GDPS Wind Speed sample (param "0|2|1|103")
-    // is 4.40 (its <head> declares unit="m s-1") - LAYER_windspd's own
+    // is 3.34 (its <head> declares unit="m s-1") - LAYER_windspd's own
     // declared unit is km/h (layers.pde), so this loader multiplies by
     // 3.6 rather than writing the raw m/s value straight through the
     // way the other 4 mapped params do.
-    assertEquals(4.40f * 3.6f, app.ensembleForecastValues[i][j][app.LAYER_windspd.id][0], EPS);
+    assertEquals(3.34f * 3.6f, app.ensembleForecastValues[i][j][app.LAYER_windspd.id][0], EPS);
   }
 
   @Test
@@ -87,7 +92,7 @@ class LoadGribForecastTest {
     app.load_gribForecast(realGribFixturePath());
 
     int i = 1;
-    int j = app.TIME.convert2Date(12, 5);
+    int j = app.TIME.convert2Date(12, 6);
 
     // "0|3|1|101"/"0|3|198|101" (both plausibly LAYER_pressure) and
     // "0|6|1|1"/"0|6|1|10"/"0|6|1|200" (all three plausibly
@@ -119,8 +124,8 @@ class LoadGribForecastTest {
     // growth untouched - growing copies forward every existing slot
     // rather than reallocating fresh.
     int i = 1;
-    int j = app.TIME.convert2Date(12, 5);
-    assertEquals(11.04f, app.ensembleForecastValues[i][j][app.LAYER_drybulb.id][0], EPS);
+    int j = app.TIME.convert2Date(12, 6);
+    assertEquals(1.06f, app.ensembleForecastValues[i][j][app.LAYER_drybulb.id][0], EPS);
   }
 
 
