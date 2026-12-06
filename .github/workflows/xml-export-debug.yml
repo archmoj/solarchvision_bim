@@ -205,6 +205,29 @@ jobs:
       env:
         NEEDS_REPAIR_RAW: ${{ needs.reconcile.outputs.needs_repair }}
 
+  # TEMPORARY - isolates which part of repair-domains' own shape is
+  # causing it to show "This job was skipped" even on a run where
+  # debug-repair-decision (same upstream, same expression, but only
+  # needs:[reconcile] and no matrix) echoes needs_repair=true. Mirrors
+  # repair-domains' own needs:/if:/strategy.matrix exactly, but with a
+  # trivial, instant step instead of the real Gradle repair command -
+  # if this ALSO shows skipped, the bug is in the needs:[build,
+  # reconcile] + matrix + if combination itself, nothing to do with
+  # Gradle/timeouts/retry. If this expands into real per-entry jobs,
+  # the bug is specific to repair-domains' own heavier steps instead.
+  debug-repair-matrix-only:
+    runs-on: ubuntu-latest
+    needs:
+      - build
+      - reconcile
+    if: ${{ needs.reconcile.outputs.needs_repair == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.reconcile.outputs.repair_candidates) }}
+    steps:
+    - name: Echo matrix entry (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
+      run: echo "Got ${{ matrix.range.domain }} ${{ matrix.range.begin }}-${{ matrix.range.end }} step ${{ matrix.range.step }}"
+
   repair-domains:
     runs-on: ubuntu-latest
     needs:
