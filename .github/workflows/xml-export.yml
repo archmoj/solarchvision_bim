@@ -325,6 +325,29 @@ jobs:
   # giving its one dedicated retry the fuller original budget, rather
   # than the same tighter one that may have been part of why it failed,
   # gives it the better-informed shot at succeeding.
+  # TEMPORARY debug job - diagnosing why repair-domains below shows
+  # skipped even on runs where reconcile's own log proves it set
+  # needs_repair=true with real repair_candidates (confirmed via the
+  # runner's own "Evaluate and set job outputs" log entry). Echoes the
+  # exact raw values GitHub resolves for needs.reconcile.outputs.* at
+  # the point repair-domains' own if: condition would evaluate them -
+  # always() so it runs regardless of what repair-domains itself does,
+  # giving a direct read with no guessing. Remove once this is solved.
+  debug-repair-decision:
+    runs-on: ubuntu-latest
+    needs:
+      - reconcile
+    if: always()
+    steps:
+    - name: Echo raw needs.reconcile.outputs values
+      run: |
+        echo "needs_repair=[${{ needs.reconcile.outputs.needs_repair }}]"
+        echo "needs_repair length: ${#NEEDS_REPAIR_RAW}"
+        echo "repair_candidates=[${{ needs.reconcile.outputs.repair_candidates }}]"
+        echo "reconcile job result: ${{ needs.reconcile.result }}"
+      env:
+        NEEDS_REPAIR_RAW: ${{ needs.reconcile.outputs.needs_repair }}
+
   repair-domains:
     runs-on: ubuntu-latest
     needs:
