@@ -282,25 +282,12 @@ jobs:
         java-version: '21'
         distribution: 'temurin'
 
-    # Was missing here (present only in `build` above) - without it,
-    # every one of this matrix's 156 jobs ran on a cold runner with no
-    # ~/.gradle cache, so `./gradlew run` independently re-resolved
-    # the *entire* dependency graph (guava, processing:core/pdf,
-    # libaec-jna, netcdf-java-platform, aws-sdk:bom, slf4j-simple, ...)
-    # against Maven Central every single time, even though this job
-    # only runs `run` against classes `build` already compiled - `run`
-    # still has to resolve `compileClasspath` to check compileJava is
-    # up-to-date, so the classpath artifact download below doesn't
-    # skip that resolution. 156 near-simultaneous cold resolutions
-    # from GitHub's shared runner IPs is exactly the kind of burst
-    # that gets Maven Central to start returning 403s - and since a
-    # failed attempt's retry (see nick-fields/retry below) reruns
-    # seconds later on the same runner against the same still-limited
-    # endpoint, it fails identically, not transiently. This restores
-    # (or, on the very first job to reach it, populates) the same
-    # ~/.gradle cache `build` already warmed, shared across jobs in
-    # this workflow run via GitHub's own Actions cache - so the other
-    # 155 jobs restore it instead of hitting Maven Central at all.
+    # Was missing here (only `build` above had it) - without it, every
+    # matrix job cold-resolved its full dependency graph against Maven
+    # Central (`run` still does this even against prebuilt classes),
+    # and 156 of those at once is what was tripping Maven Central's
+    # rate limit - a same-runner retry can't fix that. This shares the
+    # cache `build` already warmed instead.
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v6
 
@@ -323,12 +310,9 @@ jobs:
           run --args="domain=${{ matrix.range.domain }} run=00Z \
           begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=${{ matrix.range.step }} auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_config.txt)"
-          # --offline: once the cache above is warm, this job should
-          # never need Maven Central at all - this turns a cache miss
-          # (which shouldn't happen, since `build` already resolved
-          # everything `run` also needs) into an immediate, clear
-          # "offline, nothing cached" failure instead of a flaky
-          # network 403 that a same-runner retry can't actually fix.
+          # --offline: with the cache above warm, never touch Maven
+          # Central here - a cache miss now fails fast and clearly
+          # instead of as a flaky, unfixable-by-retry 403.
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
