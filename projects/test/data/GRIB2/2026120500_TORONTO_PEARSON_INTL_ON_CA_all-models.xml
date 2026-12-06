@@ -1,0 +1,449 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<grib2_solarchvision name="Toronto" latitude="43.6532" longitude="-79.3832">
+  <head>
+    <parameter id="0|0|0|103" name="Temperature" unit="C"/>
+    <parameter id="0|2|2|103" name="U-Component of Wind" unit="m s-1"/>
+    <parameter id="0|2|3|103" name="V-Component of Wind" unit="m s-1"/>
+    <parameter id="0|2|1|103" name="Wind Speed " unit="m s-1"/>
+    <parameter id="0|2|0|103" name="Wind Direction (from which blowing)" unit="true"/>
+    <parameter id="0|3|1|101" name="Pressure Reduced to MSL" unit="Pa"/>
+    <parameter id="0|6|1|1" name="Total Cloud Cover" unit="%"/>
+    <parameter id="0|1|1|103" name="Relative Humidity" unit="%"/>
+    <parameter id="0|1|8|1" name="Total Precipitation ***" unit="kg m-2"/>
+    <parameter id="0|6|1|200" name="Total Cloud Cover" unit="%"/>
+    <parameter id="0|6|1|10" name="Total Cloud Cover" unit="%"/>
+    <parameter id="0|3|198|101" name="MSLP (MAPS System Reduction)" unit="Pa"/>
+    <model id="GDPS" center_id="54" center="Canadian Meteorological Centre (CMC)"/>
+    <model id="GEPS" center_id="54" center="Canadian Meteorological Centre (CMC)"/>
+    <model id="GFS" center_id="7" center="US National Weather Service - National Centres for Environmental Prediction (NCEP)"/>
+    <model id="HRDPS" center_id="54" center="Canadian Meteorological Centre (CMC)"/>
+    <model id="HRRR" center_id="7" center="US National Weather Service - National Centres for Environmental Prediction (NCEP)"/>
+    <model id="RDPS" center_id="54" center="Canadian Meteorological Centre (CMC)"/>
+    <model id="REPS" center_id="54" center="Canadian Meteorological Centre (CMC)"/>
+  </head>
+  <body>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GDPS" run_time="2026120500">11.04</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GDPS" run_time="2026120500">3.32</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GDPS" run_time="2026120500">2.88</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GDPS" run_time="2026120500">4.40</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GDPS" run_time="2026120500">229.27</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GDPS" run_time="2026120500">100995.90</sample>
+    <sample param="0|6|1|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GDPS" run_time="2026120500">76.18</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GDPS" run_time="2026120500">97.09</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GDPS" run_time="2026120500">0.00</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="0">9.89</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="1">12.43</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="2">10.68</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="3">9.86</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="4">10.89</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="5">10.93</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="6">10.30</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="7">8.93</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="8">11.08</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="9">11.08</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="10">10.29</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="11">10.03</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="12">10.22</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="13">11.03</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="14">10.10</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="15">10.10</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="16">10.19</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="17">10.55</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="18">10.40</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="19">9.95</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="20">10.49</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="0">2.34</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="1">4.93</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="2">2.28</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="3">1.91</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="4">2.45</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="5">2.33</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="6">2.30</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="7">2.04</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="8">3.11</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="9">2.85</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="10">2.63</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="11">2.82</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="12">2.24</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="13">2.52</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="14">1.91</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="15">2.64</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="16">2.73</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="17">2.20</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="18">2.74</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="19">2.11</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="20">2.18</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="0">2.31</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="1">2.21</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="2">2.70</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="3">2.28</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="4">2.41</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="5">1.70</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="6">2.29</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="7">3.00</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="8">1.86</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="9">2.71</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="10">2.91</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="11">2.51</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="12">2.43</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="13">3.60</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="14">1.90</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="15">2.46</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="16">2.41</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="17">2.33</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="18">2.34</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="19">2.30</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="20">1.42</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="0">3.29</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="1">5.40</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="2">3.54</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="3">2.98</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="4">3.44</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="5">2.89</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="6">3.25</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="7">3.63</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="8">3.62</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="9">3.93</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="10">3.93</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="11">3.78</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="12">3.30</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="13">4.40</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="14">2.70</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="15">3.61</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="16">3.65</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="17">3.21</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="18">3.61</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="19">3.12</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="20">2.60</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="0">225.41</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="1">245.84</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="2">220.15</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="3">220.03</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="4">225.55</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="5">233.89</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="6">225.15</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="7">214.18</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="8">239.18</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="9">226.41</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="10">222.16</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="11">228.35</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="12">222.71</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="13">215.01</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="14">225.15</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="15">227.03</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="16">228.59</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="17">223.33</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="18">229.49</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="19">222.51</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="20">237.03</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="0">100974.73</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="1">100852.33</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="2">101010.01</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="3">100857.68</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="4">100952.29</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="5">100798.64</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="6">100855.91</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="7">100934.82</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="8">100940.18</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="9">101009.59</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="10">100970.74</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="11">100954.06</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="12">101041.13</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="13">101002.27</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="14">101003.29</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="15">101130.38</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="16">100904.83</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="17">100942.19</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="18">100953.29</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="19">100993.47</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="20">101067.70</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="0">92.43</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="1">98.22</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="2">82.06</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="3">82.61</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="4">96.27</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="5">92.47</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="6">96.94</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="7">93.67</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="8">99.89</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="9">96.27</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="10">91.55</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="11">84.90</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="12">89.80</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="13">97.29</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="14">99.80</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="15">94.44</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="16">93.91</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="17">89.96</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="18">93.29</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="19">94.21</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="20">99.73</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="0">98.85</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="1">96.69</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="2">98.25</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="3">98.67</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="4">97.58</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="5">97.84</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="6">98.26</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="7">99.17</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="8">97.04</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="9">98.27</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="10">99.11</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="11">98.56</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="12">98.74</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="13">98.78</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="14">98.01</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="15">98.09</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="16">98.85</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="17">98.64</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="18">98.18</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="19">97.88</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="20">97.99</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="0">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="1">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="2">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="3">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="4">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="5">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="6">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="7">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="8">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="9">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="10">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="11">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="12">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="13">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="14">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="15">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="16">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="17">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="18">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="19">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GEPS" run_time="2026120500" member="20">0.00</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GFS" run_time="2026120500">9.64</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GFS" run_time="2026120500">5.16</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GFS" run_time="2026120500">4.12</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GFS" run_time="2026120500">6.60</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GFS" run_time="2026120500">231.78</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GFS" run_time="2026120500">100989.28</sample>
+    <sample param="0|6|1|10" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GFS" run_time="2026120500">100.00</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GFS" run_time="2026120500">96.46</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GFS" run_time="2026120500">0.00</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="HRDPS" run_time="2026120500">10.16</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="HRDPS" run_time="2026120500">0.58</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="HRDPS" run_time="2026120500">2.57</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="HRDPS" run_time="2026120500">2.64</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="HRDPS" run_time="2026120500">219.31</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="HRDPS" run_time="2026120500">101028.75</sample>
+    <sample param="0|6|1|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="HRDPS" run_time="2026120500">99.73</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="HRDPS" run_time="2026120500">99.56</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="HRDPS" run_time="2026120500">0.00</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="HRRR" run_time="2026120500">9.42</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="HRRR" run_time="2026120500">1.99</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="HRRR" run_time="2026120500">1.39</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="HRRR" run_time="2026120500">2.43</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="HRRR" run_time="2026120500">248.16</sample>
+    <sample param="0|3|198|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="HRRR" run_time="2026120500">100932.06</sample>
+    <sample param="0|6|1|10" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="HRRR" run_time="2026120500">100.00</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="HRRR" run_time="2026120500">94.41</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="HRRR" run_time="2026120500">0.00</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="RDPS" run_time="2026120500">11.28</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="RDPS" run_time="2026120500">2.73</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="RDPS" run_time="2026120500">3.14</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="RDPS" run_time="2026120500">4.17</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="RDPS" run_time="2026120500">232.23</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="RDPS" run_time="2026120500">101001.88</sample>
+    <sample param="0|6|1|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="RDPS" run_time="2026120500">92.77</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="RDPS" run_time="2026120500">97.48</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="RDPS" run_time="2026120500">0.00</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="0">10.85</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="1">11.98</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="2">11.25</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="3">9.32</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="4">11.05</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="5">11.45</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="6">11.60</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="7">10.22</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="8">11.46</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="9">11.30</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="10">11.30</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="11">10.45</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="12">10.30</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="13">11.39</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="14">11.07</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="15">9.14</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="16">10.80</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="17">9.85</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="18">11.05</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="19">9.92</sample>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="20">10.68</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="0">2.61</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="1">3.95</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="2">1.74</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="3">2.38</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="4">2.82</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="5">2.73</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="6">3.47</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="7">2.76</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="8">3.87</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="9">2.94</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="10">3.67</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="11">2.85</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="12">2.38</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="13">3.69</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="14">2.96</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="15">2.28</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="16">3.65</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="17">2.07</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="18">2.60</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="19">2.54</sample>
+    <sample param="0|2|2|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="20">2.99</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="0">3.66</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="1">3.16</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="2">3.61</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="3">3.79</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="4">3.71</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="5">2.72</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="6">3.28</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="7">3.50</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="8">3.13</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="9">2.94</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="10">2.99</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="11">3.66</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="12">3.33</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="13">5.26</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="14">3.54</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="15">2.79</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="16">3.32</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="17">3.03</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="18">2.79</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="19">2.76</sample>
+    <sample param="0|2|3|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="20">3.09</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="0">4.49</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="1">5.07</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="2">4.01</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="3">4.48</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="4">4.66</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="5">3.86</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="6">4.78</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="7">4.46</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="8">4.99</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="9">4.17</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="10">4.74</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="11">4.64</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="12">4.10</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="13">6.43</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="14">4.62</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="15">3.61</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="16">4.94</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="17">3.67</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="18">3.82</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="19">3.75</sample>
+    <sample param="0|2|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="20">4.30</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="0">226.22</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="1">242.43</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="2">216.66</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="3">223.31</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="4">228.08</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="5">236.44</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="6">237.72</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="7">229.42</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="8">242.09</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="9">236.31</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="10">241.83</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="11">228.99</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="12">226.46</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="13">226.14</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="14">231.15</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="15">230.47</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="16">238.93</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="17">225.41</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="18">233.79</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="19">233.75</sample>
+    <sample param="0|2|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="20">235.37</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="0">100983.11</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="1">100850.42</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="2">101076.08</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="3">100884.59</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="4">100927.23</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="5">100808.70</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="6">100926.83</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="7">100852.55</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="8">100938.17</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="9">101070.99</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="10">101054.28</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="11">100917.60</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="12">101022.05</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="13">101070.95</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="14">101127.36</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="15">101247.33</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="16">100925.70</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="17">100941.20</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="18">101014.94</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="19">101049.75</sample>
+    <sample param="0|3|1|101" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="20">101118.04</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="0">88.76</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="1">98.53</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="2">76.39</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="3">40.97</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="4">92.33</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="5">96.69</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="6">91.54</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="7">93.54</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="8">92.27</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="9">96.69</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="10">94.95</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="11">74.93</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="12">13.66</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="13">95.14</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="14">99.50</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="15">64.74</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="16">90.53</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="17">84.96</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="18">86.06</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="19">60.97</sample>
+    <sample param="0|6|1|200" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="20">32.29</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="0">97.79</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="1">97.23</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="2">97.82</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="3">99.36</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="4">97.81</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="5">97.91</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="6">96.42</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="7">97.90</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="8">93.17</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="9">96.44</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="10">96.50</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="11">98.15</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="12">98.10</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="13">98.55</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="14">98.46</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="15">98.40</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="16">98.38</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="17">99.20</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="18">96.64</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="19">96.40</sample>
+    <sample param="0|1|1|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="20">96.75</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="0">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="1">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="2">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="3">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="4">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="5">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="6">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="7">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="8">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="9">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="10">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="11">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="12">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="13">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="14">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="15">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="16">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="17">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="18">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="19">0.00</sample>
+    <sample param="0|1|8|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="REPS" run_time="2026120500" member="20">0.00</sample>
+  </body>
+</grib2_solarchvision>

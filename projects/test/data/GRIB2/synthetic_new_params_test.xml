@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Hand-crafted, NOT real model output. Exercises _gribParamLayer()'s
+  handling of LAYER_rainaccum/snowaccum/freezingrainaccum/icepelletsaccum/
+  visibility (see loadGribForecast.pde's own comment on them) against
+  made-up values, since no real grib2_solarchvision export containing
+  these fields exists yet to test against (none of the 7 domains have
+  been confirmed to populate them - see
+  GLOBAL_AND_HIGH_RESOLUTION_FORECASTS.md).
+
+  These 4 precip-by-type layers used to be rate fields (RPRATE/SPRATE/
+  FPRATE/IPRATE), which turned out not to be produced by any real domain.
+  They're now 3-hour accumulations instead (matching this app's existing
+  3h XML export/import step), after a live MSC Datamart listing
+  (2026-12-06) confirmed real accumulated-by-type fields exist on
+  GDPS/RDPS/HRDPS. Snow's case (0|1|13, WEASD - "Water Equivalent of
+  Accumulated Snow Depth") is a real, confirmed, standard WMO param id,
+  so it's mapped in _gribParamLayer() and tested here as a real match.
+  Rain/freezing-rain/ice-pellets accumulation have no published standard
+  id - CMC's "Rain-Accum3h" etc. are almost certainly local-table entries
+  whose actual discipline|category|number can't be guessed without a real
+  decoded file, so _gribParamLayer() deliberately has no mapping for them
+  yet. This fixture uses placeholder ids (196/197/198 - chosen only to be
+  distinct from every id this loader does recognize) to confirm they're
+  correctly left unmapped (fall through to null, value stays undefined)
+  rather than silently landing in the wrong layer.
+
+  Visibility and Snow both use a surface type ("1") different from any of
+  the already-confirmed params' own surface types, deliberately - since
+  _gribParamLayer() matches these on discipline|category|number alone
+  (not the 4th, surface-type component), this both tests the match itself
+  and demonstrates it isn't accidentally depending on a specific surface
+  type value.
+-->
+<grib2_solarchvision name="Toronto" latitude="43.6532" longitude="-79.3832">
+  <head>
+    <parameter id="0|0|0|103" name="Temperature" unit="C"/>
+    <parameter id="0|1|13|1" name="Water Equivalent of Accumulated Snow Depth" unit="kg m-2"/>
+    <parameter id="0|1|196|1" name="Rain Accumulation (placeholder, unmapped)" unit="kg m-2"/>
+    <parameter id="0|1|197|1" name="Freezing Rain Accumulation (placeholder, unmapped)" unit="kg m-2"/>
+    <parameter id="0|1|198|1" name="Ice Pellets Accumulation (placeholder, unmapped)" unit="kg m-2"/>
+    <parameter id="0|19|0|1" name="Visibility" unit="m"/>
+    <model id="GDPS" center_id="54" center="Canadian Meteorological Centre (CMC)"/>
+  </head>
+  <body>
+    <sample param="0|0|0|103" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GDPS" run_time="2026120500">11.04</sample>
+    <sample param="0|1|13|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GDPS" run_time="2026120500">1.20</sample>
+    <sample param="0|1|196|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GDPS" run_time="2026120500">0.56</sample>
+    <sample param="0|1|197|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GDPS" run_time="2026120500">0.34</sample>
+    <sample param="0|1|198|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GDPS" run_time="2026120500">0.12</sample>
+    <sample param="0|19|0|1" forecast_hour="6" valid_time="2026120506" lon="-79.3832016" lat="43.6531982" dist_km="0.000" dist_ring="0" model_id="GDPS" run_time="2026120500">24140.50</sample>
+  </body>
+</grib2_solarchvision>
