@@ -16,6 +16,7 @@ developed by [Mojtaba Samimi
 -   [Command-line usage](#command-line-usage)
 -   [Graphical User Interface](#graphical-user-interface)
 -   [Supported forecast models](#supported-forecast-models)
+-   [Other domains already wired in](#other-domains-already-wired-in)
 -   [Post-processing](#post-processing)
 -   [Output format](#output-format)
 -   [Fetching live forecast data reliably](#fetching-live-forecast-data-reliably)
@@ -224,6 +225,59 @@ A few details worth knowing if you're working with this data:
 
 Two further domains are planned but not yet decoded: GEFS (NOAA's
 global ensemble, the counterpart to GEPS) and ECMWF's IFS.
+
+# Other domains already wired in
+
+`App.java`'s own `DATA_allDomains` table carries well over a dozen
+further entries beyond the seven in the table above - not
+placeholders, several already have their own dedicated retrieval and
+decoding branches throughout the codebase (`getGrib2Link()`,
+`getGrib2Filename()`, and the setup/decode paths each special-case
+them by name), they just haven't been promoted into the main
+"supported" table yet because they aren't atmospheric forecast grids
+in the same sense GDPS/GFS/HRRR are:
+
+-   **Wave models.** CMC's global `GDWPS` and national `RDWPS`, plus
+    `RDWPS` run separately on four named Great Lakes grids (Erie,
+    Huron-Michigan, Ontario, Superior) at roughly 1 km, and NOAA's
+    `GLWU` (Great Lakes Wave, on an unstructured grid, with its own
+    level-naming quirk already called out in code: its layers don't
+    sit at `surface` the way the rest of this project's wave/atmos
+    layers do). These publish sea/lake-surface wave height, period,
+    and direction rather than atmospheric layers.
+-   **Precipitation analyses, not forecasts.** `RDPA` and `HRDPA` are
+    CMC's regional and high-resolution deterministic precipitation
+    *analyses* - a blended, retrospective estimate of precipitation
+    that already fell, not a forecast of precipitation yet to come.
+    `getGrib2Link()` builds their URL by walking the calendar
+    *backward* from the requested time rather than forward through a
+    forecast-hour folder, which is the tell that these are a
+    fundamentally different kind of product from everything else in
+    this table.
+-   **A seasonal ensemble.** `CanSIPS` (Canadian Seasonal to
+    Interannual Prediction System) is a 40-member ensemble at a much
+    coarser ~100 km grid, retrieved from a year/month folder rather
+    than a run-hour one - its own forecast reach is measured in
+    months, not hours, which the rest of this table's `reach` column
+    isn't built to express yet.
+-   **A river model.** The `Montreal-TroisRivieres` entry (type
+    `SHOP`) is CMC's own hydrological forecast system for that river
+    basin, delivered as plain CSV rather than GRIB2, at a fixed set
+    of named station points read from `input/coordinate/shop.csv` -
+    an irregular point list rather than a regular lat/lon grid, which
+    is why it gets its own `LOAD_SHOP_POSITIONS()` loader instead of
+    the usual grid setup. Per-sub-basin breakdowns (Assomption,
+    DuLoup, GreatLakes, Maskinonge, Mip, Nicolet, Richelieu,
+    RiveSudCanal, SaintFrancois) already have table rows prepared but
+    are currently commented out pending further work.
+-   **Further NOAA regional nests.** `NAM11` (Alaska), `NAM12`
+    (CONUS), `NAM32` (North America), and `RAP` (Rapid Refresh,
+    HRRR's coarser and longer-reaching sibling) fall through to the
+    same generic NOMADS retrieval path `GFS` and `HRRR` already use.
+    They're structurally ready the same way `GEFS` and ECMWF's `IFS`
+    are, but - like those two - haven't been exercised and confirmed
+    the way the seven domains above have, so they stay out of the
+    "supported" table until they are.
 
 # Post-processing
 
