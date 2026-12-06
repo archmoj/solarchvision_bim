@@ -359,6 +359,16 @@ public class App extends PApplet {
     {"AICEP_Sfc", "", "", "", "", "", "", "", ""}, // accumuative
     {"ASNOW_Sfc", "", "", "", "", "", "", "", ""}, // accumuative
 
+    // Best-effort placeholder field names - UNCONFIRMED against a real
+    // decoded file from any domain (see the LAYER_rainrate etc. comment
+    // above). The first real test run against live data is what tells us
+    // whether these strings are right, not this table.
+    {"RAINRATE_Sfc", "", "", "", "", "", "", "", ""},
+    {"SNOWRATE_Sfc", "", "", "", "", "", "", "", ""},
+    {"FRZRRATE_Sfc", "", "", "", "", "", "", "", ""},
+    {"ICEPRATE_Sfc", "", "", "", "", "", "", "", ""},
+    {"VIS_Sfc", "", "", "", "", "", "", "", ""},
+
     {"DSWRF_NTAtm", "", "", "", "", "", "", "", ""}, // accumuative
     {"NLWRS_Sfc", "", "", "", "", "", "", "", ""}, // accumuative
     {"NSWRS_Sfc", "", "", "", "", "", "", "", ""}, // accumuative
@@ -482,6 +492,25 @@ public class App extends PApplet {
   static int LAYER_freezingrain       = addLayer();
   static int LAYER_icepellets         = addLayer();
   static int LAYER_snow               = addLayer();
+
+  // Precipitation rate BY TYPE (kg m-2 s-1, WMO GRIB2 Table 4.2-0-1 numbers
+  // 65-68) - continuous intensity, unlike LAYER_rain/freezingrain/icepellets/
+  // snow just above, which are the 0/1 categorical "is it happening right
+  // now" flags (Code table 4.222, CRAIN/CFRZR/CICEP/CSNOW on NOAA domains,
+  // WEARN/WEAFR/WEAPE/WEASN-style codes on CMC ones). Added without a real
+  // decoded file to test against (no network access to Environment Canada/
+  // NOAA from this environment) - the DATA_ParameterLevel default below for
+  // each is a best-effort guess at the field name, not a confirmed one; the
+  // first real export run is what actually confirms or corrects it, same as
+  // any other domain gap under this project's "missing is fine" convention.
+  static int LAYER_rainrate           = addLayer();
+  static int LAYER_snowrate           = addLayer();
+  static int LAYER_freezingrainrate   = addLayer();
+  static int LAYER_icepelletsrate     = addLayer();
+
+  // Visibility (m, WMO GRIB2 discipline 0 / category 19 / number 0) - same
+  // unverified-default caveat as the 4 rate layers above.
+  static int LAYER_visibility         = addLayer();
 
   static int LAYER_solarcomingshort   = addLayer();
   static int LAYER_solarabsrbdlong    = addLayer();
@@ -769,6 +798,21 @@ public class App extends PApplet {
             }
             else if (input_str.equals("snow".toUpperCase())) {
                     newLayer[0] = LAYER_snow;
+            }
+            else if (input_str.equals("rainrate".toUpperCase())) {
+                    newLayer[0] = LAYER_rainrate;
+            }
+            else if (input_str.equals("snowrate".toUpperCase())) {
+                    newLayer[0] = LAYER_snowrate;
+            }
+            else if (input_str.equals("freezingrainrate".toUpperCase())) {
+                    newLayer[0] = LAYER_freezingrainrate;
+            }
+            else if (input_str.equals("icepelletsrate".toUpperCase())) {
+                    newLayer[0] = LAYER_icepelletsrate;
+            }
+            else if (input_str.equals("visibility".toUpperCase())) {
+                    newLayer[0] = LAYER_visibility;
             }
             else if (input_str.equals("solarcomingshort".toUpperCase())) {
                     newLayer[0] = LAYER_solarcomingshort;
