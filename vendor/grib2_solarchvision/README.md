@@ -370,6 +370,40 @@ the forecast and valid time:
         model_id="GDPS" run_time="2026120500">11.04</sample>
 ```
 
+Two more attributes appear situationally rather than on every
+sample:
+
+-   **`dist_angle`** - the bearing (degrees) from the requested point
+    out to this sample - is present whenever `dist_ring` is nonzero,
+    i.e. on every neighborhood-ring sample `stationAndNearbyPoints+=`
+    produces, and absent on the single nearest-point sample
+    (`dist_ring="0"`), which has no direction to report:
+
+    ```xml
+    <sample param="0|0|0|103" forecast_hour="105" valid_time="2026121009"
+            lon="280.2331848" lat="43.5387115" dist_km="18.899"
+            dist_ring="1" dist_angle="215.5"
+            model_id="GDPS" run_time="2026120600">...</sample>
+    ```
+
+-   **`member`** - the ensemble member number - is present only on
+    samples from an ensemble domain (GEPS, REPS) and absent from
+    deterministic domains (GDPS, RDPS, HRDPS, GFS, HRRR), which have
+    no members to distinguish:
+
+    ```xml
+    <sample param="0|0|0|103" forecast_hour="105" valid_time="2026121009"
+            lon="-79.6305542" lat="43.6772232" dist_km="0.000" dist_ring="0"
+            model_id="GEPS" run_time="2026120600" member="0">...</sample>
+    ```
+
+A single ensemble domain therefore contributes several `<sample>`
+elements for the same parameter/forecast-hour/location combination -
+one per member, and one per neighborhood ring position per member -
+which is expected, not duplication: `member` and
+`lon`/`lat`/`dist_ring`/`dist_angle` together are what make each one
+distinct.
+
 This is deliberately denormalized - every sample repeats its own
 model, run, and location rather than pointing back into a shared
 table - so a downstream reader can take one `<sample>` at a time
