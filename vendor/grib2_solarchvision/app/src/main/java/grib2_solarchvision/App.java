@@ -5416,9 +5416,44 @@ public class App extends PApplet {
                         }
                       }
                     } else {
-                      fileBytes = loadBytes(grib2Link);
+                      // A plain HTTP GET, not Processing's own
+                      // loadBytes() - loadBytes() prints a verbose,
+                      // uncolored "is missing or inaccessible" line
+                      // straight to stderr on any 404/unreachable URL
+                      // before returning null, which happens on every
+                      // single miss an optional layer's retry/giveup
+                      // mechanism produces (the common, expected case,
+                      // not an error worth its own console line). The
+                      // fetchFailed handling below already reports
+                      // every miss with a clear, colored message sized
+                      // to whether the layer is optional or required
+                      // (printSkipped/printGiveup/printError) - a
+                      // second, Processing-internal message for the
+                      // same miss would only be noise. Left null (not
+                      // normalized to byte[0] here) on any non-200
+                      // status or network-level failure (DNS,
+                      // connection refused, timeout, etc.) - the
+                      // "fileBytes = new byte[0]" normalization right
+                      // after this if/else block already covers that.
+                      try {
+                        HttpClient client = HttpClient.newHttpClient();
 
-                      println(grib2Link);
+                        HttpRequest request = HttpRequest.newBuilder()
+                          .uri(URI.create(grib2Link))
+                          .GET()
+                          .build();
+
+                        HttpResponse<byte[]> response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
+
+                        if (response.statusCode() == 200) {
+                          fileBytes = response.body();
+                        }
+                      }
+                      catch (Exception e) {
+                        // Swallowed deliberately - see the comment
+                        // above this try/catch: fetchFailed's own
+                        // handling below is what reports this miss.
+                      }
                     }
 
                       if ((fileBytes != null) && (fileBytes.length > 0)) {
