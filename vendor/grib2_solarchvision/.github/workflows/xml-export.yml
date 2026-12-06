@@ -267,9 +267,34 @@ jobs:
         if-no-files-found: error
         retention-days: 7
 
-  RDPS00Z-006-021:
+  # Same matrix treatment as HRDPS00Z-006-048 below, but RDPS keeps its
+  # own step=3 (only HRDPS's own fields needed step=1 - see that job's
+  # comment) - so each matrix instance here covers a 6-hour-wide range
+  # (3 samples at step=3: begin, begin+3, begin+6) rather than HRDPS's
+  # 2-hour ones, continuing the same "this range's end + step = the
+  # next range's begin" seam math at the wider spacing: 12+3=15,
+  # 21+3=24, and so on up to 72. NOTE: RDPS's own domain-table forecast
+  # length (DATA_allDomains, App.java) is 54, not 72 - CMC's real RDPS
+  # product may not actually publish hours past 54, so the 60-66 and
+  # 69-72 ranges below are likely to come back empty/404, the same
+  # "per domain, not unified" treatment already accepted elsewhere in
+  # this project. Flagging it here rather than silently capping at 54,
+  # since 72 was asked for explicitly.
+  RDPS00Z-006-072:
     runs-on: ubuntu-latest
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        range:
+          - { begin: 6,  end: 12 }
+          - { begin: 15, end: 21 }
+          - { begin: 24, end: 30 }
+          - { begin: 33, end: 39 }
+          - { begin: 42, end: 48 }
+          - { begin: 51, end: 57 }
+          - { begin: 60, end: 66 }
+          - { begin: 69, end: 72 } # only 2 samples (69,72) - 72-69=3=step
     env:
       TZ: 'UTC'
       TEST_DAY: ${{ inputs.day }}
@@ -290,7 +315,7 @@ jobs:
         name: gradle-build-output-xml
         path: build/
 
-    - name: Export RDPS XML (hours 6-12)
+    - name: Export RDPS XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -300,32 +325,14 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=RDPS run=00Z \
-          begin=6 end=12 step=3 auto=XML $DAY_ARG \
+          begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=3 auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Export RDPS XML (hours 15-21)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=RDPS run=00Z \
-          begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-        # Same output file both times (no outdir= override): App.java's
-        # exportRunSamplesXML reads the file this first pass wrote and
-        # folds its legend + samples in before writing again, so the
-        # second pass merges into the first rather than overwriting it.
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
-        name: RDPS-xml-output
+        name: RDPS-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}
         path: output/**/*.xml
         if-no-files-found: error
         retention-days: 7
@@ -549,7 +556,7 @@ jobs:
       - GEPS00Z-006-021
       - REPS00Z-006-021
       - GDPS00Z-006-021
-      - RDPS00Z-006-021
+      - RDPS00Z-006-072
       - HRDPS00Z-006-048
       - GFS00Z-006-021
       - HRRR00Z-006-021
