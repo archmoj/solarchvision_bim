@@ -21,6 +21,7 @@ developed by [Mojtaba Samimi
 -   [Output format](#output-format)
 -   [Fetching live forecast data reliably](#fetching-live-forecast-data-reliably)
 -   [Automated export pipeline](#automated-export-pipeline)
+    -   [Detecting and repairing gaps](#detecting-and-repairing-gaps)
 -   [Daily render videos](#daily-render-videos)
 -   [Method and publications](#method-and-publications)
 
@@ -488,6 +489,43 @@ domain's forecast window in one shot:
     the forecast window has passed; the intermediate per-chunk
     artifacts are kept for 1 or 7 days - just long enough to debug a
     failed run, not meant to be a durable archive on their own.
+
+## Detecting and repairing gaps
+
+Close to 150 independent jobs, against three different operating
+centres' own servers, means an isolated timeout is the expected
+failure mode on an otherwise healthy day - not the exception. One
+chunk of one domain (say REPS, forecast hours 15-21) can simply take
+longer than its own retry budget allows on a given morning, while the
+other 148 jobs succeed normally.
+
+[`solarchvision_bim`](../../README.md#related-projects) - the project
+this one is vendored into - wraps this same `auto=XML` export in its
+own adapted copy of this workflow
+([`.github/workflows/xml-export.yml`](../../.github/workflows/xml-export.yml)
+at that project's own root, not this one) and adds a detect-then-
+repair step between the download and the final merge: reconcile every
+downloaded artifact against the one known list of what should exist
+([`.github/scripts/xml_export_matrix.json`](../../.github/scripts/xml_export_matrix.json)
+there), re-run only the chunks that are actually missing, and fold
+them into the same merge rather than leaving that day's output
+permanently short. A domain that's lost most of its own chunks is
+treated differently from one that's lost a handful - see that
+project's own README for the reasoning and the exact threshold. It's
+the same shape `solarchvision_bim`'s own render viewport uses to patch
+isolated bad pixels after its own first rendering pass, applied here
+to a CI matrix instead of a frame buffer - see that project's own
+README for that side of it too.
+
+This repair step isn't (yet) ported into this project's own
+[`xml-export.yml`](.github/workflows/xml-export.yml) here - today a
+gap in this workflow's own run just stays a gap, same as before. The
+mechanism being proven out downstream first, against real production
+timeouts like the one above, is deliberate: this project's own
+pipeline is the one every other consumer of its exports ultimately
+depends on, so a change to its failure handling is worth getting right
+once, somewhere it can be observed for a while, before it moves
+upstream.
 
 # Daily render videos
 
