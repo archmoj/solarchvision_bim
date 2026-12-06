@@ -22,7 +22,11 @@ name: Multi-Model Forecast XML Export
 # exception: they keep the normal step=3, but each runs its own much
 # longer reach (240h and 84h respectively, both confirmed live on the
 # MSC Datamart) as a matrix of 6-hour-wide ranges instead of a
-# handful of sequential steps. See each job's own comment.
+# handful of sequential steps. GEPS00Z-006-384 goes further still:
+# its own live data switches from a 3h step to a 6h step partway
+# through (192h in), so its matrix mixes both step sizes across its
+# ranges rather than using one constant step throughout. See each
+# job's own comment.
 # Once every domain job has succeeded, collect-all-models merges
 # every per-domain (and, for the matrix-based jobs, per-range) file
 # into a single combined XML covering every source - that merge
@@ -83,9 +87,65 @@ jobs:
         retention-days: 1
 
 
-  GEPS00Z-006-021:
+  # Matrix job, same spirit as GDPS00Z-006-240 and RDPS00Z-006-084
+  # above, but GEPS has a wrinkle neither of those does: its own step
+  # isn't constant across its range. Confirmed live on the MSC
+  # Datamart (2026-12-06): today's 00Z GEPS run has forecast-hour
+  # folders every 3h from 000 up to 192, then every 6h from 198 up to
+  # 384 (192 is the last 3h-spaced folder; the next one is 198, not
+  # 195 - there is no 195 folder). App.java's own DATA_allDomains "6"
+  # column for GEPS (DOMAIN_PROPERTY10, its default DATA_ModelStep)
+  # only matches the back half of that; it's not touched here since
+  # every matrix instance below passes its own explicit step= and
+  # never falls back to that default.
+  # So each matrix entry now carries its own step, not just begin/end:
+  # 21 entries at step=3 (6-hour-wide, 3 samples each, same chunking
+  # as GDPS/RDPS) covering hours 6-192, then 11 entries at step=6
+  # (mostly 12-hour-wide, 3 samples each) covering hours 198-384. The
+  # seam between the two halves still follows "this range's end + the
+  # step that applies next = the next range's begin" - 192 + 6 = 198 -
+  # just using the new 6h step at that one boundary instead of the
+  # old 3h one, since 195 was never a real hour to begin with. Every
+  # other seam inside each half still adds its own step as usual.
+  GEPS00Z-006-384:
     runs-on: ubuntu-latest
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        range:
+          - { begin: 6,   end: 12,  step: 3 }
+          - { begin: 15,  end: 21,  step: 3 }
+          - { begin: 24,  end: 30,  step: 3 }
+          - { begin: 33,  end: 39,  step: 3 }
+          - { begin: 42,  end: 48,  step: 3 }
+          - { begin: 51,  end: 57,  step: 3 }
+          - { begin: 60,  end: 66,  step: 3 }
+          - { begin: 69,  end: 75,  step: 3 }
+          - { begin: 78,  end: 84,  step: 3 }
+          - { begin: 87,  end: 93,  step: 3 }
+          - { begin: 96,  end: 102, step: 3 }
+          - { begin: 105, end: 111, step: 3 }
+          - { begin: 114, end: 120, step: 3 }
+          - { begin: 123, end: 129, step: 3 }
+          - { begin: 132, end: 138, step: 3 }
+          - { begin: 141, end: 147, step: 3 }
+          - { begin: 150, end: 156, step: 3 }
+          - { begin: 159, end: 165, step: 3 }
+          - { begin: 168, end: 174, step: 3 }
+          - { begin: 177, end: 183, step: 3 }
+          - { begin: 186, end: 192, step: 3 }
+          - { begin: 198, end: 210, step: 6 }
+          - { begin: 216, end: 228, step: 6 }
+          - { begin: 234, end: 246, step: 6 }
+          - { begin: 252, end: 264, step: 6 }
+          - { begin: 270, end: 282, step: 6 }
+          - { begin: 288, end: 300, step: 6 }
+          - { begin: 306, end: 318, step: 6 }
+          - { begin: 324, end: 336, step: 6 }
+          - { begin: 342, end: 354, step: 6 }
+          - { begin: 360, end: 372, step: 6 }
+          - { begin: 378, end: 384, step: 6 }
     env:
       TZ: 'UTC'
       TEST_DAY: ${{ inputs.day }}
@@ -106,7 +166,7 @@ jobs:
         name: gradle-build-output-xml
         path: build/
 
-    - name: Export GEPS XML (hours 6-12)
+    - name: Export GEPS XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
       uses: nick-fields/retry@v4
       with:
         max_attempts: 2
@@ -116,32 +176,14 @@ jobs:
           if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=GEPS run=00Z \
-          begin=6 end=12 step=3 auto=XML $DAY_ARG \
+          begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=${{ matrix.range.step }} auto=XML $DAY_ARG \
           $(tr '\n' ' ' < test/grid/XML_layers.txt) \
           $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-
-    - name: Export GEPS XML (hours 15-21)
-      uses: nick-fields/retry@v4
-      with:
-        max_attempts: 2
-        timeout_minutes: 4
-        command: |
-          DAY_ARG=""
-          if [ -n "$TEST_DAY" ]; then DAY_ARG="day=$TEST_DAY"; fi
-          xvfb-run --auto-servernum ./gradlew \
-          run --args="domain=GEPS run=00Z \
-          begin=15 end=21 step=3 auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
-        # Same output file both times (no outdir= override): App.java's
-        # exportRunSamplesXML reads the file this first pass wrote and
-        # folds its legend + samples in before writing again, so the
-        # second pass merges into the first rather than overwriting it.
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
-        name: GEPS-xml-output
+        name: GEPS-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}
         path: output/**/*.xml
         if-no-files-found: error
         retention-days: 7
@@ -581,7 +623,7 @@ jobs:
   collect-all-models:
     runs-on: ubuntu-latest
     needs:
-      - GEPS00Z-006-021
+      - GEPS00Z-006-384
       - REPS00Z-006-021
       - GDPS00Z-006-240
       - RDPS00Z-006-084
