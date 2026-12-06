@@ -1,8 +1,8 @@
 levels+=surface
 
 layers+=drybulb
-layers+=windU
-layers+=windV
+layers:=windU
+layers:=windV
 layers+=windspd
 layers+=winddir
 layers+=meanpressure
