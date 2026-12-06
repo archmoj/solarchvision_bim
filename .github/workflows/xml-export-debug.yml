@@ -131,7 +131,7 @@ jobs:
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
-        name: ${{ matrix.range.domain }}-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}-bim-debug
+        name: ${{ matrix.range.domain }}-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}-bim
         path: vendor/grib2_solarchvision/output/**/*.xml
         if-no-files-found: error
         retention-days: 1
@@ -152,7 +152,7 @@ jobs:
     - name: Download REPS XML Artifacts
       uses: actions/download-artifact@v7
       with:
-        pattern: 'REPS-xml-output*-bim-debug'
+        pattern: 'REPS-xml-output*-bim'
         path: vendor/grib2_solarchvision/all-xml
 
     # Reconciles against a REPS-only matrix, same shape the real
@@ -250,7 +250,7 @@ jobs:
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
       with:
-        name: ${{ matrix.range.domain }}-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}-bim-debug
+        name: ${{ matrix.range.domain }}-xml-output-${{ matrix.range.begin }}-${{ matrix.range.end }}-bim
         path: vendor/grib2_solarchvision/output/**/*.xml
         if-no-files-found: error
         retention-days: 1
@@ -269,7 +269,7 @@ jobs:
     - name: Download REPS XML Artifacts
       uses: actions/download-artifact@v7
       with:
-        pattern: 'REPS-xml-output*-bim-debug'
+        pattern: 'REPS-xml-output*-bim'
         path: vendor/grib2_solarchvision/all-xml
 
     - name: Merge All Domains Into One File Per Location
