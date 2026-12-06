@@ -379,6 +379,77 @@ jobs:
         if-no-files-found: error
         retention-days: 1
 
+  # repair-domains-static ALSO collapsed to "1 job completed" / skipped on
+  # run #8, same as every dynamic-matrix attempt. That job's needs:
+  # [build, reconcile] still puts export-domains (which has its own
+  # strategy.matrix) in its upstream ancestry via reconcile -> export-domains.
+  # So the working theory wasn't narrow enough: it's not "directly needs a
+  # matrix job", it's "has ANY matrix job anywhere in its needs: closure,
+  # however many plain jobs are in between". This job tests that refined
+  # theory directly: needs: [build] ONLY (no reconcile, so export-domains is
+  # not an ancestor at all), and it polls the GitHub API for the
+  # repair-candidates-json-debug artifact instead of relying on needs: for
+  # ordering, since it has no needs-based guarantee reconcile finished first.
+  repair-domains-static-v2:
+    runs-on: ubuntu-latest
+    needs:
+      - build
+    strategy:
+      fail-fast: false
+      matrix:
+        slot: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+
+    env:
+      TZ: 'UTC'
+      TEST_DAY: ${{ inputs.day }}
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Poll For Repair Candidates Artifact (no reconcile dependency)
+      id: poll
+      run: |
+        for i in $(seq 1 60); do
+          id=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
+            --jq '.artifacts[] | select(.name=="repair-candidates-json-debug") | .id' | head -1)
+          if [ -n "$id" ]; then
+            echo "Found artifact id=$id after ${i} poll(s)."
+            echo "artifact_id=$id" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sleep 10
+        done
+        echo "Timed out waiting for repair-candidates-json-debug artifact." >&2
+        exit 1
+
+    - name: Download Repair Candidates File via API
+      run: |
+        gh api "repos/${{ github.repository }}/actions/artifacts/${{ steps.poll.outputs.artifact_id }}/zip" > /tmp/repair-candidates.zip
+        mkdir -p /tmp/repair-candidates
+        unzip -o /tmp/repair-candidates.zip -d /tmp/repair-candidates
+
+    - name: Look Up This Slot's Candidate
+      id: lookup
+      run: |
+        candidate=$(jq -c --argjson i ${{ matrix.slot }} '.[$i] // empty' /tmp/repair-candidates/_repair_candidates.json)
+        if [ -z "$candidate" ]; then
+          echo "has_candidate=false" >> "$GITHUB_OUTPUT"
+          echo "Slot ${{ matrix.slot }}: no repair candidate assigned - nothing to do."
+        else
+          echo "has_candidate=true" >> "$GITHUB_OUTPUT"
+          echo "domain=$(echo "$candidate" | jq -r '.domain')" >> "$GITHUB_OUTPUT"
+          echo "begin=$(echo "$candidate" | jq -r '.begin')" >> "$GITHUB_OUTPUT"
+          echo "end=$(echo "$candidate" | jq -r '.end')" >> "$GITHUB_OUTPUT"
+          echo "step=$(echo "$candidate" | jq -r '.step')" >> "$GITHUB_OUTPUT"
+          echo "Slot ${{ matrix.slot }}: repairing $candidate"
+        fi
+
+    - name: Echo Decision Only (no Gradle - cheap diagnostic)
+      run: |
+        echo "Slot ${{ matrix.slot }}: has_candidate=${{ steps.lookup.outputs.has_candidate }} domain=${{ steps.lookup.outputs.domain }}"
+
   collect-all-models:
     runs-on: ubuntu-latest
     needs:
