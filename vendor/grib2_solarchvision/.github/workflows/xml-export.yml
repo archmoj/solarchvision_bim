@@ -290,8 +290,7 @@ jobs:
           xvfb-run --auto-servernum ./gradlew \
           run --args="domain=${{ matrix.range.domain }} run=00Z \
           begin=${{ matrix.range.begin }} end=${{ matrix.range.end }} step=${{ matrix.range.step }} auto=XML $DAY_ARG \
-          $(tr '\n' ' ' < test/grid/XML_layers.txt) \
-          $(tr '\n' ' ' < test/grid/XML_centers.txt)"
+          $(tr '\n' ' ' < test/grid/XML_config.txt)"
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v6
