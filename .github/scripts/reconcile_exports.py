@@ -158,6 +158,13 @@ def main(argv):
     if output_path:
         with open(output_path, "a", encoding="utf-8") as f:
             f.write("needs_repair=%s\n" % ("true" if repair_candidates else "false"))
+            # Wrapped as {"range": [...]} rather than a bare array - the
+            # exact same shape xml_export_matrix.json itself uses - so
+            # xml-export.yml's own repair-domains job can hand this
+            # straight to its strategy.matrix via fromJson() and reuse
+            # matrix.range.domain/begin/end/step unchanged from export-
+            # domains' own steps, with zero reshaping in between.
+            f.write("repair_candidates=%s\n" % json.dumps({"range": repair_candidates}, separators=(",", ":")))
 
     # Deliberately always exits 0: this step is QA plus planning, never
     # the failure gate. The merge step downstream is the sole hard-fail
