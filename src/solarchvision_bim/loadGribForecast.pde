@@ -19,6 +19,23 @@ LAYER _gribParamLayer (String paramId) {
   if (paramId.equals("0|2|0|103")) return LAYER_winddir;      // Wind Direction (true deg)
   if (paramId.equals("0|2|1|103")) return LAYER_windspd;      // Wind Speed (m/s)
   if (paramId.equals("0|1|8|1"))   return LAYER_precipitation; // Total Precipitation (kg/m^2)
+
+  // The 5 checks below match discipline|category|number only (not the 4th,
+  // surface-type component the 5 checks above do) - unlike those, these
+  // param ids are unconfirmed against a real decoded file (see
+  // layers.pde's own comment on LAYER_rainrate etc. and the matching
+  // caveat on the vendor side, vendor/grib2_solarchvision's App.java). The
+  // surface type these report at (surface vs. a specified height) isn't
+  // something I could verify here, so matching loosely on the numeric
+  // triple alone - rather than guessing a 4th component and silently
+  // failing to match if it's wrong - is the safer bet until a real export
+  // confirms it.
+  if (paramId.startsWith("0|1|65|"))  return LAYER_rainrate;         // Rain Precipitation Rate (kg/m^2/s)
+  if (paramId.startsWith("0|1|66|"))  return LAYER_snowrate;         // Snow Precipitation Rate (kg/m^2/s)
+  if (paramId.startsWith("0|1|67|"))  return LAYER_freezingrainrate; // Freezing Rain Precipitation Rate (kg/m^2/s)
+  if (paramId.startsWith("0|1|68|"))  return LAYER_icepelletsrate;   // Ice Pellets Precipitation Rate (kg/m^2/s)
+  if (paramId.startsWith("0|19|0|"))  return LAYER_visibility;       // Visibility (m)
+
   return null;
 }
 
@@ -29,8 +46,11 @@ LAYER _gribParamLayer (String paramId) {
 // Direction's true-bearing degrees both match their LAYER_ units
 // directly; Total Precipitation's kg/m^2 is numerically identical to mm
 // of water depth, LAYER_precipitation's own unit, for the standard
-// 1000 kg/m^3 water density assumption). Everything else passes through
-// unconverted.
+// 1000 kg/m^3 water density assumption). The 4 precipitation-rate-by-type
+// layers and Visibility keep their raw kg/m^2/s and m straight through too
+// (LAYER_rainrate etc./LAYER_visibility's own units in layers.pde are
+// deliberately the same GRIB2-native ones, not converted). Everything else
+// passes through unconverted.
 float _gribParamToLayerUnits (LAYER layer, float rawValue) {
   if (layer == LAYER_windspd) return rawValue * 3.6; // m/s -> km/h
   return rawValue;
