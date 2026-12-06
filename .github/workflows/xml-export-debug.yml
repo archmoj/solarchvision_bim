@@ -113,7 +113,12 @@ jobs:
     - name: Export XML (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
       uses: nick-fields/retry@v4
       with:
-        max_attempts: 2
+        # 1, not the real workflow's 2 - a chunk that times out gets
+        # no second try within export-domains itself here, so a
+        # tight-but-not-impossible timeout reliably produces some real
+        # failures (and therefore repair candidates) instead of a
+        # second attempt quietly absorbing most of them.
+        max_attempts: 1
         # 3 minutes, matching the real workflow - 2 minutes turned out
         # to be tight enough that all 8 REPS chunks failed in one run
         # (0/8 present, nothing to test). 3 is the real workflow's own
