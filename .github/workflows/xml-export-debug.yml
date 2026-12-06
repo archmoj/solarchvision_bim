@@ -228,6 +228,27 @@ jobs:
     - name: Echo matrix entry (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
       run: echo "Got ${{ matrix.range.domain }} ${{ matrix.range.begin }}-${{ matrix.range.end }} step ${{ matrix.range.step }}"
 
+  # TEMPORARY - same as debug-repair-matrix-only above, minus the
+  # if: entirely. GitHub Actions already skips a matrix job on its
+  # own when strategy.matrix evaluates to zero combinations (an empty
+  # "range" array), so the if: may be pure redundancy for the
+  # nothing-to-repair case - and if having both if: and a matrix
+  # sourced from the same upstream output is itself what's causing
+  # the false skip, dropping if: should make this one actually expand
+  # into real per-entry jobs where debug-repair-matrix-only (above,
+  # identical except for if:) did not.
+  debug-repair-matrix-no-if:
+    runs-on: ubuntu-latest
+    needs:
+      - build
+      - reconcile
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.reconcile.outputs.repair_candidates) }}
+    steps:
+    - name: Echo matrix entry (hours ${{ matrix.range.begin }}-${{ matrix.range.end }})
+      run: echo "Got ${{ matrix.range.domain }} ${{ matrix.range.begin }}-${{ matrix.range.end }} step ${{ matrix.range.step }}"
+
   repair-domains:
     runs-on: ubuntu-latest
     needs:
