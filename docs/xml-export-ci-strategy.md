@@ -60,6 +60,34 @@ see that file's and `reconcile_exports.py`'s own comments.
 completely absent is a producer outage, not a few bad chunks, and
 retrying it wholesale isn't worth the runner time.
 
+## Reading a run's pass/fail status
+
+A red X on the workflow run does **not** mean the pipeline failed to
+deliver output. Two different things both get called "failure" here,
+and they mean very different things:
+
+- **Job-level failure on `export-domains` (or `repair-domains`)** —
+  expected, routine, happens on most days. GitHub marks a whole matrix
+  job "failed" the moment even one of its many instances fails, even
+  with `fail-fast: false` and even when the rest succeeded. Because
+  GitHub also marks the *entire workflow run* "Failure" if any job in
+  it failed, a normal day with one bad chunk out of ~150 will still
+  show a red X on the run as a whole.
+- **Real failure: `collect-all-models` itself fails.** This only
+  happens when `merge_all_domains.sh --fail-on-empty`'s glob
+  (`all-xml/*/*.xml`) matches **zero files total** — every single
+  domain/range came back empty across both `export-domains` and
+  `repair-domains`. Any partial output, even one file, merges
+  successfully and produces the real `all-models-xml-output-bim`
+  artifact; the `--fail-on-empty` check exists specifically so that
+  *this* case, and only this case, still fails the run outright (see
+  `merge_all_domains.sh`'s own comments).
+
+So: don't read the run's top-level red/green as the signal. Check
+`collect-all-models`'s own conclusion and whether the final artifact
+exists. A red run with a green, artifact-producing
+`collect-all-models` is a normal day, not an incident.
+
 ## The `!cancelled()` gotcha
 
 This is the one GitHub Actions behavior in this pipeline worth
