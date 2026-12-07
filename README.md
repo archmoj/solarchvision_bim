@@ -38,6 +38,7 @@ By combining spatial models with time-varying environmental data, SOLARCHVISION-
 - [Method and publications](#method-and-publications)
 - [Related projects](#related-projects)
 - [Technical overview](#technical-overview)
+- [Built with the same care throughout](#built-with-the-same-care-throughout)
 - [Contribute and follow the project](#contribute-and-follow-the-project)
 - [License](#license)
 
@@ -875,6 +876,37 @@ BIM / CAD / Mesh / Point-Cloud Model
 ```
 
 For exact commands and additional workflows, consult the [command reference](command/README.md) and [import documentation](import/README.md).
+
+## Built with the same care throughout
+
+The same habit of thinking something through and writing the reasoning
+down, not just the result, shows up across every layer of this
+project, not only in one corner of it:
+
+- **The test scenarios** (`command/test/*.svs`) aren't minimal
+  fixtures. `tower_green_schedule.svs` builds a 5-level green tower —
+  a parametric hyperboloid facade, a helicoid spiral stair, a saddle
+  roof carrying solar panels and a rainwater cistern — tied to a
+  9-activity 4D schedule with critical-path computation, with the
+  script's own comments explaining why each modeling and scheduling
+  choice was made at that scale.
+- **`vendor/grib2_solarchvision`'s own CI pipeline** treats an
+  isolated timeout against a live government data feed as the
+  expected shape of failure, not an incident: it reconciles actual
+  output against the one authoritative matrix of what should exist,
+  repairs only genuine gaps, and knows the difference between "a few
+  chunks timed out" and "this domain's source is down" (an
+  80%-missing domain is left alone and logged, not retried into a
+  real outage). Its own domain forecast-hour ranges were verified
+  directly against MSC Datamart and NOAA's NOMADS, not assumed from a
+  table that had quietly gone stale.
+- **The exported XML files** describe their own units and conventions
+  in the file itself — compass bearings, neighborhood-ring meanings —
+  so a consumer never has to go find a README to interpret a number
+  correctly.
+
+None of this is exhaustive — it's the same instinct recurring, not a
+list of every place it shows up.
 
 ## Contribute and follow the project
 
