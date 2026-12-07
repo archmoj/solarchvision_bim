@@ -12169,6 +12169,14 @@ public class App extends PApplet {
     for (String legend : legendLines) {
       xml.append(legend).append("\n");
     }
+    // Self-describes dist_angle/dist_ring's own convention, same way
+    // <parameter>'s own name/unit self-describes each parameter -
+    // written fresh every call rather than folded into the
+    // legendLines/modelLines read-back-and-merge above: these are
+    // constants, not per-run data, so there's nothing to deduplicate
+    // across a re-run of this same outFile.
+    xml.append("    <field name=\"dist_angle\" unit=\"degrees\" description=\"N=0 E=90 S=180 W=270, bearing from the requested point to this sample.\"/>\n");
+    xml.append("    <field name=\"dist_ring\" description=\"0=nearest/interpolated point, 1=grid-adjacent, 2=circle around center at requested radius.\"/>\n");
     for (String model : modelLines) {
       xml.append(model).append("\n");
     }
