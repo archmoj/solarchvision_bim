@@ -118,7 +118,7 @@ its normal GUI or runs headlessly for export (see
 | `layers+=<name>` | Adds a layer that is written to the exported output |
 | `layers:=<name>` | Adds a layer that is fetched only to feed a derived layer and is never written to the output itself - `windU`/`windV` feeding `windspd`/`winddir` is the running example in every config file here |
 | A `?` right before either layer form, e.g. `layers+=?rainaccum` | Marks that layer optional: this domain not publishing it doesn't fail the run, it just excludes that layer (see [Fetching live forecast data reliably](#fetching-live-forecast-data-reliably)) |
-| `stationAndNearbyPoints+=<km>,<lat>,<lon>[,<name>]` | One named export location per occurrence; `<km>=0` collapses it to the single nearest grid point, a larger radius samples a neighborhood around it; `<name>` is optional and becomes both the output filename and the XML root's own `name=` attribute |
+| `stationAndNearbyPoints+=<km>,<lat>,<lon>[,<name>]` | One named export location per occurrence; `<km>=0` collapses it to the single nearest grid point only, `<km>=-1` adds its 4 grid-adjacent neighbors but never the 8-point requested-radius circle (on any domain, deterministic included), and `<km>` > 0 samples the full neighborhood (adjacent points plus, on deterministic domains only, the requested-radius circle); `<name>` is optional and becomes both the output filename and the XML root's own `name=` attribute |
 | `auto=XML` | Runs headlessly and exports XML instead of opening the GUI |
 | `tmpdir=` / `outdir=` / `prefix=` | Where temporary GRIB2 downloads and the exported XML are written, and how many digits to zero-pad the output filename's run-timestamp prefix to |
 

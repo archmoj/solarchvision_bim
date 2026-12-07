@@ -854,7 +854,12 @@ public class App extends PApplet {
       // stationAndNearbyPoints+=KM,LAT,LON[,NAME] - one XML export request
       // station per occurrence. KM first (not LAT,LON,KM) so it can't be
       // misread as an elevation third field. KM=0 collapses that station
-      // to its single nearest grid point (see exportRunSamplesXML). NAME
+      // to its single nearest grid point (ring0 only); KM=-1 is a
+      // sentinel requesting ring0+ring1 but never ring2, even on a
+      // deterministic domain (see exportRunSamplesXML - ring2 is
+      // otherwise included automatically for any KM>0 on a deterministic
+      // domain). Any other negative value behaves the same as KM=0 -
+      // -1 is the one recognized sentinel, not "any negative". NAME
       // is optional and human-readable (e.g. "Toronto") - every
       // station now gets its own output file (see exportRunSamplesXML)
       // and NAME is what names it and fills the XML root's own
@@ -11958,11 +11963,13 @@ public class App extends PApplet {
   // station landed within GRID_SNAP_EPSILON_KM of one, or the bilinear
   // interpolation of the 4 vertices surrounding it otherwise. ring1
   // (4 points: that vertex's cardinal neighbors in the snapped case,
-  // or the same 4 corners ring0 interpolated from otherwise) and
-  // ring2 (8 true-circle points at the requested km, deterministic
-  // sources only) added when km > 0. Ensembles never get ring2 - each
-  // point already costs ~DATA_numMembers samples, so they stay capped
-  // at ring0+ring1 (5 points) regardless of km.
+  // or the same 4 corners ring0 interpolated from otherwise) is added
+  // whenever km > 0 OR km == -1 (see stationAndNearbyPoints+= parsing
+  // comment for the -1 sentinel). ring2 (8 true-circle points at the
+  // requested km) is added only when km > 0 - never for km == -1, and
+  // never for an ensemble domain regardless of km, since each point
+  // there already costs ~DATA_numMembers samples and stays capped at
+  // ring0+ring1 (5 points).
   void exportRunSamplesXML (
     float stationKm, float stationLat, float stationLon, String stationName, String outFile
   ) {
@@ -12060,7 +12067,15 @@ public class App extends PApplet {
     // Each entry is {ix, iy, ring}.
     java.util.ArrayList<int[]> points = new java.util.ArrayList<int[]>();
 
-    if (stationKm > 0) {
+    // km == -1 is the "ring1, never ring2" sentinel (see
+    // stationAndNearbyPoints+= parsing comment) - ring1 only needs the
+    // grid's own adjacency, not the requested km itself, so it's
+    // included on the same condition as the km > 0 case. ring2 below
+    // stays gated on km > 0 specifically, so -1 never reaches it.
+    boolean wantsRing1 = (stationKm > 0) || (stationKm == -1);
+    boolean wantsRing2 = (stationKm > 0) && !isEnsemble;
+
+    if (wantsRing1) {
       if (stationSnapped) {
         points.add(new int[] { nearestIx,     nearestIy + 1, 1 });
         points.add(new int[] { nearestIx + 1, nearestIy,     1 });
@@ -12073,13 +12088,13 @@ public class App extends PApplet {
         points.add(new int[] { cornerIx0,     cornerIy0 + 1, 1 });
         points.add(new int[] { cornerIx0 + 1, cornerIy0 + 1, 1 });
       }
+    }
 
-      if (!isEnsemble) {
-        for (float bearing : CIRCLE_BEARINGS) {
-          float[] dest = destinationPoint(stationLon, stationLat, bearing, stationKm);
-          float[] Pd = getIxIy(dest[0], dest[1]);
-          points.add(new int[] { PApplet.round(Pd[0]), PApplet.round(Pd[1]), 2 });
-        }
+    if (wantsRing2) {
+      for (float bearing : CIRCLE_BEARINGS) {
+        float[] dest = destinationPoint(stationLon, stationLat, bearing, stationKm);
+        float[] Pd = getIxIy(dest[0], dest[1]);
+        points.add(new int[] { PApplet.round(Pd[0]), PApplet.round(Pd[1]), 2 });
       }
     }
 
