@@ -348,12 +348,16 @@ carries that location's own name and coordinates:
 
 A `<head>` block declares every parameter actually present in the
 file - GRIB2's own `discipline|category|number|surfaceType` identifying
-tuple, a human-readable name, and a unit - plus one `<model>` entry
-per domain that contributed to it, tagged with its originating
-center:
+tuple, a human-readable name, and a unit - two fixed `<field>` lines
+self-describing the `dist_angle`/`dist_ring` sample attributes below
+(so a consumer never has to come back to this README to interpret
+them), and one `<model>` entry per domain that contributed to it,
+tagged with its originating center:
 
 ```xml
 <parameter id="0|0|0|103" name="Temperature" unit="C"/>
+<field name="dist_angle" unit="degrees" description="N=0 E=90 S=180 W=270, bearing from the requested point to this sample."/>
+<field name="dist_ring" description="0=nearest/interpolated point, 1=grid-adjacent, 2=circle around center at requested radius."/>
 <model id="GDPS" center_id="54" center="Canadian Meteorological Centre (CMC)"/>
 ```
 
@@ -374,9 +378,10 @@ the forecast and valid time:
 Two more attributes appear situationally rather than on every
 sample:
 
--   **`dist_angle`** - the bearing (degrees) from the requested point
-    out to this sample - is present whenever `dist_ring` is nonzero,
-    i.e. on every neighborhood-ring sample `stationAndNearbyPoints+=`
+-   **`dist_angle`** - the bearing from the requested point out to
+    this sample (see the `<head>`'s own `<field>` line above for the
+    convention) - is present whenever `dist_ring` is nonzero, i.e. on
+    every neighborhood-ring sample `stationAndNearbyPoints+=`
     produces, and absent on the single nearest-point sample
     (`dist_ring="0"`), which has no direction to report:
 
