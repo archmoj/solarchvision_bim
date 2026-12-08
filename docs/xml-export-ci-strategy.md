@@ -19,15 +19,19 @@ command's own flags — see
 ## Why a detect-then-repair pipeline
 
 Each daily run exports forecast XML for every domain (GEPS, REPS,
-GDPS, RDPS, HRDPS, GFS, HRRR) in hour chunks, roughly 150 chunks
-total. Any one chunk's `./gradlew run` can time out — it's a live
-fetch against CMC/NOAA, not a deterministic build step — so some
-fraction of chunks failing on a given day is normal, not exceptional.
-A single sequential job would waste most of a run's wall-clock time
-waiting on 150 near-identical steps; a single parallel matrix job
-makes every chunk independent but inherits a problem: GitHub marks a
-whole matrix job "failed" if even one instance fails, `fail-fast:
-false` or not.
+GDPS, RDPS, HRDPS, GFS, HRRR, RRFS, IFS) in hour chunks, 216 chunks
+total. (REFS — RRFS's ensemble companion, four separate regional
+domains — is deliberately not in this matrix yet: at RRFS's own
+hourly density it would roughly double the matrix on its own, so
+it's being held back as a follow-up rather than folded in with
+RRFS/IFS.) Any one chunk's `./gradlew run` can time out — it's a live
+fetch against CMC/NOAA/ECMWF, not a deterministic build step — so
+some fraction of chunks failing on a given day is normal, not
+exceptional. A single sequential job would waste most of a run's
+wall-clock time waiting on 216 near-identical steps; a single
+parallel matrix job makes every chunk independent but inherits a
+problem: GitHub marks a whole matrix job "failed" if even one
+instance fails, `fail-fast: false` or not.
 
 The pipeline handles this in four stages:
 
@@ -38,7 +42,7 @@ The pipeline handles this in four stages:
    checks it against the matrix (the one authoritative list of what
    should exist), and reports exactly which chunks are missing. This
    doubles as a standing QA report: a clean day still gets a
-   "150/150 present" line, not just a quiet no-op when something's
+   "216/216 present" line, not just a quiet no-op when something's
    wrong. Also merges whatever's present into a quick preliminary
    artifact, so a speed-over-completeness consumer isn't blocked on
    repair.
@@ -71,7 +75,7 @@ and they mean very different things:
   job "failed" the moment even one of its many instances fails, even
   with `fail-fast: false` and even when the rest succeeded. Because
   GitHub also marks the *entire workflow run* "Failure" if any job in
-  it failed, a normal day with one bad chunk out of ~150 will still
+  it failed, a normal day with one bad chunk out of ~216 will still
   show a red X on the run as a whole.
 - **Real failure: `collect-all-models` itself fails.** This only
   happens when `merge_all_domains.sh --fail-on-empty`'s glob
@@ -94,7 +98,7 @@ This is the one GitHub Actions behavior in this pipeline worth
 understanding before touching the `if:` on any job here.
 
 **The problem:** `export-domains` fails as a whole job if even one of
-its ~150 instances fails — this is normal and expected, not a sign
+its ~216 instances fails — this is normal and expected, not a sign
 anything is broken. Any job that depends on it (directly, or
 transitively through another job) needs to keep running anyway, or
 the entire rest of the pipeline silently stops.
@@ -157,7 +161,7 @@ silently breaks).
 ## The debug workflow
 
 `xml-export-debug.yml` is a disposable, fast-iterating duplicate of
-the real pipeline, scoped to REPS only (8 chunks vs. ~150) with
+the real pipeline, scoped to REPS only (8 chunks vs. ~216) with
 tighter timeouts, so a genuine failure shows up in under a minute
 instead of being a matter of luck across the full matrix. Same job
 wiring and scripts as production; only the matrix source and timeouts

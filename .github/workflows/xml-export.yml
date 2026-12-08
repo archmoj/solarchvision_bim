@@ -14,13 +14,18 @@ name: Multi-Model Forecast XML Export (solarchvision_bim)
 # hardcoded to run=00Z rather than detecting the cycle dynamically.
 #
 # export-domains is a single matrix job covering every domain (GEPS,
-# REPS, GDPS, RDPS, HRDPS, GFS, HRRR) - domain is just another field
-# on each matrix entry, alongside begin/end/step, rather than giving
-# each domain its own near-identical job (checkout/setup-JDK/
-# download-build-artifact/export/upload, repeated seven times with
-# only the domain name and ranges differing). Collapsing them this
-# way means a one-line change to the matrix adds or adjusts a range
-# without touching any step definition.
+# REPS, GDPS, RDPS, HRDPS, GFS, HRRR, RRFS, IFS) - domain is just
+# another field on each matrix entry, alongside begin/end/step,
+# rather than giving each domain its own near-identical job (checkout/
+# setup-JDK/download-build-artifact/export/upload, repeated nine times
+# with only the domain name and ranges differing). Collapsing them
+# this way means a one-line change to the matrix adds or adjusts a
+# range without touching any step definition. REFS (RRFS's ensemble
+# companion, four separate regional domains - CONUS/AK/HI/PR) is
+# deliberately left out of this matrix for now: it would roughly
+# double this workflow's own job count on its own (four domains at
+# RRFS's own hourly density), so it's being held back as a follow-up
+# rather than folded in alongside RRFS/IFS.
 #
 # Every entry runs its own one-shot "domain=X begin=Y end=Z step=W"
 # export and uploads it as its own uniquely-named artifact
@@ -29,7 +34,7 @@ name: Multi-Model Forecast XML Export (solarchvision_bim)
 # collect-all-models downloads every "*-xml-output*-bim" artifact and
 # merges them per location, regardless of how many there are or
 # which domain each came from. Because it's one job, GitHub marks
-# export-domains failed if even a single one of its 149 instances
+# export-domains failed if even a single one of its 216 instances
 # fails - so collect-all-models sets if: !cancelled() (see its own
 # comment) to still run and merge whatever did succeed, rather than
 # being skipped outright and losing every domain's output over one
@@ -37,11 +42,25 @@ name: Multi-Model Forecast XML Export (solarchvision_bim)
 #
 # Each domain's own range/step reflects what's actually live for its
 # 00Z run, confirmed directly against MSC Datamart (CMC domains) or
-# NOAA's NOMADS directory (GFS/HRRR) rather than assumed from
+# NOAA's NOMADS directory (GFS/HRRR/RRFS) rather than assumed from
 # App.java's own domain-table constants, two of which (RDPS's old 54,
 # HRRR's old 15) turned out to be stale and have been corrected to
 # match (84 and 48 respectively). See the matrix below for each
 # domain's own comment.
+#
+# RRFS's own windows (added here) reuse HRRR/HRDPS's exact template -
+# 3-hour windows at step=1, ending in a solo entry at the domain's own
+# reach - since RRFS is confirmed hourly, f000 through f084, the same
+# shape those two domains already use just carried out to RRFS's
+# longer 84h reach instead of stopping at 48h (27 entries instead of
+# 15). IFS's own windows clone GFS's exact step=3, 9-hour-cadence
+# windows verbatim for every one that falls within IFS's own confirmed
+# 360h 00Z reach, with the one window that would otherwise straddle
+# that boundary (GFS's own begin=357/end=363) clipped down to end=360
+# - rather than carrying GFS's remaining 366h-384h windows over
+# unchanged, which would have asked IFS for forecast hours it never
+# actually reaches at 00Z and shown up as permanent, expected-looking
+# "missing" noise in reconcile's own daily QA report.
 #
 # The matrix itself lives in .github/scripts/xml_export_matrix.json,
 # not inline here - generate-matrix reads that file once and hands it
@@ -202,12 +221,12 @@ jobs:
         if-no-files-found: error
         retention-days: 7
 
-  # export-domains is a single job covering all 149 matrix entries
+  # export-domains is a single job covering all 216 matrix entries
   # (every domain, every range), with fail-fast: false - so one bad
   # entry (say a single HRRR range 404ing) no longer only costs that
   # one domain the way separate per-domain jobs used to: it fails the
   # *entire* export-domains job, because GitHub marks a matrix job
-  # failed if any of its instances fail, even when 148/149 succeeded.
+  # failed if any of its instances fail, even when 215/216 succeeded.
   # Left alone, needs: export-domains would then skip a dependent job
   # entirely and no merge would run at all that day, for any domain -
   # worse than before consolidating, where a bad domain only meant its
@@ -251,7 +270,7 @@ jobs:
       with:
         # Every export-domains matrix instance uploads its own
         # "<domain>-xml-output-<begin>-<end>-bim" artifact, so the
-        # trailing '*' here catches all 149 of them regardless of
+        # trailing '*' here catches all 216 of them regardless of
         # domain or range. No if-no-artifact-found here: v7 doesn't
         # recognize that input (confirmed via a real run's own
         # annotation: "Unexpected input(s) 'if-no-artifact-found'") -
@@ -267,7 +286,7 @@ jobs:
     # Always runs, whether or not anything is missing - this is this
     # pipeline's own standing QA report (see reconcile_exports.py's own
     # module comment), not just a repair trigger, so a clean day still
-    # gets a "149/149 present" line in that day's job summary.
+    # gets a "216/216 present" line in that day's job summary.
     - name: Reconcile Exports Against The Matrix (QA)
       id: reconcile
       working-directory: vendor/grib2_solarchvision

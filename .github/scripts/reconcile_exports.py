@@ -6,7 +6,7 @@ collect-all-models job.
 Same idea as src/solarchvision_bim/shadeViewport3D.pde's own pass-1 ->
 listSuspectPixels() -> single-pass repair sequence (see that file's own
 comments around its "suspect pixel" repair loop), applied to a CI matrix
-instead of a frame buffer: a bulk parallel pass (156 export-domains jobs)
+instead of a frame buffer: a bulk parallel pass (216 export-domains jobs)
 occasionally leaves isolated holes (one job timing out after both of its
 own retries), a detection step finds exactly which ones without being
 fooled by a domain going fully dark, and a cheap, narrowly-scoped repair
@@ -30,7 +30,7 @@ attempt to fix (see REPAIR_SKIP_THRESHOLD below).
 
 This step always runs, success or not - it's this pipeline's own
 standing QA report, not just a repair trigger (see xml-export.yml's own
-comment on why). A clean day gets a quick "149/149 present" entry in
+comment on why). A clean day gets a quick "216/216 present" entry in
 that day's job summary; a day with gaps gets the per-domain breakdown
 and, if any gaps are being retried, a record of exactly which ones.
 
@@ -45,8 +45,8 @@ import sys
 # Per-domain, not global (see this file's own module docstring and
 # xml-export.yml's own comment on why per-domain is the right unit): if
 # a domain has lost most of its own chunks, that's much more likely to
-# mean its source is briefly unavailable than that 75% of 149 unrelated
-# jobs across seven different domains all had a bad timeout at once - and
+# mean its source is briefly unavailable than that 75% of 216 unrelated
+# jobs across nine different domains all had a bad timeout at once - and
 # retrying into a genuine source outage just burns CI minutes timing out
 # again. Below this per-domain threshold, a gap is treated as the
 # ordinary flaky case this whole mechanism exists to patch.
