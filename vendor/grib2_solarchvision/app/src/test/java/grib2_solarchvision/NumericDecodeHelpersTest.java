@@ -1,7 +1,6 @@
 package grib2_solarchvision;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Disabled;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -83,24 +82,20 @@ class NumericDecodeHelpersTest {
   }
 
   @Test
-  @Disabled(
-    "Known latent bug, found while adding this test, not yet fixed: " +
-    "U_NUMx8's m8/m7/m6/m5 terms shift an int (not a long) by 56/48/40/32 " +
-    "bits. Java masks an int shift's distance to its low 5 bits, so " +
-    "\"m8 << 56\" actually computes \"m8 << 24\" - colliding with the " +
-    "m4 << 24 term below it - before the (long) cast ever applies. Every " +
-    "real GRIB2 message this project has ever decoded is far under 4 GB, " +
-    "so m8..m5 are always 0 and the bug stays dormant (see " +
-    "uNumX8_decodesRealisticMessageLength above, which passes). This test " +
-    "pins down what SHOULD happen for a message length that actually " +
-    "needs those high bytes, so it's left @Disabled (not deleted, not " +
-    "silently left passing-by-accident) until someone decides whether to " +
-    "fix it."
-  )
+  // No longer @Disabled - this pinned down what SHOULD happen for a
+  // message length that needs the high bytes, while U_NUMx8 had a real
+  // latent bug (int-shift-before-widening, masked to a 24-bit shift -
+  // see Grib2NumericCodec's own comment on U_NUMx8 for the full
+  // explanation and the fix). Now that it's fixed, this test is the
+  // regression guard for exactly that bug.
   void uNumX8_largeMessageLength_needsHighBytes () {
-    // 5,000,000,000 bytes, as 8 big-endian octets (m8 is the most
-    // significant octet here, matching the call site's own argument order).
-    assertEquals(5_000_000_000L, Grib2NumericCodec.U_NUMx8(0, 0, 0, 1, 42, 165, 16, 0));
+    // 5,000,000,000 = 0x12A05F200, as 8 big-endian octets (m8 is the
+    // most significant octet here, matching the call site's own argument
+    // order) - verified independently with Python's own hex formatting,
+    // not worked out by hand (an earlier hand-worked version of this
+    // exact byte split was wrong, caught only once the bug below was
+    // fixed and this test started actually running for real).
+    assertEquals(5_000_000_000L, Grib2NumericCodec.U_NUMx8(0, 0, 0, 1, 42, 5, 242, 0));
   }
 
   // ================= U_NUMxI / S_NUMxI (bit arrays, not octets) =====

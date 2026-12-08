@@ -112,9 +112,13 @@ extraction it describes) and now used twice here:
   a regression in any one of them would surface only as "the whole grid
   came out wrong" rather than pointing at the actual broken function.
   (One of these, `U_NUMx8`, turned out to have a real latent bug this way
-  - see its `@Disabled` test and comment for details - left flagged
-  rather than silently fixed, since that's a production behavior change,
-  not a test.)
+  - an int shifted before being widened to long, masked to a 24-bit
+  shift by Java's shift-amount rules, colliding with another term. It was
+  first left `@Disabled` and flagged rather than silently fixed, since
+  that's a production behavior change, not a test - then fixed once
+  asked for; see `Grib2NumericCodec`'s own comment on `U_NUMx8` for the
+  full explanation, and `uNumX8_largeMessageLength_needsHighBytes` for
+  its now-enabled regression test.)
 
 Both `Grib2RingSelection` and `Grib2NumericCodec` went one step further
 than a same-file extraction, into their own files with zero external

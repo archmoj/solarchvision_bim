@@ -77,17 +77,23 @@ final class Grib2NumericCodec {
     return (int) v;
   }
 
-  // KNOWN LATENT BUG, not yet fixed (left as-is by this extraction, same
-  // as the original App.java code it was moved from - see
-  // NumericDecodeHelpersTest's @Disabled uNumX8_largeMessageLength_
-  // needsHighBytes for the full explanation): the m8/m7/m6/m5 terms shift
-  // an int by 56/48/40/32 bits. Java masks an int shift's distance to its
-  // low 5 bits, so "m8 << 56" actually computes "m8 << 24" - colliding
-  // with the m4 << 24 term below it - before the (long) cast ever
-  // applies. Dormant for every real GRIB2 message this project decodes
-  // (all far under 4 GB, so m8..m5 are always 0).
+  // FIXED latent bug (see NumericDecodeHelpersTest's now-enabled
+  // uNumX8_largeMessageLength_needsHighBytes, and its git history for the
+  // original broken version): the original App.java code shifted each
+  // argument while it was still an int - "m8 << 56" - before ever
+  // widening to long. Java masks an int shift's distance to its low 5
+  // bits, so that actually computed "m8 << 24", colliding with the
+  // m4 << 24 term. Dormant for every real GRIB2 message this project has
+  // ever decoded (all far under 4 GB, so m8..m5 were always 0 - see
+  // uNumX8_decodesRealisticMessageLength, which passed even on the
+  // broken version). Fixed by widening each argument to long BEFORE
+  // shifting it, so the shift is a real 64-bit shift throughout; "|"
+  // instead of "+" to combine the non-overlapping byte fields, which is
+  // the idiomatic form for this and behaves identically here since no
+  // two terms ever share a bit position.
   static long U_NUMx8 (int m8, int m7, int m6, int m5, int m4, int m3, int m2, int m1) {
-    return ((long) (m8 << 56) + (m7 << 48) + (m6 << 40) + (m5 << 32) + (m4 << 24) + (m3 << 16) + (m2 << 8) + m1);
+    return (((long) m8) << 56) | (((long) m7) << 48) | (((long) m6) << 40) | (((long) m5) << 32)
+         | (((long) m4) << 24) | (((long) m3) << 16) | (((long) m2) << 8) | ((long) m1);
   }
 
   // Unlike the Nx-octet helpers above, these decode an array of
