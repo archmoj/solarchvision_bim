@@ -81,13 +81,14 @@ specifically:
 
 compiles and runs `NumericDecodeHelpersTest`/`RingSelectionTest`/
 `Grib2TimeFormatTest`/`Grib2DataDecodeTest`/`Grib2GeodesyTest`/
-`Grib2XmlUtilTest` with nothing but a plain `javac`/`java` - no Gradle, no
-network, no Processing. This works because `Grib2NumericCodec.java`,
-`Grib2RingSelection.java`, `Grib2TimeFormat.java`, `Grib2DataDecode.java`,
-`Grib2Geodesy.java` and `Grib2XmlUtil.java` (the production files these
-six test classes exercise) were deliberately written with **zero external
-imports**, specifically so this is possible; see
-`test/fallback-junit/README.md` for exactly how. `Grib2DecodeTest`
+`Grib2XmlUtilTest`/`Grib2ProjectionTest`/`Grib2MathUtilTest` with nothing
+but a plain `javac`/`java` - no Gradle, no network, no Processing. This
+works because `Grib2NumericCodec.java`, `Grib2RingSelection.java`,
+`Grib2TimeFormat.java`, `Grib2DataDecode.java`, `Grib2Geodesy.java`,
+`Grib2XmlUtil.java`, `Grib2Projection.java` and `Grib2MathUtil.java` (the
+production files these eight test classes exercise) were deliberately
+written with **zero external imports**, specifically so this is possible;
+see `test/fallback-junit/README.md` for exactly how. `Grib2DecodeTest`
 and `AppDelegatesToCodecTest` still need a real `App`/`GRIB2CLASS`
 (Processing), so they're Gradle-only - this fallback only ever covers the
 dependency-free test classes, which is still real coverage for free
@@ -147,15 +148,43 @@ coverage gap:
   (no parens, an unmatched opening paren, a name that itself contains
   parens) that were untested before.
 
-All six dependency-free files (`Grib2RingSelection`, `Grib2NumericCodec`,
-`Grib2TimeFormat`, `Grib2DataDecode`, `Grib2Geodesy`, `Grib2XmlUtil`) went
-one step further than a same-file extraction, into their own files with
-zero external imports - see "No network access right now" above for why
-(it's what makes `run_pure_tests_offline.sh` possible at all). That's
-worth doing again for the next candidate: if a future pure extraction
-also turns out dependency-free, give it its own file the same way rather
-than leaving it inside `App.java`, so it adds to what can be verified
-offline too.
+Two more candidates were pulled out after that, one of them a genuinely
+significant find:
+
+- **`Grib2ProjectionTest.java`** tests `Grib2Projection.getLonLat`/
+  `getIxIy`, the forward/inverse coordinate transforms for all 4 map
+  projections this decoder supports (plain lat/lon, rotated lat/lon,
+  polar stereographic, Lambert conformal) - these run for every rendered
+  pixel and every XML point-sample lookup, but had zero direct coverage
+  before. Projection 0 (plain lat/lon) is simple enough to verify with
+  independently-computed exact values; the other three are tested for
+  *round-trip consistency* (`getIxIy(getLonLat(ix, iy))` should recover
+  `(ix, iy)`), the same strategy used for `Grib2Geodesy`'s
+  `destinationPoint`/`bearingBetween`. That round-trip test is what
+  surfaced a real latent bug in the Lambert-conformal branch of
+  `getIxIy`: one line (already marked suspicious by the original
+  App.java author's own `// <<<<<<<<<<` comment, carried over verbatim)
+  sends the longitude into a range that isn't equivalent under the
+  formula's own periodicity, so the round trip comes back hundreds of
+  grid cells off for realistic CONUS-scale Lambert parameters - reliably,
+  even at the grid's own origin, not an edge case. Flagged and left
+  `@Disabled` (`lambert_roundTrip_DOCUMENTS_A_LATENT_BUG`) rather than
+  silently fixed, same convention as `U_NUMx8`; see
+  `Grib2Projection.java`'s own comment on that line for the full
+  write-up, and ask before fixing it - it changes real decoded output
+  for any Lambert-conformal domain (e.g. NAM/RDPS-shaped grids).
+- **`Grib2MathUtilTest.java`** tests `Grib2MathUtil.roundTo`/`isInside` -
+  small, already-pure utility methods with no direct tests before.
+
+All eight dependency-free files (`Grib2RingSelection`, `Grib2NumericCodec`,
+`Grib2TimeFormat`, `Grib2DataDecode`, `Grib2Geodesy`, `Grib2XmlUtil`,
+`Grib2Projection`, `Grib2MathUtil`) went one step further than a same-file
+extraction, into their own files with zero external imports - see "No
+network access right now" above for why (it's what makes
+`run_pure_tests_offline.sh` possible at all). That's worth doing again
+for the next candidate: if a future pure extraction also turns out
+dependency-free, give it its own file the same way rather than leaving it
+inside `App.java`, so it adds to what can be verified offline too.
 
 When a piece of logic is worth testing but is tangled up in drawing code,
 real I/O, or mutable shared state: pull the decision/math into its own

@@ -92,4 +92,33 @@ class AppDelegatesToCodecTest {
 
     assertEquals(Grib2XmlUtil.xmlEscape("A & B <tag>"), app.xmlEscape("A & B <tag>"));
   }
+
+  @Test
+  void mathUtilHelpers_delegateToGrib2MathUtil () {
+    App app = GribTestSupport.newApp();
+
+    assertEquals(Grib2MathUtil.roundTo(7.3f, 5), app.roundTo(7.3f, 5));
+    assertEquals(Grib2MathUtil.isInside(5, 5, 0, 0, 10, 10), app.isInside(5, 5, 0, 0, 10, 10));
+  }
+
+  @Test
+  void projectionHelpers_delegateToGrib2Projection () {
+    App app = GribTestSupport.newApp();
+    // App's grid fields default to projection 0 with gridNx/gridNy = 0
+    // (unset until a real GRIB2 message is decoded) - set a plain 1-degree
+    // global grid directly so getLonLat/getIxIy have something real to
+    // divide by, matching Grib2ProjectionTest's own plainLatLonGrid().
+    app.gridTypeOfProjection = 0;
+    app.gridLa1 = -90; app.gridLo1 = -180;
+    app.gridLa2 = 90;  app.gridLo2 = 180;
+    app.gridNx = 360;  app.gridNy = 180;
+
+    Grib2Projection.GridConfig g = new Grib2Projection.GridConfig(
+      0, -90, -180, 90, 180, 360, 180,
+      0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0
+    );
+
+    assertArrayEquals(Grib2Projection.getLonLat(180, 90, g), app.getLonLat(180, 90), 0.0f);
+    assertArrayEquals(Grib2Projection.getIxIy(0, 0, g), app.getIxIy(0, 0), 0.0f);
+  }
 }

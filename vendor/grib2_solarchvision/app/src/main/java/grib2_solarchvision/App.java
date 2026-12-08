@@ -3851,181 +3851,25 @@ public class App extends PApplet {
     return graphic;
   }
 
+  // COORDINATE TRANSFORM - see Grib2Projection, a separate, dependency-free
+  // file that actually implements this now (all 4 projection types: plain
+  // lat/lon, rotated lat/lon, polar stereographic, Lambert conformal).
+  // currentGridConfig() bundles this instance's grid-definition fields
+  // into the GridConfig both getLonLat and getIxIy need.
+  private Grib2Projection.GridConfig currentGridConfig () {
+    return new Grib2Projection.GridConfig(
+      gridTypeOfProjection,
+      gridLa1, gridLo1, gridLa2, gridLo2,
+      gridNx, gridNy,
+      gridSouthLon, gridSouthLat, gridRotation,
+      gridLaD, gridLoV, gridDx, gridDy,
+      gridScanX, gridScanY, gridPCF,
+      gridFirstLatIn, gridSecondLatIn
+    );
+  }
+
   float[] getLonLat (float ix , float iy) {
-    float lon = 0;
-    float lat = 0;
-
-    if (gridTypeOfProjection == 0) { // Latitude/longitude
-
-      float lat1 = gridLa1;
-      float lon1 = gridLo1;
-
-      float lat2 = gridLa2;
-      float lon2 = gridLo2;
-
-      lon = ix * (lon2 - lon1) / PApplet.parseFloat(gridNx) + lon1;
-      lat = iy * (lat2 - lat1) / PApplet.parseFloat(gridNy) + lat1;
-    }
-
-    if (gridTypeOfProjection == 1) { // Rotated latitude/longitude
-
-      float lat1 = gridLa1;
-      float lon1 = gridLo1;
-
-      float lat2 = gridLa2;
-      float lon2 = gridLo2;
-
-      lon = ix * (lon2 - lon1) / PApplet.parseFloat(gridNx) + lon1;
-      lat = iy * (lat2 - lat1) / PApplet.parseFloat(gridNy) + lat1;
-
-      float t1 = 90 - gridSouthLon;
-      float t2 = -gridSouthLat - 90;
-      float t3 = gridRotation - 90;
-
-      float x = cos_ang(lat) * cos_ang(lon);
-      float y = cos_ang(lat) * sin_ang(lon);
-      float z = sin_ang(lat);
-
-      float t;
-
-      t = -t3;
-      {
-        float tmp_x = x * cos_ang(t) - y * sin_ang(t);
-        float tmp_y = y * cos_ang(t) + x * sin_ang(t);
-        float tmp_z = z;
-        x = tmp_x;
-        y = tmp_y;
-        z = tmp_z;
-      }
-
-      t = -t2;
-      {
-        float tmp_y = y * cos_ang(t) - z * sin_ang(t);
-        float tmp_z = z * cos_ang(t) + y * sin_ang(t);
-        float tmp_x = x;
-        x = tmp_x;
-        y = tmp_y;
-        z = tmp_z;
-      }
-
-      t = -t1;
-      {
-        float tmp_x = x * cos_ang(t) - y * sin_ang(t);
-        float tmp_y = y * cos_ang(t) + x * sin_ang(t);
-        float tmp_z = z;
-        x = tmp_x;
-        y = tmp_y;
-        z = tmp_z;
-      }
-
-      lat = asin_ang(z);
-      lon = atan2_ang(y, x);
-
-      if (lon < lon1) lon += 360;
-      else if (lon > lon2) lon -= 360;
-
-    }
-
-    if (gridTypeOfProjection == 20) { // Polar Stereographic Projection
-
-      float Lat1 = gridLa1;
-      float Lon1 = gridLo1;
-
-      float LatD = gridLaD;
-      float LonV = gridLoV;
-
-      float dx = gridDx;
-      float dy = gridDy;
-
-      if (gridScanX == 0) dx = -dx;
-      if (gridScanY == 0) dy = -dy;
-
-      float h = 1.0f;
-      if (gridPCF != 0) {
-        h = -1.0f;
-        LonV -= 180;
-      }
-
-      float de = (1.0f + sin_ang(abs(LatD))) * FLOAT_r_Earth_km;
-      float dr = de * cos_ang(Lat1) / (1 + h * sin_ang(Lat1));
-
-      float xp = -h * (sin_ang(Lon1 - LonV)) * dr / dx;
-      float yp = (cos_ang(Lon1 - LonV)) * dr / dy;
-
-      float de2 = de * de;
-
-      float di = (ix - xp) * dx;
-      float dj = (-iy - yp) * dy;
-      float dr2 = di * di + dj * dj;
-
-      lat = h * asin_ang((de2 - dr2) / (de2 + dr2));
-      lon = LonV + h * atan2_ang(di, -dj);
-
-      lon = (lon + 360) % 360;
-      if (lon > 180) lon -= 360;
-    }
-
-    if (gridTypeOfProjection == 30) { // Lambert Conformal Projection
-
-      float Lat1 = gridLa1;
-      float Lon1 = gridLo1;
-
-      float LatD = gridLaD;
-      float LonV = gridLoV;
-
-      float dx = gridDx;
-      float dy = gridDy;
-
-      if (gridScanX == 0) dx = -dx;
-      if (gridScanY == 0) dy = -dy;
-
-      float h = 1.0f;
-      if (gridPCF != 0) {
-        h = -1.0f;
-        LonV -= 180;
-      }
-
-      float latin1r = gridFirstLatIn;
-      float latin2r = gridSecondLatIn;
-
-      float n = 0;
-      if (abs(latin1r - latin2r) < 0.000000001f) {
-        n = sin_ang(latin1r);
-      }
-      else {
-        n = log(cos_ang(latin1r) / cos_ang(latin2r)) / log(tan_ang(45 + 0.5f * latin2r) / tan_ang(45 + 0.5f * latin1r));
-      }
-
-      float f = (cos_ang(latin1r) * pow(tan_ang(45 + 0.5f * latin1r), n)) / n;
-
-      float rho_ooo = FLOAT_r_Earth_km * f * pow(tan_ang(45 + 0.5f * Lat1), -n);
-      float rho_ref = FLOAT_r_Earth_km * f * pow(tan_ang(45 + 0.5f * LatD), -n);
-
-      float d_lon = Lon1 - LonV;
-
-      float theta_ooo = n * d_lon;
-
-      float startx = rho_ooo * sin_ang(theta_ooo);
-      float starty = rho_ref - rho_ooo * cos_ang(theta_ooo);
-
-      float y = starty - iy * dy;
-      float tmp = rho_ref - y;
-
-      float x = startx + ix * dx;
-      float theta_new = atan2_ang(x, tmp);
-      float rho_new = sqrt(x * x + tmp * tmp);
-      if (n < 0) rho_new *= -1;
-
-      lat = 2.0f * atan_ang(pow(FLOAT_r_Earth_km * f / rho_new, 1.0f / n)) - 90;
-      lon = LonV + theta_new / n;
-
-      lon = (lon + 360) % 360;
-      if (lon > 180) lon -= 360;
-    }
-
-    float[] P = {lon, lat};
-
-    return P;
+    return Grib2Projection.getLonLat(ix, iy, currentGridConfig());
   }
 
   // true when Section 3's "Resolution and component flags" byte for the
@@ -4071,195 +3915,14 @@ public class App extends PApplet {
     return result;
   }
 
+  // NOTE: Grib2Projection.getIxIy's own Lambert-conformal branch keeps a
+  // latent bug that was already here, unmodified by this extraction - see
+  // Grib2Projection.java's own comment on it, and
+  // Grib2ProjectionTest.lambert_roundTrip_DOCUMENTS_A_LATENT_BUG (left
+  // @Disabled, flagged rather than silently fixed - see that test's own
+  // comment for the full write-up and how it was found).
   float[] getIxIy (float lon, float lat) {
-    float ix = 0;
-    float iy = 0;
-
-    if (gridTypeOfProjection == 0) { // Latitude/longitude
-
-      float lat1 = gridLa1;
-      float lon1 = gridLo1;
-
-      float lat2 = gridLa2;
-      float lon2 = gridLo2;
-
-      // to work with something like GEPS
-      if (lon2 > 180) {
-        if (lon < 0) lon += 360;
-      }
-
-      ix = (lon - lon1) * gridNx / (lon2 - lon1);
-      iy = (lat - lat1) * gridNy / (lat2 - lat1);
-    }
-
-    if (gridTypeOfProjection == 1) { // Rotated latitude/longitude
-
-      float lat1 = gridLa1;
-      float lon1 = gridLo1;
-
-      float lat2 = gridLa2;
-      float lon2 = gridLo2;
-
-      float t1 = 90 - gridSouthLon;
-      float t2 = -gridSouthLat - 90;
-      float t3 = gridRotation - 90;
-
-      float x = cos_ang(lat) * cos_ang(lon);
-      float y = cos_ang(lat) * sin_ang(lon);
-      float z = sin_ang(lat);
-
-      float t;
-
-      t = t1;
-      {
-        float tmp_x = x * cos_ang(t) - y * sin_ang(t);
-        float tmp_y = y * cos_ang(t) + x * sin_ang(t);
-        float tmp_z = z;
-        x = tmp_x;
-        y = tmp_y;
-        z = tmp_z;
-      }
-
-      t = t2;
-      {
-        float tmp_y = y * cos_ang(t) - z * sin_ang(t);
-        float tmp_z = z * cos_ang(t) + y * sin_ang(t);
-        float tmp_x = x;
-        x = tmp_x;
-        y = tmp_y;
-        z = tmp_z;
-      }
-
-      t = t3;
-      {
-        float tmp_x = x * cos_ang(t) - y * sin_ang(t);
-        float tmp_y = y * cos_ang(t) + x * sin_ang(t);
-        float tmp_z = z;
-        x = tmp_x;
-        y = tmp_y;
-        z = tmp_z;
-      }
-
-      lat = asin_ang(z);
-      lon = atan2_ang(y, x);
-
-      if (lon < lon1) lon += 360;
-      else if (lon > lon2) lon -= 360;
-
-      ix = (lon - lon1) * gridNx / (lon2 - lon1);
-      iy = (lat - lat1) * gridNy / (lat2 - lat1);
-    }
-
-    if (gridTypeOfProjection == 20) { // Polar Stereographic Projection
-
-      float Lat1 = gridLa1;
-      float Lon1 = gridLo1;
-
-      float LatD = gridLaD;
-      float LonV = gridLoV;
-
-      float h = 1.0f;
-      if (gridPCF != 0) {
-        h = -1.0f;
-        LonV -= 180;
-      }
-
-      float dx = gridDx;
-      float dy = gridDy;
-
-      if (gridScanX == 0) dx = -dx;
-      if (gridScanY == 0) dy = -dy;
-
-      float de = (1.0f + sin_ang(abs(LatD))) * FLOAT_r_Earth_km;
-      float dr = de * cos_ang(Lat1) / (1 + h * sin_ang(Lat1));
-
-      float xp = -h * (sin_ang(Lon1 - LonV)) * dr / dx;
-      float yp = (cos_ang(Lon1 - LonV)) * dr / dy;
-
-      float de2 = de * de;
-
-      float M = sin_ang(lat / h);
-      float dr2 = de2 * (1 - M) / (1 + M);
-
-      float N = tan_ang((lon - LonV) / h);
-      float dj = -pow(dr2 / (N * N + 1), 0.5f);
-
-      float LonQ = (lon + 180) % 360;
-
-      if ((LonQ - LonV > -90) && (LonQ - LonV < 90)) dj *= -1;
-
-      float di = N * (-dj);
-
-      ix = (di / dx) + xp;
-      iy = -((dj / dy) + yp);
-    }
-
-    if (gridTypeOfProjection == 30) { // Lambert Conformal Projection
-
-      float Lat1 = gridLa1;
-      float Lon1 = gridLo1;
-
-      float LatD = gridLaD;
-      float LonV = gridLoV;
-
-      float dx = gridDx;
-      float dy = gridDy;
-
-      if (gridScanX == 0) dx = -dx;
-      if (gridScanY == 0) dy = -dy;
-
-      float h = 1.0f;
-      if (gridPCF != 0) {
-        h = -1.0f;
-        LonV -= 180;
-      }
-
-      float latin1r = gridFirstLatIn;
-      float latin2r = gridSecondLatIn;
-
-      float n = 0;
-      if (abs(latin1r - latin2r) < 0.000000001f) {
-        n = sin_ang(latin1r);
-      }
-      else {
-        n = log(cos_ang(latin1r) / cos_ang(latin2r)) / log(tan_ang(45 + 0.5f * latin2r) / tan_ang(45 + 0.5f * latin1r));
-      }
-
-      float f = (cos_ang(latin1r) * pow(tan_ang(45 + 0.5f * latin1r), n)) / n;
-
-      float rho_ooo = FLOAT_r_Earth_km * f * pow(tan_ang(45 + 0.5f * Lat1), -n);
-      float rho_ref = FLOAT_r_Earth_km * f * pow(tan_ang(45 + 0.5f * LatD), -n);
-
-      float d_lon = Lon1 - LonV;
-
-      float theta_ooo = n * d_lon;
-
-      float startx = rho_ooo * sin_ang(theta_ooo);
-      float starty = rho_ref - rho_ooo * cos_ang(theta_ooo);
-
-      lon = (lon + 180) % 360 + 180; // <<<<<<<<<<
-
-      float theta_new = n * (lon - LonV);
-
-      float rho_new = FLOAT_r_Earth_km * f / pow(tan_ang(0.5f * (lat + 90)), n);
-
-      if (n < 0) rho_new *= -1;
-
-      float tmp = rho_new * cos_ang(theta_new);
-
-      float x = tmp * tan_ang(theta_new);
-
-      ix = (x - startx) / dx;
-
-      float y = rho_ref - tmp;
-
-      iy = -(y - starty) / dy;
-    }
-
-    float[] P = {ix, iy};
-
-    return P;
-
+    return Grib2Projection.getIxIy(lon, lat, currentGridConfig());
   }
 
   // Debug-viewport-only screen<->grid-row helpers (used only by the local
@@ -4326,16 +3989,10 @@ public class App extends PApplet {
     return Grib2Geodesy.tanAng(a);
   }
 
+  // MATH UTIL - see Grib2MathUtil, a separate, dependency-free file that
+  // actually implements this now.
   float roundTo (float a, float b) {
-    float a_floor = (floor (a / (1.0f * b))) * b;
-    float a_ceil =  (ceil (a / (1.0f * b))) * b;
-    float c;
-    if ((a - a_floor) > (a_ceil - a)) {
-      c = a_ceil;
-    } else {
-      c = a_floor;
-    }
-    return c;
+    return Grib2MathUtil.roundTo(a, b);
   }
 
   String STRING_undefined = "N/A";
@@ -5112,8 +4769,7 @@ public class App extends PApplet {
   }
 
   int isInside (float x, float y, float x1, float y1, float x2, float y2) {
-    if ((x1 < x) && (x < x2) && (y1 < y) && (y < y2)) return 1;
-    else return 0;
+    return Grib2MathUtil.isInside(x, y, x1, y1, x2, y2);
   }
 
   // GEODESY - see Grib2Geodesy, a separate, dependency-free file that

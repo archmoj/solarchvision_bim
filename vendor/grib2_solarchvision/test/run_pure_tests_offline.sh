@@ -54,7 +54,9 @@ echo "==> Compiling the dependency-free production classes"
   "$MAIN_SRC/Grib2TimeFormat.java" \
   "$MAIN_SRC/Grib2DataDecode.java" \
   "$MAIN_SRC/Grib2Geodesy.java" \
-  "$MAIN_SRC/Grib2XmlUtil.java"
+  "$MAIN_SRC/Grib2XmlUtil.java" \
+  "$MAIN_SRC/Grib2Projection.java" \
+  "$MAIN_SRC/Grib2MathUtil.java"
 
 echo "==> Compiling the pure-function tests"
 "$JAVAC_BIN" -encoding UTF-8 -cp "$BUILD_DIR" -d "$BUILD_DIR" \
@@ -63,7 +65,9 @@ echo "==> Compiling the pure-function tests"
   "$TEST_SRC/Grib2TimeFormatTest.java" \
   "$TEST_SRC/Grib2DataDecodeTest.java" \
   "$TEST_SRC/Grib2GeodesyTest.java" \
-  "$TEST_SRC/Grib2XmlUtilTest.java"
+  "$TEST_SRC/Grib2XmlUtilTest.java" \
+  "$TEST_SRC/Grib2ProjectionTest.java" \
+  "$TEST_SRC/Grib2MathUtilTest.java"
 
 echo "==> Running tests"
 set +e
