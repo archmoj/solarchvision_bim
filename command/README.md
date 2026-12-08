@@ -1078,6 +1078,21 @@ SuperSphere m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? px=? py=? pz=? deg=? r=?
     | 19 | Torus Knot | `tkp`, `tkq`, `tkouter`, `tkinner`, `tktube` |
     | 20 | Supertoroid | `stouter`, `stinner`, `stvr`, `stur` |
     | 21 | Enneper Surface | `enex` |
+    | 22 | Double Cone | - |
+    | 23 | Rounded Barrel | `barrelaxial`* |
+    | 24 | Pinched Hourglass | `hourglassaxial`* |
+    | 25 | Twisted Paraboloid | `twistaxial`*, `twistamt`*, `twistpow`* |
+    | 26 | Morphing Superellipse Volcano | `volcmin`*, `volcmax`* |
+    | 27 | Quartic Double Saddle | - |
+    | 28 | Product-Sine Ripple | `rippfreq`* |
+    | 29 | Lissajous Pillow | `pillowfreq`* |
+    | 30 | Four-Spike Crater | `craterpow`* |
+
+    \* one-off `Parametric ...=?` override only - unlike every
+    shape-specific param above it, this one has no matching
+    `Creator ...` global-default command yet, so there's no way to
+    change its own default for every future shape short of typing the
+    key on each `Parametric` line.
 
     `u`/`v` (grid resolution) apply to every `n`, on top of whichever
     shape-specific params above apply to the one you picked.
@@ -1130,7 +1145,33 @@ SuperSphere m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? px=? py=? pz=? deg=? r=?
     an ordinary Torus; 21 is an Enneper Surface - the classic
     Enneper-Weierstrass minimal surface (the same zero-mean-curvature
     family as Scherk's Surface, but a single self-intersecting ruffled
-    square rather than a periodic tile).
+    square rather than a periodic tile); 22 is a Double Cone - two
+    cones joined tip-to-tip at the origin, swept around the same full
+    ring as 10/12/14 above but with a straight (rather than
+    hyperbolic/catenary/tractrix) radial profile; 23 is a Rounded
+    Barrel - a full ring whose radius shrinks smoothly away from the
+    waist as it moves along the axis, like a barrel's own curved
+    staves; 24 is a Pinched Hourglass - the same axial-shrink idea as
+    23 but inverted, so the radius is smallest at the waist and grows
+    outward instead, like two barrels joined rim-to-rim; 25 is a
+    Twisted Paraboloid - a saddle paraboloid whose own in-plane
+    rotation angle grows with position, so straight radial lines
+    through the origin come out as swirled spirals instead; 26 is a
+    Morphing Superellipse Volcano - a ring whose own cross-sectional
+    roundness (a superellipse exponent) morphs continuously from round
+    to square-like as it rises, tracing out a crater-like profile; 27
+    is a Quartic Double Saddle (z = (x^2-y^2)^2) - two saddle ridges
+    crossing at the origin, zero along both diagonals and rising
+    toward the straight edges; 28 is a Product-Sine Ripple
+    (z = sin(x\*y\*pi)/2) - a flat plate with a single diagonal-running
+    ripple crest, since x\*y is constant along hyperbolas through the
+    origin rather than along a straight line the way 4's own u+v/u-v
+    terms are; 29 is a Lissajous Pillow - a rounded, pillow-like lobe
+    whose own cos(x\*pi)/cos(y\*pi) difference-and-sum terms trace out
+    true Lissajous curves in cross-section; 30 is a Four-Spike Crater
+    (z = |x|^p \* |y|^p) - a flat plate rising to four symmetric
+    spikes, one at each corner, with a flat crater floor along both
+    the x and y axes.
     `u`/`v` set the surface's own grid resolution (segment counts along
     each parametric direction) and apply to every `n`. The remaining
     args are each read by only the one (or, for `hhyp`/`hcat` and
@@ -1167,10 +1208,28 @@ SuperSphere m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? px=? py=? pz=? deg=? r=?
     (major) superellipse roundness exponents, independent of each other;
     `enex` is Enneper Surface's own parameter-domain extent, how far the
     classic unbounded Enneper-Weierstrass parameters run before folding
-    into the surface's own self-intersecting ruffles
+    into the surface's own self-intersecting ruffles; `barrelaxial` is
+    Rounded Barrel's own axial stretch; `hourglassaxial` is Pinched
+    Hourglass's own independent axial stretch (kept separate from
+    `barrelaxial` the same way `hhyp`/`hcat` and `tmax`/`tmaxd` are each
+    kept independent above); `twistaxial`/`twistamt`/`twistpow` are
+    Twisted Paraboloid's own axial stretch, degree coefficient and
+    twist power (`twistpow=2` reproduces the same surface's own
+    steeper swirl variant at the same corner); `volcmin`/`volcmax` are
+    Morphing Superellipse Volcano's own roundness range - the lower and
+    upper ends of the real parameter range its own superellipse
+    exponent morphs across, from roundest (tallest ring) to most
+    square-like (shortest ring); `rippfreq` is Product-Sine Ripple's
+    own ripple frequency, multiplying x\*y before the sine sees it;
+    `pillowfreq` is Lissajous Pillow's own lobe frequency, multiplying
+    x and y before every cosine sees them; `craterpow` is Four-Spike
+    Crater's own spike exponent, the shared power |x| and |y| are each
+    raised to before multiplying (2 reproduces the plain x^2\*y^2
+    formula; lower values round the four corner spikes off, higher
+    values sharpen them)
 
 ```
-Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=? tkp=? tkq=? tkouter=? tkinner=? tktube=? stouter=? stinner=? stvr=? stur=? enex=?
+Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=? tkp=? tkq=? tkouter=? tkinner=? tktube=? stouter=? stinner=? stvr=? stur=? enex=? barrelaxial=? hourglassaxial=? twistaxial=? twistamt=? twistpow=? volcmin=? volcmax=? rippfreq=? pillowfreq=? craterpow=?
 ```
 
 -   `CUSHION`: Creates a cushion-like object
