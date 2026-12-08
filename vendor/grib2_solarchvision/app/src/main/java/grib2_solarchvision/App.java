@@ -11970,6 +11970,43 @@ public class App extends PApplet {
   // never for an ensemble domain regardless of km, since each point
   // there already costs ~DATA_numMembers samples and stays capped at
   // ring0+ring1 (5 points).
+  //
+  // The three decisions below are pulled out as their own pure
+  // functions (no field reads, same stationKm/isEnsemble inputs
+  // exportRunSamplesXML already has in scope) purely so they're unit-
+  // testable on their own - see RingSelectionTest - rather than only
+  // reachable by exercising the full XML export path. This
+  // mirrors solarchvision_bim's own convert_LocalToUTC extraction:
+  // same logic, same call site, just pulled out of the method that
+  // used to inline it.
+
+  // ring1 is included whenever km > 0 OR km == -1 (the "ring1, never
+  // ring2" sentinel) - it only needs the grid's own adjacency, not the
+  // requested km itself.
+  boolean wantsRing1 (float stationKm) {
+    return (stationKm > 0) || (stationKm == -1);
+  }
+
+  // ring2 is included only when km > 0 on a non-ensemble domain -
+  // never for km == -1, and never for an ensemble domain regardless
+  // of km (each ring2 point there already costs ~DATA_numMembers
+  // samples, so ensemble domains stay capped at ring0+ring1).
+  boolean wantsRing2 (float stationKm, boolean isEnsemble) {
+    return (stationKm > 0) && !isEnsemble;
+  }
+
+  // Total point count this station will export: ring0 (always 1) plus
+  // ring1 (4, if wantsRing1) plus ring2 (8, if wantsRing2) - i.e. 1,
+  // 5, or 13, per the comment above. Composed from the same two
+  // decisions exportRunSamplesXML itself gates on, so it can't drift
+  // out of sync with the real export path.
+  int ringPointCount (float stationKm, boolean isEnsemble) {
+    int count = 1; // ring0
+    if (wantsRing1(stationKm)) count += 4;
+    if (wantsRing2(stationKm, isEnsemble)) count += 8;
+    return count;
+  }
+
   void exportRunSamplesXML (
     float stationKm, float stationLat, float stationLon, String stationName, String outFile
   ) {
@@ -12071,9 +12108,10 @@ public class App extends PApplet {
     // stationAndNearbyPoints+= parsing comment) - ring1 only needs the
     // grid's own adjacency, not the requested km itself, so it's
     // included on the same condition as the km > 0 case. ring2 below
-    // stays gated on km > 0 specifically, so -1 never reaches it.
-    boolean wantsRing1 = (stationKm > 0) || (stationKm == -1);
-    boolean wantsRing2 = (stationKm > 0) && !isEnsemble;
+    // stays gated on km > 0 specifically, so -1 never reaches it. See
+    // wantsRing1/wantsRing2 just above exportRunSamplesXML.
+    boolean wantsRing1 = wantsRing1(stationKm);
+    boolean wantsRing2 = wantsRing2(stationKm, isEnsemble);
 
     if (wantsRing1) {
       if (stationSnapped) {
