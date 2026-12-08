@@ -7313,127 +7313,52 @@ public class App extends PApplet {
 
   }
 
+  // NUMERIC DECODE - see Grib2NumericCodec, a separate, dependency-free
+  // file (no Processing/Guava/etc. imports - see its own doc comment)
+  // that actually implements all of these now. Kept as same-named/
+  // same-signature instance methods here so every existing call site in
+  // this class/GRIB2CLASS (which calls them as bare unqualified names,
+  // resolving to the enclosing App instance) is unchanged - see
+  // AppDelegatesToCodecTest, which spot-checks that these agree with
+  // Grib2NumericCodec directly.
   int U_NUMx2 (int m2, int m1) {
-  return ((m2 << 8) + m1);
+    return Grib2NumericCodec.U_NUMx2(m2, m1);
   }
 
   int S_NUMx2 (int m2, int m1) {
-  long v = 0;
-
-  if (m2 < 128) {
-    v = (m2 << 8) + m1;
-  }
-  else {
-    m2 -= 128;
-    v = (m2 << 8) + m1;
-    v *= -1;
-  }
-
-  return (int) v;
+    return Grib2NumericCodec.S_NUMx2(m2, m1);
   }
 
   int U_NUMx4 (int m4, int m3, int m2, int m1) {
-  return ((m4 << 24) + (m3 << 16) + (m2 << 8) + m1);
+    return Grib2NumericCodec.U_NUMx4(m4, m3, m2, m1);
   }
 
   int S_NUMx4 (int m4, int m3, int m2, int m1) {
-  long v = 0;
-
-  if (m4 < 128) {
-    v = ((m4 << 24) + (m3 << 16) + (m2 << 8) + m1);
-  }
-  else {
-    m4 -= 128;
-    v = ((m4 << 24) + (m3 << 16) + (m2 << 8) + m1);
-    v *= -1;
-  }
-
-  return (int) v;
+    return Grib2NumericCodec.S_NUMx4(m4, m3, m2, m1);
   }
 
   long U_NUMx8 (int m8, int m7, int m6, int m5, int m4, int m3, int m2, int m1) {
-  return ((long) (m8 << 56) + (m7 << 48) + (m6 << 40) + (m5 << 32) + (m4 << 24) + (m3 << 16) + (m2 << 8) + m1);
+    return Grib2NumericCodec.U_NUMx8(m8, m7, m6, m5, m4, m3, m2, m1);
   }
 
   int U_NUMxI (int[] m) { // note: follows reverse rule as this: int m[0], int m[1], int m[2] ...
-
-  // _println(m);
-
-  long v = 0;
-
-  for (int i = 0; i < m.length; i++) {
-    v += m[i] << (m.length - 1 - i);
-  }
-
-  // _println(v);
-
-  return (int) v;
+    return Grib2NumericCodec.U_NUMxI(m);
   }
 
   int S_NUMxI (int[] m) { // note: follows reverse rule as this: int m[0], int m[1], int m[2] ...
-
-  // _println(m);
-
-  long v = 0;
-  int v_sign = 1;
-
-  if (m[0] < 1) {
-    v += m[0] << (m.length - 1);
-  }
-  else {
-    v += (m[0] - 1) << (m.length - 1);
-    v_sign = -1;
-  }
-
-  for (int i = 1; i < m.length; i++) {
-    v += m[i] << (m.length - 1 - i);
-  }
-
-  v *= v_sign;
-
-  // _println(v);
-
-  return (int) v;
+    return Grib2NumericCodec.S_NUMxI(m);
   }
 
   int getNthBit (Byte valByte, int posBit) {
-    int valInt = valByte >> (8 - (posBit + 1)) & 0x0001;
-
-    return valInt;
-
+    return Grib2NumericCodec.getNthBit(valByte, posBit);
   }
 
   String IntToBinary32 (int n) {
-    String s1 = Integer.toBinaryString(n);
-
-    String s2 = "";
-    for (int i = 0; i < 32 - s1.length(); i++) {
-      s2 += "0";
-    }
-    for (int i = 0; i < s1.length(); i++) {
-      s2 += s1.substring(i, i + 1);
-    }
-
-    return s2;
+    return Grib2NumericCodec.IntToBinary32(n);
   }
 
   float IEEE32 (String s) {
-    float v_sign = pow(-1, Integer.parseInt(s.substring(0, 1), 2));
-    // _println("v_sign", v_sign);
-
-    float v_exponent = Integer.parseInt(s.substring(1, 9), 2) - 127;
-    // _println("v_exponent", v_exponent);
-
-    float v_fraction = 0;
-    for (int i = 0; i < 23; i++) {
-      int q = Integer.parseInt(s.substring(9 + i, 10 + i), 2);
-      v_fraction += q * pow(2, -(i + 1));
-    }
-    v_fraction += 1;
-    // _println("v_fraction", v_fraction);
-
-    return v_sign * v_fraction * pow(2, v_exponent);
-
+    return Grib2NumericCodec.IEEE32(s);
   }
 
   int gridTypeOfProjection = 0;
@@ -11971,40 +11896,26 @@ public class App extends PApplet {
   // there already costs ~DATA_numMembers samples and stays capped at
   // ring0+ring1 (5 points).
   //
-  // The three decisions below are pulled out as their own pure
-  // functions (no field reads, same stationKm/isEnsemble inputs
-  // exportRunSamplesXML already has in scope) purely so they're unit-
-  // testable on their own - see RingSelectionTest - rather than only
-  // reachable by exercising the full XML export path. This
-  // mirrors solarchvision_bim's own convert_LocalToUTC extraction:
+  // The three decisions below live in Grib2RingSelection - a separate,
+  // dependency-free file (see its own doc comment) - specifically so
+  // they're unit-testable without needing App's/Processing's own
+  // dependency graph. These are same-named/same-signature wrappers so
+  // exportRunSamplesXML's call site (and anything else in this class)
+  // is unchanged - see AppDelegatesToCodecTest, which spot-checks that
+  // these agree with Grib2RingSelection directly. This mirrors
+  // solarchvision_bim's own convert_LocalToUTC extraction in spirit:
   // same logic, same call site, just pulled out of the method that
-  // used to inline it.
-
-  // ring1 is included whenever km > 0 OR km == -1 (the "ring1, never
-  // ring2" sentinel) - it only needs the grid's own adjacency, not the
-  // requested km itself.
+  // used to inline it (and, here, out of App itself).
   boolean wantsRing1 (float stationKm) {
-    return (stationKm > 0) || (stationKm == -1);
+    return Grib2RingSelection.wantsRing1(stationKm);
   }
 
-  // ring2 is included only when km > 0 on a non-ensemble domain -
-  // never for km == -1, and never for an ensemble domain regardless
-  // of km (each ring2 point there already costs ~DATA_numMembers
-  // samples, so ensemble domains stay capped at ring0+ring1).
   boolean wantsRing2 (float stationKm, boolean isEnsemble) {
-    return (stationKm > 0) && !isEnsemble;
+    return Grib2RingSelection.wantsRing2(stationKm, isEnsemble);
   }
 
-  // Total point count this station will export: ring0 (always 1) plus
-  // ring1 (4, if wantsRing1) plus ring2 (8, if wantsRing2) - i.e. 1,
-  // 5, or 13, per the comment above. Composed from the same two
-  // decisions exportRunSamplesXML itself gates on, so it can't drift
-  // out of sync with the real export path.
   int ringPointCount (float stationKm, boolean isEnsemble) {
-    int count = 1; // ring0
-    if (wantsRing1(stationKm)) count += 4;
-    if (wantsRing2(stationKm, isEnsemble)) count += 8;
-    return count;
+    return Grib2RingSelection.ringPointCount(stationKm, isEnsemble);
   }
 
   void exportRunSamplesXML (

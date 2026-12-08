@@ -66,17 +66,30 @@ confusing the first time you hit it).
 
 ### No network access right now (e.g. a sandboxed coding-agent session)?
 
-Unlike `solarchvision_bim`'s `test/fallback-junit/`, there is currently
-**no offline fallback here**. `./gradlew` needs `services.gradle.org`
-(wrapper distribution), Maven Central and the Gradle Plugin Portal (most
-dependencies), and `artifacts.unidata.ucar.edu` (the grib/netCDF
-dependency) - none of which are reachable from a sandbox with a fixed
-network allowlist. Vendoring the JUnit Jupiter jars under `libs/` (next to
-the already-vendored `grib-4.3.jar`/`gifAnimation.jar`) so at least the
-pure-function tests below can compile/run via plain `javac`/`java` is
-planned but not done yet. Until then: write and reason through tests as
-carefully as that constraint allows, but always get a real run (your own
-machine, or CI) before relying on a new test.
+`./gradlew` needs `services.gradle.org` (wrapper distribution), Maven
+Central and the Gradle Plugin Portal (most dependencies), and
+`artifacts.unidata.ucar.edu` (the grib/netCDF dependency) - none of which
+are reachable from a sandbox with a fixed network allowlist. Vendoring
+*all* of `App.java`'s own dependencies (Processing's core, Guava, the
+Unidata grib jar, `libaec-jna`, `slf4j-simple`) just to compile it offline
+isn't practical - but it also isn't necessary for the pure-function tests
+specifically:
+
+```sh
+./test/run_pure_tests_offline.sh
+```
+
+compiles and runs `NumericDecodeHelpersTest`/`RingSelectionTest` with
+nothing but a plain `javac`/`java` - no Gradle, no network, no Processing.
+This works because `Grib2NumericCodec.java` and `Grib2RingSelection.java`
+(the production files these two test classes exercise) were deliberately
+written with **zero external imports**, specifically so this is possible;
+see `test/fallback-junit/README.md` for exactly how. `Grib2DecodeTest`
+and `AppDelegatesToCodecTest` still need a real `App`/`GRIB2CLASS`
+(Processing), so they're Gradle-only - this fallback only ever covers the
+two dependency-free test classes, which is still real coverage for free
+in any sandbox, this session's own included. Prefer `./run_test.sh`
+whenever Gradle can actually reach its dependencies.
 
 ## Extending this: pull pure logic out first
 
@@ -86,20 +99,30 @@ sustainable path, same one used in `solarchvision_bim` (see its own
 `test/README.md`'s "Extending this" section, and the `convert_LocalToUTC`
 extraction it describes) and now used twice here:
 
-- **`RingSelectionTest.java`** tests `wantsRing1`/`wantsRing2`/
-  `ringPointCount` - three small pure methods pulled directly out of
-  `exportRunSamplesXML`'s inlined KM-ring logic, with no change to what
-  that method actually does.
-- **`NumericDecodeHelpersTest.java`** tests byte/bit-level decode helpers
-  (`U_NUMx2`, `S_NUMx2`, `U_NUMx4`, `S_NUMx4`, `U_NUMx8`, `U_NUMxI`,
-  `S_NUMxI`, `getNthBit`, `IntToBinary32`, `IEEE32`) that were *already*
-  pure (no field reads) but had no tests calling them directly - only
-  reachable indirectly through a full GRIB2 decode, where a regression in
-  any one of them would surface only as "the whole grid came out wrong"
-  rather than pointing at the actual broken function. (One of these,
-  `U_NUMx8`, turned out to have a real latent bug this way - see its
-  `@Disabled` test and comment for details - left flagged rather than
-  silently fixed, since that's a production behavior change, not a test.)
+- **`RingSelectionTest.java`** tests `Grib2RingSelection.wantsRing1`/
+  `wantsRing2`/`ringPointCount` - three small pure methods pulled directly
+  out of `exportRunSamplesXML`'s inlined KM-ring logic, with no change to
+  what that method actually does (`App` keeps same-named wrapper methods
+  delegating to them, so its own call site is unchanged).
+- **`NumericDecodeHelpersTest.java`** tests `Grib2NumericCodec`'s byte/
+  bit-level decode helpers (`U_NUMx2`, `S_NUMx2`, `U_NUMx4`, `S_NUMx4`,
+  `U_NUMx8`, `U_NUMxI`, `S_NUMxI`, `getNthBit`, `IntToBinary32`, `IEEE32`)
+  that were *already* pure (no field reads) but had no tests calling them
+  directly - only reachable indirectly through a full GRIB2 decode, where
+  a regression in any one of them would surface only as "the whole grid
+  came out wrong" rather than pointing at the actual broken function.
+  (One of these, `U_NUMx8`, turned out to have a real latent bug this way
+  - see its `@Disabled` test and comment for details - left flagged
+  rather than silently fixed, since that's a production behavior change,
+  not a test.)
+
+Both `Grib2RingSelection` and `Grib2NumericCodec` went one step further
+than a same-file extraction, into their own files with zero external
+imports - see "No network access right now" above for why (it's what
+makes `run_pure_tests_offline.sh` possible at all). That's worth doing
+again for the next candidate: if a future pure extraction also turns out
+dependency-free, give it its own file the same way rather than leaving it
+inside `App.java`, so it adds to what can be verified offline too.
 
 When a piece of logic is worth testing but is tangled up in drawing code,
 real I/O, or mutable shared state: pull the decision/math into its own
