@@ -8,6 +8,13 @@
 plugins {
     // Apply the application plugin to add support for building a CLI application in Java.
     id 'application'
+
+    // Coverage reporting - see the jacoco{}/jacocoTestReport{} blocks below.
+    // Unlike solarchvision_bim's test/install_jacoco.sh (which has to fetch
+    // and place jacocoagent.jar/jacococli.jar manually, since Processing's
+    // sketches aren't a normal Gradle project), this is a first-class
+    // Gradle plugin here - no separate jar-fetching step needed.
+    id 'jacoco'
 }
 
 repositories {
@@ -49,9 +56,94 @@ application {
     mainClass = 'grib2_solarchvision.App'
 }
 
+// Pin a known-good JaCoCo release rather than whatever the Gradle version
+// in use happens to default to, so the report format/behavior doesn't
+// shift out from under CI on an unrelated Gradle upgrade.
+jacoco {
+    toolVersion = "0.8.12"
+}
+
+jacocoTestReport {
+    // Report generation needs the coverage data test produces - without
+    // this, "./gradlew jacocoTestReport" on its own (without also running
+    // test first) would silently report 0% against stale or missing data.
+    dependsOn tasks.named('test')
+
+    reports {
+        xml.required = true   // machine-readable, for CI tooling (coverage-diff/badge actions)
+        html.required = true  // browsable, per-class, source-highlighted
+        csv.required = true   // same data, one row per class
+    }
+}
+
+// A quick instructions/branches/lines % summary straight in the console
+// after every test run - mirrors run_tests.sh's own awk-based summary over
+// coverage.csv, so you don't have to open the HTML report just to see the
+// headline numbers. Runs after jacocoTestReport so the CSV it reads always
+// exists and is current; reads it directly rather than re-deriving numbers
+// from the raw coverage data, so it can never disagree with the HTML/XML
+// reports generated alongside it.
+tasks.register('jacocoCoverageSummary') {
+    dependsOn tasks.named('jacocoTestReport')
+
+    doLast {
+        // layout.buildDirectory, not the deprecated "buildDir" property
+        // (this project already surfaces a "will be incompatible with
+        // Gradle 10" warning elsewhere - no reason to add another).
+        def csvFile = layout.buildDirectory.file('reports/jacoco/test/jacocoTestReport.csv').get().asFile
+        if (!csvFile.exists()) {
+            println "==> jacocoCoverageSummary: no coverage.csv found at ${csvFile} - skipping"
+            return
+        }
+
+        def lines = csvFile.readLines()
+        if (lines.size() <= 1) {
+            println "==> jacocoCoverageSummary: coverage.csv has no class rows - skipping"
+            return
+        }
+
+        long instrMissed = 0, instrCovered = 0
+        long branchMissed = 0, branchCovered = 0
+        long lineMissed = 0, lineCovered = 0
+
+        // Header: GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,
+        // BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,...
+        lines.drop(1).each { line ->
+            def cols = line.split(',')
+            instrMissed   += cols[3] as long
+            instrCovered  += cols[4] as long
+            branchMissed  += cols[5] as long
+            branchCovered += cols[6] as long
+            lineMissed    += cols[7] as long
+            lineCovered   += cols[8] as long
+        }
+
+        def pct = { covered, missed ->
+            long total = covered + missed
+            return total == 0 ? "n/a" : String.format("%5.1f%% (%d/%d)", 100.0 * covered / total, covered, total)
+        }
+
+        println "==> Coverage summary:"
+        println "      Instructions: ${pct(instrCovered, instrMissed)}"
+        println "      Branches:     ${pct(branchCovered, branchMissed)}"
+        println "      Lines:        ${pct(lineCovered, lineMissed)}"
+        def htmlIndex = layout.buildDirectory.file('reports/jacoco/test/html/index.html').get().asFile
+        println "==> Full report: ${htmlIndex}"
+    }
+}
+
+tasks.named('jacocoTestReport') {
+    finalizedBy tasks.named('jacocoCoverageSummary')
+}
+
 tasks.named('test') {
     // Use JUnit Platform for unit tests.
     useJUnitPlatform()
+
+    // Run the coverage report automatically on every test run - matches
+    // solarchvision_bim's run_tests.sh always generating one when JaCoCo is
+    // available, rather than requiring a separate command to remember.
+    finalizedBy tasks.named('jacocoTestReport')
 
     // Gradle's default console logging only prints per-test detail when a
     // test FAILS; a clean pass prints nothing beyond "BUILD SUCCESSFUL",

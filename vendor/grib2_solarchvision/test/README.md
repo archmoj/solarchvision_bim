@@ -107,6 +107,25 @@ small method first (same signature-in, value-out shape as the examples
 above), leave the call site calling it, then test the extracted piece.
 Don't try to unit-test the tangled version directly.
 
+## Coverage
+
+`app/build.gradle` applies Gradle's own `jacoco` plugin - no separate
+jar-fetching step the way `solarchvision_bim`'s `test/install_jacoco.sh`
+needs (Processing sketches aren't a normal Gradle project; this already
+is one). Every `./run_test.sh` run generates a report automatically
+(`test` is `finalizedBy jacocoTestReport`), and prints a quick
+instructions/branches/lines % summary straight to the console afterward -
+no extra command to remember. The full report lands under
+`app/build/reports/jacoco/test/`:
+
+- `html/index.html` - browsable, per-class, source-highlighted
+- `jacocoTestReport.xml` - machine-readable, for CI tooling (e.g. a
+  coverage-diff or badge action)
+- `jacocoTestReport.csv` - the same data, one row per class
+
+CI (`ci-cd.yml`'s `./gradlew build`) generates this on every push the same
+way, since `build` already runs `test`.
+
 ## Fixtures
 
 `app/src/test/resources/grib2_solarchvision/*.grib2` holds real, binary
