@@ -208,8 +208,18 @@ no extra command to remember. The full report lands under
   coverage-diff or badge action)
 - `jacocoTestReport.csv` - the same data, one row per class
 
-CI (`ci-cd.yml`'s `./gradlew build`) generates this on every push the same
-way, since `build` already runs `test`.
+CI (`ci-cd.yml`'s `build` job, `./gradlew build` step) generates this on
+every push the same way, since `build` already runs `test`. Two more
+steps right after it - `Publish coverage summary` and
+`Upload coverage report` - turn that into a PR-visible coverage table
+(instructions/branches/lines %, parsed from the same CSV
+`jacocoCoverageSummary` above reads) and an `coverage-report` build
+artifact (the HTML/XML/CSV report itself), mirroring
+`solarchvision_bim`'s own `ci.yml` "Publish coverage summary"/"Upload
+coverage report" steps - same CSV columns, same `awk` approach, since
+JaCoCo's CSV format is the same whether it comes from this project's
+Gradle plugin or `bim`'s `jacococli.jar`. Both run `if: always()`, so a
+failing PR still shows what was (and wasn't) covered.
 
 ## Fixtures
 
