@@ -8,3 +8,11 @@ null/
 node_modules
 src/solarchvision_bim/projects
 input/images/trees_raw/
+
+# render_sample_building.py's own scratch output (xml-export.yml's
+# render-sample-building job) - generated .svs scripts, the day's
+# downloaded merged-XML artifact, and the resulting screenshots. None of
+# this is source; see that script's own module docstring.
+command/sample-building/
+data/GRIB2/
+output/

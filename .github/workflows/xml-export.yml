@@ -467,3 +467,117 @@ jobs:
         # compared against what actually happened for its entire
         # horizon once that day arrives.
         retention-days: 16
+
+  # Not a production step - a small, deliberately simple proof that the
+  # whole pipeline (live weather data -> grib2_solarchvision's own
+  # decode/export -> solarchvision_bim's own ingestion via "Use
+  # Collection of Forecasts" -> a real rendered building) works end to
+  # end, not just that the merged XML files exist. One small sample
+  # building per location, each rendered headlessly the same
+  # USER=AUTO/RUN= way test/image/make_baseline.py already proves out
+  # for command/test/*.svs (test/image/README.md) - see
+  # .github/scripts/render_sample_building.py's own module docstring for
+  # why this deliberately isn't one of those fixed-baseline tests, and
+  # doesn't touch test/image/ at all.
+  #
+  # The 3 locations are phase 1's own 3 fixed stations
+  # (GLOBAL_AND_HIGH_RESOLUTION_FORECASTS.md's own "Phase 1 integration"
+  # section) - same coordinates input/coordinates/GRIB2.txt and
+  # vendor/grib2_solarchvision/test/grid/XML_config.txt already agree on,
+  # so every location this job asks for is guaranteed to actually appear
+  # in the merged XML (same station list "Use Collection of Forecasts"
+  # itself was validated against).
+  #
+  # Deliberately `needs: collect-all-models` with no `!cancelled()`
+  # override, unlike reconcile/repair-domains/collect-all-models above -
+  # this job SHOULD skip (GitHub's own implicit success() check on a
+  # plain `needs:` is exactly right here) if collect-all-models didn't
+  # actually produce real merged data, since there'd be nothing real to
+  # render; see docs/xml-export-ci-strategy.md's own "!cancelled()
+  # gotcha" section for why every other job above needs the opposite.
+  render-sample-building:
+    runs-on: ubuntu-latest
+    needs:
+      - collect-all-models
+    strategy:
+      fail-fast: false
+      matrix:
+        location:
+          # lat/lon match input/coordinates/GRIB2.txt (DMS) and
+          # vendor/grib2_solarchvision/test/grid/XML_config.txt's own
+          # stationAndNearbyPoints+= lines (decimal) exactly.
+          - { name: TORONTO_PEARSON_INTL_ON_CA, lat: 43.677222, lon: -79.630556 }
+          - { name: MONTREAL_DORVAL_QC_CA, lat: 45.466667, lon: -73.75 }
+          - { name: VANCOUVER_INTL_BC_CA, lat: 49.195, lon: -123.181944 }
+
+    env:
+      # Same Processing version/cache key/install steps as
+      # image-tests.yml's own generate-images job - see that job's own
+      # comments for why 4.5.2 specifically and why the portable-zip
+      # layout matters.
+      PROCESSING_VERSION: 4.5.2
+      PROCESSING_TAG: processing-1313-4.5.2
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.x'
+
+    - name: Cache Processing install
+      id: cache-processing
+      uses: actions/cache@v4
+      with:
+        path: ~/processing/${{ env.PROCESSING_VERSION }}
+        key: processing-${{ env.PROCESSING_VERSION }}-linux-x64
+
+    - name: Install Processing
+      if: steps.cache-processing.outputs.cache-hit != 'true'
+      run: |
+        curl -fL -o /tmp/processing.zip \
+          "https://github.com/processing/processing4/releases/download/${PROCESSING_TAG}/processing-${PROCESSING_VERSION}-linux-x64-portable.zip"
+        mkdir -p ~/processing
+        unzip -q /tmp/processing.zip -d /tmp/processing-extracted
+        mv /tmp/processing-extracted/Processing "$HOME/processing/${PROCESSING_VERSION}"
+
+    - name: Link repo directories into Processing's resolved base folder
+      run: |
+        CORE="$HOME/processing/${PROCESSING_VERSION}/lib/app/resources/core"
+        mkdir -p "$GITHUB_WORKSPACE/projects"
+        ln -sfn "$GITHUB_WORKSPACE/input" "$CORE/input"
+        ln -sfn "$GITHUB_WORKSPACE/command" "$CORE/command"
+        ln -sfn "$GITHUB_WORKSPACE/projects" "$CORE/projects"
+
+    - name: Download Merged Forecast XML
+      uses: actions/download-artifact@v7
+      with:
+        name: all-models-xml-output-bim
+        path: data/GRIB2
+
+    - name: Render Sample Building (${{ matrix.location.name }})
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 5
+        command: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" \
+          python3 .github/scripts/render_sample_building.py \
+          "${{ matrix.location.name }}" "${{ matrix.location.lat }}" "${{ matrix.location.lon }}" \
+          data/GRIB2 output/sample-building
+
+    - name: Upload Sample Building Render
+      uses: actions/upload-artifact@v6
+      with:
+        name: sample-building-${{ matrix.location.name }}-bim
+        path: output/sample-building/*.png
+        if-no-files-found: error
+        retention-days: 7

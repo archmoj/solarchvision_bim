@@ -3262,8 +3262,11 @@ around.
     current study
 -   `Use Collection of Forecasts <filename>`: same idea, for a
     `grib2_solarchvision` export instead of NAEFS - one file holding
-    every domain it covers (HRDPS, HRRR, RDPS, REPS, GDPS, GEPS, GFS),
-    merged into the current study the same way `Use NAEFS Forecast`
+    every domain the `xml-export.yml` pipeline that built it covers
+    today (HRDPS, HRRR, RDPS, REPS, GDPS, GEPS, GFS, RRFS, IFS - see
+    `GLOBAL_AND_HIGH_RESOLUTION_FORECASTS.md`'s own "Beyond phase 1"
+    section for what's decoded but not yet in that list), merged into
+    the current study the same way `Use NAEFS Forecast`
     merges NAEFS's own. Unlike NAEFS, there's no fixed per-station/
     per-date path to derive this one from, so a filename is required
     when run from a script or `RUN=`. Typed bare from the menu (no
