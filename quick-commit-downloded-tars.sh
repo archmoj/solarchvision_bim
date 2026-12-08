@@ -117,7 +117,19 @@ for tar_path in "${TAR_FILES[@]}"; do
     echo "=== Processing: $filename ==="
 
     # --- Repo-identity check, before anything is extracted ---
-    if tar -tzf "$tar_path" | grep -qx "$MARKER_NAME"; then
+    # Captured into a variable first, rather than piped straight into
+    # `grep -qx` - with `pipefail` on, a large tar listing (e.g. one
+    # whose content includes a sizeable generated source file) can have
+    # `grep -q` find its match and close the pipe before `tar` finishes
+    # writing the rest of the listing, which sends `tar` a SIGPIPE and
+    # makes the pipeline's own exit status reflect that (141) rather
+    # than grep's own success - a real, timing-dependent false
+    # "SKIPPING: no marker" seen directly while testing a tar for this
+    # exact repo. Capturing first via command substitution lets `tar`
+    # run to completion before anything reads or matches its output, so
+    # there's no pipe for an early match to close out from under it.
+    tar_listing="$(tar -tzf "$tar_path")"
+    if grep -qx "$MARKER_NAME" <<< "$tar_listing"; then
         marker_content="$(tar -xzf "$tar_path" -O -- "$MARKER_NAME")"
         marker_repo="$(normalize_repo_id "$marker_content")"
         if [ "$marker_repo" != "$CURRENT_REPO" ]; then
