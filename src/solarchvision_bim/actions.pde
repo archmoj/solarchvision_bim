@@ -2400,6 +2400,18 @@ void build_allActions() {
     UI_setTo_Create_Parametric(24);
   });
 
+  putAction("Twisted Paraboloid", () -> { // n=25: a paraboloid bowl given a position-dependent swirling twist; User3D.creatorTwistPower controls how steep the swirl is - 1 is archmoj/3dx-maxscript's Box_F.3dx preset, 2 is its own steeper Box_E.3dx variant
+    UI_setTo_Create_Parametric(25);
+  });
+
+  putAction("Morphing Superellipse Volcano", () -> { // n=26: stacked superellipse rings that morph from round to square as they rise, tracing a fluted volcano shape; ported from archmoj/3dx-maxscript's ROH.3dx preset
+    UI_setTo_Create_Parametric(26);
+  });
+
+  putAction("Quartic Double Saddle", () -> { // n=27: z=(u^2-v^2)^2 - zero along both diagonals, rising to a max of 1 at the middle of each straight edge; ported from archmoj/3dx-maxscript's Mesh-A5.3dx preset
+    UI_setTo_Create_Parametric(27);
+  });
+
   putAction("Tetra Wave Surface", () -> { // n=4: z = cos((u+v)*pi) - renamed from "Diagonal Wave Surface" - its own diagonal ripples pass through 4 of a cube's alternating (tetrahedral) vertices, (+-1,+-1,+-1)
     UI_setTo_Create_Parametric(4);
   });

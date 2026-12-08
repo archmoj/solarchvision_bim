@@ -511,6 +511,8 @@ class UI_menuBar {
       "Scherk's Surface",
       "Enneper Surface",
       "Tetra Wave Surface",
+      "Twisted Paraboloid",
+      "Quartic Double Saddle",
       ___divider___,
       // Same two formulas as above, normalized onto a unit sphere.
       "Tetra Sphere",
@@ -530,6 +532,7 @@ class UI_menuBar {
       "Double Cone",
       "Rounded Barrel",
       "Pinched Hourglass",
+      "Morphing Superellipse Volcano",
       ___divider___,
       // Ruled surfaces - not surfaces of revolution at all.
       "Helicoid",

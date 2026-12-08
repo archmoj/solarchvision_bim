@@ -1601,7 +1601,8 @@ class Create3D {
                                float torusOuterRadius, float torusInnerRadius, float seashellOuterRadius, float seashellInnerRadius,
                                float torusKnotP, float torusKnotQ, float torusKnotOuterRadius, float torusKnotInnerRadius, float torusKnotTubeRadius,
                                float supertoroidOuterRadius, float supertoroidInnerRadius, float supertoroidTubeRoundness, float supertoroidRingRoundness,
-                               float enneperExtent, float roundedBarrelAxialScale, float pinchedHourglassAxialScale) { // k (above) is no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by torusOuterRadius/torusInnerRadius instead (appended here rather than replacing k's own slot, so every existing caller's other positional arguments keep their same meaning and position). seashellTubeRatio (above) is no longer read either, for the same reason - n==18 Seashell now reads seashellOuterRadius/seashellInnerRadius instead, appended here at the very end rather than replacing seashellTubeRatio's own slot. torusKnotP..enneperExtent (n==19/20/21) are appended at the very end again, same "never renumber an existing positional argument" reasoning. roundedBarrelAxialScale/pinchedHourglassAxialScale (n==23/24) are appended at the very end once more.
+                               float enneperExtent, float roundedBarrelAxialScale, float pinchedHourglassAxialScale,
+                               float twistAxialScale, float twistAmount, float twistPower, float volcMin, float volcMax) { // k (above) is no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by torusOuterRadius/torusInnerRadius instead (appended here rather than replacing k's own slot, so every existing caller's other positional arguments keep their same meaning and position). seashellTubeRatio (above) is no longer read either, for the same reason - n==18 Seashell now reads seashellOuterRadius/seashellInnerRadius instead, appended here at the very end rather than replacing seashellTubeRatio's own slot. torusKnotP..enneperExtent (n==19/20/21) are appended at the very end again, same "never renumber an existing positional argument" reasoning. roundedBarrelAxialScale/pinchedHourglassAxialScale (n==23/24) are appended at the very end once more, and twistAxialScale..volcMax (n==25/26) once more after that - n==27 Quartic Double Saddle needs no knob of its own.
     beginScene3DChange();
 
 
@@ -1662,6 +1663,11 @@ class Create3D {
     float ENNEPER_EXTENT = enneperExtent; // n==21 "Enneper Surface" only - how far u/v (-1..1) are stretched before the classic unbounded Enneper-Weierstrass parameters see them
     float ROUNDED_BARREL_AXIAL_SCALE = roundedBarrelAxialScale; // n==23 "Rounded Barrel" only - how far v (-1..1) is stretched out before the radius profile sees it, same "stretch before the formula sees it" idea as REVOLUTION_HEIGHT_SCALE_10 above
     float PINCHED_HOURGLASS_AXIAL_SCALE = pinchedHourglassAxialScale; // n==24 "Pinched Hourglass" only - same idea as ROUNDED_BARREL_AXIAL_SCALE just above, for its own independent axial stretch
+    float TWIST_AXIAL_SCALE = twistAxialScale; // n==25 "Twisted Paraboloid" only - how far u/v (-1..1) are stretched out before the formula sees them, matching the real -2..2 domain the Box_F.3dx/Box_E.3dx presets this shape was ported from both used
+    float TWIST_AMOUNT = twistAmount; // n==25 "Twisted Paraboloid" only - the degree coefficient the position-dependent rotation angle is scaled by
+    float TWIST_POWER = twistPower; // n==25 "Twisted Paraboloid" only - the exponent the rotation angle's own (U*V) term is raised to before TWIST_AMOUNT scales it; 1 reproduces Box_F.3dx's own gentler swirl, 2 reproduces Box_E.3dx's own steeper one
+    float VOLCANO_MIN = volcMin; // n==26 "Morphing Superellipse Volcano" only - the lower end of v's own real range (the roundest, tallest ring)
+    float VOLCANO_MAX = volcMax; // n==26 "Morphing Superellipse Volcano" only - the upper end of v's own real range (the most square-like, shortest ring)
 
     // U/V grid resolution - a shared, generic User3D.creatorParametricStepsU/
     // V pair feeding every preset here (n=0..7, Torus included), replacing
@@ -2364,6 +2370,81 @@ class Create3D {
             x = axial24;
             y = radius24 * cos(theta24);
             z = radius24 * sin(theta24);
+          } else if (n == 25) { // "Twisted Paraboloid" - ported from
+                                 // archmoj/3dx-maxscript's Box_F.3dx
+                                 // preset (x=u*cos((u*v)*10deg)-
+                                 // v*sin((u*v)*10deg),
+                                 // y=v*cos((u*v)*10deg)+u*sin((u*v)*10deg),
+                                 // z=u^2+v^2-.25 there, u/v stretched
+                                 // from -1..1 out to the preset's own
+                                 // real -2..2 domain first) - (U,V) is
+                                 // (u,v) rotated by a position-dependent
+                                 // angle (TWIST_POWER=1, TWIST_AMOUNT
+                                 // degrees per unit of U*V) that grows
+                                 // away from the center, giving the flat
+                                 // paraboloid bowl beneath it (z=U^2+
+                                 // V^2-0.25) a swirling, vortex-like
+                                 // twist. Box_E.3dx's own steeper swirl
+                                 // (angle driven by (u*v)^2 instead of
+                                 // u*v) is the same shape with
+                                 // TWIST_POWER=2 instead of 1 - one
+                                 // knob reaching both of the source
+                                 // presets rather than two separate n
+                                 // values.
+            float bigU25 = u * TWIST_AXIAL_SCALE;
+            float bigV25 = v * TWIST_AXIAL_SCALE;
+            float angleDeg25 = pow(bigU25 * bigV25, TWIST_POWER) * TWIST_AMOUNT;
+            float theta25 = angleDeg25 * PI / 180.0;
+            x = bigU25 * cos(theta25) - bigV25 * sin(theta25);
+            y = bigV25 * cos(theta25) + bigU25 * sin(theta25);
+            z = bigU25 * bigU25 + bigV25 * bigV25 - 0.25;
+          } else if (n == 26) { // "Morphing Superellipse Volcano" -
+                                 // ported from archmoj/3dx-maxscript's
+                                 // ROH.3dx preset (u's own real domain
+                                 // is -180..180 degrees there, which
+                                 // already matches this codebase's own
+                                 // "u is the angle" convention exactly -
+                                 // u*PI here is u*180deg there, same
+                                 // conversion every other revolution
+                                 // preset uses; v's own real domain is
+                                 // 2..10, remapped from -1..1 here via
+                                 // VOLCANO_MIN/VOLCANO_MAX). For each
+                                 // ring (one fixed v), the superellipse
+                                 // (Lame curve) radius formula
+                                 // 1/(|sin|^v+|cos|^v)^(1/v) morphs from
+                                 // nearly circular (v near VOLCANO_MIN)
+                                 // to nearly square (v near VOLCANO_MAX)
+                                 // as v climbs, while z=((VOLCANO_MAX-v)
+                                 // *0.1)^2*0.5 stacks the roundest rings
+                                 // highest and the squarest ring flush
+                                 // at z=0 - together tracing a tapered,
+                                 // fluted volcano shape whose cross-
+                                 // section keeps morphing as it rises.
+            float theta26 = u * PI;
+            float vReal26 = VOLCANO_MIN + (v + 1.0) * 0.5 * (VOLCANO_MAX - VOLCANO_MIN);
+            float absSin26 = abs(sin(theta26));
+            float absCos26 = abs(cos(theta26));
+            float denom26 = pow(absSin26, vReal26) + pow(absCos26, vReal26);
+            float radius26 = (vReal26 * 0.1) / pow(denom26, 1.0 / vReal26);
+            x = cos(theta26) * radius26;
+            y = sin(theta26) * radius26;
+            z = pow((VOLCANO_MAX - vReal26) * 0.1, 2) * 0.5;
+          } else if (n == 27) { // "Quartic Double Saddle" - ported from
+                                 // archmoj/3dx-maxscript's Mesh-A5.3dx
+                                 // preset (x=u, y=v,
+                                 // z=((u+v)^2)*((u-v)^2) there, which is
+                                 // just (u^2-v^2)^2 multiplied out) -
+                                 // zero along both diagonals (u=v and
+                                 // u=-v, same lines n==15 Monkey Saddle's
+                                 // own three-fold symmetric ridges don't
+                                 // share), rising away from them to a
+                                 // max of 1 at the middle of each
+                                 // straight edge - two saddle ridges
+                                 // crossing, each the mirror of the
+                                 // other across the center.
+            x = u;
+            y = v;
+            z = (u * u - v * v) * (u * u - v * v);
           }
 
 

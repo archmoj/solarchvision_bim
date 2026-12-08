@@ -3071,6 +3071,18 @@ public void build_allActions() {
     UI_setTo_Create_Parametric(24);
   });
 
+  putAction("Twisted Paraboloid", () -> { // n=25: a paraboloid bowl given a position-dependent swirling twist; User3D.creatorTwistPower controls how steep the swirl is - 1 is archmoj/3dx-maxscript's Box_F.3dx preset, 2 is its own steeper Box_E.3dx variant
+    UI_setTo_Create_Parametric(25);
+  });
+
+  putAction("Morphing Superellipse Volcano", () -> { // n=26: stacked superellipse rings that morph from round to square as they rise, tracing a fluted volcano shape; ported from archmoj/3dx-maxscript's ROH.3dx preset
+    UI_setTo_Create_Parametric(26);
+  });
+
+  putAction("Quartic Double Saddle", () -> { // n=27: z=(u^2-v^2)^2 - zero along both diagonals, rising to a max of 1 at the middle of each straight edge; ported from archmoj/3dx-maxscript's Mesh-A5.3dx preset
+    UI_setTo_Create_Parametric(27);
+  });
+
   putAction("Tetra Wave Surface", () -> { // n=4: z = cos((u+v)*pi) - renamed from "Diagonal Wave Surface" - its own diagonal ripples pass through 4 of a cube's alternating (tetrahedral) vertices, (+-1,+-1,+-1)
     UI_setTo_Create_Parametric(4);
   });
@@ -11180,7 +11192,8 @@ class Create3D {
                                float torusOuterRadius, float torusInnerRadius, float seashellOuterRadius, float seashellInnerRadius,
                                float torusKnotP, float torusKnotQ, float torusKnotOuterRadius, float torusKnotInnerRadius, float torusKnotTubeRadius,
                                float supertoroidOuterRadius, float supertoroidInnerRadius, float supertoroidTubeRoundness, float supertoroidRingRoundness,
-                               float enneperExtent, float roundedBarrelAxialScale, float pinchedHourglassAxialScale) { // k (above) is no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by torusOuterRadius/torusInnerRadius instead (appended here rather than replacing k's own slot, so every existing caller's other positional arguments keep their same meaning and position). seashellTubeRatio (above) is no longer read either, for the same reason - n==18 Seashell now reads seashellOuterRadius/seashellInnerRadius instead, appended here at the very end rather than replacing seashellTubeRatio's own slot. torusKnotP..enneperExtent (n==19/20/21) are appended at the very end again, same "never renumber an existing positional argument" reasoning. roundedBarrelAxialScale/pinchedHourglassAxialScale (n==23/24) are appended at the very end once more.
+                               float enneperExtent, float roundedBarrelAxialScale, float pinchedHourglassAxialScale,
+                               float twistAxialScale, float twistAmount, float twistPower, float volcMin, float volcMax) { // k (above) is no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by torusOuterRadius/torusInnerRadius instead (appended here rather than replacing k's own slot, so every existing caller's other positional arguments keep their same meaning and position). seashellTubeRatio (above) is no longer read either, for the same reason - n==18 Seashell now reads seashellOuterRadius/seashellInnerRadius instead, appended here at the very end rather than replacing seashellTubeRatio's own slot. torusKnotP..enneperExtent (n==19/20/21) are appended at the very end again, same "never renumber an existing positional argument" reasoning. roundedBarrelAxialScale/pinchedHourglassAxialScale (n==23/24) are appended at the very end once more, and twistAxialScale..volcMax (n==25/26) once more after that - n==27 Quartic Double Saddle needs no knob of its own.
     beginScene3DChange();
 
 
@@ -11241,6 +11254,11 @@ class Create3D {
     float ENNEPER_EXTENT = enneperExtent; // n==21 "Enneper Surface" only - how far u/v (-1..1) are stretched before the classic unbounded Enneper-Weierstrass parameters see them
     float ROUNDED_BARREL_AXIAL_SCALE = roundedBarrelAxialScale; // n==23 "Rounded Barrel" only - how far v (-1..1) is stretched out before the radius profile sees it, same "stretch before the formula sees it" idea as REVOLUTION_HEIGHT_SCALE_10 above
     float PINCHED_HOURGLASS_AXIAL_SCALE = pinchedHourglassAxialScale; // n==24 "Pinched Hourglass" only - same idea as ROUNDED_BARREL_AXIAL_SCALE just above, for its own independent axial stretch
+    float TWIST_AXIAL_SCALE = twistAxialScale; // n==25 "Twisted Paraboloid" only - how far u/v (-1..1) are stretched out before the formula sees them, matching the real -2..2 domain the Box_F.3dx/Box_E.3dx presets this shape was ported from both used
+    float TWIST_AMOUNT = twistAmount; // n==25 "Twisted Paraboloid" only - the degree coefficient the position-dependent rotation angle is scaled by
+    float TWIST_POWER = twistPower; // n==25 "Twisted Paraboloid" only - the exponent the rotation angle's own (U*V) term is raised to before TWIST_AMOUNT scales it; 1 reproduces Box_F.3dx's own gentler swirl, 2 reproduces Box_E.3dx's own steeper one
+    float VOLCANO_MIN = volcMin; // n==26 "Morphing Superellipse Volcano" only - the lower end of v's own real range (the roundest, tallest ring)
+    float VOLCANO_MAX = volcMax; // n==26 "Morphing Superellipse Volcano" only - the upper end of v's own real range (the most square-like, shortest ring)
 
     // U/V grid resolution - a shared, generic User3D.creatorParametricStepsU/
     // V pair feeding every preset here (n=0..7, Torus included), replacing
@@ -11943,6 +11961,81 @@ class Create3D {
             x = axial24;
             y = radius24 * cos(theta24);
             z = radius24 * sin(theta24);
+          } else if (n == 25) { // "Twisted Paraboloid" - ported from
+                                 // archmoj/3dx-maxscript's Box_F.3dx
+                                 // preset (x=u*cos((u*v)*10deg)-
+                                 // v*sin((u*v)*10deg),
+                                 // y=v*cos((u*v)*10deg)+u*sin((u*v)*10deg),
+                                 // z=u^2+v^2-.25 there, u/v stretched
+                                 // from -1..1 out to the preset's own
+                                 // real -2..2 domain first) - (U,V) is
+                                 // (u,v) rotated by a position-dependent
+                                 // angle (TWIST_POWER=1, TWIST_AMOUNT
+                                 // degrees per unit of U*V) that grows
+                                 // away from the center, giving the flat
+                                 // paraboloid bowl beneath it (z=U^2+
+                                 // V^2-0.25) a swirling, vortex-like
+                                 // twist. Box_E.3dx's own steeper swirl
+                                 // (angle driven by (u*v)^2 instead of
+                                 // u*v) is the same shape with
+                                 // TWIST_POWER=2 instead of 1 - one
+                                 // knob reaching both of the source
+                                 // presets rather than two separate n
+                                 // values.
+            float bigU25 = u * TWIST_AXIAL_SCALE;
+            float bigV25 = v * TWIST_AXIAL_SCALE;
+            float angleDeg25 = pow(bigU25 * bigV25, TWIST_POWER) * TWIST_AMOUNT;
+            float theta25 = angleDeg25 * PI / 180.0f;
+            x = bigU25 * cos(theta25) - bigV25 * sin(theta25);
+            y = bigV25 * cos(theta25) + bigU25 * sin(theta25);
+            z = bigU25 * bigU25 + bigV25 * bigV25 - 0.25f;
+          } else if (n == 26) { // "Morphing Superellipse Volcano" -
+                                 // ported from archmoj/3dx-maxscript's
+                                 // ROH.3dx preset (u's own real domain
+                                 // is -180..180 degrees there, which
+                                 // already matches this codebase's own
+                                 // "u is the angle" convention exactly -
+                                 // u*PI here is u*180deg there, same
+                                 // conversion every other revolution
+                                 // preset uses; v's own real domain is
+                                 // 2..10, remapped from -1..1 here via
+                                 // VOLCANO_MIN/VOLCANO_MAX). For each
+                                 // ring (one fixed v), the superellipse
+                                 // (Lame curve) radius formula
+                                 // 1/(|sin|^v+|cos|^v)^(1/v) morphs from
+                                 // nearly circular (v near VOLCANO_MIN)
+                                 // to nearly square (v near VOLCANO_MAX)
+                                 // as v climbs, while z=((VOLCANO_MAX-v)
+                                 // *0.1)^2*0.5 stacks the roundest rings
+                                 // highest and the squarest ring flush
+                                 // at z=0 - together tracing a tapered,
+                                 // fluted volcano shape whose cross-
+                                 // section keeps morphing as it rises.
+            float theta26 = u * PI;
+            float vReal26 = VOLCANO_MIN + (v + 1.0f) * 0.5f * (VOLCANO_MAX - VOLCANO_MIN);
+            float absSin26 = abs(sin(theta26));
+            float absCos26 = abs(cos(theta26));
+            float denom26 = pow(absSin26, vReal26) + pow(absCos26, vReal26);
+            float radius26 = (vReal26 * 0.1f) / pow(denom26, 1.0f / vReal26);
+            x = cos(theta26) * radius26;
+            y = sin(theta26) * radius26;
+            z = pow((VOLCANO_MAX - vReal26) * 0.1f, 2) * 0.5f;
+          } else if (n == 27) { // "Quartic Double Saddle" - ported from
+                                 // archmoj/3dx-maxscript's Mesh-A5.3dx
+                                 // preset (x=u, y=v,
+                                 // z=((u+v)^2)*((u-v)^2) there, which is
+                                 // just (u^2-v^2)^2 multiplied out) -
+                                 // zero along both diagonals (u=v and
+                                 // u=-v, same lines n==15 Monkey Saddle's
+                                 // own three-fold symmetric ridges don't
+                                 // share), rising away from them to a
+                                 // max of 1 at the middle of each
+                                 // straight edge - two saddle ridges
+                                 // crossing, each the mirror of the
+                                 // other across the center.
+            x = u;
+            y = v;
+            z = (u * u - v * v) * (u * u - v * v);
           }
 
 
@@ -24745,9 +24838,9 @@ public String __PARAMETRIC__ (String[] parts) {
     // their own u only covers half the domain to begin with.
     int defaultStepsU = 24;
     int defaultStepsV = 24;
-    if ((n == 0) || (n == 4) || (n == 5) || (n == 6) || (n == 7) || (n == 8) || (n == 9) || (n == 10) || (n == 11) || (n == 12) || (n == 13) || (n == 14) || (n == 17) || (n == 18) || (n == 19) || (n == 20) || (n == 21) || (n == 22) || (n == 23) || (n == 24)) {
+    if ((n == 0) || (n == 4) || (n == 5) || (n == 6) || (n == 7) || (n == 8) || (n == 9) || (n == 10) || (n == 11) || (n == 12) || (n == 13) || (n == 14) || (n == 17) || (n == 18) || (n == 19) || (n == 20) || (n == 21) || (n == 22) || (n == 23) || (n == 24) || (n == 26)) {
       defaultStepsV = 36;
-      defaultStepsU = ((n == 0) || (n == 6) || (n == 8) || (n == 9)) ? 24 : 36; // n==19/20/21/22/23/24 all use the full -1..1 u domain like n==7/18, not the half-width n==0/6/8/9 use, so they're bumped on both axes too
+      defaultStepsU = ((n == 0) || (n == 6) || (n == 8) || (n == 9)) ? 24 : 36; // n==19/20/21/22/23/24/26 all use the full -1..1 u domain like n==7/18, not the half-width n==0/6/8/9 use, so they're bumped on both axes too - n==25/27 are open quad plates, not closed revolutions, so they're left at the baseline like n==2/3 Egg-Crate/Saddle
     }
     int u = getI(p, "u", defaultStepsU);
     int v = getI(p, "v", defaultStepsV);
@@ -24786,6 +24879,11 @@ public String __PARAMETRIC__ (String[] parts) {
     float enex = getF(p, "enex", 0.735f); // n==21 Enneper Surface - how far u/v are stretched before the classic unbounded Enneper-Weierstrass parameters see them; larger values fold into more self-intersecting ruffles - brought down from an original 1.8 (which, growing cubically, put the shape's own width/depth at 5.7x the nominal dx/dy box) so it sits right at the nominal box (reaches 1.00x the nominal half-extent) instead, at the cost of a gentler ruffle by default
     float barrelaxial = getF(p, "barrelaxial", 2); // n==23 Rounded Barrel - how far v is stretched before the radius profile sees it, matching the real axial half-width (2) the Mesh-D1.3dx preset this shape was ported from used
     float hourglassaxial = getF(p, "hourglassaxial", 2); // n==24 Pinched Hourglass - same idea as barrelaxial just above, for its own independent axial stretch (Mesh-D2.3dx's own real axial half-width, also 2)
+    float twistaxial = getF(p, "twistaxial", 2); // n==25 Twisted Paraboloid - how far u/v are stretched before the formula sees them, matching the real -2..2 domain Box_F.3dx/Box_E.3dx both used
+    float twistamt = getF(p, "twistamt", 10); // n==25 Twisted Paraboloid - the degree coefficient the position-dependent rotation angle is scaled by
+    float twistpow = getF(p, "twistpow", 1); // n==25 Twisted Paraboloid - the exponent on the rotation angle's own (U*V) term; 1 is Box_F.3dx's own gentler swirl, 2 is Box_E.3dx's own steeper one
+    float volcmin = getF(p, "volcmin", 2); // n==26 Morphing Superellipse Volcano - the lower end of v's own real range (the roundest, tallest ring)
+    float volcmax = getF(p, "volcmax", 10); // n==26 Morphing Superellipse Volcano - the upper end of v's own real range (the most square-like, shortest ring)
 
     // A second tier of the same idea, for 4 shapes whose own constants
     // used to be bare, unnamed inline literals rather than named locals
@@ -24801,11 +24899,12 @@ public String __PARAMETRIC__ (String[] parts) {
         Create3D.add_ParametricSurface(m, tes, lyr, vsb, wgt, clz, x, y, z, 0.5f * dx, 0.5f * dy, 0.5f * dz, n, r, k, u, v,
                                         hdome, hhyp, turns, hcat, tmax, swidth, tmaxd, twist, sturns, sgrowth, shs, stube,
                                         domefreq, eggamp, monkeycoef, conoidline, conoidarch, router, rinner, souter, sinner,
-                                        tkp, tkq, tkouter, tkinner, tktube, stouter, stinner, stvr, stur, enex, barrelaxial, hourglassaxial);
+                                        tkp, tkq, tkouter, tkinner, tktube, stouter, stinner, stvr, stur, enex, barrelaxial, hourglassaxial,
+                                        twistaxial, twistamt, twistpow, volcmin, volcmax);
     }
     }
     else {
-    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=? tkp=? tkq=? tkouter=? tkinner=? tktube=? stouter=? stinner=? stvr=? stur=? enex=? barrelaxial=? hourglassaxial=?";
+    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=? tkp=? tkq=? tkouter=? tkinner=? tktube=? stouter=? stinner=? stvr=? stur=? enex=? barrelaxial=? hourglassaxial=? twistaxial=? twistamt=? twistpow=? volcmin=? volcmax=?";
     UI_setTo_Create_Parametric(0);
     }
     return hint;
@@ -98930,6 +99029,8 @@ class UI_menuBar {
       "Scherk's Surface",
       "Enneper Surface",
       "Tetra Wave Surface",
+      "Twisted Paraboloid",
+      "Quartic Double Saddle",
       ___divider___,
       // Same two formulas as above, normalized onto a unit sphere.
       "Tetra Sphere",
@@ -98949,6 +99050,7 @@ class UI_menuBar {
       "Double Cone",
       "Rounded Barrel",
       "Pinched Hourglass",
+      "Morphing Superellipse Volcano",
       ___divider___,
       // Ruled surfaces - not surfaces of revolution at all.
       "Helicoid",
