@@ -1,0 +1,3 @@
+[submodule "vendor/grib2_solarchvision"]
+	path = vendor/grib2_solarchvision
+	url = https://github.com/archmoj/grib2_solarchvision.git
