@@ -3,7 +3,7 @@
 `grib2_solarchvision` (vendored at
 [`vendor/grib2_solarchvision/`](vendor/grib2_solarchvision/)) downloads
 and decodes raw gridded weather and ensemble-forecast data directly
-from Environment Canada, NOAA, and (planned) ECMWF, and can export
+from Environment Canada, NOAA, and ECMWF, and can export
 what it decodes as self-contained XML files, one per requested
 location per model run. This document describes that export's design:
 the file layout, the schema, how fallback sampling works, and the
@@ -18,14 +18,21 @@ the existing NAEFS feature already populates (see
 Two tiers of domain are covered, and they matter for different
 reasons:
 
--   **Global** - GDPS, GEPS, GFS (and, planned, GEFS and ECMWF's IFS).
-    These cover the entire planet, the same general tier NAEFS's own
-    GEPS/GEFS data is already built from - the gain here is being able
-    to query *any* point on that grid, not just one of NAEFS's 539
-    predefined bulletin stations.
--   **High resolution** - HRDPS, HRRR, RDPS, REPS. Regional domains at
-    a resolution NAEFS's global-ensemble-only design can never reach,
-    since NAEFS has no regional tier at all.
+-   **Global** - GDPS, GEPS, GFS, and ECMWF's IFS. These cover the
+    entire planet, the same general tier NAEFS's own GEPS/GEFS data is
+    already built from - the gain here is being able to query *any*
+    point on that grid, not just one of NAEFS's 539 predefined
+    bulletin stations. GEFS is decoded by `grib2_solarchvision` too,
+    but currently as a single member rather than the full ensemble,
+    and isn't in this project's own XML-export matrix yet (see
+    [Beyond phase 1](#beyond-phase-1) below).
+-   **High resolution** - HRDPS, HRRR, RDPS, REPS, and RRFS. Regional
+    domains at a resolution NAEFS's global-ensemble-only design can
+    never reach, since NAEFS has no regional tier at all. REFS
+    (RRFS's own ensemble companion, four separate regional domains -
+    CONUS/AK/HI/PR) is decoded too, but also not yet in this
+    project's own XML-export matrix - see the same section below for
+    why.
 
 Neither tier is a replacement for NAEFS - the plan is for both to feed
 the same data array `solarchvision_bim`'s existing analysis and
@@ -33,11 +40,13 @@ scheduling features already consume, so those features keep working
 unchanged while gaining access to this richer, higher-resolution,
 planet-wide picture alongside NAEFS, not instead of it.
 
-For what each of these seven domains actually is - operating center,
+For what each of these nine domains actually is - operating center,
 native resolution, how often it runs, ensemble size where relevant,
 and a few operational quirks worth knowing (GDPS/GEPS's own slower
 run cadence, GFS's non-constant time step, why HRRR's reach depends
-on which cycle you ask for) - see [`vendor/grib2_solarchvision`'s own
+on which cycle you ask for, RRFS's own missing grib-filter CGI, why
+IFS's full reach is a 00Z/12Z-only thing) - see
+[`vendor/grib2_solarchvision`'s own
 README](vendor/grib2_solarchvision/README.md#supported-forecast-models).
 
 # Table of contents
@@ -371,10 +380,21 @@ file trimmed down to its ring0 samples at one forecast hour.
 
 # Beyond phase 1
 
--   Growing domain coverage further: GEFS and ECMWF's IFS directly
-    (both currently absent - only GEPS, REPS, GDPS, RDPS, HRDPS, GFS,
-    and HRRR are decoded today). The forecast window itself is no
-    longer the gap it once was - GEPS and GFS already reach 384h (16
+-   Growing domain coverage further: GEFS and REFS (RRFS's ensemble
+    companion) directly - both decoded by `grib2_solarchvision`
+    already, but neither wired into this project's own XML-export
+    matrix yet, GEFS because it's currently a single-member decode
+    rather than the full ensemble, REFS because its own four separate
+    regional domains (CONUS/AK/HI/PR) would roughly double that
+    matrix's own daily job count on their own. RRFS and IFS (ECMWF's
+    "European model") were the domains actually missing when this was
+    last written; both were added to the matrix since, and - needing
+    no ingestion-side change at all - start showing up in
+    `Use Collection of Forecasts <filename>` automatically, the same
+    first-come-first-served way any new `model_id` already does (see
+    phase 1's own bullet on that above). GDPS, GEPS, GFS, HRDPS, HRRR,
+    RDPS, REPS, RRFS, and IFS are decoded and exported today. The
+    forecast window itself is no longer the gap it once was - GEPS and GFS already reach 384h (16
     days, matching NAEFS's own reach); GDPS reaches 240h (10 days),
     its own real maximum rather than a 16-day target, since GDPS is
     deterministic and doesn't run that far out at all. GEPS does
