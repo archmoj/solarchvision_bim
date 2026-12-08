@@ -2392,6 +2392,14 @@ void build_allActions() {
     UI_setTo_Create_Parametric(22);
   });
 
+  putAction("Rounded Barrel", () -> { // n=23: x=v*2, y=(1/(1+x^2))*cos(u*pi), z=(1/(1+x^2))*sin(u*pi) - widest at the middle, tapering smoothly toward both ends without reaching zero; ported from archmoj/3dx-maxscript's Mesh-D1.3dx preset
+    UI_setTo_Create_Parametric(23);
+  });
+
+  putAction("Pinched Hourglass", () -> { // n=24: x=v*2, y=(1-(1/(1+x^2)))*cos(u*pi), z=(1-(1/(1+x^2)))*sin(u*pi) - pinched to a point at the middle, widening smoothly toward both ends - the exact complement of n=23 Rounded Barrel; ported from archmoj/3dx-maxscript's Mesh-D2.3dx preset
+    UI_setTo_Create_Parametric(24);
+  });
+
   putAction("Tetra Wave Surface", () -> { // n=4: z = cos((u+v)*pi) - renamed from "Diagonal Wave Surface" - its own diagonal ripples pass through 4 of a cube's alternating (tetrahedral) vertices, (+-1,+-1,+-1)
     UI_setTo_Create_Parametric(4);
   });

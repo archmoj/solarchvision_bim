@@ -3063,6 +3063,14 @@ public void build_allActions() {
     UI_setTo_Create_Parametric(22);
   });
 
+  putAction("Rounded Barrel", () -> { // n=23: x=v*2, y=(1/(1+x^2))*cos(u*pi), z=(1/(1+x^2))*sin(u*pi) - widest at the middle, tapering smoothly toward both ends without reaching zero; ported from archmoj/3dx-maxscript's Mesh-D1.3dx preset
+    UI_setTo_Create_Parametric(23);
+  });
+
+  putAction("Pinched Hourglass", () -> { // n=24: x=v*2, y=(1-(1/(1+x^2)))*cos(u*pi), z=(1-(1/(1+x^2)))*sin(u*pi) - pinched to a point at the middle, widening smoothly toward both ends - the exact complement of n=23 Rounded Barrel; ported from archmoj/3dx-maxscript's Mesh-D2.3dx preset
+    UI_setTo_Create_Parametric(24);
+  });
+
   putAction("Tetra Wave Surface", () -> { // n=4: z = cos((u+v)*pi) - renamed from "Diagonal Wave Surface" - its own diagonal ripples pass through 4 of a cube's alternating (tetrahedral) vertices, (+-1,+-1,+-1)
     UI_setTo_Create_Parametric(4);
   });
@@ -11172,7 +11180,7 @@ class Create3D {
                                float torusOuterRadius, float torusInnerRadius, float seashellOuterRadius, float seashellInnerRadius,
                                float torusKnotP, float torusKnotQ, float torusKnotOuterRadius, float torusKnotInnerRadius, float torusKnotTubeRadius,
                                float supertoroidOuterRadius, float supertoroidInnerRadius, float supertoroidTubeRoundness, float supertoroidRingRoundness,
-                               float enneperExtent) { // k (above) is no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by torusOuterRadius/torusInnerRadius instead (appended here rather than replacing k's own slot, so every existing caller's other positional arguments keep their same meaning and position). seashellTubeRatio (above) is no longer read either, for the same reason - n==18 Seashell now reads seashellOuterRadius/seashellInnerRadius instead, appended here at the very end rather than replacing seashellTubeRatio's own slot. torusKnotP..enneperExtent (n==19/20/21) are appended at the very end again, same "never renumber an existing positional argument" reasoning.
+                               float enneperExtent, float roundedBarrelAxialScale, float pinchedHourglassAxialScale) { // k (above) is no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by torusOuterRadius/torusInnerRadius instead (appended here rather than replacing k's own slot, so every existing caller's other positional arguments keep their same meaning and position). seashellTubeRatio (above) is no longer read either, for the same reason - n==18 Seashell now reads seashellOuterRadius/seashellInnerRadius instead, appended here at the very end rather than replacing seashellTubeRatio's own slot. torusKnotP..enneperExtent (n==19/20/21) are appended at the very end again, same "never renumber an existing positional argument" reasoning. roundedBarrelAxialScale/pinchedHourglassAxialScale (n==23/24) are appended at the very end once more.
     beginScene3DChange();
 
 
@@ -11231,6 +11239,8 @@ class Create3D {
     float SUPERTOROID_TUBE_ROUNDNESS = supertoroidTubeRoundness; // n==20 only - the tube (minor) cross-section's own superellipse exponent; 1 reduces exactly to n==7 Torus's own circular tube
     float SUPERTOROID_RING_ROUNDNESS = supertoroidRingRoundness; // n==20 only - the ring (major) footprint's own superellipse exponent; 1 reduces exactly to n==7 Torus's own circular ring
     float ENNEPER_EXTENT = enneperExtent; // n==21 "Enneper Surface" only - how far u/v (-1..1) are stretched before the classic unbounded Enneper-Weierstrass parameters see them
+    float ROUNDED_BARREL_AXIAL_SCALE = roundedBarrelAxialScale; // n==23 "Rounded Barrel" only - how far v (-1..1) is stretched out before the radius profile sees it, same "stretch before the formula sees it" idea as REVOLUTION_HEIGHT_SCALE_10 above
+    float PINCHED_HOURGLASS_AXIAL_SCALE = pinchedHourglassAxialScale; // n==24 "Pinched Hourglass" only - same idea as ROUNDED_BARREL_AXIAL_SCALE just above, for its own independent axial stretch
 
     // U/V grid resolution - a shared, generic User3D.creatorParametricStepsU/
     // V pair feeding every preset here (n=0..7, Torus included), replacing
@@ -11886,6 +11896,53 @@ class Create3D {
             x = v;
             y = v * cos(theta);
             z = v * sin(theta);
+          } else if (n == 23) { // "Rounded Barrel" - ported from
+                                 // archmoj/3dx-maxscript's Mesh-D1.3dx
+                                 // preset (x=u, y=(1/(1+u^2))*cos(v*180deg),
+                                 // z=(1/(1+u^2))*sin(v*180deg) there, same
+                                 // u/v swap as n==22 Double Cone above to
+                                 // match this codebase's own "u is the
+                                 // angle, v is the axial position"
+                                 // surface-of-revolution convention).
+                                 // axial = v*ROUNDED_BARREL_AXIAL_SCALE
+                                 // (stretched the same way
+                                 // REVOLUTION_HEIGHT_SCALE_10 stretches
+                                 // v for n==10 Hyperboloid of Revolution,
+                                 // since the preset's own real axial
+                                 // domain is -2..2, not -1..1); radius =
+                                 // 1/(1+axial^2) is widest (1) at the
+                                 // middle (axial=0) and tapers smoothly
+                                 // toward both ends without ever
+                                 // reaching zero - a barrel/spindle
+                                 // profile, rounded rather than coming
+                                 // to a point.
+            float theta23 = u * PI;
+            float axial23 = v * ROUNDED_BARREL_AXIAL_SCALE;
+            float radius23 = 1.0f / (1.0f + axial23 * axial23);
+            x = axial23;
+            y = radius23 * cos(theta23);
+            z = radius23 * sin(theta23);
+          } else if (n == 24) { // "Pinched Hourglass" - ported from
+                                 // archmoj/3dx-maxscript's Mesh-D2.3dx
+                                 // preset (x=u,
+                                 // y=(1-(1/(1+u^2)))*cos(v*180deg),
+                                 // z=(1-(1/(1+u^2)))*sin(v*180deg)
+                                 // there), same u/v swap and axial
+                                 // stretch idea as n==23 Rounded Barrel
+                                 // just above - in fact the exact
+                                 // complement of it: radius =
+                                 // 1-(1/(1+axial^2)) pinches to zero at
+                                 // the middle (axial=0, the shared waist
+                                 // point every cross-section around it
+                                 // collapses to) and widens smoothly
+                                 // toward both ends, the mirror image of
+                                 // n==23's own barrel profile.
+            float theta24 = u * PI;
+            float axial24 = v * PINCHED_HOURGLASS_AXIAL_SCALE;
+            float radius24 = 1.0f - (1.0f / (1.0f + axial24 * axial24));
+            x = axial24;
+            y = radius24 * cos(theta24);
+            z = radius24 * sin(theta24);
           }
 
 
@@ -24688,9 +24745,9 @@ public String __PARAMETRIC__ (String[] parts) {
     // their own u only covers half the domain to begin with.
     int defaultStepsU = 24;
     int defaultStepsV = 24;
-    if ((n == 0) || (n == 4) || (n == 5) || (n == 6) || (n == 7) || (n == 8) || (n == 9) || (n == 10) || (n == 11) || (n == 12) || (n == 13) || (n == 14) || (n == 17) || (n == 18) || (n == 19) || (n == 20) || (n == 21) || (n == 22)) {
+    if ((n == 0) || (n == 4) || (n == 5) || (n == 6) || (n == 7) || (n == 8) || (n == 9) || (n == 10) || (n == 11) || (n == 12) || (n == 13) || (n == 14) || (n == 17) || (n == 18) || (n == 19) || (n == 20) || (n == 21) || (n == 22) || (n == 23) || (n == 24)) {
       defaultStepsV = 36;
-      defaultStepsU = ((n == 0) || (n == 6) || (n == 8) || (n == 9)) ? 24 : 36; // n==19/20/21/22 all use the full -1..1 u domain like n==7/18, not the half-width n==0/6/8/9 use, so they're bumped on both axes too
+      defaultStepsU = ((n == 0) || (n == 6) || (n == 8) || (n == 9)) ? 24 : 36; // n==19/20/21/22/23/24 all use the full -1..1 u domain like n==7/18, not the half-width n==0/6/8/9 use, so they're bumped on both axes too
     }
     int u = getI(p, "u", defaultStepsU);
     int v = getI(p, "v", defaultStepsV);
@@ -24727,6 +24784,8 @@ public String __PARAMETRIC__ (String[] parts) {
     float stvr = getF(p, "stvr", 1); // n==20 Supertoroid - the tube (minor) cross-section's own superellipse roundness exponent; 1 reduces exactly to n==7 Torus's own circular tube
     float stur = getF(p, "stur", 1); // n==20 Supertoroid - the ring (major) footprint's own superellipse roundness exponent; 1 reduces exactly to n==7 Torus's own circular ring
     float enex = getF(p, "enex", 0.735f); // n==21 Enneper Surface - how far u/v are stretched before the classic unbounded Enneper-Weierstrass parameters see them; larger values fold into more self-intersecting ruffles - brought down from an original 1.8 (which, growing cubically, put the shape's own width/depth at 5.7x the nominal dx/dy box) so it sits right at the nominal box (reaches 1.00x the nominal half-extent) instead, at the cost of a gentler ruffle by default
+    float barrelaxial = getF(p, "barrelaxial", 2); // n==23 Rounded Barrel - how far v is stretched before the radius profile sees it, matching the real axial half-width (2) the Mesh-D1.3dx preset this shape was ported from used
+    float hourglassaxial = getF(p, "hourglassaxial", 2); // n==24 Pinched Hourglass - same idea as barrelaxial just above, for its own independent axial stretch (Mesh-D2.3dx's own real axial half-width, also 2)
 
     // A second tier of the same idea, for 4 shapes whose own constants
     // used to be bare, unnamed inline literals rather than named locals
@@ -24742,11 +24801,11 @@ public String __PARAMETRIC__ (String[] parts) {
         Create3D.add_ParametricSurface(m, tes, lyr, vsb, wgt, clz, x, y, z, 0.5f * dx, 0.5f * dy, 0.5f * dz, n, r, k, u, v,
                                         hdome, hhyp, turns, hcat, tmax, swidth, tmaxd, twist, sturns, sgrowth, shs, stube,
                                         domefreq, eggamp, monkeycoef, conoidline, conoidarch, router, rinner, souter, sinner,
-                                        tkp, tkq, tkouter, tkinner, tktube, stouter, stinner, stvr, stur, enex);
+                                        tkp, tkq, tkouter, tkinner, tktube, stouter, stinner, stvr, stur, enex, barrelaxial, hourglassaxial);
     }
     }
     else {
-    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=? tkp=? tkq=? tkouter=? tkinner=? tktube=? stouter=? stinner=? stvr=? stur=? enex=?";
+    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=? tkp=? tkq=? tkouter=? tkinner=? tktube=? stouter=? stinner=? stvr=? stur=? enex=? barrelaxial=? hourglassaxial=?";
     UI_setTo_Create_Parametric(0);
     }
     return hint;
@@ -98888,6 +98947,8 @@ class UI_menuBar {
       "Tractricoid",
       "Dini's Surface",
       "Double Cone",
+      "Rounded Barrel",
+      "Pinched Hourglass",
       ___divider___,
       // Ruled surfaces - not surfaces of revolution at all.
       "Helicoid",

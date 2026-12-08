@@ -1601,7 +1601,7 @@ class Create3D {
                                float torusOuterRadius, float torusInnerRadius, float seashellOuterRadius, float seashellInnerRadius,
                                float torusKnotP, float torusKnotQ, float torusKnotOuterRadius, float torusKnotInnerRadius, float torusKnotTubeRadius,
                                float supertoroidOuterRadius, float supertoroidInnerRadius, float supertoroidTubeRoundness, float supertoroidRingRoundness,
-                               float enneperExtent) { // k (above) is no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by torusOuterRadius/torusInnerRadius instead (appended here rather than replacing k's own slot, so every existing caller's other positional arguments keep their same meaning and position). seashellTubeRatio (above) is no longer read either, for the same reason - n==18 Seashell now reads seashellOuterRadius/seashellInnerRadius instead, appended here at the very end rather than replacing seashellTubeRatio's own slot. torusKnotP..enneperExtent (n==19/20/21) are appended at the very end again, same "never renumber an existing positional argument" reasoning.
+                               float enneperExtent, float roundedBarrelAxialScale, float pinchedHourglassAxialScale) { // k (above) is no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by torusOuterRadius/torusInnerRadius instead (appended here rather than replacing k's own slot, so every existing caller's other positional arguments keep their same meaning and position). seashellTubeRatio (above) is no longer read either, for the same reason - n==18 Seashell now reads seashellOuterRadius/seashellInnerRadius instead, appended here at the very end rather than replacing seashellTubeRatio's own slot. torusKnotP..enneperExtent (n==19/20/21) are appended at the very end again, same "never renumber an existing positional argument" reasoning. roundedBarrelAxialScale/pinchedHourglassAxialScale (n==23/24) are appended at the very end once more.
     beginScene3DChange();
 
 
@@ -1660,6 +1660,8 @@ class Create3D {
     float SUPERTOROID_TUBE_ROUNDNESS = supertoroidTubeRoundness; // n==20 only - the tube (minor) cross-section's own superellipse exponent; 1 reduces exactly to n==7 Torus's own circular tube
     float SUPERTOROID_RING_ROUNDNESS = supertoroidRingRoundness; // n==20 only - the ring (major) footprint's own superellipse exponent; 1 reduces exactly to n==7 Torus's own circular ring
     float ENNEPER_EXTENT = enneperExtent; // n==21 "Enneper Surface" only - how far u/v (-1..1) are stretched before the classic unbounded Enneper-Weierstrass parameters see them
+    float ROUNDED_BARREL_AXIAL_SCALE = roundedBarrelAxialScale; // n==23 "Rounded Barrel" only - how far v (-1..1) is stretched out before the radius profile sees it, same "stretch before the formula sees it" idea as REVOLUTION_HEIGHT_SCALE_10 above
+    float PINCHED_HOURGLASS_AXIAL_SCALE = pinchedHourglassAxialScale; // n==24 "Pinched Hourglass" only - same idea as ROUNDED_BARREL_AXIAL_SCALE just above, for its own independent axial stretch
 
     // U/V grid resolution - a shared, generic User3D.creatorParametricStepsU/
     // V pair feeding every preset here (n=0..7, Torus included), replacing
@@ -2315,6 +2317,53 @@ class Create3D {
             x = v;
             y = v * cos(theta);
             z = v * sin(theta);
+          } else if (n == 23) { // "Rounded Barrel" - ported from
+                                 // archmoj/3dx-maxscript's Mesh-D1.3dx
+                                 // preset (x=u, y=(1/(1+u^2))*cos(v*180deg),
+                                 // z=(1/(1+u^2))*sin(v*180deg) there, same
+                                 // u/v swap as n==22 Double Cone above to
+                                 // match this codebase's own "u is the
+                                 // angle, v is the axial position"
+                                 // surface-of-revolution convention).
+                                 // axial = v*ROUNDED_BARREL_AXIAL_SCALE
+                                 // (stretched the same way
+                                 // REVOLUTION_HEIGHT_SCALE_10 stretches
+                                 // v for n==10 Hyperboloid of Revolution,
+                                 // since the preset's own real axial
+                                 // domain is -2..2, not -1..1); radius =
+                                 // 1/(1+axial^2) is widest (1) at the
+                                 // middle (axial=0) and tapers smoothly
+                                 // toward both ends without ever
+                                 // reaching zero - a barrel/spindle
+                                 // profile, rounded rather than coming
+                                 // to a point.
+            float theta23 = u * PI;
+            float axial23 = v * ROUNDED_BARREL_AXIAL_SCALE;
+            float radius23 = 1.0 / (1.0 + axial23 * axial23);
+            x = axial23;
+            y = radius23 * cos(theta23);
+            z = radius23 * sin(theta23);
+          } else if (n == 24) { // "Pinched Hourglass" - ported from
+                                 // archmoj/3dx-maxscript's Mesh-D2.3dx
+                                 // preset (x=u,
+                                 // y=(1-(1/(1+u^2)))*cos(v*180deg),
+                                 // z=(1-(1/(1+u^2)))*sin(v*180deg)
+                                 // there), same u/v swap and axial
+                                 // stretch idea as n==23 Rounded Barrel
+                                 // just above - in fact the exact
+                                 // complement of it: radius =
+                                 // 1-(1/(1+axial^2)) pinches to zero at
+                                 // the middle (axial=0, the shared waist
+                                 // point every cross-section around it
+                                 // collapses to) and widens smoothly
+                                 // toward both ends, the mirror image of
+                                 // n==23's own barrel profile.
+            float theta24 = u * PI;
+            float axial24 = v * PINCHED_HOURGLASS_AXIAL_SCALE;
+            float radius24 = 1.0 - (1.0 / (1.0 + axial24 * axial24));
+            x = axial24;
+            y = radius24 * cos(theta24);
+            z = radius24 * sin(theta24);
           }
 
 

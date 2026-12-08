@@ -528,6 +528,8 @@ class UI_menuBar {
       "Tractricoid",
       "Dini's Surface",
       "Double Cone",
+      "Rounded Barrel",
+      "Pinched Hourglass",
       ___divider___,
       // Ruled surfaces - not surfaces of revolution at all.
       "Helicoid",
