@@ -46,6 +46,20 @@ import java.io.InputStream;
  */
 class Grib2DecodeTest {
 
+    /**
+     * Sets the four DATA_num* statics App's own instance-field array
+     * allocations depend on (gridYear, gridMonth, allDataValues, etc. are
+     * all sized off these). They default to -1 and are normally only set
+     * inside setup(); without this, "new App()" throws
+     * NegativeArraySizeException before a test even gets to readGrib2Members().
+     */
+    private static void setMinimalDataDimensions() {
+        App.DATA_numTimes = 1;
+        App.DATA_numLayers = 1;
+        App.DATA_numLevels = 1;
+        App.DATA_numMembers = 1;
+    }
+
     private static byte[] loadFixture(String resourceName) throws IOException {
         try (InputStream in = Grib2DecodeTest.class.getResourceAsStream(resourceName)) {
             assertNotNull(in, "Test fixture not found on classpath: " + resourceName);
@@ -66,8 +80,14 @@ class Grib2DecodeTest {
 
         // readGrib2Members() reads DATA_numMembers (a static App field) to size
         // this.DataValues before decoding; this fixture is a single
-        // deterministic (non-ensemble) message.
-        App.DATA_numMembers = 1;
+        // deterministic (non-ensemble) message. The other three DATA_num*
+        // statics default to -1 (they're normally set inside setup(), which
+        // a unit test never calls) and several of App's own instance fields
+        // are allocated straight off them (e.g. "gridYear = new
+        // int[DATA_numTimes][DATA_numLayers][DATA_numLevels][DATA_numMembers]"
+        // at line ~7493) - so "new App()" itself throws
+        // NegativeArraySizeException unless all four are set first.
+        setMinimalDataDimensions();
 
         App app = new App();
         App.GRIB2CLASS grid = app.new GRIB2CLASS();
@@ -100,7 +120,7 @@ class Grib2DecodeTest {
         // (index 49 -> 50, value 49 -> 0), which is exactly the kind of
         // boundary a one-byte bitstream desync would visibly scramble.
         byte[] fileBytes = loadFixture("simple-packing-ramp-496pts.grib2");
-        App.DATA_numMembers = 1;
+        setMinimalDataDimensions();
 
         App app = new App();
         App.GRIB2CLASS grid = app.new GRIB2CLASS();
