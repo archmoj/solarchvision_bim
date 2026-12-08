@@ -79,15 +79,18 @@ specifically:
 ./test/run_pure_tests_offline.sh
 ```
 
-compiles and runs `NumericDecodeHelpersTest`/`RingSelectionTest` with
-nothing but a plain `javac`/`java` - no Gradle, no network, no Processing.
-This works because `Grib2NumericCodec.java` and `Grib2RingSelection.java`
-(the production files these two test classes exercise) were deliberately
-written with **zero external imports**, specifically so this is possible;
-see `test/fallback-junit/README.md` for exactly how. `Grib2DecodeTest`
+compiles and runs `NumericDecodeHelpersTest`/`RingSelectionTest`/
+`Grib2TimeFormatTest`/`Grib2DataDecodeTest`/`Grib2GeodesyTest`/
+`Grib2XmlUtilTest` with nothing but a plain `javac`/`java` - no Gradle, no
+network, no Processing. This works because `Grib2NumericCodec.java`,
+`Grib2RingSelection.java`, `Grib2TimeFormat.java`, `Grib2DataDecode.java`,
+`Grib2Geodesy.java` and `Grib2XmlUtil.java` (the production files these
+six test classes exercise) were deliberately written with **zero external
+imports**, specifically so this is possible; see
+`test/fallback-junit/README.md` for exactly how. `Grib2DecodeTest`
 and `AppDelegatesToCodecTest` still need a real `App`/`GRIB2CLASS`
 (Processing), so they're Gradle-only - this fallback only ever covers the
-two dependency-free test classes, which is still real coverage for free
+dependency-free test classes, which is still real coverage for free
 in any sandbox, this session's own included. Prefer `./run_test.sh`
 whenever Gradle can actually reach its dependencies.
 
@@ -120,13 +123,39 @@ extraction it describes) and now used twice here:
   full explanation, and `uNumX8_largeMessageLength_needsHighBytes` for
   its now-enabled regression test.)
 
-Both `Grib2RingSelection` and `Grib2NumericCodec` went one step further
-than a same-file extraction, into their own files with zero external
-imports - see "No network access right now" above for why (it's what
-makes `run_pure_tests_offline.sh` possible at all). That's worth doing
-again for the next candidate: if a future pure extraction also turns out
-dependency-free, give it its own file the same way rather than leaving it
-inside `App.java`, so it adds to what can be verified offline too.
+Four more candidates were pulled out the same way, each catching a real
+coverage gap:
+
+- **`Grib2TimeFormatTest.java`** tests `Grib2TimeFormat.validTimeString`'s
+  calendar arithmetic (adding a forecast-hour offset to a model run's
+  start time) - real month/year/leap-year rollovers (Dec 31 -> Jan 1, Feb
+  28/29, an hour count past 24), the same class of bug as
+  `solarchvision_bim`'s own `convert_LocalToUTC`. This had zero direct
+  coverage before - only reachable indirectly through a full
+  `exportRunSamplesXML` run.
+- **`Grib2DataDecodeTest.java`** tests `Grib2DataDecode.decodeValue`, the
+  actual GRIB2 simple-packing formula (`Y = (X * 2^E + R) / 10^D`) used at
+  all four of `App.java`'s decode paths (plain, JPEG2000, PNG, CCSDS) -
+  previously only reachable indirectly through a full `Grib2DecodeTest`
+  run against a real GRIB2 message.
+- **`Grib2GeodesyTest.java`** tests `Grib2Geodesy.destinationPoint`/
+  `bearingBetween`/`dist_lon_lat` - before this, `RingSelectionTest` only
+  checked ring point *counts*, never that a ring2 point actually lands at
+  the right position/bearing.
+- **`Grib2XmlUtilTest.java`** tests `Grib2XmlUtil.xmlEscape`/
+  `splitNameAndUnit` - small, but `splitNameAndUnit` has real edge cases
+  (no parens, an unmatched opening paren, a name that itself contains
+  parens) that were untested before.
+
+All six dependency-free files (`Grib2RingSelection`, `Grib2NumericCodec`,
+`Grib2TimeFormat`, `Grib2DataDecode`, `Grib2Geodesy`, `Grib2XmlUtil`) went
+one step further than a same-file extraction, into their own files with
+zero external imports - see "No network access right now" above for why
+(it's what makes `run_pure_tests_offline.sh` possible at all). That's
+worth doing again for the next candidate: if a future pure extraction
+also turns out dependency-free, give it its own file the same way rather
+than leaving it inside `App.java`, so it adds to what can be verified
+offline too.
 
 When a piece of logic is worth testing but is tangled up in drawing code,
 real I/O, or mutable shared state: pull the decision/math into its own

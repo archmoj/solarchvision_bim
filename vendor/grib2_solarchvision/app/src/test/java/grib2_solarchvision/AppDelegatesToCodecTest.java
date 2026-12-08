@@ -5,17 +5,20 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * App.java's U_NUMx2/S_NUMx2/U_NUMx4/S_NUMx4/U_NUMx8/U_NUMxI/S_NUMxI/
- * getNthBit/IntToBinary32/IEEE32/wantsRing1/wantsRing2/ringPointCount are
- * now thin wrappers delegating to Grib2NumericCodec/Grib2RingSelection
- * (see App.java's own "NUMERIC DECODE - see Grib2NumericCodec" comment
- * and the comment just above wantsRing1 there). NumericDecodeHelpersTest
- * and RingSelectionTest test the real logic directly against those two
- * classes (and can run fully offline - see
- * test/run_pure_tests_offline.sh); this file is the separate, narrow
+ * getNthBit/IntToBinary32/IEEE32/wantsRing1/wantsRing2/ringPointCount/
+ * sin_ang/cos_ang/tan_ang/asin_ang/acos_ang/atan_ang/atan2_ang/
+ * dist_lon_lat/destinationPoint/bearingBetween/formatYYYYMMDDHH/
+ * validTimeString/xmlEscape are now thin wrappers delegating to
+ * Grib2NumericCodec/Grib2RingSelection/Grib2Geodesy/Grib2TimeFormat/
+ * Grib2XmlUtil (see each one's own "- see GribXxx" comment in App.java).
+ * NumericDecodeHelpersTest, RingSelectionTest, Grib2GeodesyTest,
+ * Grib2TimeFormatTest, Grib2DataDecodeTest and Grib2XmlUtilTest test the
+ * real logic directly against those classes (and can run fully offline -
+ * see test/run_pure_tests_offline.sh); this file is the separate, narrow
  * guard that App's wrappers haven't drifted from what they delegate to -
  * e.g. someone editing one copy of a formula without the other. Needs a
- * real App instance (GribTestSupport), so unlike the two tests above,
- * this one is Gradle-only, not part of the offline fallback.
+ * real App instance (GribTestSupport), so unlike the tests above, this
+ * one is Gradle-only, not part of the offline fallback.
  */
 class AppDelegatesToCodecTest {
 
@@ -50,5 +53,43 @@ class AppDelegatesToCodecTest {
           "ringPointCount mismatch at km=" + km + " isEnsemble=" + isEnsemble);
       }
     }
+  }
+
+  @Test
+  void geodesyHelpers_delegateToGrib2Geodesy () {
+    App app = GribTestSupport.newApp();
+
+    assertEquals(Grib2Geodesy.sinAng(30), app.sin_ang(30));
+    assertEquals(Grib2Geodesy.cosAng(60), app.cos_ang(60));
+    assertEquals(Grib2Geodesy.tanAng(45), app.tan_ang(45));
+    assertEquals(Grib2Geodesy.asinAng(1), app.asin_ang(1));
+    assertEquals(Grib2Geodesy.acosAng(0), app.acos_ang(0));
+    assertEquals(Grib2Geodesy.atanAng(1), app.atan_ang(1));
+    assertEquals(Grib2Geodesy.atan2Ang(1, 1), app.atan2_ang(1, 1));
+    assertEquals(Grib2Geodesy.distLonLat(0, 0, 1, 1), app.dist_lon_lat(0, 0, 1, 1));
+
+    float[] expectedDest = Grib2Geodesy.destinationPoint(-79.4f, 43.7f, 230, 50);
+    float[] actualDest = app.destinationPoint(-79.4f, 43.7f, 230, 50);
+    assertArrayEquals(expectedDest, actualDest, 0.0f);
+
+    assertEquals(Grib2Geodesy.bearingBetween(0, 0, 1, 1), app.bearingBetween(0, 0, 1, 1));
+  }
+
+  @Test
+  void timeFormatHelpers_delegateToGrib2TimeFormat () {
+    App app = GribTestSupport.newApp();
+
+    assertEquals(Grib2TimeFormat.formatYYYYMMDDHH(2026, 1, 1, 6), app.formatYYYYMMDDHH(2026, 1, 1, 6));
+    assertEquals(
+      Grib2TimeFormat.validTimeString(App.DATA_ModelYear, App.DATA_ModelMonth, App.DATA_ModelDay, App.DATA_ModelRun, 24),
+      app.validTimeString(24)
+    );
+  }
+
+  @Test
+  void xmlEscape_delegatesToGrib2XmlUtil () {
+    App app = GribTestSupport.newApp();
+
+    assertEquals(Grib2XmlUtil.xmlEscape("A & B <tag>"), app.xmlEscape("A & B <tag>"));
   }
 }

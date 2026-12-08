@@ -4293,32 +4293,37 @@ public class App extends PApplet {
     }
   }
 
+  // TRIG - see Grib2Geodesy, a separate, dependency-free file that
+  // actually implements these now. Kept as same-named/same-signature
+  // instance methods here so every existing call site (there are dozens,
+  // across solar-position, map-projection and wind-rotation code) is
+  // unchanged - see AppDelegatesToCodecTest.
   float asin_ang (float a) {
-    return ((asin(a)) * 180/PI);
+    return Grib2Geodesy.asinAng(a);
   }
 
   float acos_ang (float a) {
-    return ((acos(a)) * 180/PI);
+    return Grib2Geodesy.acosAng(a);
   }
 
   float atan_ang (float a) {
-    return ((atan(a)) * 180/PI);
+    return Grib2Geodesy.atanAng(a);
   }
 
   float atan2_ang (float a, float b) {
-    return ((atan2(a, b)) * 180/PI);
+    return Grib2Geodesy.atan2Ang(a, b);
   }
 
   float sin_ang (float a) {
-    return sin(a * PI / 180);
+    return Grib2Geodesy.sinAng(a);
   }
 
   float cos_ang (float a) {
-    return cos(a * PI / 180);
+    return Grib2Geodesy.cosAng(a);
   }
 
   float tan_ang (float a) {
-    return tan(a * PI / 180);
+    return Grib2Geodesy.tanAng(a);
   }
 
   float roundTo (float a, float b) {
@@ -5111,15 +5116,11 @@ public class App extends PApplet {
     else return 0;
   }
 
+  // GEODESY - see Grib2Geodesy, a separate, dependency-free file that
+  // actually implements this now (same delegation pattern as the trig
+  // helpers above).
   float dist_lon_lat (double lon1, double lat1, double lon2, double lat2) {
-    float dLon = (float) (lon2 - lon1);
-    float dLat = (float) (lat2 - lat1);
-
-    float a = sin_ang(dLon / 2.0f);
-    float b = sin_ang(dLat / 2.0f) * sin_ang(dLat / 2.0f) + cos_ang((float) lat1) * cos_ang((float) lat2) * a * a;
-    float d = 2 * atan2(sqrt(b), sqrt(1 - b)) * FLOAT_r_Earth_km;
-
-    return(d);
+    return Grib2Geodesy.distLonLat(lon1, lat1, lon2, lat2);
   }
 
   int LOCATIONS_NUMBER = 0;
@@ -11216,8 +11217,8 @@ public class App extends PApplet {
             _println("data.length", data.length);
             _println("Nx X Ny", this.Nx, this.Ny, this.Nx * this.Ny);
 
-            float BB = pow(2, this.BinaryScaleFactor);
-            float DD = pow(10, this.DecimalScaleFactor);
+            float BB = Grib2DataDecode.binaryScale(this.BinaryScaleFactor);
+            float DD = Grib2DataDecode.decimalScale(this.DecimalScaleFactor);
             float RR = this.ReferenceValue;
 
             if (Bitmap_Indicator == 0) { // A bit map applies to this product
@@ -11230,7 +11231,7 @@ public class App extends PApplet {
                 else {
                   i += 1;
 
-                  this.DataValues[memberID][q] = ((data[i] * BB) + RR) / DD;
+                  this.DataValues[memberID][q] = Grib2DataDecode.decodeValue(data[i], BB, DD, RR);
                 }
               }
             }
@@ -11238,7 +11239,7 @@ public class App extends PApplet {
               for (int q = 0; q < this.Nx * this.Ny; q++) {
                 int i = q;
 
-                this.DataValues[memberID][q] = ((data[i] * BB) + RR) / DD;
+                this.DataValues[memberID][q] = Grib2DataDecode.decodeValue(data[i], BB, DD, RR);
               }
             }
 
@@ -11304,8 +11305,8 @@ public class App extends PApplet {
             _println("g2j.data.length", g2j.data.length);
             _println("Nx X Ny", this.Nx, this.Ny, this.Nx * this.Ny);
 
-            float BB = pow(2, this.BinaryScaleFactor);
-            float DD = pow(10, this.DecimalScaleFactor);
+            float BB = Grib2DataDecode.binaryScale(this.BinaryScaleFactor);
+            float DD = Grib2DataDecode.decimalScale(this.DecimalScaleFactor);
             float RR = this.ReferenceValue;
 
             if (Bitmap_Indicator == 0) { // A bit map applies to this product
@@ -11318,7 +11319,7 @@ public class App extends PApplet {
                 else {
                   i += 1;
 
-                  this.DataValues[memberID][q] = ((g2j.data[i] * BB) + RR) / DD;
+                  this.DataValues[memberID][q] = Grib2DataDecode.decodeValue(g2j.data[i], BB, DD, RR);
                 }
               }
             }
@@ -11326,7 +11327,7 @@ public class App extends PApplet {
               for (int q = 0; q < this.Nx * this.Ny; q++) {
                 int i = q;
 
-                this.DataValues[memberID][q] = ((g2j.data[i] * BB) + RR) / DD;
+                this.DataValues[memberID][q] = Grib2DataDecode.decodeValue(g2j.data[i], BB, DD, RR);
               }
             }
           }
@@ -11338,14 +11339,14 @@ public class App extends PApplet {
 
             byte[] data = ((DataBufferByte) image.getRaster().getDataBuffer()).getData();
 
-            float BB = pow(2, this.BinaryScaleFactor);
-            float DD = pow(10, this.DecimalScaleFactor);
+            float BB = Grib2DataDecode.binaryScale(this.BinaryScaleFactor);
+            float DD = Grib2DataDecode.decimalScale(this.DecimalScaleFactor);
             float RR = this.ReferenceValue;
 
             for (int q = 0; q < this.Nx * this.Ny; q++) {
               int pos = q * 3; // RGB
               int val = ((data[pos + 2] & 0xFF) << 16) | ((data[pos + 1] & 0xFF) << 8) | (data[pos] & 0xFF);
-              this.DataValues[memberID][q] = ((val * BB) + RR) / DD;
+              this.DataValues[memberID][q] = Grib2DataDecode.decodeValue(val, BB, DD, RR);
             }
           } else if (this.DataRepresentationTemplateNumber == 42) { // Grid point data - CCSDS recommended lossless compression
             _println("Openning:", Bitmap_FileName);
@@ -11377,8 +11378,8 @@ public class App extends PApplet {
             byte[] out = new byte[nBytes * this.Np];
             outputMemory.read(0, out, 0, out.length);
 
-            float BB = pow(2, this.BinaryScaleFactor);
-            float DD = pow(10, this.DecimalScaleFactor);
+            float BB = Grib2DataDecode.binaryScale(this.BinaryScaleFactor);
+            float DD = Grib2DataDecode.decimalScale(this.DecimalScaleFactor);
             float RR = this.ReferenceValue;
 
             ByteBuffer data = ByteBuffer.wrap(out);
@@ -11395,7 +11396,7 @@ public class App extends PApplet {
                     (nBytes == 4) ? Integer.toUnsignedLong(data.getInt()) :
                     data.getLong();
 
-                  this.DataValues[memberID][q] = (RR + value * BB) / DD;
+                  this.DataValues[memberID][q] = Grib2DataDecode.decodeValue(value, BB, DD, RR);
                 }
               }
             }
@@ -11407,7 +11408,7 @@ public class App extends PApplet {
                   (nBytes == 4) ? Integer.toUnsignedLong(data.getInt()) :
                   data.getLong();
 
-                this.DataValues[memberID][q] = (RR + value * BB) / DD;
+                this.DataValues[memberID][q] = Grib2DataDecode.decodeValue(value, BB, DD, RR);
               }
             }
           }
@@ -11587,17 +11588,22 @@ public class App extends PApplet {
   float Sample_StationLon = 0;
   float Sample_StationLat = 0;
 
+  // XML - see Grib2XmlUtil, a separate, dependency-free file that
+  // actually implements this now.
   String xmlEscape (String s) {
-    if (s == null) return "";
-    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    return Grib2XmlUtil.xmlEscape(s);
   }
 
+  // DATE/TIME FORMATTING - see Grib2TimeFormat, a separate, dependency-free
+  // file that actually implements this now. Kept as same-named/
+  // same-signature instance methods here so every existing call site is
+  // unchanged - see AppDelegatesToCodecTest.
   String formatYYYYMMDDHH (int y, int mo, int d, int h) {
-    return nf(y, 4) + nf(mo, 2) + nf(d, 2) + nf(h, 2);
+    return Grib2TimeFormat.formatYYYYMMDDHH(y, mo, d, h);
   }
 
   String runTimeString () {
-    return formatYYYYMMDDHH(DATA_ModelYear, DATA_ModelMonth, DATA_ModelDay, DATA_ModelRun);
+    return Grib2TimeFormat.formatYYYYMMDDHH(DATA_ModelYear, DATA_ModelMonth, DATA_ModelDay, DATA_ModelRun);
   }
 
   int forecastHourForTimeID (int timeID) {
@@ -11605,16 +11611,7 @@ public class App extends PApplet {
   }
 
   String validTimeString (int forecastHour) {
-    Calendar cal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
-    cal.clear();
-    cal.set(DATA_ModelYear, DATA_ModelMonth - 1, DATA_ModelDay, DATA_ModelRun, 0, 0);
-    cal.add(Calendar.HOUR_OF_DAY, forecastHour);
-    return formatYYYYMMDDHH(
-      cal.get(Calendar.YEAR),
-      cal.get(Calendar.MONTH) + 1,
-      cal.get(Calendar.DAY_OF_MONTH),
-      cal.get(Calendar.HOUR_OF_DAY)
-    );
+    return Grib2TimeFormat.validTimeString(DATA_ModelYear, DATA_ModelMonth, DATA_ModelDay, DATA_ModelRun, forecastHour);
   }
 
   // Composite "param" id shared by the header legend entry and every
@@ -11631,19 +11628,11 @@ public class App extends PApplet {
   // (e.g. "Temperature(C)"); split that back into name/unit here.
   String buildParameterLegendXML (int layerID, int levelID) {
     String nameAndUnit = allParameterNamesAndUnits[layerID][levelID];
-    if (nameAndUnit == null) nameAndUnit = "";
-
-    String name = nameAndUnit;
-    String unit = "";
-    int openParen = nameAndUnit.lastIndexOf('(');
-    if ((openParen >= 0) && nameAndUnit.endsWith(")")) {
-      name = nameAndUnit.substring(0, openParen);
-      unit = nameAndUnit.substring(openParen + 1, nameAndUnit.length() - 1);
-    }
+    String[] nameUnit = Grib2XmlUtil.splitNameAndUnit(nameAndUnit);
 
     return "    <parameter id=\"" + parameterCompositeId(layerID, levelID) +
-           "\" name=\"" + xmlEscape(name) +
-           "\" unit=\"" + xmlEscape(unit) + "\"/>";
+           "\" name=\"" + xmlEscape(nameUnit[0]) +
+           "\" unit=\"" + xmlEscape(nameUnit[1]) + "\"/>";
   }
 
   // WMO Table C-1's own text for GRIB2 Section 1's originating centre
@@ -11679,19 +11668,7 @@ public class App extends PApplet {
   // placed at the actual requested km distance - independent of grid
   // spacing or projection, unlike ring1 (grid-index neighbors).
   float[] destinationPoint (float lon1, float lat1, float bearingDeg, float distanceKm) {
-    float angularDistanceDeg = (distanceKm / FLOAT_r_Earth_km) * (180.0f / PI);
-
-    float lat2 = asin_ang(
-      sin_ang(lat1) * cos_ang(angularDistanceDeg) +
-      cos_ang(lat1) * sin_ang(angularDistanceDeg) * cos_ang(bearingDeg)
-    );
-
-    float lon2 = lon1 + atan2_ang(
-      sin_ang(bearingDeg) * sin_ang(angularDistanceDeg) * cos_ang(lat1),
-      cos_ang(angularDistanceDeg) - sin_ang(lat1) * sin_ang(lat2)
-    );
-
-    return new float[] { lon2, lat2 };
+    return Grib2Geodesy.destinationPoint(lon1, lat1, bearingDeg, distanceKm);
   }
 
   // Forward azimuth (compass bearing, 0-360 clockwise from true north)
@@ -11705,12 +11682,7 @@ public class App extends PApplet {
   // already reporting the true distance to that same landed vertex.
   // Never computed for ring0 - see buildSampleXML/buildInterpolatedSampleXML.
   float bearingBetween (float lon1, float lat1, float lon2, float lat2) {
-    float deltaLon = lon2 - lon1;
-    float bearingDeg = atan2_ang(
-      sin_ang(deltaLon) * cos_ang(lat2),
-      cos_ang(lat1) * sin_ang(lat2) - sin_ang(lat1) * cos_ang(lat2) * cos_ang(deltaLon)
-    );
-    return (bearingDeg + 360) % 360;
+    return Grib2Geodesy.bearingBetween(lon1, lat1, lon2, lat2);
   }
 
   // Samples one grid point's already-decoded, already-unit-converted

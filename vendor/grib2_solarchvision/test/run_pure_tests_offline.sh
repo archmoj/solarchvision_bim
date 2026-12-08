@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 #
 # Runs grib2_solarchvision's dependency-free pure-function tests
-# (NumericDecodeHelpersTest, RingSelectionTest) with nothing but a plain
-# javac/java - no Gradle, no network, no Processing/Guava/Unidata. See
-# test/fallback-junit/README.md for why this exists and exactly what it
-# does and doesn't cover (short version: Grib2NumericCodec.java and
-# Grib2RingSelection.java, the two production files these tests exercise,
-# were deliberately written with zero external imports so this is
+# (NumericDecodeHelpersTest, RingSelectionTest, Grib2TimeFormatTest,
+# Grib2DataDecodeTest, Grib2GeodesyTest, Grib2XmlUtilTest) with nothing but
+# a plain javac/java - no Gradle, no network, no Processing/Guava/Unidata.
+# See test/fallback-junit/README.md for why this exists and exactly what it
+# does and doesn't cover (short version: Grib2NumericCodec.java,
+# Grib2RingSelection.java, Grib2TimeFormat.java, Grib2DataDecode.java,
+# Grib2Geodesy.java and Grib2XmlUtil.java, the production files these tests
+# exercise, were deliberately written with zero external imports so this is
 # possible at all - everything else in App.java pulls in a dependency
 # graph that genuinely can't be vendored this way).
 #
@@ -48,12 +50,20 @@ echo "==> Compiling the fallback JUnit stand-in"
 echo "==> Compiling the dependency-free production classes"
 "$JAVAC_BIN" -encoding UTF-8 -cp "$BUILD_DIR" -d "$BUILD_DIR" \
   "$MAIN_SRC/Grib2NumericCodec.java" \
-  "$MAIN_SRC/Grib2RingSelection.java"
+  "$MAIN_SRC/Grib2RingSelection.java" \
+  "$MAIN_SRC/Grib2TimeFormat.java" \
+  "$MAIN_SRC/Grib2DataDecode.java" \
+  "$MAIN_SRC/Grib2Geodesy.java" \
+  "$MAIN_SRC/Grib2XmlUtil.java"
 
 echo "==> Compiling the pure-function tests"
 "$JAVAC_BIN" -encoding UTF-8 -cp "$BUILD_DIR" -d "$BUILD_DIR" \
   "$TEST_SRC/NumericDecodeHelpersTest.java" \
-  "$TEST_SRC/RingSelectionTest.java"
+  "$TEST_SRC/RingSelectionTest.java" \
+  "$TEST_SRC/Grib2TimeFormatTest.java" \
+  "$TEST_SRC/Grib2DataDecodeTest.java" \
+  "$TEST_SRC/Grib2GeodesyTest.java" \
+  "$TEST_SRC/Grib2XmlUtilTest.java"
 
 echo "==> Running tests"
 set +e
