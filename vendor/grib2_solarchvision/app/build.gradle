@@ -86,11 +86,25 @@ jacocoTestReport {
 tasks.register('jacocoCoverageSummary') {
     dependsOn tasks.named('jacocoTestReport')
 
+    // Resolved at CONFIGURATION time, into plain Provider<RegularFile>
+    // locals the doLast{} closure below only reads - not at execution
+    // time inside doLast{} itself. With the configuration cache on
+    // (this project has it enabled - see run_test.sh's own "Configuration
+    // cache entry stored/reused" output), a closure that reaches for
+    // "layout" (a script/project object) at execution time is rejected
+    // outright: "invocation of 'layout' references a Gradle script object
+    // from a Groovy closure at execution time". Capturing the resolved
+    // Provider here instead - not the live "layout" reference itself -
+    // is the documented fix (see the configuration_cache_requirements
+    // doc link in that error).
+    def csvFileProvider = layout.buildDirectory.file('reports/jacoco/test/jacocoTestReport.csv')
+    def htmlIndexProvider = layout.buildDirectory.file('reports/jacoco/test/html/index.html')
+
     doLast {
         // layout.buildDirectory, not the deprecated "buildDir" property
         // (this project already surfaces a "will be incompatible with
         // Gradle 10" warning elsewhere - no reason to add another).
-        def csvFile = layout.buildDirectory.file('reports/jacoco/test/jacocoTestReport.csv').get().asFile
+        def csvFile = csvFileProvider.get().asFile
         if (!csvFile.exists()) {
             println "==> jacocoCoverageSummary: no coverage.csv found at ${csvFile} - skipping"
             return
@@ -127,7 +141,7 @@ tasks.register('jacocoCoverageSummary') {
         println "      Instructions: ${pct(instrCovered, instrMissed)}"
         println "      Branches:     ${pct(branchCovered, branchMissed)}"
         println "      Lines:        ${pct(lineCovered, lineMissed)}"
-        def htmlIndex = layout.buildDirectory.file('reports/jacoco/test/html/index.html').get().asFile
+        def htmlIndex = htmlIndexProvider.get().asFile
         println "==> Full report: ${htmlIndex}"
     }
 }
