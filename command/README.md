@@ -1601,7 +1601,7 @@ the user interface.
 | `Creator Superellipsoid Power Y` | Default Y-axis exponent for new superellipsoid-style objects | _(depends on loaded data)_ |
 | `Creator Superellipsoid Power Z` | Default Z-axis exponent for new superellipsoid-style objects | _(depends on loaded data)_ |
 | `Creator Model1D Type Index` | Default sub-type for the current creation tool | 0 to 0 |
-| `Creator Parametric Type Index` | Default parametric-object variant (1-27, 7 is Torus, 18 is Seashell, 19 is Torus Knot, 20 is Supertoroid, 21 is Enneper Surface, 22 is Double Cone, 23 is Rounded Barrel, 24 is Pinched Hourglass, 25 is Twisted Paraboloid, 26 is Morphing Superellipse Volcano, 27 is Quartic Double Saddle) used by the Parametric creation tools | 1 to 27 |
+| `Creator Parametric Type Index` | Default parametric-object variant (1-30, 7 is Torus, 18 is Seashell, 19 is Torus Knot, 20 is Supertoroid, 21 is Enneper Surface, 22 is Double Cone, 23 is Rounded Barrel, 24 is Pinched Hourglass, 25 is Twisted Paraboloid, 26 is Morphing Superellipse Volcano, 27 is Quartic Double Saddle, 28 is Product-Sine Ripple, 29 is Lissajous Pillow, 30 is Four-Spike Crater) used by the Parametric creation tools | 1 to 30 |
 | `Creator Parametric Steps U` | Default u-direction grid resolution (segment count), shared across every parametric-object variant | 3 to 120 |
 | `Creator Parametric Steps V` | Default v-direction grid resolution (segment count), shared across every parametric-object variant | 3 to 120 |
 | `Creator Torus Outer Radius` | Default ring outer (farthest-from-center) radius for new Torus parametric objects - replaces the old minor:major tube ratio | 0.01 to 10 |
@@ -1909,7 +1909,7 @@ and the other [object creation](#object-creation) commands do.
 
 `Point`, `Polyline`, `Spline`, `Arc`, `Surface`, `Plane`, `Pyramid`,
 `Polygon`, `Extrude`, `Solid`, `Section`, `Camera`, `Tetrahedron`,
-`Dodecahedron`, and the 27 parametric-surface items, each named for the
+`Dodecahedron`, and the 30 parametric-surface items, each named for the
 shape it produces rather than by its own `n` number: `Dome Surface`
 (n=1), `Egg-Crate Surface` (n=2), `Saddle Surface` (n=3), `Tetra Wave
 Surface` (n=4), `Tetra Sphere` (n=5), `Grid Sphere` (n=6), `Torus`
@@ -1920,9 +1920,10 @@ Surface` (n=16), `Dini's Surface` (n=17), `Seashell` (n=18), `Torus
 Knot` (n=19), `Supertoroid` (n=20), `Enneper Surface` (n=21), `Double
 Cone` (n=22), `Rounded Barrel` (n=23), `Pinched Hourglass` (n=24),
 `Twisted Paraboloid` (n=25), `Morphing Superellipse Volcano` (n=26),
-`Quartic Double Saddle` (n=27) - the `n` numbers themselves are
-unchanged, so existing saved scripts/files that reference `n` directly
-still work
+`Quartic Double Saddle` (n=27), `Product-Sine Ripple` (n=28),
+`Lissajous Pillow` (n=29), `Four-Spike Crater` (n=30) - the `n`
+numbers themselves are unchanged, so existing saved scripts/files that
+reference `n` directly still work
 
 `Spline` behaves exactly like `Polyline` - click to add one point at a
 time - except the result is a smooth curve through those points instead

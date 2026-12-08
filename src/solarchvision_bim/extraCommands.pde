@@ -2270,6 +2270,9 @@ String __PARAMETRIC__ (String[] parts) {
     float twistpow = getF(p, "twistpow", 1); // n==25 Twisted Paraboloid - the exponent on the rotation angle's own (U*V) term; 1 is Box_F.3dx's own gentler swirl, 2 is Box_E.3dx's own steeper one
     float volcmin = getF(p, "volcmin", 2); // n==26 Morphing Superellipse Volcano - the lower end of v's own real range (the roundest, tallest ring)
     float volcmax = getF(p, "volcmax", 10); // n==26 Morphing Superellipse Volcano - the upper end of v's own real range (the most square-like, shortest ring)
+    float rippfreq = getF(p, "rippfreq", 1); // n==28 Product-Sine Ripple - multiplies u*v before the sine sees it; 1 reproduces Mesh-B3.3dx's own single ripple
+    float pillowfreq = getF(p, "pillowfreq", 1); // n==29 Lissajous Pillow - multiplies u and v before every cos() sees them; 1 reproduces Box-B.3dx/Mesh-F3.3dx/Sphere_A.3dx/Morph-03.3dx's own shape
+    float craterpow = getF(p, "craterpow", 2); // n==30 Four-Spike Crater - the shared exponent |u| and |v| are raised to; 2 reproduces Mesh-A2.3dx's own u^2*v^2 formula
 
     // A second tier of the same idea, for 4 shapes whose own constants
     // used to be bare, unnamed inline literals rather than named locals
@@ -2286,11 +2289,11 @@ String __PARAMETRIC__ (String[] parts) {
                                         hdome, hhyp, turns, hcat, tmax, swidth, tmaxd, twist, sturns, sgrowth, shs, stube,
                                         domefreq, eggamp, monkeycoef, conoidline, conoidarch, router, rinner, souter, sinner,
                                         tkp, tkq, tkouter, tkinner, tktube, stouter, stinner, stvr, stur, enex, barrelaxial, hourglassaxial,
-                                        twistaxial, twistamt, twistpow, volcmin, volcmax);
+                                        twistaxial, twistamt, twistpow, volcmin, volcmax, rippfreq, pillowfreq, craterpow);
     }
     }
     else {
-    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=? tkp=? tkq=? tkouter=? tkinner=? tktube=? stouter=? stinner=? stvr=? stur=? enex=? barrelaxial=? hourglassaxial=? twistaxial=? twistamt=? twistpow=? volcmin=? volcmax=?";
+    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=? tkp=? tkq=? tkouter=? tkinner=? tktube=? stouter=? stinner=? stvr=? stur=? enex=? barrelaxial=? hourglassaxial=? twistaxial=? twistamt=? twistpow=? volcmin=? volcmax=? rippfreq=? pillowfreq=? craterpow=?";
     UI_setTo_Create_Parametric(0);
     }
     return hint;

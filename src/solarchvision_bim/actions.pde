@@ -2412,6 +2412,18 @@ void build_allActions() {
     UI_setTo_Create_Parametric(27);
   });
 
+  putAction("Product-Sine Ripple", () -> { // n=28: z=sin(u*v*PI)/2 - a single diagonal-running ripple crest; ported from archmoj/3dx-maxscript's Mesh-B3.3dx preset
+    UI_setTo_Create_Parametric(28);
+  });
+
+  putAction("Lissajous Pillow", () -> { // n=29: x=cos(u*PI)+cos(v*PI), y=cos(v*PI)-cos(u*PI), z=cos((u+v)*PI) - a rounded Lissajous lobe pattern; ported from archmoj/3dx-maxscript's Box-B.3dx/Mesh-F3.3dx/Sphere_A.3dx/Morph-03.3dx presets (all four share this one formula)
+    UI_setTo_Create_Parametric(29);
+  });
+
+  putAction("Four-Spike Crater", () -> { // n=30: z=|u|^2*|v|^2 - a flat plate rising to four symmetric corner spikes; ported from archmoj/3dx-maxscript's Mesh-A2.3dx preset
+    UI_setTo_Create_Parametric(30);
+  });
+
   putAction("Tetra Wave Surface", () -> { // n=4: z = cos((u+v)*pi) - renamed from "Diagonal Wave Surface" - its own diagonal ripples pass through 4 of a cube's alternating (tetrahedral) vertices, (+-1,+-1,+-1)
     UI_setTo_Create_Parametric(4);
   });

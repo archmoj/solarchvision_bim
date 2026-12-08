@@ -513,6 +513,9 @@ class UI_menuBar {
       "Tetra Wave Surface",
       "Twisted Paraboloid",
       "Quartic Double Saddle",
+      "Product-Sine Ripple",
+      "Lissajous Pillow",
+      "Four-Spike Crater",
       ___divider___,
       // Same two formulas as above, normalized onto a unit sphere.
       "Tetra Sphere",

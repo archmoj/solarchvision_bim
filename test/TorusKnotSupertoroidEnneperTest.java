@@ -48,7 +48,7 @@ class TorusKnotSupertoroidEnneperTest {
     float outerRadius = 1.2f;
     float innerRadius = 0.6f;
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 19, 0, 0.5f, 120, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f,
-      2f, 3f, outerRadius, innerRadius, 0f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f);
+      2f, 3f, outerRadius, innerRadius, 0f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
 
     float minDist = Float.MAX_VALUE, maxDist = 0;
     for (float[] v : app.allVertices) {
@@ -73,7 +73,7 @@ class TorusKnotSupertoroidEnneperTest {
   @Test
   void n19_torusKnot_exactVertexAtUMinusOneVZero_matchesHandDerivedFrenetFrame () {
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 19, 0, 0.5f, 4, 4, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f,
-      2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f);
+      2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
 
     assertTrue(anyVertexNear(0.6f, 0.108f, 0.144f, 0.001f), "the (u=-1, v=0) corner should land exactly at the hand-derived Frenet-frame offset point");
   }
@@ -81,7 +81,7 @@ class TorusKnotSupertoroidEnneperTest {
   @Test
   void n19_torusKnot_clampsOuterRadiusAboveInner_andInnerAboveZero_sameAsTorus () {
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 19, 0, 0.5f, 60, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f,
-      2f, 3f, 0.5f, -5f, 0f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f); // outer below inner, inner negative
+      2f, 3f, 0.5f, -5f, 0f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f); // outer below inner, inner negative
 
     for (float[] v : app.allVertices) {
       float dist = (float) Math.sqrt(v[0] * v[0] + v[1] * v[1]);
@@ -145,13 +145,13 @@ class TorusKnotSupertoroidEnneperTest {
     float innerRadius = 0.5f;
 
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 7, 0, 0.5f, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, outerRadius, innerRadius, 1.2f, 0.72f,
-      2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f);
+      2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
     float[][] torusVertices = app.allVertices.clone();
 
     app.allVertices = new float[0][];
     app.allFaces.nodes = new int[0][];
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 20, 0, 0.5f, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f,
-      2f, 3f, 1.2f, 0.6f, 0.18f, outerRadius, innerRadius, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f);
+      2f, 3f, 1.2f, 0.6f, 0.18f, outerRadius, innerRadius, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
     float[][] supertoroidVertices = app.allVertices;
 
     assertEquals(torusVertices.length, supertoroidVertices.length, "same n=7/n=20 grid should produce the same vertex count");
@@ -172,13 +172,13 @@ class TorusKnotSupertoroidEnneperTest {
   @Test
   void n20_supertoroid_tubeRoundnessReshapesTheCrossSection_exactValuesAtAKnownGridCorner () {
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 20, 0, 0.5f, 4, 8, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f,
-      2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f);
+      2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
     assertTrue(anyVertexNear(0.853553f, 0, 0.353553f, 0.001f), "tube roundness 1 (plain circle) should land exactly on the hand-derived point");
 
     app.allVertices = new float[0][];
     app.allFaces.nodes = new int[0][];
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 20, 0, 0.5f, 4, 8, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f,
-      2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 0.5f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f);
+      2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 0.5f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
     assertTrue(anyVertexNear(0.92045f, 0, 0.42045f, 0.001f), "tube roundness 0.5 (squared-off) should land at a different, equally exact point");
   }
 
@@ -189,7 +189,7 @@ class TorusKnotSupertoroidEnneperTest {
     // branch clamps both exponents up to 0.05 before using them, so even
     // a 0 or negative spinner value should still produce a finite shape.
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 20, 0, 0.5f, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f,
-      2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, -1f, 0f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f);
+      2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, -1f, 0f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
 
     for (float[] v : app.allVertices) {
       assertTrue(Float.isFinite(v[0]) && Float.isFinite(v[1]) && Float.isFinite(v[2]), "every coordinate should stay finite even for a non-positive roundness exponent");
@@ -246,7 +246,7 @@ class TorusKnotSupertoroidEnneperTest {
   @Test
   void n21_enneper_exactVertexAtUMinusOneVZero_matchesTheClosedFormFormula () {
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 21, 0, 0.5f, 4, 4, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f,
-      2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f);
+      2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
 
     assertTrue(anyVertexNear(0.144f, 0, 3.24f, 0.001f), "the (u=-1, v=0) corner should land exactly on the closed-form Enneper point for extent=1.8");
   }
@@ -258,7 +258,7 @@ class TorusKnotSupertoroidEnneperTest {
   @Test
   void n21_enneper_largerExtentScalesTheApexHeightBySquare () {
     app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 21, 0, 0.5f, 4, 4, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f,
-      2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1f, 2f, 2f, 2f, 10f, 1f, 2f, 10f); // extent=1 this time
+      2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f); // extent=1 this time
 
     // extent=1: x = -1 + 1/3 = -0.66667, y=0, z=1
     assertTrue(anyVertexNear(-0.66667f, 0, 1f, 0.001f), "extent=1 should land the same corner at its own, smaller closed-form point");

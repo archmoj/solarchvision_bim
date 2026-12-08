@@ -3083,6 +3083,18 @@ public void build_allActions() {
     UI_setTo_Create_Parametric(27);
   });
 
+  putAction("Product-Sine Ripple", () -> { // n=28: z=sin(u*v*PI)/2 - a single diagonal-running ripple crest; ported from archmoj/3dx-maxscript's Mesh-B3.3dx preset
+    UI_setTo_Create_Parametric(28);
+  });
+
+  putAction("Lissajous Pillow", () -> { // n=29: x=cos(u*PI)+cos(v*PI), y=cos(v*PI)-cos(u*PI), z=cos((u+v)*PI) - a rounded Lissajous lobe pattern; ported from archmoj/3dx-maxscript's Box-B.3dx/Mesh-F3.3dx/Sphere_A.3dx/Morph-03.3dx presets (all four share this one formula)
+    UI_setTo_Create_Parametric(29);
+  });
+
+  putAction("Four-Spike Crater", () -> { // n=30: z=|u|^2*|v|^2 - a flat plate rising to four symmetric corner spikes; ported from archmoj/3dx-maxscript's Mesh-A2.3dx preset
+    UI_setTo_Create_Parametric(30);
+  });
+
   putAction("Tetra Wave Surface", () -> { // n=4: z = cos((u+v)*pi) - renamed from "Diagonal Wave Surface" - its own diagonal ripples pass through 4 of a cube's alternating (tetrahedral) vertices, (+-1,+-1,+-1)
     UI_setTo_Create_Parametric(4);
   });
@@ -11193,7 +11205,8 @@ class Create3D {
                                float torusKnotP, float torusKnotQ, float torusKnotOuterRadius, float torusKnotInnerRadius, float torusKnotTubeRadius,
                                float supertoroidOuterRadius, float supertoroidInnerRadius, float supertoroidTubeRoundness, float supertoroidRingRoundness,
                                float enneperExtent, float roundedBarrelAxialScale, float pinchedHourglassAxialScale,
-                               float twistAxialScale, float twistAmount, float twistPower, float volcMin, float volcMax) { // k (above) is no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by torusOuterRadius/torusInnerRadius instead (appended here rather than replacing k's own slot, so every existing caller's other positional arguments keep their same meaning and position). seashellTubeRatio (above) is no longer read either, for the same reason - n==18 Seashell now reads seashellOuterRadius/seashellInnerRadius instead, appended here at the very end rather than replacing seashellTubeRatio's own slot. torusKnotP..enneperExtent (n==19/20/21) are appended at the very end again, same "never renumber an existing positional argument" reasoning. roundedBarrelAxialScale/pinchedHourglassAxialScale (n==23/24) are appended at the very end once more, and twistAxialScale..volcMax (n==25/26) once more after that - n==27 Quartic Double Saddle needs no knob of its own.
+                               float twistAxialScale, float twistAmount, float twistPower, float volcMin, float volcMax,
+                               float rippleFreq, float pillowFreq, float craterPower) { // k (above) is no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by torusOuterRadius/torusInnerRadius instead (appended here rather than replacing k's own slot, so every existing caller's other positional arguments keep their same meaning and position). seashellTubeRatio (above) is no longer read either, for the same reason - n==18 Seashell now reads seashellOuterRadius/seashellInnerRadius instead, appended here at the very end rather than replacing seashellTubeRatio's own slot. torusKnotP..enneperExtent (n==19/20/21) are appended at the very end again, same "never renumber an existing positional argument" reasoning. roundedBarrelAxialScale/pinchedHourglassAxialScale (n==23/24) are appended at the very end once more, and twistAxialScale..volcMax (n==25/26) once more after that - n==27 Quartic Double Saddle needs no knob of its own. rippleFreq/pillowFreq/craterPower (n==28/29/30) are appended at the very end again, same reasoning.
     beginScene3DChange();
 
 
@@ -11259,6 +11272,9 @@ class Create3D {
     float TWIST_POWER = twistPower; // n==25 "Twisted Paraboloid" only - the exponent the rotation angle's own (U*V) term is raised to before TWIST_AMOUNT scales it; 1 reproduces Box_F.3dx's own gentler swirl, 2 reproduces Box_E.3dx's own steeper one
     float VOLCANO_MIN = volcMin; // n==26 "Morphing Superellipse Volcano" only - the lower end of v's own real range (the roundest, tallest ring)
     float VOLCANO_MAX = volcMax; // n==26 "Morphing Superellipse Volcano" only - the upper end of v's own real range (the most square-like, shortest ring)
+    float RIPPLE_FREQ = rippleFreq; // n==28 "Product-Sine Ripple" only - multiplies u*v before the sine sees it; 1 reproduces Mesh-B3.3dx's own single ripple, higher values add more ripples across the plate
+    float PILLOW_FREQ = pillowFreq; // n==29 "Lissajous Pillow" only - multiplies u and v before every cos() sees them; 1 reproduces Box-B.3dx/Sphere_A.3dx/Morph-03.3dx's own shape, higher values add more lobes
+    float CRATER_POWER = craterPower; // n==30 "Four-Spike Crater" only - the shared exponent |u| and |v| are raised to; 2 reproduces Mesh-A2.3dx's own u^2*v^2 formula, lower values round the four corner spikes off, higher values sharpen them
 
     // U/V grid resolution - a shared, generic User3D.creatorParametricStepsU/
     // V pair feeding every preset here (n=0..7, Torus included), replacing
@@ -12036,6 +12052,60 @@ class Create3D {
             x = u;
             y = v;
             z = (u * u - v * v) * (u * u - v * v);
+          } else if (n == 28) { // "Product-Sine Ripple" - ported from
+                                 // archmoj/3dx-maxscript's Mesh-B3.3dx
+                                 // preset (x=u, y=v,
+                                 // z=(sin((u*v)*180deg))/2 there - a flat
+                                 // plate with a single diagonal-running
+                                 // ripple crest, since u*v is constant
+                                 // along each hyperbola through the
+                                 // origin rather than along a straight
+                                 // line the way n==4 Tetra Wave
+                                 // Surface's own u+v/u-v terms are).
+                                 // RIPPLE_FREQ multiplies u*v before the
+                                 // sine sees it, matching
+                                 // TWIST_AXIAL_SCALE/PILLOW_FREQ's own
+                                 // "scale the argument, not the output"
+                                 // approach above.
+            x = u;
+            y = v;
+            z = sin(u * v * RIPPLE_FREQ * PI) / 2.0f;
+          } else if (n == 29) { // "Lissajous Pillow" - ported from
+                                 // archmoj/3dx-maxscript's
+                                 // Box-B.3dx/Mesh-F3.3dx/Sphere_A.3dx/Morph-03.3dx
+                                 // presets, all four of which share this
+                                 // exact formula
+                                 // (x=cos(u*180)+cos(v*180),
+                                 // y=cos(v*180)-cos(u*180),
+                                 // z=cos((u+v)*180) there, Mesh-F3.3dx
+                                 // just assigning its own y/z the other
+                                 // way around - the same surface,
+                                 // reoriented) - a rounded, pillow-like
+                                 // lobe pattern, the cos(u*180)/cos(v*180)
+                                 // difference-and-sum terms tracing out
+                                 // true Lissajous curves in cross-section.
+                                 // PILLOW_FREQ multiplies u and v before
+                                 // every cos() sees them.
+            float uf29 = u * PILLOW_FREQ;
+            float vf29 = v * PILLOW_FREQ;
+            x = cos(uf29 * PI) + cos(vf29 * PI);
+            y = cos(vf29 * PI) - cos(uf29 * PI);
+            z = cos((uf29 + vf29) * PI);
+          } else if (n == 30) { // "Four-Spike Crater" - ported from
+                                 // archmoj/3dx-maxscript's Mesh-A2.3dx
+                                 // preset (x=u, y=v, z=u^2*v^2 there) - a
+                                 // flat plate rising to four symmetric
+                                 // spikes, one at each corner (u,v =
+                                 // +-1), with a flat crater floor (z=0)
+                                 // along both the u and v axes where
+                                 // either coordinate is 0. CRATER_POWER
+                                 // (default 2) is the shared exponent
+                                 // |u| and |v| are each raised to before
+                                 // multiplying; abs() keeps it well
+                                 // defined for a non-integer power too.
+            x = u;
+            y = v;
+            z = pow(abs(u), CRATER_POWER) * pow(abs(v), CRATER_POWER);
           }
 
 
@@ -24884,6 +24954,9 @@ public String __PARAMETRIC__ (String[] parts) {
     float twistpow = getF(p, "twistpow", 1); // n==25 Twisted Paraboloid - the exponent on the rotation angle's own (U*V) term; 1 is Box_F.3dx's own gentler swirl, 2 is Box_E.3dx's own steeper one
     float volcmin = getF(p, "volcmin", 2); // n==26 Morphing Superellipse Volcano - the lower end of v's own real range (the roundest, tallest ring)
     float volcmax = getF(p, "volcmax", 10); // n==26 Morphing Superellipse Volcano - the upper end of v's own real range (the most square-like, shortest ring)
+    float rippfreq = getF(p, "rippfreq", 1); // n==28 Product-Sine Ripple - multiplies u*v before the sine sees it; 1 reproduces Mesh-B3.3dx's own single ripple
+    float pillowfreq = getF(p, "pillowfreq", 1); // n==29 Lissajous Pillow - multiplies u and v before every cos() sees them; 1 reproduces Box-B.3dx/Mesh-F3.3dx/Sphere_A.3dx/Morph-03.3dx's own shape
+    float craterpow = getF(p, "craterpow", 2); // n==30 Four-Spike Crater - the shared exponent |u| and |v| are raised to; 2 reproduces Mesh-A2.3dx's own u^2*v^2 formula
 
     // A second tier of the same idea, for 4 shapes whose own constants
     // used to be bare, unnamed inline literals rather than named locals
@@ -24900,11 +24973,11 @@ public String __PARAMETRIC__ (String[] parts) {
                                         hdome, hhyp, turns, hcat, tmax, swidth, tmaxd, twist, sturns, sgrowth, shs, stube,
                                         domefreq, eggamp, monkeycoef, conoidline, conoidarch, router, rinner, souter, sinner,
                                         tkp, tkq, tkouter, tkinner, tktube, stouter, stinner, stvr, stur, enex, barrelaxial, hourglassaxial,
-                                        twistaxial, twistamt, twistpow, volcmin, volcmax);
+                                        twistaxial, twistamt, twistpow, volcmin, volcmax, rippfreq, pillowfreq, craterpow);
     }
     }
     else {
-    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=? tkp=? tkq=? tkouter=? tkinner=? tktube=? stouter=? stinner=? stvr=? stur=? enex=? barrelaxial=? hourglassaxial=? twistaxial=? twistamt=? twistpow=? volcmin=? volcmax=?";
+    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=? tkp=? tkq=? tkouter=? tkinner=? tktube=? stouter=? stinner=? stvr=? stur=? enex=? barrelaxial=? hourglassaxial=? twistaxial=? twistamt=? twistpow=? volcmin=? volcmax=? rippfreq=? pillowfreq=? craterpow=?";
     UI_setTo_Create_Parametric(0);
     }
     return hint;
@@ -99031,6 +99104,9 @@ class UI_menuBar {
       "Tetra Wave Surface",
       "Twisted Paraboloid",
       "Quartic Double Saddle",
+      "Product-Sine Ripple",
+      "Lissajous Pillow",
+      "Four-Spike Crater",
       ___divider___,
       // Same two formulas as above, normalized onto a unit sphere.
       "Tetra Sphere",
