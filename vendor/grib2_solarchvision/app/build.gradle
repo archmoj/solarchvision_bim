@@ -52,4 +52,26 @@ application {
 tasks.named('test') {
     // Use JUnit Platform for unit tests.
     useJUnitPlatform()
+
+    // Gradle's default console logging only prints per-test detail when a
+    // test FAILS; a clean pass prints nothing beyond "BUILD SUCCESSFUL",
+    // which makes it genuinely hard to tell "all tests passed" apart from
+    // "the test task didn't execute at all" (e.g. served from Gradle's
+    // up-to-date cache) just by looking at the console. These two settings
+    // fix that: every test's outcome is printed as it runs, and a final
+    // "X tests completed, Y passed, Z failed, W skipped" line is always
+    // printed after the whole suite, pass or fail.
+    testLogging {
+        events "passed", "skipped", "failed"
+        exceptionFormat = "full"
+    }
+
+    afterSuite { desc, result ->
+        if (!desc.parent) { // only the root suite, not each class/method
+            println "${result.resultType}: ${result.testCount} tests completed, " +
+                    "${result.successfulTestCount} passed, " +
+                    "${result.failedTestCount} failed, " +
+                    "${result.skippedTestCount} skipped"
+        }
+    }
 }
