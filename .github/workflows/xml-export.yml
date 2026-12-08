@@ -488,17 +488,33 @@ jobs:
   # in the merged XML (same station list "Use Collection of Forecasts"
   # itself was validated against).
   #
-  # Deliberately `needs: collect-all-models` with no `!cancelled()`
-  # override, unlike reconcile/repair-domains/collect-all-models above -
-  # this job SHOULD skip (GitHub's own implicit success() check on a
-  # plain `needs:` is exactly right here) if collect-all-models didn't
-  # actually produce real merged data, since there'd be nothing real to
-  # render; see docs/xml-export-ci-strategy.md's own "!cancelled()
-  # gotcha" section for why every other job above needs the opposite.
+  # CORRECTION (run #36, job 147414017212): this job originally shipped
+  # with a plain `needs: collect-all-models` and no override, on the
+  # reasoning that GitHub's own implicit success() check on a plain
+  # `needs:` would be exactly right here - skip only if collect-all-
+  # models itself didn't succeed. That reasoning was wrong, and it's
+  # the exact same mistake docs/xml-export-ci-strategy.md's own
+  # "!cancelled() gotcha" section already warns about: the implicit
+  # success() check considers this job's *full* ancestry (export-
+  # domains, repair-domains), not just its direct `needs:`. Run #36
+  # had collect-all-models complete successfully (59s, real merged
+  # output) right after export-domains and repair-domains both failed
+  # partially (routine, expected) - and render-sample-building was
+  # still skipped outright, for every location, because of that wider
+  # ancestry check.
+  #
+  # The fix restores the original intent precisely instead of relying
+  # on the implicit check: `!cancelled()` bypasses the ancestry-wide
+  # skip (same as every job above), and the explicit
+  # `needs.collect-all-models.result == 'success'` is what actually
+  # decides whether collect-all-models produced real data worth
+  # rendering - the one thing the old comment assumed the implicit
+  # check was doing for free.
   render-sample-building:
     runs-on: ubuntu-latest
     needs:
       - collect-all-models
+    if: ${{ !cancelled() && needs.collect-all-models.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:

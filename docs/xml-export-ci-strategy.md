@@ -144,6 +144,21 @@ references one of the four status-check functions. Reach for a static
 matrix or other structural workaround only after ruling this out; it's
 a much smaller fix.
 
+**It recurred anyway (run #36):** `render-sample-building` was added
+later with a plain `needs: collect-all-models` and no override, on
+the reasoning that a plain `needs:`'s implicit `success()` check would
+correctly skip it only when `collect-all-models` itself failed. Same
+mistake, same lesson, just not yet applied to a new job before that
+job shipped. Run #36 had `collect-all-models` complete successfully
+right after `export-domains`/`repair-domains` both failed partially
+(routine) — and `render-sample-building` was skipped anyway, for
+every location, because of the wider ancestry check. Fixed with
+`if: ${{ !cancelled() && needs.collect-all-models.result == 'success' }}`,
+which restores the original intent explicitly instead of hoping the
+implicit check happens to match it. **Any job added downstream of
+`export-domains` needs this treatment from the start, not bolted on
+after the first run shows it skipped.**
+
 ## Artifact naming and retention
 
 | Artifact | Retention | Why |
