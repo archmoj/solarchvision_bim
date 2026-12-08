@@ -2224,9 +2224,9 @@ String __PARAMETRIC__ (String[] parts) {
     // their own u only covers half the domain to begin with.
     int defaultStepsU = 24;
     int defaultStepsV = 24;
-    if ((n == 0) || (n == 4) || (n == 5) || (n == 6) || (n == 7) || (n == 8) || (n == 9) || (n == 10) || (n == 11) || (n == 12) || (n == 13) || (n == 14) || (n == 17) || (n == 18) || (n == 19) || (n == 20) || (n == 21)) {
+    if ((n == 0) || (n == 4) || (n == 5) || (n == 6) || (n == 7) || (n == 8) || (n == 9) || (n == 10) || (n == 11) || (n == 12) || (n == 13) || (n == 14) || (n == 17) || (n == 18) || (n == 19) || (n == 20) || (n == 21) || (n == 22)) {
       defaultStepsV = 36;
-      defaultStepsU = ((n == 0) || (n == 6) || (n == 8) || (n == 9)) ? 24 : 36; // n==19/20/21 all use the full -1..1 u domain like n==7/18, not the half-width n==0/6/8/9 use, so they're bumped on both axes too
+      defaultStepsU = ((n == 0) || (n == 6) || (n == 8) || (n == 9)) ? 24 : 36; // n==19/20/21/22 all use the full -1..1 u domain like n==7/18, not the half-width n==0/6/8/9 use, so they're bumped on both axes too
     }
     int u = getI(p, "u", defaultStepsU);
     int v = getI(p, "v", defaultStepsV);

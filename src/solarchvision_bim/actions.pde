@@ -2388,6 +2388,10 @@ void build_allActions() {
     UI_setTo_Create_Parametric(21);
   });
 
+  putAction("Double Cone", () -> { // n=22: x=v, y=v*cos(u*pi), z=v*sin(u*pi) - two cones joined tip to tip at a shared apex (v=0); ported from archmoj/3dx-maxscript's Mesh-C2.3dx preset
+    UI_setTo_Create_Parametric(22);
+  });
+
   putAction("Tetra Wave Surface", () -> { // n=4: z = cos((u+v)*pi) - renamed from "Diagonal Wave Surface" - its own diagonal ripples pass through 4 of a cube's alternating (tetrahedral) vertices, (+-1,+-1,+-1)
     UI_setTo_Create_Parametric(4);
   });

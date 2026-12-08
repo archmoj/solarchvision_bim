@@ -2291,6 +2291,30 @@ class Create3D {
             x = s - (s * s * s) / 3.0 + s * t * t;
             y = t - (t * t * t) / 3.0 + t * s * s;
             z = s * s - t * t;
+          } else if (n == 22) { // "Double Cone" - two cones joined tip to
+                                 // tip at a shared apex - ported from
+                                 // archmoj/3dx-maxscript's Mesh-C2.3dx
+                                 // preset (x=u, y=u*cos(v*180deg),
+                                 // z=u*sin(v*180deg) there, with u/v
+                                 // swapped below to match this
+                                 // codebase's own "u is the angle, v is
+                                 // the axial position" convention every
+                                 // other surface-of-revolution preset
+                                 // here already uses - n==10 Hyperboloid
+                                 // of Revolution/n==12 Catenoid/n==14
+                                 // Tractricoid's own theta=u*PI,
+                                 // height=v layout). theta = u*PI is the
+                                 // angle swept one full revolution around
+                                 // the axis; v (-1..1) is simultaneously
+                                 // the axial position AND the radius at
+                                 // that position - both grow together,
+                                 // linearly, from the shared apex (v=0,
+                                 // radius 0) out to the full rim at
+                                 // either end (v=+-1, radius 1).
+            float theta = u * PI;
+            x = v;
+            y = v * cos(theta);
+            z = v * sin(theta);
           }
 
 

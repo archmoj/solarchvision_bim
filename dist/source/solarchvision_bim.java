@@ -3059,6 +3059,10 @@ public void build_allActions() {
     UI_setTo_Create_Parametric(21);
   });
 
+  putAction("Double Cone", () -> { // n=22: x=v, y=v*cos(u*pi), z=v*sin(u*pi) - two cones joined tip to tip at a shared apex (v=0); ported from archmoj/3dx-maxscript's Mesh-C2.3dx preset
+    UI_setTo_Create_Parametric(22);
+  });
+
   putAction("Tetra Wave Surface", () -> { // n=4: z = cos((u+v)*pi) - renamed from "Diagonal Wave Surface" - its own diagonal ripples pass through 4 of a cube's alternating (tetrahedral) vertices, (+-1,+-1,+-1)
     UI_setTo_Create_Parametric(4);
   });
@@ -11858,6 +11862,30 @@ class Create3D {
             x = s - (s * s * s) / 3.0f + s * t * t;
             y = t - (t * t * t) / 3.0f + t * s * s;
             z = s * s - t * t;
+          } else if (n == 22) { // "Double Cone" - two cones joined tip to
+                                 // tip at a shared apex - ported from
+                                 // archmoj/3dx-maxscript's Mesh-C2.3dx
+                                 // preset (x=u, y=u*cos(v*180deg),
+                                 // z=u*sin(v*180deg) there, with u/v
+                                 // swapped below to match this
+                                 // codebase's own "u is the angle, v is
+                                 // the axial position" convention every
+                                 // other surface-of-revolution preset
+                                 // here already uses - n==10 Hyperboloid
+                                 // of Revolution/n==12 Catenoid/n==14
+                                 // Tractricoid's own theta=u*PI,
+                                 // height=v layout). theta = u*PI is the
+                                 // angle swept one full revolution around
+                                 // the axis; v (-1..1) is simultaneously
+                                 // the axial position AND the radius at
+                                 // that position - both grow together,
+                                 // linearly, from the shared apex (v=0,
+                                 // radius 0) out to the full rim at
+                                 // either end (v=+-1, radius 1).
+            float theta = u * PI;
+            x = v;
+            y = v * cos(theta);
+            z = v * sin(theta);
           }
 
 
@@ -24660,9 +24688,9 @@ public String __PARAMETRIC__ (String[] parts) {
     // their own u only covers half the domain to begin with.
     int defaultStepsU = 24;
     int defaultStepsV = 24;
-    if ((n == 0) || (n == 4) || (n == 5) || (n == 6) || (n == 7) || (n == 8) || (n == 9) || (n == 10) || (n == 11) || (n == 12) || (n == 13) || (n == 14) || (n == 17) || (n == 18) || (n == 19) || (n == 20) || (n == 21)) {
+    if ((n == 0) || (n == 4) || (n == 5) || (n == 6) || (n == 7) || (n == 8) || (n == 9) || (n == 10) || (n == 11) || (n == 12) || (n == 13) || (n == 14) || (n == 17) || (n == 18) || (n == 19) || (n == 20) || (n == 21) || (n == 22)) {
       defaultStepsV = 36;
-      defaultStepsU = ((n == 0) || (n == 6) || (n == 8) || (n == 9)) ? 24 : 36; // n==19/20/21 all use the full -1..1 u domain like n==7/18, not the half-width n==0/6/8/9 use, so they're bumped on both axes too
+      defaultStepsU = ((n == 0) || (n == 6) || (n == 8) || (n == 9)) ? 24 : 36; // n==19/20/21/22 all use the full -1..1 u domain like n==7/18, not the half-width n==0/6/8/9 use, so they're bumped on both axes too
     }
     int u = getI(p, "u", defaultStepsU);
     int v = getI(p, "v", defaultStepsV);
@@ -98859,6 +98887,7 @@ class UI_menuBar {
       "Catenoid",
       "Tractricoid",
       "Dini's Surface",
+      "Double Cone",
       ___divider___,
       // Ruled surfaces - not surfaces of revolution at all.
       "Helicoid",

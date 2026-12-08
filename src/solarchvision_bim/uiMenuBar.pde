@@ -527,6 +527,7 @@ class UI_menuBar {
       "Catenoid",
       "Tractricoid",
       "Dini's Surface",
+      "Double Cone",
       ___divider___,
       // Ruled surfaces - not surfaces of revolution at all.
       "Helicoid",
