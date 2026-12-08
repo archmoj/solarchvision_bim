@@ -28,11 +28,21 @@ final class Grib2DataDecode {
   }
 
   // The GRIB2 Data Representation Template 5.0 simple-packing formula:
-  // Y = (X * 2^E + R) / 10^D. rawValue is long (not int) so this one
-  // method covers every call site, including the CCSDS path (Template
-  // 5.42), whose packed values can be up to 8 bytes wide and are read as
-  // long to begin with.
+  // Y = (X * 2^E + R) / 10^D. The long overload covers the PNG/CCSDS call
+  // sites (int/long packed values, which widen to long implicitly); the
+  // float overload is needed separately because the plain (non-JPEG2000)
+  // decode path's own "data" array is float[] (not int[]) - float to long
+  // is a narrowing conversion in Java, so it does NOT implicitly widen
+  // the other way, and passing it through the long overload would be a
+  // compile error (caught by the real Gradle build in this repo, since
+  // Processing's own PApplet/Guava/Unidata types aren't available to
+  // compile App.java in this sandbox - see test/README.md's "No network
+  // access right now" section).
   static float decodeValue (long rawValue, float BB, float DD, float RR) {
+    return ((rawValue * BB) + RR) / DD;
+  }
+
+  static float decodeValue (float rawValue, float BB, float DD, float RR) {
     return ((rawValue * BB) + RR) / DD;
   }
 }

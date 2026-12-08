@@ -69,4 +69,19 @@ class Grib2DataDecodeTest {
     long big = 5_000_000_000L;
     assertEquals(2_500_000_000.0f, Grib2DataDecode.decodeValue(big, BB, DD, RR), 1.0f);
   }
+
+  @Test
+  void decodeValue_floatRawValue_matchesPlainDecodePath () {
+    // The plain (non-JPEG2000) decode path's own "data" array is float[],
+    // not int[]/long - a real Gradle build (which this offline fallback
+    // can't exercise directly) caught a missing overload here: float
+    // doesn't implicitly widen to long in Java, unlike int/long do. This
+    // is the regression guard for that - same formula, same 37.3 result
+    // as decodeValue_typicalPackedValue's long overload, confirming both
+    // overloads agree.
+    float BB = Grib2DataDecode.binaryScale(0);
+    float DD = Grib2DataDecode.decimalScale(1);
+    float RR = 250.0f;
+    assertEquals(37.3f, Grib2DataDecode.decodeValue(123.0f, BB, DD, RR), 1e-5f);
+  }
 }
