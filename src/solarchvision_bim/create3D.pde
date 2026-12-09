@@ -1603,7 +1603,7 @@ class Create3D {
                                float supertoroidOuterRadius, float supertoroidInnerRadius, float supertoroidTubeRoundness, float supertoroidRingRoundness,
                                float enneperExtent, float roundedBarrelAxialScale, float pinchedHourglassAxialScale,
                                float twistAxialScale, float twistAmount, float twistPower, float volcMin, float volcMax,
-                               float rippleFreq, float pillowFreq, float craterPower) { // k (above) is no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by torusOuterRadius/torusInnerRadius instead (appended here rather than replacing k's own slot, so every existing caller's other positional arguments keep their same meaning and position). seashellTubeRatio (above) is no longer read either, for the same reason - n==18 Seashell now reads seashellOuterRadius/seashellInnerRadius instead, appended here at the very end rather than replacing seashellTubeRatio's own slot. torusKnotP..enneperExtent (n==19/20/21) are appended at the very end again, same "never renumber an existing positional argument" reasoning. roundedBarrelAxialScale/pinchedHourglassAxialScale (n==23/24) are appended at the very end once more, and twistAxialScale..volcMax (n==25/26) once more after that - n==27 Quartic Double Saddle needs no knob of its own. rippleFreq/pillowFreq/craterPower (n==28/29/30) are appended at the very end again, same reasoning.
+                               float rippleFreq, float pillowFreq, float craterPower, float pillowAmplitude) { // k (above) is no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by torusOuterRadius/torusInnerRadius instead (appended here rather than replacing k's own slot, so every existing caller's other positional arguments keep their same meaning and position). seashellTubeRatio (above) is no longer read either, for the same reason - n==18 Seashell now reads seashellOuterRadius/seashellInnerRadius instead, appended here at the very end rather than replacing seashellTubeRatio's own slot. torusKnotP..enneperExtent (n==19/20/21) are appended at the very end again, same "never renumber an existing positional argument" reasoning. roundedBarrelAxialScale/pinchedHourglassAxialScale (n==23/24) are appended at the very end once more, and twistAxialScale..volcMax (n==25/26) once more after that - n==27 Quartic Double Saddle needs no knob of its own. rippleFreq/pillowFreq/craterPower (n==28/29/30) are appended at the very end again, same reasoning. pillowAmplitude (n==29) is appended at the very end once more - see its own comment at the n==29 branch below for why this one is needed in addition to pillowFreq.
     beginScene3DChange();
 
 
@@ -1672,6 +1672,7 @@ class Create3D {
     float RIPPLE_FREQ = rippleFreq; // n==28 "Product-Sine Ripple" only - multiplies u*v before the sine sees it; 1 reproduces Mesh-B3.3dx's own single ripple, higher values add more ripples across the plate
     float PILLOW_FREQ = pillowFreq; // n==29 "Lissajous Pillow" only - multiplies u and v before every cos() sees them; 1 reproduces Box-B.3dx/Sphere_A.3dx/Morph-03.3dx's own shape, higher values add more lobes
     float CRATER_POWER = craterPower; // n==30 "Four-Spike Crater" only - the shared exponent |u| and |v| are raised to; 2 reproduces Mesh-A2.3dx's own u^2*v^2 formula, lower values round the four corner spikes off, higher values sharpen them
+    float PILLOW_AMPLITUDE = pillowAmplitude; // n==29 "Lissajous Pillow" only - multiplies x and y (not z) after the cos()/cos() sum/difference terms are computed, same "scale the output, not the input domain" role eggCrateAmplitude plays for n==2. Needed because, unlike every other new knob here, pillowFreq above can't bring this shape's own x/y down to the nominal box on its own: cos(uf*PI)+cos(vf*PI) stays bounded in [-2,2] (reached at u=v=0, the shape's own center, not its edges) for ANY pillowFreq value, since pillowFreq only changes how many lobes fit across the domain, not their own height - a true output-amplitude scale is the only way to shrink this particular sum down to +-1, the same reasoning that makes eggCrateAmplitude a separate knob from domeFrequency above. 0.5 is the default, bringing x/y from the faithful ported shape's own +-2 down to +-1, right at the nominal box - the same "brought down from a more faithful but oversized default" trade n==10/12/14/15/16/21's own knobs above already make.
 
     // U/V grid resolution - a shared, generic User3D.creatorParametricStepsU/
     // V pair feeding every preset here (n=0..7, Torus included), replacing
@@ -2338,12 +2339,19 @@ class Create3D {
                                  // axial = v*ROUNDED_BARREL_AXIAL_SCALE
                                  // (stretched the same way
                                  // REVOLUTION_HEIGHT_SCALE_10 stretches
-                                 // v for n==10 Hyperboloid of Revolution,
-                                 // since the preset's own real axial
-                                 // domain is -2..2, not -1..1); radius =
-                                 // 1/(1+axial^2) is widest (1) at the
-                                 // middle (axial=0) and tapers smoothly
-                                 // toward both ends without ever
+                                 // v for n==10 Hyperboloid of Revolution)
+                                 // - brought down from 2 (the preset's
+                                 // own real axial domain) to 1 so axial's
+                                 // own range sits right at the nominal
+                                 // dx/dy/dz box (axial reaches 1.00x the
+                                 // nominal half-extent at this value,
+                                 // same "brought down from a more
+                                 // faithful but oversized default" trade
+                                 // n==10/12/14/15/16/21's own knobs above
+                                 // already make) rather than 2x it;
+                                 // radius = 1/(1+axial^2) is widest (1)
+                                 // at the middle (axial=0) and tapers
+                                 // smoothly toward both ends without ever
                                  // reaching zero - a barrel/spindle
                                  // profile, rounded rather than coming
                                  // to a point.
@@ -2360,8 +2368,12 @@ class Create3D {
                                  // z=(1-(1/(1+u^2)))*sin(v*180deg)
                                  // there), same u/v swap and axial
                                  // stretch idea as n==23 Rounded Barrel
-                                 // just above - in fact the exact
-                                 // complement of it: radius =
+                                 // just above - same "brought down from
+                                 // the preset's own real 2 to 1, so
+                                 // axial's own range sits right at the
+                                 // nominal box" trade n==23 just made, in
+                                 // fact the exact complement of n==23's
+                                 // own radius formula: radius =
                                  // 1-(1/(1+axial^2)) pinches to zero at
                                  // the middle (axial=0, the shared waist
                                  // point every cross-section around it
@@ -2380,17 +2392,32 @@ class Create3D {
                                  // v*sin((u*v)*10deg),
                                  // y=v*cos((u*v)*10deg)+u*sin((u*v)*10deg),
                                  // z=u^2+v^2-.25 there, u/v stretched
-                                 // from -1..1 out to the preset's own
-                                 // real -2..2 domain first) - (U,V) is
-                                 // (u,v) rotated by a position-dependent
-                                 // angle (TWIST_POWER=1, TWIST_AMOUNT
-                                 // degrees per unit of U*V) that grows
-                                 // away from the center, giving the flat
-                                 // paraboloid bowl beneath it (z=U^2+
-                                 // V^2-0.25) a swirling, vortex-like
-                                 // twist. Box_E.3dx's own steeper swirl
-                                 // (angle driven by (u*v)^2 instead of
-                                 // u*v) is the same shape with
+                                 // from -1..1 out, same idea as n==23/24
+                                 // just above) - (U,V) is (u,v) rotated
+                                 // by a position-dependent angle
+                                 // (TWIST_POWER=1, TWIST_AMOUNT degrees
+                                 // per unit of U*V) that grows away from
+                                 // the center, giving the flat paraboloid
+                                 // bowl beneath it (z=U^2+V^2-0.25) a
+                                 // swirling, vortex-like twist.
+                                 // TWIST_AXIAL_SCALE is brought down from
+                                 // the preset's own real 2 to sqrt(0.625)
+                                 // (~0.79) - not quite the same "exactly
+                                 // 1" target n==23/24 just used, since
+                                 // z=U^2+V^2-0.25 is quadratic in this
+                                 // scale rather than linear: the value
+                                 // solving 2*scale^2-0.25=1 (z's own max,
+                                 // landing right at the nominal dz box)
+                                 // also happens to keep x/y within
+                                 // +-0.87, comfortably under the nominal
+                                 // box too (x^2+y^2 = U^2+V^2 = z+0.25
+                                 // exactly, preserved by the rotation
+                                 // above, so z's own max directly bounds
+                                 // x/y's own combined magnitude as well -
+                                 // one knob choice fits all three axes
+                                 // at once here). Box_E.3dx's own steeper
+                                 // swirl (angle driven by (u*v)^2 instead
+                                 // of u*v) is the same shape with
                                  // TWIST_POWER=2 instead of 1 - one
                                  // knob reaching both of the source
                                  // presets rather than two separate n
@@ -2482,11 +2509,18 @@ class Create3D {
                                  // difference-and-sum terms tracing out
                                  // true Lissajous curves in cross-section.
                                  // PILLOW_FREQ multiplies u and v before
-                                 // every cos() sees them.
+                                 // every cos() sees them (how many lobes
+                                 // fit across the domain); PILLOW_AMPLITUDE
+                                 // multiplies x/y afterward instead (how
+                                 // tall those lobes are) - see
+                                 // PILLOW_AMPLITUDE's own comment above
+                                 // for why x/y need a true output-scale
+                                 // knob here, unlike every other new
+                                 // preset's own domain-stretch-only knobs.
             float uf29 = u * PILLOW_FREQ;
             float vf29 = v * PILLOW_FREQ;
-            x = cos(uf29 * PI) + cos(vf29 * PI);
-            y = cos(vf29 * PI) - cos(uf29 * PI);
+            x = PILLOW_AMPLITUDE * (cos(uf29 * PI) + cos(vf29 * PI));
+            y = PILLOW_AMPLITUDE * (cos(vf29 * PI) - cos(uf29 * PI));
             z = cos((uf29 + vf29) * PI);
           } else if (n == 30) { // "Four-Spike Crater" - ported from
                                  // archmoj/3dx-maxscript's Mesh-A2.3dx

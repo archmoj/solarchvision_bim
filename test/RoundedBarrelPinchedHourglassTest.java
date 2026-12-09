@@ -11,10 +11,10 @@ import static org.junit.jupiter.api.Assertions.*;
 // angle, v is the axial position" surface-of-revolution convention
 // (same layout n=22 Double Cone's own test file already uses), and v
 // stretched by its own independent knob (barrelaxial/hourglassaxial,
-// both defaulting to 2 - the real axial half-width the two source
-// presets themselves used) before the radius profile sees it, same
-// "stretch before the formula sees it" idea as n==10 Hyperboloid of
-// Revolution's own hhyp.
+// both defaulting to 1, brought down from the real axial half-width (2)
+// the two source presets themselves used so axial's own range sits
+// right at the nominal dx/dy/dz box - same "stretch before the formula
+// sees it" idea as n==10 Hyperboloid of Revolution's own hhyp.
 //
 // n==23's radius (1/(1+axial^2)) is widest (1) at the middle (axial=0)
 // and tapers smoothly toward both ends without ever reaching zero - a
@@ -43,7 +43,7 @@ class RoundedBarrelPinchedHourglassTest {
 
   @Test
   void n23_roundedBarrel_buildsAGrid_firstCornerAtUMinusOneVMinusOne () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 23, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 23, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     assertSubstantialQuadGrid();
     // start_u = start_v = -1 (n==23 is not in the "half-width u" list).
@@ -58,7 +58,7 @@ class RoundedBarrelPinchedHourglassTest {
   // same "widest in the middle" shape a barrel/spindle is named for.
   @Test
   void n23_roundedBarrel_middleRow_reachesTheWidestRadiusOfOne () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 23, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 23, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     float maxRadius = 0;
     for (float[] v : app.allVertices) {
@@ -73,7 +73,7 @@ class RoundedBarrelPinchedHourglassTest {
   // corners already checked above.
   @Test
   void n23_roundedBarrel_everyVertexRadiusMatchesItsOwnProfileFormula () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 23, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 23, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     for (float[] vtx : app.allVertices) {
       float axial = vtx[0];
@@ -87,7 +87,7 @@ class RoundedBarrelPinchedHourglassTest {
 
   @Test
   void n24_pinchedHourglass_buildsAGrid_firstCornerAtUMinusOneVMinusOne () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 24, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 24, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     assertSubstantialQuadGrid();
     // Same axial=-2/theta=-PI corner as n==23 above, but with the
@@ -102,7 +102,7 @@ class RoundedBarrelPinchedHourglassTest {
   // shape n==22 Double Cone's own apex row has.
   @Test
   void n24_pinchedHourglass_middleRow_collapsesOntoTheMainAxis () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 24, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 24, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     boolean foundWaistVertex = false;
     for (float[] v : app.allVertices) {
@@ -120,7 +120,7 @@ class RoundedBarrelPinchedHourglassTest {
   // complement relationship holds past the two checked corners.
   @Test
   void n24_pinchedHourglass_everyVertexRadiusMatchesItsOwnProfileFormula () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 24, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 24, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     for (float[] vtx : app.allVertices) {
       float axial = vtx[0];
@@ -136,38 +136,39 @@ class RoundedBarrelPinchedHourglassTest {
   // rather than calling add_ParametricSurface directly) ----------------
 
   @Test
-  void barrelaxial_knob_defaultsToTwo_thenActuallyStretchesTheAxialDomainWhenOverridden () {
+  void barrelaxial_knob_defaultsToOne_thenActuallyStretchesTheAxialDomainWhenOverridden () {
     app.build_allActions();
     String base = "Parametric m=0 tes=0 lyr=0 x=0 y=0 z=0 dx=2 dy=2 dz=2 n=23 r=0 u=20 v=20";
 
-    app.runScriptLine(base); // no barrelaxial= at all - an older saved script line
+    app.runScriptLine(base); // no barrelaxial= at all - an older saved script line (though "older" now only in the sense of predating this knob's own retuning - every line that ever omitted barrelaxial= gets today's default, 1, whichever round it was saved in)
     float[] noArgCorner = app.allVertices[0].clone();
 
     app.allVertices = new float[0][];
     app.allFaces.nodes = new int[0][];
-    app.runScriptLine(base + " barrelaxial=2");
-    float[] explicitOldDefault = app.allVertices[0].clone();
+    app.runScriptLine(base + " barrelaxial=1");
+    float[] explicitCurrentDefault = app.allVertices[0].clone();
 
-    assertArrayEquals(noArgCorner, explicitOldDefault, 0.0001f,
-      "an older script line with no barrelaxial= at all should behave exactly like barrelaxial=2 (the real axial half-width Mesh-D1.3dx itself used)");
+    assertArrayEquals(noArgCorner, explicitCurrentDefault, 0.0001f,
+      "a script line with no barrelaxial= at all should behave exactly like barrelaxial=1 (brought down from Mesh-D1.3dx's own real axial half-width of 2, so axial's own range sits right at the nominal box)");
 
     app.allVertices = new float[0][];
     app.allFaces.nodes = new int[0][];
-    app.runScriptLine(base + " barrelaxial=1");
-    float[] stretchedLess = app.allVertices[0];
+    app.runScriptLine(base + " barrelaxial=2");
+    float[] stretchedMore = app.allVertices[0];
 
-    // barrelaxial=1 means no stretch at all - axial = v directly, so at
-    // the grid's own first corner (v=-1) axial=-1, radius=1/(1+1)=0.5,
-    // a visibly different (and larger, since the shape is narrower in
-    // absolute x but less far along its own tapering curve) radius than
-    // the default barrelaxial=2 case's own 0.2 at that same corner.
-    assertEquals(-1f, stretchedLess[0], 0.0001f, "x should equal axial, which equals v*barrelaxial=-1*1=-1 here");
-    float stretchedRadius = (float) Math.sqrt(stretchedLess[1] * stretchedLess[1] + stretchedLess[2] * stretchedLess[2]);
-    assertEquals(0.5f, stretchedRadius, 0.01f, "radius should equal 1/(1+axial^2)=1/(1+1)=0.5 with barrelaxial=1");
+    // barrelaxial=2 is Mesh-D1.3dx's own real axial half-width - at the
+    // grid's own first corner (v=-1) axial=-2, radius=1/(1+4)=0.2, a
+    // visibly different (and smaller, since the shape is wider in
+    // absolute x but further along its own tapering curve) radius than
+    // the current default barrelaxial=1 case's own 0.5 at that same
+    // corner.
+    assertEquals(-2f, stretchedMore[0], 0.0001f, "x should equal axial, which equals v*barrelaxial=-1*2=-2 here");
+    float stretchedRadius = (float) Math.sqrt(stretchedMore[1] * stretchedMore[1] + stretchedMore[2] * stretchedMore[2]);
+    assertEquals(0.2f, stretchedRadius, 0.01f, "radius should equal 1/(1+axial^2)=1/(1+4)=0.2 with barrelaxial=2");
   }
 
   @Test
-  void hourglassaxial_knob_defaultsToTwo_thenActuallyStretchesTheAxialDomainWhenOverridden () {
+  void hourglassaxial_knob_defaultsToOne_thenActuallyStretchesTheAxialDomainWhenOverridden () {
     app.build_allActions();
     String base = "Parametric m=0 tes=0 lyr=0 x=0 y=0 z=0 dx=2 dy=2 dz=2 n=24 r=0 u=20 v=20";
 
@@ -176,19 +177,19 @@ class RoundedBarrelPinchedHourglassTest {
 
     app.allVertices = new float[0][];
     app.allFaces.nodes = new int[0][];
-    app.runScriptLine(base + " hourglassaxial=2");
-    float[] explicitOldDefault = app.allVertices[0].clone();
+    app.runScriptLine(base + " hourglassaxial=1");
+    float[] explicitCurrentDefault = app.allVertices[0].clone();
 
-    assertArrayEquals(noArgCorner, explicitOldDefault, 0.0001f,
-      "an older script line with no hourglassaxial= at all should behave exactly like hourglassaxial=2 (the real axial half-width Mesh-D2.3dx itself used)");
+    assertArrayEquals(noArgCorner, explicitCurrentDefault, 0.0001f,
+      "a script line with no hourglassaxial= at all should behave exactly like hourglassaxial=1 (brought down from Mesh-D2.3dx's own real axial half-width of 2, so axial's own range sits right at the nominal box)");
 
     app.allVertices = new float[0][];
     app.allFaces.nodes = new int[0][];
-    app.runScriptLine(base + " hourglassaxial=1");
-    float[] stretchedLess = app.allVertices[0];
+    app.runScriptLine(base + " hourglassaxial=2");
+    float[] stretchedMore = app.allVertices[0];
 
-    assertEquals(-1f, stretchedLess[0], 0.0001f, "x should equal axial, which equals v*hourglassaxial=-1*1=-1 here");
-    float stretchedRadius = (float) Math.sqrt(stretchedLess[1] * stretchedLess[1] + stretchedLess[2] * stretchedLess[2]);
-    assertEquals(0.5f, stretchedRadius, 0.01f, "radius should equal 1-(1/(1+axial^2))=1-0.5=0.5 with hourglassaxial=1");
+    assertEquals(-2f, stretchedMore[0], 0.0001f, "x should equal axial, which equals v*hourglassaxial=-1*2=-2 here");
+    float stretchedRadius = (float) Math.sqrt(stretchedMore[1] * stretchedMore[1] + stretchedMore[2] * stretchedMore[2]);
+    assertEquals(0.8f, stretchedRadius, 0.01f, "radius should equal 1-(1/(1+axial^2))=1-0.2=0.8 with hourglassaxial=2");
   }
 }

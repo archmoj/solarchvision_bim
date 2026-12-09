@@ -1085,7 +1085,7 @@ SuperSphere m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? px=? py=? pz=? deg=? r=?
     | 26 | Morphing Superellipse Volcano | `volcmin`*, `volcmax`* |
     | 27 | Quartic Double Saddle | - |
     | 28 | Product-Sine Ripple | `rippfreq`* |
-    | 29 | Lissajous Pillow | `pillowfreq`* |
+    | 29 | Lissajous Pillow | `pillowfreq`*, `pillowamp`* |
     | 30 | Four-Spike Crater | `craterpow`* |
 
     \* one-off `Parametric ...=?` override only - unlike every
@@ -1222,14 +1222,20 @@ SuperSphere m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? px=? py=? pz=? deg=? r=?
     square-like (shortest ring); `rippfreq` is Product-Sine Ripple's
     own ripple frequency, multiplying x\*y before the sine sees it;
     `pillowfreq` is Lissajous Pillow's own lobe frequency, multiplying
-    x and y before every cosine sees them; `craterpow` is Four-Spike
+    x and y before every cosine sees them; `pillowamp` is that same
+    shape's own output amplitude, multiplying x and y (not z) again
+    after the cosine sum/difference terms are computed - needed because,
+    unlike every other param on this list, `pillowfreq` can't bring this
+    shape's own x/y down to size on its own (the cosine sum stays
+    bounded in [-2,2] at the shape's own center regardless of
+    `pillowfreq`); `craterpow` is Four-Spike
     Crater's own spike exponent, the shared power |x| and |y| are each
     raised to before multiplying (2 reproduces the plain x^2\*y^2
     formula; lower values round the four corner spikes off, higher
     values sharpen them)
 
 ```
-Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=? tkp=? tkq=? tkouter=? tkinner=? tktube=? stouter=? stinner=? stvr=? stur=? enex=? barrelaxial=? hourglassaxial=? twistaxial=? twistamt=? twistpow=? volcmin=? volcmax=? rippfreq=? pillowfreq=? craterpow=?
+Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=? tkp=? tkq=? tkouter=? tkinner=? tktube=? stouter=? stinner=? stvr=? stur=? enex=? barrelaxial=? hourglassaxial=? twistaxial=? twistamt=? twistpow=? volcmin=? volcmax=? rippfreq=? pillowfreq=? craterpow=? pillowamp=?
 ```
 
 -   `CUSHION`: Creates a cushion-like object

@@ -82,9 +82,7 @@ Delete all
 #                             rotation angle grows with position,
 #                             swirling straight radial lines into spirals
 #                             (a flat plate, not a revolution); new
-#                             far-left column (x=-32) - see its own
-#                             dx/dy/dz comment further down for why it
-#                             alone isn't at this file's usual default size
+#                             far-left column (x=-32)
 #   n=26 Morphing Superellipse Volcano - a ring whose own cross-sectional
 #                             roundness (a superellipse exponent) morphs
 #                             continuously from round to square-like as
@@ -146,8 +144,8 @@ Delete all
 #                        symmetric corner spikes; new far-right column
 #                        (x=32)
 #
-# All Parametric items at the default size (dx=dy=dz=6, except n=25 -
-# see its own comment further down), and the non-Parametric row at a
+# All Parametric items at the default size (dx=dy=dz=6), and the
+# non-Parametric row at a
 # comparable 8-unit footprint (matching primitives.svs's own convention
 # for these same 5 commands), laid out on the ground (z=0), each item
 # spaced 8 apart along x (comfortably more than either footprint so
@@ -170,23 +168,7 @@ Parametric m:7 tes:0 lyr:0 n:21 x:24   y:-14 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:22 x:-24 y:-14 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:24 x:32  y:-14 z:0 dx:6 dy:6 dz:6
 
-# n:25 Twisted Paraboloid is deliberately NOT dx:6 dy:6 dz:6 like every
-# other entry here. At its own default knobs (twistaxial=2), its raw,
-# unnormalized x/y/z formula (x,y up to +-2.83, z spanning a full 8, from
-# -0.25 to 7.75 - a faithful, un-rescaled port of the source .3dx file's
-# own real u/v domain) is far larger and far less proportionate than
-# every other preset's own roughly +-1 raw range. At dx:6 dy:6 dz:6 like
-# its neighbors, that blows up into a shape many times taller than the
-# rest of the grid and - since Auto Phase Ratio Selected Faces ranks
-# every face in the scene by one shared world-z range - compresses every
-# other shape's own color variation into a sliver near one end of the
-# gradient. dx:2 dy:2 dz:1.5 (roughly a 1/3-scale box for x/y, and rz
-# scaled down further still to compensate for z's own much larger raw
-# span) brings this one shape back down to a comparable on-screen size
-# and height to its neighbors, purely for this demo grid - Create >
-# F(x,y) > Twisted Paraboloid's own real default box size is untouched
-# by this.
-Parametric m:7 tes:0 lyr:0 n:25 x:-32 y:0 z:0 dx:2 dy:2 dz:1.5
+Parametric m:7 tes:0 lyr:0 n:25 x:-32 y:0 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:1  x:-24 y:0 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:2  x:-16 y:0 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:3  x:-8  y:0 z:0 dx:6 dy:6 dz:6

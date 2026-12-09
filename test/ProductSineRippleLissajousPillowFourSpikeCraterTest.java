@@ -38,7 +38,7 @@ class ProductSineRippleLissajousPillowFourSpikeCraterTest {
 
   @Test
   void n28_productSineRipple_buildsAGrid_firstCornerAtUMinusOneVMinusOne () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 28, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 28, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     assertSubstantialQuadGrid();
     // x=u=-1; y=v=-1; z=sin((-1*-1)*PI)/2=sin(PI)/2~=0.
@@ -47,7 +47,7 @@ class ProductSineRippleLissajousPillowFourSpikeCraterTest {
 
   @Test
   void n28_productSineRipple_everyVertex_zMatchesTheSineFormula () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 28, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 28, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     for (float[] v : app.allVertices) {
       float expectedZ = (float) Math.sin(v[0] * v[1] * Math.PI) / 2f;
@@ -82,25 +82,32 @@ class ProductSineRippleLissajousPillowFourSpikeCraterTest {
   // four sharing one formula: x=cos(u*180)+cos(v*180),
   // y=cos(v*180)-cos(u*180), z=cos((u+v)*180). Each term is a sum or
   // difference of cosines bounded to [-1,1], so x and y each stay
-  // within [-2,2] and z stays within [-1,1] at every vertex.
+  // within [-2,2] and z stays within [-1,1] before PILLOW_AMPLITUDE (0.5
+  // by default) scales x/y down afterward - see this shape's own
+  // comment in create3D.pde for why x/y need a true output-scale knob
+  // here, unlike every other preset's domain-stretch-only knobs - so at
+  // the default pillowamp=0.5, x and y each stay within [-1,1] and z
+  // (unaffected by pillowamp) stays within [-1,1] too.
 
   @Test
   void n29_lissajousPillow_buildsAGrid_firstCornerAtUMinusOneVMinusOne () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 29, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 29, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     assertSubstantialQuadGrid();
-    // u=v=-1; cos(-1*PI)=-1 for both; x=-1+-1=-2; y=-1-(-1)=0;
-    // z=cos(-2*PI)=1.
-    assertArrayEquals(new float[]{-2, 0, 1}, app.allVertices[0], 0.01f);
+    // u=v=-1; cos(-1*PI)=-1 for both; raw x=-1+-1=-2, raw y=-1-(-1)=0;
+    // pillowAmplitude=0.5 (the last arg above) halves x/y afterward:
+    // x=0.5*-2=-1; y=0.5*0=0; z=cos(-2*PI)=1 (unaffected by the
+    // amplitude - only x/y get it).
+    assertArrayEquals(new float[]{-1, 0, 1}, app.allVertices[0], 0.01f);
   }
 
   @Test
   void n29_lissajousPillow_everyVertex_staysWithinItsOwnCosineBounds () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 29, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 29, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     for (float[] v : app.allVertices) {
-      assertTrue(v[0] >= -2.001f && v[0] <= 2.001f, "x=" + v[0] + " should stay within [-2, 2]");
-      assertTrue(v[1] >= -2.001f && v[1] <= 2.001f, "y=" + v[1] + " should stay within [-2, 2]");
+      assertTrue(v[0] >= -1.001f && v[0] <= 1.001f, "x=" + v[0] + " should stay within [-1, 1] at pillowamp=0.5");
+      assertTrue(v[1] >= -1.001f && v[1] <= 1.001f, "y=" + v[1] + " should stay within [-1, 1] at pillowamp=0.5");
       assertTrue(v[2] >= -1.001f && v[2] <= 1.001f, "z=" + v[2] + " should stay within [-1, 1]");
     }
   }
@@ -122,6 +129,34 @@ class ProductSineRippleLissajousPillowFourSpikeCraterTest {
       "an older script line with no pillowfreq= at all should behave exactly like pillowfreq=1");
   }
 
+  @Test
+  void pillowamp_knob_defaultsToZeroPointFive_thenActuallyScalesXYWhenOverridden () {
+    app.build_allActions();
+    String base = "Parametric m=0 tes=0 lyr=0 x=0 y=0 z=0 dx=2 dy=2 dz=2 n=29 r=0 u=20 v=20";
+
+    app.runScriptLine(base); // no pillowamp= at all
+    float[] noArgCorner = app.allVertices[0].clone();
+
+    app.allVertices = new float[0][];
+    app.allFaces.nodes = new int[0][];
+    app.runScriptLine(base + " pillowamp=0.5");
+    float[] explicitCurrentDefault = app.allVertices[0].clone();
+
+    assertArrayEquals(noArgCorner, explicitCurrentDefault, 0.0001f,
+      "a script line with no pillowamp= at all should behave exactly like pillowamp=0.5 (brought down from the faithful ported shape's own +-2 so x/y sit right at the nominal box)");
+
+    app.allVertices = new float[0][];
+    app.allFaces.nodes = new int[0][];
+    app.runScriptLine(base + " pillowamp=1");
+    float[] unscaled = app.allVertices[0];
+
+    // pillowamp=1 is the faithful, un-rescaled Box-B.3dx/etc. shape - at
+    // the grid's own first corner (u=v=-1), raw x=-2, raw y=0,
+    // unaffected by pillowamp=1 (a no-op multiplier).
+    assertArrayEquals(new float[]{-2f, 0f, 1f}, unscaled, 0.01f,
+      "pillowamp=1 should reproduce the faithful, un-rescaled shape's own x=-2, y=0 at this corner");
+  }
+
   // --- n=30 Four-Spike Crater --------------------------------------------
   //
   // Ported from Mesh-A2.3dx: x=u, y=v, z=u^2*v^2. x and y pass straight
@@ -131,7 +166,7 @@ class ProductSineRippleLissajousPillowFourSpikeCraterTest {
 
   @Test
   void n30_fourSpikeCrater_buildsAGrid_firstCornerAtUMinusOneVMinusOne () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 30, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 30, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     assertSubstantialQuadGrid();
     // x=u=-1; y=v=-1; z=(-1)^2*(-1)^2=1, one of the four corner spikes.
@@ -140,7 +175,7 @@ class ProductSineRippleLissajousPillowFourSpikeCraterTest {
 
   @Test
   void n30_fourSpikeCrater_everyVertex_zMatchesTheQuarticFormula () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 30, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 30, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     for (float[] v : app.allVertices) {
       float expectedZ = v[0] * v[0] * v[1] * v[1];
@@ -153,7 +188,7 @@ class ProductSineRippleLissajousPillowFourSpikeCraterTest {
   // on v=0 (-1 + 10*(2/20) = 0).
   @Test
   void n30_fourSpikeCrater_vAxisRow_staysAtZero () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 30, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 30, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     boolean foundAxisVertex = false;
     for (float[] v : app.allVertices) {

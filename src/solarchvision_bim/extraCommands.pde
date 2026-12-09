@@ -2263,15 +2263,16 @@ String __PARAMETRIC__ (String[] parts) {
     float stvr = getF(p, "stvr", 1); // n==20 Supertoroid - the tube (minor) cross-section's own superellipse roundness exponent; 1 reduces exactly to n==7 Torus's own circular tube
     float stur = getF(p, "stur", 1); // n==20 Supertoroid - the ring (major) footprint's own superellipse roundness exponent; 1 reduces exactly to n==7 Torus's own circular ring
     float enex = getF(p, "enex", 0.735); // n==21 Enneper Surface - how far u/v are stretched before the classic unbounded Enneper-Weierstrass parameters see them; larger values fold into more self-intersecting ruffles - brought down from an original 1.8 (which, growing cubically, put the shape's own width/depth at 5.7x the nominal dx/dy box) so it sits right at the nominal box (reaches 1.00x the nominal half-extent) instead, at the cost of a gentler ruffle by default
-    float barrelaxial = getF(p, "barrelaxial", 2); // n==23 Rounded Barrel - how far v is stretched before the radius profile sees it, matching the real axial half-width (2) the Mesh-D1.3dx preset this shape was ported from used
-    float hourglassaxial = getF(p, "hourglassaxial", 2); // n==24 Pinched Hourglass - same idea as barrelaxial just above, for its own independent axial stretch (Mesh-D2.3dx's own real axial half-width, also 2)
-    float twistaxial = getF(p, "twistaxial", 2); // n==25 Twisted Paraboloid - how far u/v are stretched before the formula sees them, matching the real -2..2 domain Box_F.3dx/Box_E.3dx both used
+    float barrelaxial = getF(p, "barrelaxial", 1); // n==23 Rounded Barrel - how far v is stretched before the radius profile sees it - brought down from the real axial half-width (2) the Mesh-D1.3dx preset this shape was ported from used, so axial's own range sits right at the nominal dx/dy/dz box (reaches 1.00x the nominal half-extent) instead of 2x it, the same "brought down to fit" trade enex/monkeycoef/etc. above already make
+    float hourglassaxial = getF(p, "hourglassaxial", 1); // n==24 Pinched Hourglass - same idea as barrelaxial just above, for its own independent axial stretch, brought down from the same real 2 to the same 1 for the same "sits right at the nominal box" reason
+    float twistaxial = getF(p, "twistaxial", 0.7906); // n==25 Twisted Paraboloid - how far u/v are stretched before the formula sees them - brought down from the real -2..2 domain Box_F.3dx/Box_E.3dx both used to sqrt(0.625), the value solving 2*twistaxial^2-0.25=1 (z's own max, landing right at the nominal dz box; x/y land under +-0.87 for free at this same value - see n==25's own comment in create3D.pde for why)
     float twistamt = getF(p, "twistamt", 10); // n==25 Twisted Paraboloid - the degree coefficient the position-dependent rotation angle is scaled by
     float twistpow = getF(p, "twistpow", 1); // n==25 Twisted Paraboloid - the exponent on the rotation angle's own (U*V) term; 1 is Box_F.3dx's own gentler swirl, 2 is Box_E.3dx's own steeper one
     float volcmin = getF(p, "volcmin", 2); // n==26 Morphing Superellipse Volcano - the lower end of v's own real range (the roundest, tallest ring)
     float volcmax = getF(p, "volcmax", 10); // n==26 Morphing Superellipse Volcano - the upper end of v's own real range (the most square-like, shortest ring)
     float rippfreq = getF(p, "rippfreq", 1); // n==28 Product-Sine Ripple - multiplies u*v before the sine sees it; 1 reproduces Mesh-B3.3dx's own single ripple
     float pillowfreq = getF(p, "pillowfreq", 1); // n==29 Lissajous Pillow - multiplies u and v before every cos() sees them; 1 reproduces Box-B.3dx/Mesh-F3.3dx/Sphere_A.3dx/Morph-03.3dx's own shape
+    float pillowamp = getF(p, "pillowamp", 0.5); // n==29 Lissajous Pillow - multiplies x/y (not z) after the cos()/cos() sum/difference terms are computed - unlike every other new preset's knob above, pillowfreq alone can't bring this shape's own x/y (always bounded in -2..2 regardless of pillowfreq, reached at the shape's own center) down to the nominal box, so this is a true output-amplitude scale instead, the same role eggamp plays for n==2; 0.5 brings x/y from the faithful ported shape's own +-2 down to +-1
     float craterpow = getF(p, "craterpow", 2); // n==30 Four-Spike Crater - the shared exponent |u| and |v| are raised to; 2 reproduces Mesh-A2.3dx's own u^2*v^2 formula
 
     // A second tier of the same idea, for 4 shapes whose own constants
@@ -2289,11 +2290,11 @@ String __PARAMETRIC__ (String[] parts) {
                                         hdome, hhyp, turns, hcat, tmax, swidth, tmaxd, twist, sturns, sgrowth, shs, stube,
                                         domefreq, eggamp, monkeycoef, conoidline, conoidarch, router, rinner, souter, sinner,
                                         tkp, tkq, tkouter, tkinner, tktube, stouter, stinner, stvr, stur, enex, barrelaxial, hourglassaxial,
-                                        twistaxial, twistamt, twistpow, volcmin, volcmax, rippfreq, pillowfreq, craterpow);
+                                        twistaxial, twistamt, twistpow, volcmin, volcmax, rippfreq, pillowfreq, craterpow, pillowamp);
     }
     }
     else {
-    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=? tkp=? tkq=? tkouter=? tkinner=? tktube=? stouter=? stinner=? stvr=? stur=? enex=? barrelaxial=? hourglassaxial=? twistaxial=? twistamt=? twistpow=? volcmin=? volcmax=? rippfreq=? pillowfreq=? craterpow=?";
+    hint = "Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=? tkp=? tkq=? tkouter=? tkinner=? tktube=? stouter=? stinner=? stvr=? stur=? enex=? barrelaxial=? hourglassaxial=? twistaxial=? twistamt=? twistpow=? volcmin=? volcmax=? rippfreq=? pillowfreq=? craterpow=? pillowamp=?";
     UI_setTo_Create_Parametric(0);
     }
     return hint;

@@ -37,7 +37,7 @@ class TwistedParaboloidVolcanoDoubleSaddleTest {
 
   @Test
   void n25_twistedParaboloid_buildsAGrid_firstCornerAtUMinusOneVMinusOne () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 25, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 25, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     assertSubstantialQuadGrid();
     // U=V=-2 (u=v=-1, twistaxial=2); angle=(U*V)^1*10=40deg;
@@ -48,7 +48,7 @@ class TwistedParaboloidVolcanoDoubleSaddleTest {
 
   @Test
   void n25_twistedParaboloid_everyVertex_xSquaredPlusYSquaredEqualsZPlusQuarter () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 25, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 25, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     for (float[] v : app.allVertices) {
       assertEquals(v[2] + 0.25f, v[0] * v[0] + v[1] * v[1], 0.01f,
@@ -60,6 +60,14 @@ class TwistedParaboloidVolcanoDoubleSaddleTest {
   // corner, through the scripted "Parametric" command rather than
   // calling add_ParametricSurface directly, same wiring-level check
   // ParametricSurfaceExtraKnobsTest.java's own turns=/etc. tests use.
+  // These expected corners use the current default twistaxial
+  // (sqrt(0.625), brought down from the source presets' own real 2 so
+  // z's own max lands right at the nominal box - see this shape's own
+  // comment in create3D.pde), not the 2 the direct add_ParametricSurface
+  // calls above pass explicitly - the two default-dependent corners
+  // here are deliberately NOT the same literal numbers as those
+  // explicit-twistaxial=2 tests, even though every one of them is
+  // exercising the exact same formula.
   @Test
   void twistpow_knob_defaultsToOne_thenReproducesBoxEsOwnSteeperSwirlWhenSetToTwo () {
     app.build_allActions();
@@ -67,22 +75,22 @@ class TwistedParaboloidVolcanoDoubleSaddleTest {
 
     app.runScriptLine(base);
     float[] defaultCorner = app.allVertices[0].clone();
-    assertArrayEquals(new float[]{-0.2465f, -2.8177f, 7.75f}, defaultCorner, 0.01f,
-      "no twistpow= at all should behave exactly like twistpow=1 (Box_F.3dx's own gentler swirl)");
+    assertArrayEquals(new float[]{-0.6998f, -0.8719f, 1.0f}, defaultCorner, 0.01f,
+      "no twistpow= at all should behave exactly like twistpow=1 (Box_F.3dx's own gentler swirl), at the current default twistaxial");
 
     app.allVertices = new float[0][];
     app.allFaces.nodes = new int[0][];
     app.runScriptLine(base + " twistpow=2");
     float[] boxECorner = app.allVertices[0];
-    assertArrayEquals(new float[]{2.5634f, 1.1953f, 7.75f}, boxECorner, 0.01f,
-      "twistpow=2 should reproduce Box_E.3dx's own steeper swirl at this same corner");
+    assertArrayEquals(new float[]{-0.7349f, -0.8426f, 1.0f}, boxECorner, 0.01f,
+      "twistpow=2 should reproduce Box_E.3dx's own steeper swirl at this same corner, at the current default twistaxial");
   }
 
   // --- n=26 Morphing Superellipse Volcano -----------------------------
 
   @Test
   void n26_volcano_buildsAGrid_firstCornerAtUMinusOneVMinusOne () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 26, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 26, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     assertSubstantialQuadGrid();
     // v=-1 maps to vReal=volcmin=2 (the roundest, tallest ring); at
@@ -99,7 +107,7 @@ class TwistedParaboloidVolcanoDoubleSaddleTest {
   // base or rises above its own tallest ring.
   @Test
   void n26_volcano_everyVertexZ_staysWithinTheRingHeightRange () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 26, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 26, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     float zMax = (float) (Math.pow((10 - 2) * 0.1, 2) * 0.5);
     for (float[] v : app.allVertices) {
@@ -133,7 +141,7 @@ class TwistedParaboloidVolcanoDoubleSaddleTest {
 
   @Test
   void n27_quarticDoubleSaddle_buildsAGrid_firstCornerAtUMinusOneVMinusOne () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 27, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 27, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     assertSubstantialQuadGrid();
     // x=u=-1; y=v=-1; z=(1-1)^2=0.
@@ -142,7 +150,7 @@ class TwistedParaboloidVolcanoDoubleSaddleTest {
 
   @Test
   void n27_quarticDoubleSaddle_everyVertex_zMatchesTheQuarticFormula () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 27, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 27, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     for (float[] v : app.allVertices) {
       float expectedZ = (v[0] * v[0] - v[1] * v[1]) * (v[0] * v[0] - v[1] * v[1]);
@@ -154,7 +162,7 @@ class TwistedParaboloidVolcanoDoubleSaddleTest {
   // crossing right through the middle.
   @Test
   void n27_quarticDoubleSaddle_diagonalRow_staysAtZero () {
-    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 27, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f);
+    app.Create3D.add_ParametricSurface(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 27, 0, 0, 20, 20, 2, 2, 2, 2, 2, (float)(0.45 * Math.PI), 2, 0.2f, 2.5f, 2.5f, 0.6f, 0.25f, 0.5f, 0.5f, 3, -1, 1, 1.5f, 0.5f, 1.2f, 0.72f, 2f, 3f, 1.2f, 0.6f, 0.18f, 1f, 0f, 1f, 1f, 1.8f, 2f, 2f, 2f, 10f, 1f, 2f, 10f, 1f, 1f, 2f, 0.5f);
 
     boolean foundDiagonalVertex = false;
     for (float[] v : app.allVertices) {
