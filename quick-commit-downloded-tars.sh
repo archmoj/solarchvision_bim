@@ -161,6 +161,14 @@ for tar_path in "${TAR_FILES[@]}"; do
     # tracked file.
     rm -f -- "$REPO_ROOT/$MARKER_NAME"
 
+    # dist/ is a build output, rebuilt locally rather than committed
+    # from a tar. Discard whatever the tar just wrote there before
+    # staging, so it never ends up in the commit. `|| true`: dist may
+    # not exist yet, or a tar may not have touched it at all, and
+    # `checkout` on a path with nothing to restore isn't an error worth
+    # stopping the whole run over under `set -e`.
+    git checkout -- dist || true
+
     echo "Show status:"
     git status
 
