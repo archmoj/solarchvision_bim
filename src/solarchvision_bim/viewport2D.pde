@@ -1993,8 +1993,23 @@ class STUDY {
     this.impactGraphIndex = keep_impactGraphIndex;
     this.impactTypeIndex = keep_impactTypeIndex;
 
+    // plotGantt()'s own box width is otherwise unrelated to sx_Plot - it
+    // reserves its first 28% (labelW, plotGantt()'s own local constant)
+    // for row labels before its date axis even starts, so a plain
+    // width match would still leave the two axes different widths.
+    // Deriving ganttPlotW/ganttX from sx_Plot instead makes plotGantt()'s
+    // axis (from local x=labelW to x=plotW) span exactly the same
+    // [0, totalSpan] this layout's own day columns already use above
+    // and below it, with day boundaries lined up across all three
+    // panels - at the cost of the row-label column itself now sitting
+    // left of x=0, in the same horizontal territory the temperature/
+    // impact panels' own y-axis labels occupy (on a different row, so
+    // nothing actually overlaps).
+    float totalSpan = (this.endDay - this.startDay) * sx_Plot;
+    float ganttPlotW = totalSpan / 0.72;
+    float ganttX = -0.28 * ganttPlotW;
     float scale = (viewLayout == 2) ? 1.3 : 0.9;
-    this.plotGantt(0, -150 * this.view_S, 340 * scale * this.view_S, 220 * scale * this.view_S);
+    this.plotGantt(ganttX, -150 * this.view_S, ganttPlotW, 220 * scale * this.view_S);
 
     this.plotHourly(0, ((viewLayout == 2) ? 450 : 150) * this.view_S, sx_Plot, sy_Plot);
 
