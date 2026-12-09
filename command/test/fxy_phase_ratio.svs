@@ -12,31 +12,61 @@ Hour 10
 # clear default model
 Delete all
 
-# Five rows: three rows of Parametric surfaces (add_ParametricSurface,
-# create3D.pde), one per n=0..18 category, plus a fourth Parametric row
-# for the 3 presets added after Seashell, plus a fifth row of ordinary
-# (non-Parametric) solid-creation commands - front-to-back, together
-# exercising every one of the 22 Parametric n values (0..21) and 5 more
-# non-Parametric geometry types in this one image:
+
+# Four rows of Parametric surfaces (add_ParametricSurface, create3D.pde)
+# plus one row of ordinary (non-Parametric) solid-creation commands,
+# front-to-back, together exercising every one of the 31 Parametric n
+# values (0..30, create3D.pde's own n==0 through n==30 branches) and 5
+# more non-Parametric geometry types in this one image. Each row's own
+# original 7 (or, for y=-14, 6) items keep their original -24..24
+# columns; the "n=22-30" group added after Enneper Surface is folded
+# into the SAME four rows instead of adding new rows behind them, each
+# one dropped into that row's one open slot (y=-14) or a new far-left
+# (x=-32) / far-right (x=32) column flanking its existing 7 - every row
+# ends up holding 9 items, -32 through 32, and the scene's overall
+# front-to-back depth (and so the camera framing below) stays exactly
+# what it was before n=22-30 existed:
 #
-# Front row (y=-28) - ordinary solid-creation commands, not Parametric at
-# all (Create3D.add_Box/add_SuperCylinder/add_CrystalSphere/add_Cone/
-# add_Octahedron, not add_ParametricSurface) - included so Auto Phase
-# Ratio Selected Faces/Shade.PhaseRatio below get exercised against the
-# app's other geometry-creation commands too, not only the Parametric
-# family:
+# y=-14 - five ordinary solid-creation commands (Create3D.add_Box/
+# add_SuperCylinder/add_CrystalSphere/add_Cone/add_Octahedron, not
+# add_ParametricSurface at all) sharing their row with n=21 and, in its
+# new far-left/open/far-right columns, three of the "n=22-30" group -
+# included so Auto Phase Ratio Selected Faces/Shade.PhaseRatio below get
+# exercised against the app's other geometry-creation commands too, not
+# only the Parametric family:
 #   Box          - a plain rectangular box
 #   Cylinder     - a cylinder (16 sides)
 #   Sphere       - a crystal (geodesic-subdivided) sphere
 #   Cone         - a cone
 #   Octahedron   - a plain octahedron
+#   n=21 Enneper Surface - a genuine minimal surface like n=16 Scherk's
+#                        Surface below, but a single self-intersecting
+#                        ruffled square rather than a periodic tile
+#   n=22 Double Cone - two cones joined tip-to-tip at the origin, a
+#                        straight (rather than hyperbolic/catenary/
+#                        tractrix) radial profile; a surface of
+#                        revolution (u=angle, v=axial position, the same
+#                        house convention n=10/12/14 below use), not
+#                        thematically grouped with this row's own
+#                        non-Parametric solids or n=21 - it just fills
+#                        this row's one previously-open column (x=-24)
+#   n=23 Rounded Barrel - a full ring whose radius shrinks smoothly away
+#                        from the waist along the axis, like a barrel's
+#                        own curved staves; also a plain surface of
+#                        revolution, in the new far-left column (x=-32)
+#   n=24 Pinched Hourglass - the same axial-shrink idea as 23 but
+#                        inverted: smallest at the waist, growing
+#                        outward instead, like two barrels joined
+#                        rim-to-rim; in the new far-right column (x=32)
 #
-# Second row (y=-14) - seven genuine f(x,y) "height field" surfaces: the ones
-# whose formula sets x=u, y=v (or, for the two circular-footprint ones,
-# x/y from a polar radius/angle pair derived from u/v) and z as a
+# y=0 - seven genuine f(x,y) "height field" surfaces: the ones whose
+# formula sets x=u, y=v (or, for the two circular-footprint ones, x/y
+# from a polar radius/angle pair derived from u/v) and z as a
 # single-valued function of that x/y, rather than a surface-of-revolution/
 # spiral parametrization or a sphere-wrapped one (see the other rows
-# below for those):
+# below for those) - plus, in its two new flanking columns, two more of
+# the "n=22-30" group (not thematically matched to this row either, just
+# placed here to keep every row's own depth the same):
 #   n=1  Dome Surface       - z = cos(0.5*u*PI) * cos(0.5*v*PI)
 #   n=2  Egg-Crate Surface  - z = 0.5 * sin(u*PI) * sin(v*PI)
 #   n=3  Saddle Surface     - z = u * v
@@ -48,10 +78,23 @@ Delete all
 #   n=15 Monkey Saddle      - z = u^3 - 3*u*v^2
 #   n=16 Scherk's Surface   - z = ln(cos(y)/cos(x)), a genuine minimal
 #                             surface (zero mean curvature everywhere)
+#   n=25 Twisted Paraboloid - a saddle paraboloid whose own in-plane
+#                             rotation angle grows with position,
+#                             swirling straight radial lines into spirals
+#                             (a flat plate, not a revolution); new
+#                             far-left column (x=-32) - see its own
+#                             dx/dy/dz comment further down for why it
+#                             alone isn't at this file's usual default size
+#   n=26 Morphing Superellipse Volcano - a ring whose own cross-sectional
+#                             roundness (a superellipse exponent) morphs
+#                             continuously from round to square-like as
+#                             it rises, tracing out a crater-like
+#                             profile; new far-right column (x=32)
 #
-# Middle row (y=0) - the surface-of-revolution/spiral group: u/v sweep an
-# angle rather than a flat x/y plane, so none of these can be written as
-# one z=f(x,y) over their whole domain:
+# y=14 - the surface-of-revolution/spiral group: u/v sweep an angle
+# rather than a flat x/y plane, so none of these can be written as one
+# z=f(x,y) over their whole domain - plus two more of the "n=22-30"
+# group in its own two new flanking columns:
 #   n=7  Torus                     - standard torus, tube ratio k
 #   n=10 Hyperboloid of Revolution - r(v) = sqrt(1+v^2) around a full circle
 #   n=11 Helicoid                  - a spiral ramp, winding `turns` times
@@ -63,59 +106,87 @@ Delete all
 #   n=14 Tractricoid               - revolution of a tractrix (pseudosphere)
 #   n=17 Dini's Surface            - n=14's own profile wound into a
 #                                     helical twist
+#   n=27 Quartic Double Saddle     - z=(x^2-y^2)^2, two saddle ridges
+#                                     crossing at the origin (a flat
+#                                     plate, not a revolution); new
+#                                     far-left column (x=-32)
+#   n=28 Product-Sine Ripple       - z=sin(x*y*PI)/2, a single
+#                                     diagonal-running ripple crest (a
+#                                     flat plate); new far-right column
+#                                     (x=32)
 #
-# Fourth row (y=14) - the sphere-wrapped group plus Seashell (its own
-# generalization of n=7 Torus's tube-swept-around-a-ring mechanism, with
-# the ring replaced by a growing spiral): x/y themselves are trig
-# functions of u/v, not u/v directly, and/or the whole (x,y,z) triple gets
-# normalized onto a unit sphere afterward:
-#   n=0  Cushion       - the CREATE.SuperOBJ default superellipsoid shape
+# y=28 - the sphere-wrapped group plus Seashell/Torus Knot/Supertoroid
+# (each its own generalization of an earlier row's own mechanism): x/y
+# themselves are trig functions of u/v, not u/v directly, and/or the
+# whole (x,y,z) triple gets normalized onto a unit sphere afterward -
+# plus the last two of the "n=22-30" group in its own two new flanking
+# columns:
+#   n=18 Seashell      - n=7 Torus's own tube-swept-around-a-ring
+#                        mechanism, with the ring replaced by a growing
+#                        logarithmic spiral, spire near z=0 on top
+#   n=19 Torus Knot    - n=7 Torus's own mechanism again, generalized to
+#                        a solid tube swept (with an actual local
+#                        Frenet-style frame) around a (p,q) torus-knot
+#                        centerline instead of a plain circle
 #   n=4  Tetra Wave    - diagonal ripples through 4 tetrahedral vertices
 #   n=5  Tetra Sphere  - n=4's own formula, projected onto a unit sphere
 #   n=6  Grid Sphere   - an asymmetric u/v-driven crossing-grid pattern,
 #                        projected onto a unit sphere
-#   n=18 Seashell      - a logarithmic-spiral tube, spire near z=0 on top
-#
-# Back row (y=28) - the 3 presets added after Seashell, each generalizing
-# an earlier row's own mechanism:
-#   n=19 Torus Knot   - n=7 Torus's own tube-swept-around-a-ring
-#                        mechanism, generalized to a solid tube swept
-#                        (with an actual local Frenet-style frame) around
-#                        a (p,q) torus-knot centerline instead of a plain
-#                        circle
-#   n=20 Supertoroid  - n=7 Torus's own formula again, this time with an
+#   n=0  Cushion       - the CREATE.SuperOBJ default superellipsoid shape
+#   n=20 Supertoroid   - n=7 Torus's own formula again, this time with an
 #                        independent superellipse roundness exponent on
 #                        the tube's minor profile and the ring's major
 #                        profile (both default to 1, a plain circle,
 #                        same shape as an ordinary Torus)
-#   n=21 Enneper Surface - a genuine minimal surface like n=16 Scherk's
-#                        Surface above, but a single self-intersecting
-#                        ruffled square rather than a periodic tile
+#   n=29 Lissajous Pillow  - x=cos(x*PI)+cos(y*PI), y=cos(y*PI)-cos(x*PI),
+#                        z=cos((x+y)*PI) - a rounded, pillow-like lobe
+#                        whose own cross-section traces true Lissajous
+#                        curves (a flat plate); new far-left column (x=-32)
+#   n=30 Four-Spike Crater - z=|x|^2*|y|^2, a flat plate rising to four
+#                        symmetric corner spikes; new far-right column
+#                        (x=32)
 #
-# All Parametric items at the default size (dx=dy=dz=6), and the
-# non-Parametric row at a comparable 8-unit footprint (matching
-# primitives.svs's own convention for these same 5 commands), laid out on
-# the ground (z=0), each row spaced 8 apart along x (comfortably more
-# than either footprint so neighbors never overlap) and centered on its
-# own row - -24/-16/-8/0/8/16/24 for the two 7-wide rows, -16/-8/0/8/16
-# for the two 5-wide rows, -8/0/8 for the 3-wide back row - with the five
-# rows themselves spaced 14 apart along y (also well clear of either
-# footprint) and centered on y=0 (-28/-14/0/14/28) rather than starting
-# there, so the whole five-row block's own centroid still sits close to
-# (0,0,0) - same reasoning the original single-row version of this file
-# relied on (see "An orthographic camera..." below): 3DModelSize reframes
-# on whatever's actually in the scene regardless of its extent, but
-# keeping that extent's own centroid near the origin is what keeps the
-# "look at the origin" setup below meaningful before 3DModelSize ever
-# runs.
+# All Parametric items at the default size (dx=dy=dz=6, except n=25 -
+# see its own comment further down), and the non-Parametric row at a
+# comparable 8-unit footprint (matching primitives.svs's own convention
+# for these same 5 commands), laid out on the ground (z=0), each item
+# spaced 8 apart along x (comfortably more than either footprint so
+# neighbors never overlap): -32/-24/-16/-8/0/8/16/24/32 for every row,
+# all nine now filled on every row (the y=-14 row's own -24 column used
+# to be the only gap in this whole grid, back when it held just 6 of a
+# possible 7 - n=22 fills it exactly), with the rows themselves spaced
+# 14 apart along y (also well clear of either footprint): -14/0/14/28 -
+# unchanged from before the "n=22-30" group existed, so the camera
+# framing below (tuned against this same four-row depth) still applies
+# without adjustment.
 
+Parametric m:7 tes:0 lyr:0 n:23 x:-32 y:-14 z:0 dx:6 dy:6 dz:6
 Box      m:7 tes:0 lyr:0 x:-16 y:-14 z:0 dx:8 dy:8 dz:8 r:0
 Cylinder m:7 tes:0 lyr:0 x:-8  y:-14 z:0 dx:8 dy:8 dz:8 deg:16 r:0
 Sphere   m:7 tes:0 lyr:0 x:0   y:-14 z:0 d:8 deg:3 r:0
 Cone     m:7 tes:0 lyr:0 x:8   y:-14 z:0 dx:8 dy:8 dz:8 deg:16 r:0
 Octahedron m:7 tes:0 lyr:0 x:16 y:-14 z:0 dx:8 dy:8 dz:8 r:0
 Parametric m:7 tes:0 lyr:0 n:21 x:24   y:-14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:22 x:-24 y:-14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:24 x:32  y:-14 z:0 dx:6 dy:6 dz:6
 
+# n:25 Twisted Paraboloid is deliberately NOT dx:6 dy:6 dz:6 like every
+# other entry here. At its own default knobs (twistaxial=2), its raw,
+# unnormalized x/y/z formula (x,y up to +-2.83, z spanning a full 8, from
+# -0.25 to 7.75 - a faithful, un-rescaled port of the source .3dx file's
+# own real u/v domain) is far larger and far less proportionate than
+# every other preset's own roughly +-1 raw range. At dx:6 dy:6 dz:6 like
+# its neighbors, that blows up into a shape many times taller than the
+# rest of the grid and - since Auto Phase Ratio Selected Faces ranks
+# every face in the scene by one shared world-z range - compresses every
+# other shape's own color variation into a sliver near one end of the
+# gradient. dx:2 dy:2 dz:1.5 (roughly a 1/3-scale box for x/y, and rz
+# scaled down further still to compensate for z's own much larger raw
+# span) brings this one shape back down to a comparable on-screen size
+# and height to its neighbors, purely for this demo grid - Create >
+# F(x,y) > Twisted Paraboloid's own real default box size is untouched
+# by this.
+Parametric m:7 tes:0 lyr:0 n:25 x:-32 y:0 z:0 dx:2 dy:2 dz:1.5
 Parametric m:7 tes:0 lyr:0 n:1  x:-24 y:0 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:2  x:-16 y:0 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:3  x:-8  y:0 z:0 dx:6 dy:6 dz:6
@@ -123,7 +194,9 @@ Parametric m:7 tes:0 lyr:0 n:8  x:0   y:0 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:9  x:8   y:0 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:15 x:16  y:0 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:16 x:24  y:0 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:26 x:32  y:0 z:0 dx:6 dy:6 dz:6
 
+Parametric m:7 tes:0 lyr:0 n:27 x:-32 y:14 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:7  x:-24 y:14 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:10 x:-16 y:14 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:11 x:-8  y:14 z:0 dx:6 dy:6 dz:6
@@ -131,7 +204,9 @@ Parametric m:7 tes:0 lyr:0 n:12 x:0   y:14 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:13 x:8   y:14 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:14 x:16  y:14 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:17 x:24  y:14 z:0 dx:6 dy:6 dz:6
+Parametric m:7 tes:0 lyr:0 n:28 x:32  y:14 z:0 dx:6 dy:6 dz:6
 
+Parametric m:7 tes:0 lyr:0 n:29 x:-32 y:28 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:18 x:-24  y:28 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:19 x:-16  y:28 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:4  x:-8  y:28 z:0 dx:6 dy:6 dz:6
@@ -139,7 +214,7 @@ Parametric m:7 tes:0 lyr:0 n:5  x:0   y:28 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:6  x:8   y:28 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:0  x:16 y:28 z:0 dx:6 dy:6 dz:6
 Parametric m:7 tes:0 lyr:0 n:20 x:24   y:28 z:0 dx:6 dy:6 dz:6
-
+Parametric m:7 tes:0 lyr:0 n:30 x:32   y:28 z:0 dx:6 dy:6 dz:6
 
 
 # Select every face across all surfaces/solids above (one Select, not a
@@ -218,18 +293,22 @@ ENLARGE3D
 # (-Y) face, position landing at exactly (0,0,0) same as Top's own
 # zero-selection case. From there, +RotationX -9 (a delta of -9 *
 # rotationStep's own default 5 = -45 degrees) tilts rotationX down from
-# 90 to 45 - looking down at the three rows from 45 degrees above the
+# 90 to 45 - looking down at the four rows from 45 degrees above the
 # horizon, still from straight-on (rotationZ stays 0, no yaw) - without
 # touching position, so the origin stays exactly centered. Only
 # 3DModelSize below moves position off (0,0,0), to actually frame the
 # surfaces and bring the camera close enough that they fill the viewport
 # (position staying at (0,0,0) would otherwise zero out
 # Orthographic_ZOOM(), which scales by position's own magnitude - a
-# degenerate, everything-off-screen ortho frustum). The three rows above
-# are laid out centered on the origin for exactly this reason, so
-# 3DModelSize's own re-framed position stays close to (0,0,0) too,
-# keeping the final view close to the literal "look at the origin" this
-# section started from.
+# degenerate, everything-off-screen ortho frustum). The four rows above
+# are laid out close to (if not, since n=22-30 widened each row's own
+# -32..32 columns rather than adding new rows behind them, exactly at)
+# the origin for exactly this reason, so 3DModelSize's own re-framed
+# position still starts reasonably close to (0,0,0), keeping the final
+# view reasonably close to the literal "look at the origin" this
+# section started from - not exactly there anymore, but 3DModelSize
+# reframes regardless, so REC.png itself still comes out correctly
+# framed either way.
 3DModelSize
 Front
 +RotationX -9
@@ -241,3 +320,4 @@ Zoom in
 Shade.PhaseRatio
 
 REC.png fxy_phase_ratio
+
