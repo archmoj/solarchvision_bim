@@ -121252,8 +121252,18 @@ class STUDY {
   // Number of impactGraphIndex modes (kept in sync with the impactGraphIndex_* constants).
   final static int PLOT_IMPACTS_MODE_COUNT = 10;
 
-  // Number of plotLayoutIndex modes cycled by Ctrl+PageUp/PageDown.
-  final static int PLOT_SETUP_MODE_COUNT = 10;
+  // Number of plotLayoutIndex modes cycled by Ctrl+PageUp/PageDown -
+  // the full -2..8 range (setupPlot_cycles()'s own -2/-1, plus
+  // setupPlot_0() through setupPlot_8() below), 11 values in total. Was
+  // left at 10 when setupPlot_8() was added, which silently excluded
+  // plotLayoutIndex==8 from Ctrl+PageUp/PageDown cycling entirely (the
+  // Next/Previous Plot Layout actions in actions.pde derive their own
+  // modulo wrap from this same constant, so the bug lived here, not in
+  // either action) - 8 was still reachable by setting plotLayoutIndex
+  // directly (a saved project's own XML, or a test) and via the
+  // Impact-mode buttons' own setimpactGraphIndex()-driven paths, just
+  // never by cycling.
+  final static int PLOT_SETUP_MODE_COUNT = 11;
 
   final static int PAGE_UP_KEYCODE = 16;
   final static int PAGE_DOWN_KEYCODE = 11;
