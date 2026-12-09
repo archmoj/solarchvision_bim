@@ -377,17 +377,21 @@ class STUDY {
   final static int PLOT_IMPACTS_MODE_COUNT = 10;
 
   // Number of plotLayoutIndex modes cycled by Ctrl+PageUp/PageDown -
-  // the full -2..8 range (setupPlot_cycles()'s own -2/-1, plus
-  // setupPlot_0() through setupPlot_8() below), 11 values in total. Was
-  // left at 10 when setupPlot_8() was added, which silently excluded
-  // plotLayoutIndex==8 from Ctrl+PageUp/PageDown cycling entirely (the
-  // Next/Previous Plot Layout actions in actions.pde derive their own
-  // modulo wrap from this same constant, so the bug lived here, not in
-  // either action) - 8 was still reachable by setting plotLayoutIndex
+  // the full -3..8 range (setupPlot_schedule()'s own -3, setupPlot_cycles()'s
+  // own -2/-1, plus setupPlot_0() through setupPlot_8() below), 12
+  // values in total. The Next/Previous Plot Layout actions (actions.pde)
+  // derive their own modulo wrap from this same constant AND its own
+  // "-3"/"3" base-offset literals there - both have to move together
+  // whenever the bottom of the range moves (this was a real bug once
+  // already: PLOT_SETUP_MODE_COUNT was left at 10 when setupPlot_8()
+  // was added, silently excluding plotLayoutIndex==8 from cycling
+  // entirely - 8 was still reachable by setting plotLayoutIndex
   // directly (a saved project's own XML, or a test) and via the
   // Impact-mode buttons' own setimpactGraphIndex()-driven paths, just
-  // never by cycling.
-  final static int PLOT_SETUP_MODE_COUNT = 11;
+  // never by cycling; fixed by bumping this to 11, before
+  // plotLayoutIndex==-3 was added here and this was bumped again, to
+  // 12, alongside actions.pde's own base-offset change).
+  final static int PLOT_SETUP_MODE_COUNT = 12;
 
   final static int PAGE_UP_KEYCODE = 16;
   final static int PAGE_DOWN_KEYCODE = 11;
@@ -1800,6 +1804,10 @@ class STUDY {
 
 
   void setupPlot () {
+    if (this.plotLayoutIndex == -3) {
+      setupPlot_schedule();
+    }
+
     if ((this.plotLayoutIndex == -2) || (this.plotLayoutIndex == -1)) {
       setupPlot_cycles();
     }
@@ -1875,6 +1883,386 @@ class STUDY {
     this.horizontalUnitScale = keep_STUDY_horizontalUnitScale;
     this.impactGraphIndex = keep_STUDY_impactGraphIndex;
     this.impactTypeIndex = keep_STUDY_impactTypeIndex;
+  }
+
+
+  // plotLayoutIndex == -3 : the schedule/Gantt layout - setupPlot_0()'s own
+  // shape (one diagram on top, one plotHourly() of whatever parameter is
+  // currently selected underneath, same sx_Plot/sy_Plot/y-offset
+  // convention), with the Gantt chart (plotGantt(), below) standing in
+  // for setupPlot_0()'s own top plotImpact() call, PLUS a third panel
+  // above both: a "total solar on sphere" global impact diagram
+  // (impactGraphIndex_GLOBAL_ACTIVE, plotImpact_global() - the same
+  // hemisphere/sphere diagram setupPlot_1()'s/setupPlot_2()'s own
+  // viewLayout==2 branches already draw), always shown rather than
+  // tracking whatever impact graph happens to be selected elsewhere (an
+  // explicit design choice, not an oversight - this layout's own fixed
+  // point of reference, unlike the bottom plotHourly() panel which does
+  // track the current selection). Unconditional (not itself a toggle),
+  // same as every one of this layout's own other panels - "optional"
+  // here means "additional to the schedule+parameter shape already
+  // shipped", not a separate on/off switch.
+  //
+  // plotHourly() itself needs no change to show "whatever parameter is
+  // currently selected" - it already reads the project's own
+  // currentLayerId exactly as every other setupPlot_N()'s own
+  // plotHourly() call does, so switching the Days:/parameter selector
+  // changes this layout's own bottom plot the same way it would
+  // setupPlot_0()'s.
+  //
+  // Both weather panels' own date window (TIME.beginDay/dayIncrement/
+  // daysMergedCount/startDay/endDay - the same fields the Days:/Hours:
+  // selectors at the bottom of the window themselves drive) is
+  // temporarily overridden here to span exactly the schedule's own
+  // date range (ganttDateRangeDays(), the same range the calendar strip
+  // and the date-axis labels already use) before either panel draws,
+  // same "temporarily override, then put back" convention
+  // setupPlot_1()'s/setupPlot_2()'s own viewLayout==2 branches and
+  // setupPlot_cycles() already use for impactGraphIndex/impactTypeIndex
+  // just below. Without this, the weather panels would keep showing
+  // whatever window the person last left the Days:/Hours: selectors on
+  // - unconnected to this specific schedule's own dates, and easy to
+  // misread as "the weather for this project" when it might be a
+  // different month or a different averaging window entirely. One day
+  // per column (dayIncrement=daysMergedCount=1) so every column is a
+  // real calendar day, exactly matching the calendar strip's own
+  // day-for-day classifyDayForDisplay() verdicts and the Gantt bars'
+  // own day-level resolution. horizontalUnitScale (which sizes every
+  // column to fit a fixed total plot width - renderFrame()'s own
+  // "18.0 / (endDay - startDay)") is recomputed here too, for the same
+  // reason: it's normally set once per frame from the default window,
+  // before this override ever runs, so without recomputing it here a
+  // schedule window wider than that default would just draw its extra
+  // columns past the edge of the plot instead of shrinking to fit. Left
+  // untouched (range == null) when there are no Activities to derive a
+  // range from - plotGantt() itself already shows its own "No
+  // Activities..." message for that same case, and there is nothing
+  // sensible to align the weather panels to.
+  void setupPlot_schedule () {
+    int keep_TIME_beginDay = TIME.beginDay;
+    float keep_dayIncrement = this.dayIncrement;
+    int keep_daysMergedCount = this.daysMergedCount;
+    int keep_startDay = this.startDay;
+    int keep_endDay = this.endDay;
+    float keep_horizontalUnitScale = this.horizontalUnitScale;
+
+    float[] scheduleRange = ganttDateRangeDays();
+    if (scheduleRange != null) {
+      int dayFirst = (int) floor(scheduleRange[0]);
+      int dayLast = max(dayFirst, (int) ceil(scheduleRange[1]) - 1);
+
+      int[] firstYmd = new int[3];
+      allActivities.ymdFromDays(dayFirst, firstYmd);
+      TIME.beginDay = TIME.convert2Date(firstYmd[1], firstYmd[2]);
+      this.dayIncrement = 1;
+      this.daysMergedCount = 1;
+      this.startDay = 0;
+      this.endDay = max(dayLast - dayFirst, 0);
+
+      // renderFrame() (viewport2D.pde) sets this.horizontalUnitScale from
+      // this.endDay/this.startDay once per frame, BEFORE setupPlot()/
+      // setupPlot_schedule() ever runs - so a startDay/endDay change made
+      // here, alone, leaves every day column drawn at the pixel width
+      // sized for the OLD (default) window. plotImpact()'s/plotHourly()'s
+      // own sx_Plot is a fixed total span (18 horizontalUnitScale-units)
+      // divided across however many columns are actually drawn, so with
+      // the stale (narrower-window) scale still in effect, widening the
+      // window here to more days than that scale was sized for just runs
+      // the extra columns off the right edge of the plot instead of
+      // shrinking all of them to fit - exactly what was happening before
+      // this recompute was added. Recomputed with the exact same formula
+      // renderFrame() itself uses, so this schedule's own (possibly much
+      // wider or narrower) window is sized the same way the default
+      // window already is every other frame.
+      this.horizontalUnitScale = 18.0 / float(max(this.endDay - this.startDay, 1));
+    }
+
+    float sx_Plot = 100.0 * this.horizontalUnitScale * this.view_S;
+    float sy_Plot = -1.0 * this.verticalUnitScale * this.view_S;
+
+    // Kept/restored around the one plotImpact() call below, same
+    // "temporarily override, then put back" convention
+    // setupPlot_1()/setupPlot_2()'s own viewLayout==2 branches and
+    // setupPlot_cycles() all already use for this same pair of fields -
+    // this layout's own fixed "total solar on sphere" choice shouldn't
+    // leak into whatever the person has actually selected elsewhere.
+    int keep_impactGraphIndex = this.impactGraphIndex;
+    int keep_impactTypeIndex = this.impactTypeIndex;
+    this.impactGraphIndex = impactGraphIndex_GLOBAL_ACTIVE;
+    this.plotImpact(0, -450 * this.view_S, sx_Plot, sy_Plot);
+    this.impactGraphIndex = keep_impactGraphIndex;
+    this.impactTypeIndex = keep_impactTypeIndex;
+
+    float scale = (viewLayout == 2) ? 1.3 : 0.9;
+    this.plotGantt(0, -150 * this.view_S, 340 * scale * this.view_S, 220 * scale * this.view_S);
+
+    this.plotHourly(0, ((viewLayout == 2) ? 450 : 150) * this.view_S, sx_Plot, sy_Plot);
+
+    TIME.beginDay = keep_TIME_beginDay;
+    this.dayIncrement = keep_dayIncrement;
+    this.daysMergedCount = keep_daysMergedCount;
+    this.startDay = keep_startDay;
+    this.endDay = keep_endDay;
+    this.horizontalUnitScale = keep_horizontalUnitScale;
+  }
+
+  // One color per classifyDayForDisplay() (calendars.pde) reason -
+  // DISPLAY_WORKING returns null (nothing drawn; an ordinary day is
+  // just the plot's own background, not a fill color of its own).
+  // DISPLAY_WEEKEND/HOLIDAY/CLIMATE_SEASON/FORECAST_BLOCK share one
+  // warm (yellow -> gold -> amber) ramp, increasingly saturated with
+  // how current/severe the reason is - deliberately kept inside muted
+  // yellow/amber territory (nowhere near true red or true orange)
+  // specifically so it can never be confused with this same chart's
+  // own critical-path bar red (200,60,60) or Resource-Overallocation
+  // tick orange (200,120,0), both drawn in this same plot.
+  // DISPLAY_SEASON_CONFLICT is a distinct warm hue outside that ramp
+  // (a muted maroon-brown) - a different KIND of situation (seasons
+  // disagreeing), not a more-severe step on the same ramp.
+  // DISPLAY_FORECAST_CLEAR is a cool green, deliberately the one
+  // non-warm color here - the live forecast actively vouching this day
+  // is clear reads as the opposite of every warm/blocking state, not a
+  // milder version of one.
+  color scheduleDisplayColor (int reason) {
+    if (reason == Calendars.DISPLAY_WEEKEND) return color(255, 245, 200);
+    if (reason == Calendars.DISPLAY_HOLIDAY) return color(255, 222, 140);
+    if (reason == Calendars.DISPLAY_CLIMATE_SEASON) return color(226, 176, 88);
+    if (reason == Calendars.DISPLAY_FORECAST_BLOCK) return color(176, 118, 40);
+    if (reason == Calendars.DISPLAY_SEASON_CONFLICT) return color(120, 70, 60);
+    if (reason == Calendars.DISPLAY_FORECAST_CLEAR) return color(120, 195, 140);
+    return 0; // DISPLAY_WORKING - never actually drawn, see plotGantt()'s own strip loop
+  }
+
+  // Draws the same project-wide Activity timeline drawScheduleGanttTab()
+  // (uiRollout.pde) draws on the Schedule tab, onto this.graphics as a
+  // plot board instead of the rollout panel - same bars/As-Of
+  // line/overallocation ticks/dependency arrows, all read from the
+  // exact same scheduleGantt.pde data layer, plus one addition that
+  // tab doesn't have yet: a thin calendar/weather-reason strip along
+  // the axis (classifyDayForDisplay(), calendars.pde), always read
+  // from the project's own DEFAULT Calendar (allDefaultCalendarIndex) -
+  // a single SHARED strip rather than one per Activity's own possibly-
+  // different Calendar, same simplification this layout's own design
+  // discussion settled on.
+  //
+  // Read-only, recomputed fresh every call - no selection, no click
+  // handling, no mutation of anything, same "just a plot" stance every
+  // other setupPlot_N() plot already takes (unlike the rollout tab's
+  // own row-click-to-select behavior, which belongs to an on-screen
+  // panel, not a world-placed board).
+  void plotGantt (float x_Plot, float y_Plot, float plotW, float plotH) {
+    this.graphics.pushMatrix();
+    this.graphics.translate(x_Plot, y_Plot);
+
+    float[] range = ganttDateRangeDays();
+    if (range == null) {
+      this.graphics.fill(0);
+      this.graphics.textAlign(CENTER, CENTER);
+      this.graphics.textSize(11 * this.view_S);
+      this.graphics.text("No Activities have Planned Start/Finish set yet.", plotW / 2.0, plotH / 2.0);
+      this.graphics.popMatrix();
+      return;
+    }
+
+    ArrayList<ScheduleExplorerRow> rows = buildGanttRows();
+    if (rows.size() == 0) {
+      this.graphics.fill(0);
+      this.graphics.textAlign(CENTER, CENTER);
+      this.graphics.textSize(11 * this.view_S);
+      this.graphics.text("No WBS or Activities yet.", plotW / 2.0, plotH / 2.0);
+      this.graphics.popMatrix();
+      return;
+    }
+
+    float labelW = 0.28 * plotW;
+    float axisX0 = labelW;
+    float axisX1 = plotW;
+    float axisW = axisX1 - axisX0;
+    if (axisW < 10 * this.view_S) axisW = 10 * this.view_S; // degenerate-narrow-plot guard, same spirit as ganttXFraction()'s own span<=0 guard
+
+    float Y_plot = 0;
+
+    int[] minYmd = new int[3]; allActivities.ymdFromDays((int) range[0], minYmd);
+    int[] maxYmd = new int[3]; allActivities.ymdFromDays((int) range[1], maxYmd);
+
+    Y_plot += 16 * this.view_S;
+    this.graphics.fill(0);
+    this.graphics.textAlign(LEFT, CENTER);
+    this.graphics.textSize(11 * this.view_S);
+    this.graphics.text(nf(minYmd[0], 4) + "-" + nf(minYmd[1], 2) + "-" + nf(minYmd[2], 2), axisX0, Y_plot - 8 * this.view_S);
+    this.graphics.textAlign(RIGHT, CENTER);
+    this.graphics.text(nf(maxYmd[0], 4) + "-" + nf(maxYmd[1], 2) + "-" + nf(maxYmd[2], 2), axisX1, Y_plot - 8 * this.view_S);
+
+    this.graphics.strokeWeight(1);
+    this.graphics.stroke(120);
+    this.graphics.line(axisX0, Y_plot, axisX1, Y_plot);
+
+    // Calendar/weather-reason strip - one shared band, the project
+    // default Calendar's own classifyDayForDisplay() verdict for every
+    // whole calendar day spanning the axis range, drawn as one filled
+    // rect per contiguous same-reason run rather than one rect per day
+    // (a long project can easily span thousands of days - a run-length
+    // pass keeps this a handful of rects, not thousands). A day
+    // classified DISPLAY_WORKING draws nothing at all - the plot's own
+    // background shows through, same as every other library/background
+    // day on this axis.
+    float stripY0 = Y_plot + 3 * this.view_S;
+    float stripH = 5 * this.view_S;
+    // One data-day per whole-day interval [d, d+1) overlapping the
+    // axis range - dayFirst..dayLast inclusive - run-length-merged into
+    // one rect per contiguous same-reason stretch rather than one rect
+    // per day (a multi-year project can span thousands of days). The
+    // sentinel past dayLast (runReason + 1, guaranteed to differ from
+    // whatever runReason actually is, DISPLAY_WORKING==0 included)
+    // forces the final run to flush unconditionally.
+    int dayFirst = (int) floor(range[0]);
+    int dayLast = max(dayFirst, (int) ceil(range[1]) - 1);
+    int runStart = dayFirst;
+    int runReason = allCalendars.classifyDayForDisplay(allDefaultCalendarIndex, dayFirst);
+    for (int d = dayFirst + 1; d <= dayLast + 1; d++) {
+      int reason = (d <= dayLast) ? allCalendars.classifyDayForDisplay(allDefaultCalendarIndex, d) : (runReason + 1);
+      if (reason != runReason) {
+        if (runReason != Calendars.DISPLAY_WORKING) {
+          float x0 = axisX0 + ganttXFraction(runStart, range) * axisW;
+          float x1 = axisX0 + ganttXFraction(d, range) * axisW;
+          this.graphics.noStroke();
+          this.graphics.fill(scheduleDisplayColor(runReason));
+          this.graphics.rect(x0, stripY0, max(x1 - x0, 1), stripH);
+        }
+        runStart = d;
+        runReason = reason;
+      }
+    }
+    Y_plot = stripY0 + stripH + 3 * this.view_S;
+
+    // As-Of Date line, same as drawScheduleGanttTab()'s own.
+    if (scheduleAsOfDate != 0) {
+      float asOfX = axisX0 + ganttXFraction(scheduleAsOfDate, range) * axisW;
+      this.graphics.strokeWeight(1);
+      this.graphics.stroke(0, 0, 200);
+      this.graphics.line(asOfX, Y_plot, asOfX, Y_plot + 6 * this.view_S);
+      this.graphics.fill(0, 0, 200);
+      this.graphics.textAlign(CENTER, CENTER);
+      this.graphics.textSize(9 * this.view_S);
+      this.graphics.text("As-Of", asOfX, Y_plot + 10 * this.view_S);
+      Y_plot += 14 * this.view_S;
+    }
+
+    // Resource Overallocation day-ticks, same as drawScheduleGanttTab()'s own -
+    // resourceOverallocationResult/criticalPathResult are UI_rollout's
+    // own cached fields (uiRollout.pde), not STUDY's - the Schedule tab
+    // is where "Check Resource Overallocation"/"Compute Critical Path"
+    // actually run and cache their result, so this plot reads the same
+    // shared cache rather than keeping (or ever recomputing) its own.
+    ArrayList<Integer> overDays = ganttOverallocatedDaysFlat(UI_rollout.resourceOverallocationResult);
+    for (int d : overDays) {
+      if (d < range[0] || d > range[1]) continue;
+      float tickX = axisX0 + ganttXFraction(d, range) * axisW;
+      this.graphics.strokeWeight(2);
+      this.graphics.stroke(200, 120, 0);
+      this.graphics.line(tickX, Y_plot, tickX, Y_plot + 5 * this.view_S);
+    }
+    if (overDays.size() > 0) Y_plot += 9 * this.view_S;
+
+    Y_plot += 6 * this.view_S;
+
+    float[] rowCenterY = new float[allActivities.num];
+    boolean[] rowHasBar = new boolean[allActivities.num];
+    float barH = 8 * this.view_S;
+    float rowH = 14 * this.view_S;
+
+    CriticalPathResult cp = UI_rollout.criticalPathResult;
+
+    for (ScheduleExplorerRow row : rows) {
+      float rowY0 = Y_plot;
+      Y_plot += rowH;
+      float rowYc = rowY0 + rowH / 2.0;
+
+      float indent = row.depth * 12 * this.view_S;
+      this.graphics.fill(row.kind.equals("activity") ? 0 : color(90));
+      this.graphics.textAlign(LEFT, CENTER);
+      this.graphics.textSize((row.kind.equals("activity") ? 9 : 10) * this.view_S);
+      this.graphics.text(row.label, indent, rowYc);
+
+      if (!row.kind.equals("activity")) continue;
+      int a = row.index;
+
+      // Baseline bars - thin, unfilled outlines behind the live bar.
+      float b1s = allActivities.getBaseline1Start(a), b1f = allActivities.getBaseline1Finish(a);
+      if (!(b1s == 0 && b1f == 0)) {
+        float x0 = axisX0 + ganttXFraction(min(b1s, b1f), range) * axisW;
+        float x1 = axisX0 + ganttXFraction(max(b1s, b1f), range) * axisW;
+        this.graphics.strokeWeight(1);
+        this.graphics.stroke(150, 150, 220);
+        this.graphics.noFill();
+        this.graphics.rect(x0, rowYc - barH / 2.0 - 2 * this.view_S, max(x1 - x0, 1), barH * 0.6);
+      }
+      float b2s = allActivities.getBaseline2Start(a), b2f = allActivities.getBaseline2Finish(a);
+      if (!(b2s == 0 && b2f == 0)) {
+        float x0 = axisX0 + ganttXFraction(min(b2s, b2f), range) * axisW;
+        float x1 = axisX0 + ganttXFraction(max(b2s, b2f), range) * axisW;
+        this.graphics.strokeWeight(1);
+        this.graphics.stroke(150, 200, 150);
+        this.graphics.noFill();
+        this.graphics.rect(x0, rowYc + barH / 2.0 + 1 * this.view_S, max(x1 - x0, 1), barH * 0.6);
+      }
+
+      // Live schedule bar - red when Critical Path flags this Activity,
+      // blue otherwise, same as drawScheduleGanttTab()'s own.
+      float ss = allActivities.getScheduleStart(a), sf = allActivities.getScheduleFinish(a);
+      if (!(ss == 0 && sf == 0)) {
+        float x0 = axisX0 + ganttXFraction(min(ss, sf), range) * axisW;
+        float x1 = axisX0 + ganttXFraction(max(ss, sf), range) * axisW;
+        float w = max(x1 - x0, 2 * this.view_S);
+
+        boolean critical = (cp != null && !cp.hasCycle && a < cp.num && cp.critical[a]);
+        this.graphics.strokeWeight(1);
+        this.graphics.stroke(0);
+        this.graphics.fill(critical ? color(200, 60, 60) : color(90, 140, 210));
+        this.graphics.rect(x0, rowYc - barH / 2.0, w, barH);
+
+        float completion = constrain(allActivities.getCompletion(a), 0, 1);
+        if (completion > 0) {
+          this.graphics.noStroke();
+          this.graphics.fill(critical ? color(120, 0, 0) : color(40, 80, 150));
+          this.graphics.rect(x0, rowYc - barH / 2.0, w * completion, barH);
+        }
+
+        rowCenterY[a] = rowYc;
+        rowHasBar[a] = true;
+      }
+    }
+
+    // Dependency arrows, same as drawScheduleGanttTab()'s own.
+    for (int l = 0; l < allLinks.num; l++) {
+      int fromAct = allLinks.getFromActivity(l);
+      int dest = allLinks.getToActivity(l);
+      if (fromAct < 0 || fromAct >= allActivities.num || dest < 0 || dest >= allActivities.num) continue;
+      if (!rowHasBar[fromAct] || !rowHasBar[dest]) continue;
+
+      float fromSs = allActivities.getScheduleStart(fromAct), fromSf = allActivities.getScheduleFinish(fromAct);
+      float toSs = allActivities.getScheduleStart(dest), toSf = allActivities.getScheduleFinish(dest);
+      float fromX = axisX0 + ganttXFraction(max(fromSs, fromSf), range) * axisW;
+      float toX = axisX0 + ganttXFraction(min(toSs, toSf), range) * axisW;
+      float fromY = rowCenterY[fromAct];
+      float toY = rowCenterY[dest];
+
+      this.graphics.strokeWeight(1);
+      this.graphics.stroke(100);
+      this.graphics.line(fromX, fromY, toX, toY);
+
+      float ang = atan2(toY - fromY, toX - fromX);
+      float ah = 3 * this.view_S;
+      this.graphics.noStroke();
+      this.graphics.fill(100);
+      this.graphics.triangle(
+        toX, toY,
+        toX - ah * cos(ang - PI / 6), toY - ah * sin(ang - PI / 6),
+        toX - ah * cos(ang + PI / 6), toY - ah * sin(ang + PI / 6)
+      );
+    }
+
+    this.graphics.popMatrix();
   }
 
   // plotLayoutIndex == 0 : the default layout - one impact diagram (or three, split

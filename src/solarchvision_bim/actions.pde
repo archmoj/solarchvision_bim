@@ -3034,13 +3034,18 @@ void build_allActions() {
     requestStudyRedraw();
   });
 
+  // -3 is the base offset (viewport2D.pde's own PLOT_SETUP_MODE_COUNT
+  // comment has the full -3..8 range this wraps across - bumped from
+  // -2 when plotLayoutIndex==-3 (the schedule/calendar layout) was
+  // added, mirroring the exact fix PLOT_SETUP_MODE_COUNT itself needed
+  // when setupPlot_8() was added and this base offset was left at -2).
   putAction("Next Plot Layout", () -> {
-    STUDY.plotLayoutIndex = -2 + (2 + STUDY.plotLayoutIndex + 1) % STUDY.PLOT_SETUP_MODE_COUNT;
+    STUDY.plotLayoutIndex = -3 + (3 + STUDY.plotLayoutIndex + 1) % STUDY.PLOT_SETUP_MODE_COUNT;
     requestStudyRedraw();
   });
 
   putAction("Previous Plot Layout", () -> {
-    STUDY.plotLayoutIndex = -2 + (2 + STUDY.plotLayoutIndex - 1 + STUDY.PLOT_SETUP_MODE_COUNT) % STUDY.PLOT_SETUP_MODE_COUNT;
+    STUDY.plotLayoutIndex = -3 + (3 + STUDY.plotLayoutIndex - 1 + STUDY.PLOT_SETUP_MODE_COUNT) % STUDY.PLOT_SETUP_MODE_COUNT;
     requestStudyRedraw();
   });
 

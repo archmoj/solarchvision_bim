@@ -103,6 +103,19 @@ class Calendars {
   final static String CLASS_STAMP = "calendar";
   final static int DEFAULT_WORKING_DAYS_MASK = 0b0111110; // Mon-Fri: bits 1..5 set, Sun (bit 0) and Sat (bit 6) clear
 
+  // classifyDayForDisplay()'s own return values - a display layer's
+  // (the Gantt tab's, or a viewport2D plot's) read-only "why is this
+  // day colored the way it is" classification, richer than
+  // isWorkingDay()'s plain boolean. See that function's own header
+  // comment for the full precedence rule.
+  final static int DISPLAY_WORKING = 0;
+  final static int DISPLAY_WEEKEND = 1;
+  final static int DISPLAY_HOLIDAY = 2;
+  final static int DISPLAY_CLIMATE_SEASON = 3;
+  final static int DISPLAY_FORECAST_BLOCK = 4;
+  final static int DISPLAY_SEASON_CONFLICT = 5;
+  final static int DISPLAY_FORECAST_CLEAR = 6;
+
   // Iteration cap for addWorkingDays()/subtractWorkingDays()/
   // snapForwardToWorkingDay()/snapBackwardToWorkingDay() below - a
   // Calendar whose workingDaysMask is 0 (every weekday toggled off, a
@@ -280,6 +293,80 @@ class Calendars {
       if (blocked) return true;
     }
     return false;
+  }
+
+  // The single read-only entry point a display layer should use to
+  // color one calendar day by WHY it's non-working, or by the live
+  // forecast having cleared an otherwise-predicted block - never a
+  // substitute for isWorkingDay() itself (critical path, scheduling,
+  // etc. keep calling that), purely a richer "why" for drawing.
+  //
+  // Mirrors isWorkingDay()'s own precedence exactly for the
+  // weekday-mask and exceptionDays tiers (DISPLAY_WEEKEND,
+  // DISPLAY_HOLIDAY), so a day's own color can never contradict what
+  // isWorkingDay() actually decided for it - a day classified
+  // DISPLAY_WEEKEND or DISPLAY_HOLIDAY here is guaranteed non-working
+  // there too, regardless of what any season on the Calendar would
+  // otherwise say.
+  //
+  // Past that tier, every season on the Calendar is reduced to one of
+  // three non-trivial verdicts (a season that has nothing to say about
+  // this day contributes none of them): a live forecastOverride of
+  // true (DISPLAY_FORECAST_BLOCK - the live data itself blocks this
+  // real date); a live forecastOverride of false where that SAME
+  // season's own statistical mask flags the day (DISPLAY_FORECAST_CLEAR
+  // - a genuine lift: the pattern says risky, the live forecast says
+  // this one real date is actually fine); or, with no live override at
+  // all, the statistical mask alone (DISPLAY_CLIMATE_SEASON). A live
+  // override of false where the mask ALSO already says clear is a
+  // no-op either way - nothing notable to report for that season.
+  //
+  // Any one of these three verdicts, seen from exactly one season (or
+  // from several seasons that all agree with each other), decides the
+  // result outright - the same "any one is enough, OR'd across every
+  // season" stance isBlockedBySeason() takes for its own plain
+  // boolean. But where two or more of a Calendar's own seasons would
+  // give a genuinely DIFFERENT verdict for this same day - one season
+  // blocking (live or statistical) while another lifts its own block,
+  // or a live block alongside an unrelated statistical-only block -
+  // this returns DISPLAY_SEASON_CONFLICT instead of silently picking
+  // one: a deliberately distinct state, not a severity ranking, since
+  // the seasons disagree rather than one simply outranking the other.
+  int classifyDayForDisplay (int n, int days) {
+    int mask = (n >= 0 && n < this.num) ? this.workingDaysMask[n] : DEFAULT_WORKING_DAYS_MASK;
+    if (((mask >> dayOfWeek(days)) & 1) == 0) return DISPLAY_WEEKEND;
+    if (n >= 0 && n < this.num && this.exceptionDays[n].contains(days)) return DISPLAY_HOLIDAY;
+
+    if (n < 0 || n >= this.num) return DISPLAY_WORKING;
+    java.util.ArrayList<CalendarSeason> list = this.seasons[n];
+    if (list.size() == 0) return DISPLAY_WORKING;
+
+    int[] ymd = new int[3];
+    allActivities.ymdFromDays(days, ymd);
+    int genericDay = TIME.convert2Date(ymd[1], ymd[2]);
+
+    boolean sawStaticBlock = false;
+    boolean sawLiveBlock = false;
+    boolean sawLiveClear = false;
+
+    for (CalendarSeason s : list) {
+      Boolean override = s.forecastOverride.get(days);
+      boolean statBlocked = s.mask[genericDay];
+      if (override != null) {
+        if (override) sawLiveBlock = true;
+        else if (statBlocked) sawLiveClear = true; // a genuine lift
+        // override==false with statBlocked==false: nothing notable
+      } else if (statBlocked) {
+        sawStaticBlock = true;
+      }
+    }
+
+    int distinctVerdicts = (sawStaticBlock ? 1 : 0) + (sawLiveBlock ? 1 : 0) + (sawLiveClear ? 1 : 0);
+    if (distinctVerdicts >= 2) return DISPLAY_SEASON_CONFLICT;
+    if (sawLiveBlock) return DISPLAY_FORECAST_BLOCK;
+    if (sawStaticBlock) return DISPLAY_CLIMATE_SEASON;
+    if (sawLiveClear) return DISPLAY_FORECAST_CLEAR;
+    return DISPLAY_WORKING;
   }
 
   int getSeasonCount (int n) { return (n >= 0 && n < this.num) ? this.seasons[n].size() : 0; }

@@ -135,9 +135,24 @@ fi
 # so checking REPO_ROOT's own copy (and, just in case, the sketch
 # directory's) covers it - the same two roots make_baseline.py's own
 # SCREENSHOTS_ROOTS checks.
+# Most command/test/*.svs scripts never switch projects at all, so their
+# screenshot always lands under the default projects/model-01 - but a few
+# (terrain.svs, calendar_season_schedule.svs, and now
+# schedule_calendar_strip_viewport2d.svs) deliberately NEW a different
+# project (projects/test, which bundles real terrain/climate fixture
+# data) so their own output lands under THAT project's own
+# export/screenshots instead. find_new_screenshots() below already
+# searches every listed root by mtime regardless of which test is
+# running, so adding projects/test here is additive and doesn't change
+# where any existing, still-model-01-only test's own screenshot is found
+# - ported from make_baseline.py's own SCREENSHOTS_ROOTS (its own comment
+# has the same reasoning in full), which already had this and this file
+# had fallen out of sync with.
 SCREENSHOTS_ROOTS=(
   "projects/model-01/export/screenshots"
   "src/solarchvision_bim/projects/model-01/export/screenshots"
+  "projects/test/export/screenshots"
+  "src/solarchvision_bim/projects/test/export/screenshots"
 )
 
 find_new_screenshots () {

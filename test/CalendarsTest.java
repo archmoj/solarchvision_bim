@@ -467,4 +467,175 @@ class CalendarsTest {
     // OR-across-seasons behavior, independent of any override.
     assertFalse(app.allCalendars.isWorkingDay(cal, days));
   }
+
+  // ================= classifyDayForDisplay ===================================
+  //
+  // A display-only "why" classification on top of the same data
+  // isWorkingDay()/isBlockedBySeason() already consult - see
+  // classifyDayForDisplay()'s own header comment (calendars.pde) for
+  // the full precedence rule these tests exercise.
+
+  @Test
+  void classify_plainWeekdayNoSeasons_isWorking () {
+    int cal = app.allCalendars.create("Site");
+    int days = nextPlainWeekday(app.allActivities.daysFromYMD(2026, 7, 1));
+
+    assertEquals(app.allCalendars.DISPLAY_WORKING, app.allCalendars.classifyDayForDisplay(cal, days));
+  }
+
+  @Test
+  void classify_weekend_winsRegardlessOfAnySeasonThatWouldAlsoBlockIt () {
+    int cal = app.allCalendars.create("Site");
+    int[] ymd = new int[3];
+
+    // Find an actual Saturday or Sunday, then add a season that ALSO
+    // covers it, so the test actually exercises weekend outranking a
+    // season rather than just the weekend check running with no
+    // season present at all.
+    int days = app.allActivities.daysFromYMD(2026, 7, 1);
+    while (app.allCalendars.dayOfWeek(days) != 6) days++; // walk to a Saturday
+    app.allActivities.ymdFromDays(days, ymd);
+    app.allCalendars.addManualSeason(cal, ymd[1], ymd[2], ymd[1], ymd[2], "Covers the same Saturday");
+
+    assertEquals(app.allCalendars.DISPLAY_WEEKEND, app.allCalendars.classifyDayForDisplay(cal, days));
+  }
+
+  @Test
+  void classify_holiday_winsOverASeasonButNotOverAWeekend () {
+    int cal = app.allCalendars.create("Site");
+
+    int weekday = nextPlainWeekday(app.allActivities.daysFromYMD(2026, 7, 1));
+    int[] ymd = new int[3];
+    app.allActivities.ymdFromDays(weekday, ymd);
+    app.allCalendars.addManualSeason(cal, ymd[1], ymd[2], ymd[1], ymd[2], "Same day as the holiday");
+    app.allCalendars.addExceptionDay(cal, weekday);
+
+    assertEquals(app.allCalendars.DISPLAY_HOLIDAY, app.allCalendars.classifyDayForDisplay(cal, weekday));
+
+    // Mark the SAME calendar day-of-week's exception on an actual
+    // Saturday too - weekend still wins over it.
+    int saturday = weekday;
+    while (app.allCalendars.dayOfWeek(saturday) != 6) saturday++;
+    app.allCalendars.addExceptionDay(cal, saturday);
+    assertEquals(app.allCalendars.DISPLAY_WEEKEND, app.allCalendars.classifyDayForDisplay(cal, saturday));
+  }
+
+  @Test
+  void classify_climateSeasonBlock_noLiveOverride_isClimateSeason () {
+    int cal = app.allCalendars.create("Site");
+    int weekday = nextPlainWeekday(app.allActivities.daysFromYMD(2026, 7, 1));
+    int[] ymd = new int[3];
+    app.allActivities.ymdFromDays(weekday, ymd);
+    app.allCalendars.addManualSeason(cal, ymd[1], ymd[2], ymd[1], ymd[2], "Blocks this one day");
+
+    assertEquals(app.allCalendars.DISPLAY_CLIMATE_SEASON, app.allCalendars.classifyDayForDisplay(cal, weekday));
+  }
+
+  @Test
+  void classify_liveForecastBlock_aSurpriseTheStatisticalMaskNeverFlagged () {
+    int cal = app.allCalendars.create("Site");
+    int weekday = nextPlainWeekday(app.allActivities.daysFromYMD(2026, 7, 1));
+    // A season whose own mask does NOT cover this day at all (a
+    // different month entirely) - only its live override speaks here.
+    int seasonIdx = app.allCalendars.addManualSeason(cal, 1, 1, 1, 5, "Unrelated January window");
+    app.allCalendars.getSeason(cal, seasonIdx).forecastOverride.put(weekday, true);
+
+    assertEquals(app.allCalendars.DISPLAY_FORECAST_BLOCK, app.allCalendars.classifyDayForDisplay(cal, weekday));
+  }
+
+  @Test
+  void classify_liveForecastLiftsAPatternBlock_isForecastClear () {
+    int cal = app.allCalendars.create("Site");
+    int weekday = nextPlainWeekday(app.allActivities.daysFromYMD(2026, 7, 1));
+    int[] ymd = new int[3];
+    app.allActivities.ymdFromDays(weekday, ymd);
+    int seasonIdx = app.allCalendars.addManualSeason(cal, ymd[1], ymd[2], ymd[1], ymd[2], "Pattern blocks this day");
+    app.allCalendars.getSeason(cal, seasonIdx).forecastOverride.put(weekday, false);
+
+    assertEquals(app.allCalendars.DISPLAY_FORECAST_CLEAR, app.allCalendars.classifyDayForDisplay(cal, weekday));
+    // And isWorkingDay() itself agrees this is now an open day - a
+    // DISPLAY_FORECAST_CLEAR day is never one isWorkingDay() still
+    // calls blocked.
+    assertTrue(app.allCalendars.isWorkingDay(cal, weekday));
+  }
+
+  @Test
+  void classify_liveOverrideFalseOnAnAlreadyClearDay_isPlainWorkingNotForecastClear () {
+    int cal = app.allCalendars.create("Site");
+    int weekday = nextPlainWeekday(app.allActivities.daysFromYMD(2026, 7, 1));
+    // Season's own mask does not cover this day - an override of
+    // false here is confirming clear, not lifting anything.
+    int seasonIdx = app.allCalendars.addManualSeason(cal, 1, 1, 1, 5, "Unrelated January window");
+    app.allCalendars.getSeason(cal, seasonIdx).forecastOverride.put(weekday, false);
+
+    assertEquals(app.allCalendars.DISPLAY_WORKING, app.allCalendars.classifyDayForDisplay(cal, weekday));
+  }
+
+  @Test
+  void classify_twoSeasonsAgreeingOnTheSameVerdict_isNotAConflict () {
+    int cal = app.allCalendars.create("Site");
+    int weekday = nextPlainWeekday(app.allActivities.daysFromYMD(2026, 7, 1));
+    int[] ymd = new int[3];
+    app.allActivities.ymdFromDays(weekday, ymd);
+    app.allCalendars.addManualSeason(cal, ymd[1], ymd[2], ymd[1], ymd[2], "A - blocks this day");
+    app.allCalendars.addManualSeason(cal, ymd[1], ymd[2], ymd[1], ymd[2], "B - also blocks this day");
+
+    // Both seasons give the SAME verdict (statistical block, no live
+    // override on either) - agreement, not conflict.
+    assertEquals(app.allCalendars.DISPLAY_CLIMATE_SEASON, app.allCalendars.classifyDayForDisplay(cal, weekday));
+  }
+
+  @Test
+  void classify_twoSeasonsDisagree_staticBlockVersusLiveLift_isSeasonConflict () {
+    int cal = app.allCalendars.create("Site");
+    int weekday = nextPlainWeekday(app.allActivities.daysFromYMD(2026, 7, 1));
+    int[] ymd = new int[3];
+    app.allActivities.ymdFromDays(weekday, ymd);
+
+    // Season A: purely statistical block, no live data at all.
+    app.allCalendars.addManualSeason(cal, ymd[1], ymd[2], ymd[1], ymd[2], "A - statistical block only");
+
+    // Season B: its own pattern ALSO blocks this day, but its own live
+    // forecast lifts it - a genuine lift, for B alone.
+    int bIdx = app.allCalendars.addManualSeason(cal, ymd[1], ymd[2], ymd[1], ymd[2], "B - pattern blocks, forecast lifts");
+    app.allCalendars.getSeason(cal, bIdx).forecastOverride.put(weekday, false);
+
+    assertEquals(app.allCalendars.DISPLAY_SEASON_CONFLICT, app.allCalendars.classifyDayForDisplay(cal, weekday));
+  }
+
+  @Test
+  void classify_twoSeasonsDisagree_liveBlockVersusUnrelatedStaticBlock_isSeasonConflict () {
+    int cal = app.allCalendars.create("Site");
+    int weekday = nextPlainWeekday(app.allActivities.daysFromYMD(2026, 7, 1));
+    int[] ymd = new int[3];
+    app.allActivities.ymdFromDays(weekday, ymd);
+
+    // Season A: statistical block (its own mask covers this day).
+    app.allCalendars.addManualSeason(cal, ymd[1], ymd[2], ymd[1], ymd[2], "A - statistical block");
+
+    // Season B: unrelated month, but its own live override blocks
+    // this exact day - a live block, for B alone.
+    int bIdx = app.allCalendars.addManualSeason(cal, 1, 1, 1, 5, "B - unrelated January window");
+    app.allCalendars.getSeason(cal, bIdx).forecastOverride.put(weekday, true);
+
+    assertEquals(app.allCalendars.DISPLAY_SEASON_CONFLICT, app.allCalendars.classifyDayForDisplay(cal, weekday));
+  }
+
+  @Test
+  void classify_noSeasonsAtAllOnAPlainWeekday_isWorking () {
+    int cal = app.allCalendars.create("Site");
+    int weekday = nextPlainWeekday(app.allActivities.daysFromYMD(2026, 7, 1));
+
+    assertEquals(app.allCalendars.DISPLAY_WORKING, app.allCalendars.classifyDayForDisplay(cal, weekday));
+  }
+
+  @Test
+  void classify_outOfRangeCalendarIndex_weekdayIsWorking_weekendStillWeekend () {
+    int weekday = nextPlainWeekday(app.allActivities.daysFromYMD(2026, 7, 1));
+    assertEquals(app.allCalendars.DISPLAY_WORKING, app.allCalendars.classifyDayForDisplay(-1, weekday));
+
+    int saturday = weekday;
+    while (app.allCalendars.dayOfWeek(saturday) != 6) saturday++;
+    assertEquals(app.allCalendars.DISPLAY_WEEKEND, app.allCalendars.classifyDayForDisplay(-1, saturday));
+  }
 }

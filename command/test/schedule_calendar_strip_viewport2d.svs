@@ -1,0 +1,201 @@
+# Exercises the new plotLayoutIndex==-3 viewport2D layout
+# (setupPlot_schedule()/plotGantt(), viewport2D.pde) - the same
+# project-schedule Gantt rendering as command/test/schedule_gantt.svs,
+# ported into the STUDY plot-board drawing convention so it cycles
+# alongside the weather/impact layouts via Next/Previous Plot Layout -
+# plus the new calendar-reason strip along its date axis
+# (classifyDayForDisplay(), calendars.pde) this layout adds that the
+# Rollout tab's own Gantt chart doesn't draw. Deliberately combines
+# calendar_season_schedule.svs's own real climate-season +
+# live-forecast-override Calendar (so CLIMATE_SEASON/FORECAST_BLOCK/
+# FORECAST_CLEAR all actually appear in the strip, not just synthetic
+# WEEKEND/HOLIDAY) with schedule_gantt.svs's own overallocated-Resource
+# pair and Baseline-vs-live divergence (so the ported bars/baseline
+# outlines/overallocation ticks/critical-path coloring/As-Of line are
+# all visible in the same frame too) - the fullest single-screenshot
+# check of this layout's whole feature set.
+#
+# setupPlot_schedule() follows setupPlot_0()'s own two-panel shape (a
+# diagram on top, a plotHourly() of whatever parameter is currently
+# selected at the bottom), with a third panel of its own stacked above
+# both: a fixed "total solar on sphere" global impact diagram
+# (impactGraphIndex_GLOBAL_ACTIVE/plotImpact_global() - "Solar radiation
+# on hemisphere" per this script's own baseline screenshot), always
+# shown rather than tracking whatever impact graph is selected
+# elsewhere, with the schedule/Gantt board in the middle (standing in
+# for setupPlot_0()'s own single plotImpact() call) and the bottom
+# plotHourly() panel showing whatever parameter is currently selected
+# (Surface Air Temperature, going by this script's own baseline
+# screenshot) exactly as every other setupPlot_N() layout's own bottom
+# plot does. Both weather panels' own date window is auto-aligned to
+# this schedule's own date range (ganttDateRangeDays(), the same Nov
+# 9-28 span the Gantt board and its date-axis labels already use) every
+# time this layout draws, overriding whatever window the Days:/Hours:
+# selectors were last left on - this script doesn't set that window
+# itself, setupPlot_schedule() derives it from the schedule every time.
+
+# Two real-clock overrides, needed before "Use NAEFS Forecast" below can
+# find the real bundled fixture by name (update_NAEFS() builds the
+# filename from TIME.year/month/day/hour directly) -
+# calendar_season_schedule.svs's own comment has the full reasoning.
+RUN.STAMP 20261113_23
+RUN.NOW 20261113_23
+
+New projects/test/test.xml
+
+# default clear
+Delete all
+
+# TIME.year/month/day doubles as both the sun-angle clock every other
+# schedule script here sets AND RefineCalendarSeasonWithEnsembleForecast's
+# own "today" anchor - set to the real NAEFS fixture's own first day so
+# its 16-day horizon lines up with the real file's own
+# 2026-11-13..2026-11-29 coverage, same as calendar_season_schedule.svs.
+Year 2026
+Month 11
+Day 13
+Hour 10
+
+# One Calendar, made the project's own default automatically (New
+# Calendar's own doc comment, command/README.md) - the strip below
+# reflects this one Calendar, per the design this feature was built to
+# (a shared band for the project default, not a per-Activity one). Pour
+# Footings' own range below (2026-11-20..28) already spans two ordinary
+# weekends (Nov 21-22, Nov 28) under the Calendar's plain default mask,
+# so WEEKEND needs no exercising here - one exception day added on an
+# otherwise-ordinary weekday puts HOLIDAY into the strip too.
+New Calendar
+SetCalendarName 0 Site Calendar
+AddCalendarExceptionDay 0 2026-11-24
+
+# Real multi-year CWEEDS historical record for Toronto + the real
+# bundled NAEFS ensemble forecast for the same city
+# (calendar_season_schedule.svs's own comment has the full reasoning on
+# both fixtures) - together they put CLIMATE_SEASON, FORECAST_BLOCK and
+# FORECAST_CLEAR days into this one Calendar's forecastOverride map
+# across its real 2026-11-13..2026-11-29 coverage.
+SetClimateEngineeringFilename CAN_ON_TORONTO-INTL-A_6158731_CWEEDS2011_1998-2017
+Use Climate Engineering
+GenerateClimateSeason 0 Surface Air Temperature Well-tempered below 0 Freeze Risk
+Use NAEFS Forecast
+RefineCalendarSeasonWithEnsembleForecast 0 0
+
+# A second, plain Calendar with no season - explicitly assigned to Clear
+# Site/Site Survey below instead of letting them fall back to Calendar 0
+# (which, being the project default, they'd otherwise inherit). Calendar
+# 0's own season above turned out to mark their entire Nov 9-12 range as
+# non-working (computeResourceOverallocation()'s own
+# "if (!allCalendars.isWorkingDay(...)) continue", resources.pde),
+# silently zeroing out the overallocation this pair exists to trigger.
+# The strip itself always reflects Calendar 0 regardless (by design -
+# "a dedicated thin strip" for the project default, not per-Activity),
+# so this only affects what governs THEIR OWN working days/overallocation,
+# not what the strip itself draws.
+New Calendar
+SetCalendarName 1 General Calendar
+
+New Resource
+SetResourceName 0 Crew A
+SetResourceMaxAvailability 0 1
+
+# WBS tree: two root nodes, each renamed right after creation -
+# schedule_gantt.svs's own comment explains why only the FIRST "New
+# Activity" after each "New Root WBS" actually lands under it.
+New Root WBS
+SetWbsName Site Preparation
+New Activity
+SetActivityName Clear Site
+SetActivityPlannedStart 2026-11-09
+SetActivityPlannedFinish 2026-11-12
+AssignResource 0 1
+SetActivityCalendar 1
+
+# Unassigned Activity, overlapping Clear Site's own dates and sharing its
+# Resource at the same unit count - schedule_gantt.svs's own comment on
+# why this is what Check Resource Overallocation below finds over
+# capacity (its own axis ticks on the chart).
+New Activity
+SetActivityName Site Survey
+SetActivityPlannedStart 2026-11-09
+SetActivityPlannedFinish 2026-11-12
+AssignResource 0 1
+SetActivityCalendar 1
+
+New Root WBS
+SetWbsName Foundations
+New Activity
+SetActivityName Pour Footings
+SetActivityPlannedStart 2026-11-20
+SetActivityPlannedFinish 2026-11-25
+AddLink 0 from FS 0
+
+# Assigns the Calendar above to Pour Footings (still the currently
+# selected Activity) so Reschedule below has to route around whatever
+# days the season/forecast override above actually blocks - exactly
+# calendar_season_schedule.svs's own assignment.
+SetActivityCalendar 0
+
+# Baseline 1 captures Pour Footings' own CURRENT Planned Start/Finish,
+# then its Planned Finish is pushed out a few days - schedule_gantt.svs's
+# own technique for making the Gantt chart's thin baseline outline bar
+# and its live bar visibly diverge.
+Set Baseline 1
+SetActivityPlannedFinish 2026-11-28
+
+Compute Critical Path
+Check Resource Overallocation
+
+# As-Of Date inside Pour Footings' own (weather-extended) range, and
+# deliberately past the Nov 24 exception day above - Reschedule derives
+# every Activity's own completion from it, so the chart's completion
+# fill and its own As-Of Date vertical line both have something to show.
+SetAsOfDate 2026-11-26
+Reschedule
+
+# Both results just above are re-run here rather than trusted from
+# before Reschedule: endScheduleChange() (globalFunctions.pde)
+# unconditionally invalidates both UI_rollout.criticalPathResult and
+# UI_rollout.resourceOverallocationResult on EVERY Schedule edit -
+# "err toward invalidating too often rather than too rarely", its own
+# header comment - and Reschedule's own completion sweep is wrapped in
+# exactly that beginScheduleChange()/endScheduleChange() pair, so the
+# Compute Critical Path/Check Resource Overallocation pair above is
+# already stale (silently wiped back to null) by the time it would
+# otherwise be read here. This is also true of schedule_gantt.svs's own
+# identical ordering - neither its own baseline nor the Rollout Gantt
+# tab it captures actually shows an overallocation tick either, for the
+# same reason - so re-running both here, after Reschedule rather than
+# only before it, is this script's own fix for its own goal of showing
+# every one of this layout's features in a single frame, not a
+# divergence from an established convention elsewhere.
+Compute Critical Path
+Check Resource Overallocation
+
+# A frame to let every change above (Critical Path/Resource
+# Overallocation results, the Baseline 1 snapshot, Reschedule's own
+# completion sweep) actually settle before switching layouts and
+# capturing it - same "=" divider mechanism schedule_gantt.svs's own
+# comment explains in full.
+=======
+
+# Three "Previous Plot Layout" steps from plotLayoutIndex's own default
+# of 0 land on -3 (0 -> -1 -> -2 -> -3, PLOT_SETUP_MODE_COUNT's own -3..8
+# range, viewport2D.pde) - the new schedule/calendar layout this script
+# exercises. "Enlarge Time Viewport" (viewLayout 2, UI_setTo_Viewport(),
+# uiSetTo.pde) gives the STUDY plot board the whole window instead of
+# its own quarter-pane default, the same "enlarge before capturing"
+# technique fxy_phase_ratio.svs's/tiling_area.svs's own ENLARGE3D
+# comments explain for the 3D viewport.
+Enlarge Time Viewport
+Previous Plot Layout
+Previous Plot Layout
+Previous Plot Layout
+
+# Both the pane resize above and the plot-layout change only actually
+# redraw on their own next frame (requestStudyRedraw(), same as every
+# other STUDY redraw in this codebase) - another divider here, not
+# combined with the one above, so REC.png below captures the fully
+# switched-over, fully redrawn frame rather than a stale one.
+=======
+
+REC.png schedule_calendar_strip_viewport2d

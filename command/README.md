@@ -1885,7 +1885,7 @@ astronomical calculation remain expected.
 | `Record Solar Analysis in JPG` | Toggle: save each solar-analysis frame as a JPG | 0 to 1 |
 | `Record Solid Impact in JPG` | Toggle: save each solid-impact frame as a JPG | 0 to 1 |
 | `Record Solid Impact In PDF` | Toggle: save each solid-impact frame as a PDF | 0 to 1 |
-| `Plot Layout Index` | Layout preset used for the multi-panel diagram view | -2 to 8 |
+| `Plot Layout Index` | Layout preset used for the multi-panel diagram view (-3: project schedule/Gantt plot; -2/-1: YC-book-style annual cycle diagram; 0-8: weather/impact layouts) | -3 to 8 |
 
 ### Wind roses and wind flow
 
