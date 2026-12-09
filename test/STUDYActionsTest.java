@@ -102,6 +102,47 @@ class STUDYActionsTest {
     assertTrue(app.STUDY.update);
   }
 
+  // Regression test for a bug where PLOT_SETUP_MODE_COUNT (viewport2D.pde)
+  // was left at 10 when setupPlot_8() was added, silently excluding
+  // plotLayoutIndex==8 from Ctrl+PageUp/PageDown cycling - 8 was only
+  // reachable by setting plotLayoutIndex directly (a saved project's own
+  // XML, or a test), never by cycling. "Next Plot Layout" from 7 should
+  // land on 8, not wrap straight back to -2.
+  @Test
+  void keyCtrlPageUp_fromSeven_reachesEightInsteadOfWrappingPastIt () {
+    app.STUDY.plotLayoutIndex = 7;
+
+    String hint = app.runScriptLine("Next Plot Layout");
+
+    assertNotEquals(app.UnrecognizedCommand, hint);
+    assertEquals(8, app.STUDY.plotLayoutIndex);
+  }
+
+  // The full cycle is -2..8 (11 values: setupPlot_cycles()'s own -2/-1,
+  // plus setupPlot_0() through setupPlot_8()) - walking "Next Plot
+  // Layout" 11 times from any starting point should visit every one of
+  // those 11 values exactly once and land back where it started, with
+  // no value skipped (the exact failure mode the bug above had for 8)
+  // and no value repeated (which PLOT_SETUP_MODE_COUNT being too LARGE
+  // would cause instead, landing on some index with no setupPlot_N()
+  // branch at all).
+  @Test
+  void keyCtrlPageUp_elevenTimes_visitsEveryLayoutFromNegativeTwoToEightExactlyOnce () {
+    app.STUDY.plotLayoutIndex = -2;
+
+    java.util.TreeSet<Integer> visited = new java.util.TreeSet<>();
+    for (int i = 0; i < 11; i++) {
+      visited.add(app.STUDY.plotLayoutIndex);
+      app.runScriptLine("Next Plot Layout");
+    }
+
+    assertEquals(-2, app.STUDY.plotLayoutIndex, "11 steps should be a full cycle back to the start");
+    assertEquals(11, visited.size(), "every one of the 11 layouts should be visited exactly once");
+    for (int expected = -2; expected <= 8; expected++) {
+      assertTrue(visited.contains(expected), "layout " + expected + " should be reachable by cycling");
+    }
+  }
+
   // ================= STUDY Ctrl+; / Ctrl+" / Ctrl+' =======================
 
   @Test
