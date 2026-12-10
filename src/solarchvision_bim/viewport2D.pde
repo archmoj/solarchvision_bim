@@ -2548,13 +2548,29 @@ class STUDY {
     // rescaled - Y_plot already holds exactly how much of plotH that
     // fixed-size header consumed, so what's left (avail) is this budget
     // divided across the rows themselves only.
+    // No hard legibility floor here (there used to be one, clamping vS
+    // to never go below 50% of this.view_S) - with enough WBS/Activity
+    // rows (this layout's own calendar-strip example script, a ~year-
+    // long project, builds 22 of them) even that 50%-floor-compressed
+    // height still ran well past avail, overflowing out of this budget
+    // and over whatever plotHourly() itself draws directly below it
+    // (setupPlot_schedule()'s own non-enlarged branch, this file) -
+    // exactly the dead giveaway a fixed floor like that always risks:
+    // "never shrink past legibility" quietly wins over "actually fit
+    // the caller's own budget" once a project has enough rows, instead
+    // of failing loudly. Fitting the budget is the whole reason a
+    // caller passes plotH>0 in the first place (this function's own
+    // header comment), so letting rows shrink as far as actually
+    // needed - down to a small nonzero floor purely to keep this
+    // division sane, not a legibility target - is what keeps that
+    // promise instead of breaking it silently.
     float vS = this.view_S;
     if (plotH > 0 && rows.size() > 0) {
       float avail = plotH - Y_plot;
       float naturalRowH = 24 * this.view_S;
       float fitRowH = avail / rows.size();
       if (avail > 0 && fitRowH < naturalRowH) {
-        vS = this.view_S * max(fitRowH / naturalRowH, 0.5);
+        vS = this.view_S * max(fitRowH / naturalRowH, 0.05);
       }
     }
 
