@@ -2292,23 +2292,38 @@ class STUDY {
       int a = row.index;
 
       // Baseline bars - thin, unfilled outlines behind the live bar.
+      // Each one's own x0/x1/y are kept (b1HasBar etc.) so that, once
+      // the live bar below is drawn too, a thin horizontal "variance"
+      // line can bridge whichever edge (start and/or finish) has
+      // actually slipped between the baseline and the live schedule -
+      // this layout's own baseline-divergence Activity (Install
+      // Hyperboloid Facade Shell, this file's header comment) is
+      // exactly the case this is for.
+      boolean b1HasBar = false;
+      float b1x0 = 0, b1x1 = 0, b1y = 0;
       float b1s = allActivities.getBaseline1Start(a), b1f = allActivities.getBaseline1Finish(a);
       if (!(b1s == 0 && b1f == 0)) {
-        float x0 = axisX0 + ganttXFraction(min(b1s, b1f), range) * axisW;
-        float x1 = axisX0 + ganttXFraction(max(b1s, b1f), range) * axisW;
+        b1x0 = axisX0 + ganttXFraction(min(b1s, b1f), range) * axisW;
+        b1x1 = axisX0 + ganttXFraction(max(b1s, b1f), range) * axisW;
+        b1y = rowYc - barH / 2.0 - 2 * this.view_S; // the baseline rect's own TOP edge - clear of the live bar below, so a tick down to it is actually visible rather than buried inside the live bar's own body
+        b1HasBar = true;
         this.graphics.strokeWeight(1);
         this.graphics.stroke(150, 150, 220);
         this.graphics.noFill();
-        this.graphics.rect(x0, rowYc - barH / 2.0 - 2 * this.view_S, max(x1 - x0, 1), barH * 0.6);
+        this.graphics.rect(b1x0, rowYc - barH / 2.0 - 2 * this.view_S, max(b1x1 - b1x0, 1), barH * 0.6);
       }
+      boolean b2HasBar = false;
+      float b2x0 = 0, b2x1 = 0, b2y = 0;
       float b2s = allActivities.getBaseline2Start(a), b2f = allActivities.getBaseline2Finish(a);
       if (!(b2s == 0 && b2f == 0)) {
-        float x0 = axisX0 + ganttXFraction(min(b2s, b2f), range) * axisW;
-        float x1 = axisX0 + ganttXFraction(max(b2s, b2f), range) * axisW;
+        b2x0 = axisX0 + ganttXFraction(min(b2s, b2f), range) * axisW;
+        b2x1 = axisX0 + ganttXFraction(max(b2s, b2f), range) * axisW;
+        b2y = rowYc + barH / 2.0 + 1 * this.view_S + barH * 0.6; // the baseline2 rect's own BOTTOM edge - clear of the live bar above, same reasoning as b1y
+        b2HasBar = true;
         this.graphics.strokeWeight(1);
         this.graphics.stroke(150, 200, 150);
         this.graphics.noFill();
-        this.graphics.rect(x0, rowYc + barH / 2.0 + 1 * this.view_S, max(x1 - x0, 1), barH * 0.6);
+        this.graphics.rect(b2x0, rowYc + barH / 2.0 + 1 * this.view_S, max(b2x1 - b2x0, 1), barH * 0.6);
       }
 
       // Live schedule bar - red when Critical Path flags this Activity,
@@ -2330,6 +2345,48 @@ class STUDY {
           this.graphics.noStroke();
           this.graphics.fill(critical ? color(120, 0, 0) : color(40, 80, 150));
           this.graphics.rect(x0, rowYc - barH / 2.0, w * completion, barH);
+        }
+
+        // Baseline variance lines - a thin horizontal line, at the
+        // baseline bar's own height, from whichever of its own edges
+        // (start, finish) has actually slipped, over to directly
+        // above/below the live bar's corresponding edge, plus a short
+        // vertical tick down/up to that live edge - the same "staple"
+        // shape most Gantt tools use to flag baseline slip, so the
+        // live bar's own two edges need not land exactly on the
+        // baseline bar's own two edges for the two to still read as
+        // linked. Drawn only where the two edges actually differ
+        // (by at least half a day's own pixel width, this layout's
+        // own floor - two edges within that are the same date, just
+        // carrying ordinary floating-point noise).
+        float slipTol = 0.3 * axisW / max(range[1] - range[0], 1);
+        if (b1HasBar) {
+          float liveStartX = axisX0 + ganttXFraction(min(ss, sf), range) * axisW;
+          float liveFinishX = axisX0 + ganttXFraction(max(ss, sf), range) * axisW;
+          this.graphics.strokeWeight(2); // thicker than the baseline rect's own 1px outline, so the variance line itself reads clearly rather than looking like the outline just continuing
+          this.graphics.stroke(80, 80, 200);
+          if (abs(b1x0 - liveStartX) > slipTol) {
+            this.graphics.line(b1x0, b1y, liveStartX, b1y);
+            this.graphics.line(liveStartX, b1y, liveStartX, rowYc - barH / 2.0);
+          }
+          if (abs(b1x1 - liveFinishX) > slipTol) {
+            this.graphics.line(b1x1, b1y, liveFinishX, b1y);
+            this.graphics.line(liveFinishX, b1y, liveFinishX, rowYc - barH / 2.0);
+          }
+        }
+        if (b2HasBar) {
+          float liveStartX = axisX0 + ganttXFraction(min(ss, sf), range) * axisW;
+          float liveFinishX = axisX0 + ganttXFraction(max(ss, sf), range) * axisW;
+          this.graphics.strokeWeight(2);
+          this.graphics.stroke(60, 150, 60);
+          if (abs(b2x0 - liveStartX) > slipTol) {
+            this.graphics.line(b2x0, b2y, liveStartX, b2y);
+            this.graphics.line(liveStartX, b2y, liveStartX, rowYc + barH / 2.0);
+          }
+          if (abs(b2x1 - liveFinishX) > slipTol) {
+            this.graphics.line(b2x1, b2y, liveFinishX, b2y);
+            this.graphics.line(liveFinishX, b2y, liveFinishX, rowYc + barH / 2.0);
+          }
         }
 
         rowCenterY[a] = rowYc;
