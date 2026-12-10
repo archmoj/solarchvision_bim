@@ -336,6 +336,14 @@ void place_STUDY_hover (int xMouse, int yMouse) {
   boolean showingProbabilities = STUDY.showProbabilities;
   boolean showingStatisticalRanges = STUDY.showStatisticalRanges;
   boolean showingAPalette = showingSkinPotential || showingPosePotential || showingHourlySun || showingSunPath || showingWind || showingProbabilities || showingStatisticalRanges;
+  // Gated on this pass's own recorded boxes (STUDY.ganttHoverBoxes,
+  // reset once per render pass in renderFrame() and populated only
+  // while plotGantt() actually drew - viewport2D.pde), the same way
+  // showingProbabilities/showingNormalLines are each gated on their own
+  // STUDY field rather than on which plot layout is currently selected
+  // - correct for every layout plotGantt() can be reached from without
+  // this file needing to know which ones those are.
+  boolean showingScheduleGantt = (STUDY.ganttHoverBoxes != null) && !STUDY.ganttHoverBoxes.isEmpty();
 
   UrbanHoverHit urbanHit = null;
   GlobalPoseHoverHit poseHit = null;
@@ -343,9 +351,10 @@ void place_STUDY_hover (int xMouse, int yMouse) {
   CyclesHoverPoint cyclesHit = null;
   NormalsHoverColumn normalsHit = null;
   ProbsHoverBox probsHit = null;
+  GanttActivityHoverBox ganttHit = null;
   PaletteSwatchHoverInfo paletteHit = null;
 
-  if ((showingAPalette || showingNormalLines) && UI_menuBar.selected_parent == -1 &&
+  if ((showingAPalette || showingNormalLines || showingScheduleGantt) && UI_menuBar.selected_parent == -1 &&
       isInside(xMouse, yMouse, STUDY.cX, STUDY.cY, STUDY.cX + STUDY.dX / STUDY.ImageScale, STUDY.cY + STUDY.dY / STUDY.ImageScale)) {
     if (showingSkinPotential) urbanHit = studyUrbanHover_hitTest(xMouse, yMouse);
     if (showingPosePotential) poseHit = studyGlobalPoseHover_hitTest(xMouse, yMouse);
@@ -359,6 +368,11 @@ void place_STUDY_hover (int xMouse, int yMouse) {
     // starting point, not a carefully resolved priority.
     if (showingProbabilities) probsHit = studyProbsHover_hitTest(xMouse, yMouse);
     if (showingNormalLines && probsHit == null) normalsHit = studyNormalsHover_hitTest(xMouse, yMouse);
+    // Schedule Gantt never shares a screen position with any of the
+    // above - it's its own plot layout, not one of the impact/weather
+    // graphs those toggle between - so there's no priority to resolve
+    // here, same as the Gantt board itself never overlapping any of them.
+    if (showingScheduleGantt) ganttHit = studyGanttHover_hitTest(xMouse, yMouse);
     if (showingAPalette && urbanHit == null && poseHit == null && sunpathHit == null && cyclesHit == null) paletteHit = studyPaletteHover_hitTest(xMouse, yMouse);
   }
 
@@ -376,6 +390,9 @@ void place_STUDY_hover (int xMouse, int yMouse) {
     studyHover_wasShownLastFrame = true;
   } else if (probsHit != null) {
     placeProbsHoverBox(xMouse, yMouse, probsHit);
+    studyHover_wasShownLastFrame = true;
+  } else if (ganttHit != null) {
+    placeGanttHoverBox(xMouse, yMouse, ganttHit);
     studyHover_wasShownLastFrame = true;
   } else if (normalsHit != null) {
     placeNormalsHoverBox(xMouse, yMouse, normalsHit);

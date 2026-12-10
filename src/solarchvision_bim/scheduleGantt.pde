@@ -303,3 +303,23 @@ GanttLinkPath computeGanttLinkPath (float fromX, float fromY, float toX, float t
   path.segments.add(new GanttLinkSegment(toX, toY));
   return path;
 }
+
+// Formats a single Activity schedule date (Activities.ymdFromDays()'s
+// own day-count float argument) as "YYYY-MM-DD", the same format every
+// other schedule date in this codebase already uses (this board's own
+// date-range header in uiRollout.pde, Critical Path's own early/late
+// dates, etc. - all built the same way: ymdFromDays() then
+// nf(y,4)+"-"+nf(m,2)+"-"+nf(d,2)) - or "(not set)" when the day count
+// is exactly 0, matching scheduleModifyActivityDateField()'s
+// (uiRollout.pde) own "not set" convention for the same 0-means-unset
+// dates. Pulled out as its own pure function, callable without any
+// canvas/Processing drawing calls, so the Gantt hover tooltip
+// (hoverOnStudyGantt.pde) can use it directly - the same shared-data-
+// prep split this whole file already keeps for everything else drawn
+// on a Gantt board.
+String ganttActivityDateText (float days) {
+  if (days == 0) return "(not set)";
+  int[] ymd = new int[3];
+  allActivities.ymdFromDays((int) days, ymd);
+  return nf(ymd[0], 4) + "-" + nf(ymd[1], 2) + "-" + nf(ymd[2], 2);
+}

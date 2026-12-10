@@ -134,6 +134,12 @@ class STUDY {
   // hoverOnStudyProbs.pde.
   ArrayList<ProbsHoverBox> probsHoverBoxes;
 
+  // Same idea again, for plotGantt()'s own Activity bars - a filled
+  // rectangle per Activity with a live schedule bar, so hover here is
+  // the same plain point-in-rect test probsHoverBoxes just above uses,
+  // against this board's own bars instead - see hoverOnStudyGantt.pde.
+  ArrayList<GanttActivityHoverBox> ganttHoverBoxes;
+
   // Palette legend hover - see studyPaletteHover.pde's own comment on
   // which graphs' legends this covers and why. Unlike the other hover
   // features, there's no per-call data snapshot needed here: each
@@ -2720,6 +2726,25 @@ class STUDY {
         barY1[a] = rowYc + barH / 2.0;
         barTopForLabel[a] = b2HasBar ? (b2y - barH * 0.6) : barY0[a];
 
+        // Hover box for this Activity's own live bar - screenX()/
+        // screenY() convert its local-space rect corners (the same
+        // ones just drawn, above) into this.graphics' own device-pixel
+        // space, exactly the way drawProbs()'s own ProbsHoverBox
+        // capture does (hoverOnStudyProbs.pde) - studyGanttHover_
+        // hitTest() (hoverOnStudyGantt.pde) later converts the live
+        // mouse position into that same space to test against it.
+        GanttActivityHoverBox ganttBox = new GanttActivityHoverBox();
+        ganttBox.screenX1 = this.graphics.screenX(x0, rowYc - barH / 2.0);
+        ganttBox.screenY1 = this.graphics.screenY(x0, rowYc - barH / 2.0);
+        ganttBox.screenX2 = this.graphics.screenX(x0 + w, rowYc + barH / 2.0);
+        ganttBox.screenY2 = this.graphics.screenY(x0 + w, rowYc + barH / 2.0);
+        ganttBox.activityName = allActivities.getName(a);
+        ganttBox.scheduleStart = min(ss, sf);
+        ganttBox.scheduleFinish = max(ss, sf);
+        ganttBox.completionFraction = completion;
+        ganttBox.critical = critical;
+        this.ganttHoverBoxes.add(ganttBox);
+
         // Baseline variance lines - a single thin horizontal line, at
         // the baseline bar's own height, from whichever of its own
         // edges (start, finish) has actually slipped, over to directly
@@ -3240,6 +3265,7 @@ class STUDY {
     this.cyclesHoverPoints = new ArrayList<CyclesHoverPoint>();
     this.normalsHoverColumns = new ArrayList<NormalsHoverColumn>();
     this.probsHoverBoxes = new ArrayList<ProbsHoverBox>();
+    this.ganttHoverBoxes = new ArrayList<GanttActivityHoverBox>();
     this.paletteSwatchHoverInfo = new ArrayList<PaletteSwatchHoverInfo>();
 
     if (developDataUpdate) {
