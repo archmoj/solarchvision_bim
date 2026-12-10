@@ -6705,6 +6705,88 @@ class UI_rollout {
     stroke(120);
     line(axisX0, Y_control, axisX1, Y_control);
 
+    // Calendar/weather-reason strip - backported from viewport2D.pde's
+    // own plotGantt() (that board's own header comment has the full
+    // reasoning): one shared band, the project default Calendar's own
+    // classifyDayForDisplay() verdict for every whole calendar day
+    // spanning the axis range, drawn as one filled rect per contiguous
+    // same-reason run rather than one rect per day. A day classified
+    // DISPLAY_WORKING draws nothing at all. scheduleDisplayColor()/
+    // scheduleDisplayLabel() are STUDY methods but read no STUDY state
+    // of their own (pure reason->color/reason->String lookups, this
+    // file's own header comment on the handful of other STUDY/
+    // Calendars members this tab already reads), so they're called
+    // through the STUDY global the same way any other STUDY method
+    // would be from outside that class.
+    int dayFirst = (int) floor(range[0]);
+    int dayLast = max(dayFirst, (int) ceil(range[1]) - 1);
+    float stripY0 = Y_control + 3 * this.view_S;
+    float stripH = 6 * this.view_S;
+    float stripLabelY = stripY0 + stripH + 7 * this.view_S;
+    textSize(9 * this.view_S);
+    textAlign(CENTER, CENTER);
+    int runStart = dayFirst;
+    int runReason = allCalendars.classifyDayForDisplay(allDefaultCalendarIndex, dayFirst);
+    // Two label-placement passes, same reason viewport2D's own strip
+    // gives: WEEKEND recurs far more often than every other reason, so
+    // a single greedy left-to-right sweep lets it crowd out the rarer,
+    // more informative labels (Climate Season/Holiday/etc.) - non-
+    // WEEKEND runs claim their own label first, WEEKEND fills in
+    // whatever gaps that leaves.
+    ArrayList<float[]> weekendRunX = new ArrayList<float[]>();
+    ArrayList<float[]> otherRunX = new ArrayList<float[]>();
+    ArrayList<String> otherRunLabel = new ArrayList<String>();
+    for (int d = dayFirst + 1; d <= dayLast + 1; d++) {
+      int reason = (d <= dayLast) ? allCalendars.classifyDayForDisplay(allDefaultCalendarIndex, d) : (runReason + 1);
+      if (reason != runReason) {
+        if (runReason != Calendars.DISPLAY_WORKING) {
+          float x0 = axisX0 + ganttXFraction(runStart, range) * axisW;
+          float x1 = axisX0 + ganttXFraction(d, range) * axisW;
+          noStroke();
+          fill(STUDY.scheduleDisplayColor(runReason));
+          rect(x0, stripY0, max(x1 - x0, 1), stripH);
+          if (runReason == Calendars.DISPLAY_WEEKEND) {
+            weekendRunX.add(new float[]{x0, x1});
+          } else {
+            otherRunX.add(new float[]{x0, x1});
+            otherRunLabel.add(STUDY.scheduleDisplayLabel(runReason));
+          }
+        }
+        runStart = d;
+        runReason = reason;
+      }
+    }
+    fill(0);
+    float lastLabelRightX = Float.NEGATIVE_INFINITY;
+    ArrayList<float[]> claimedX = new ArrayList<float[]>();
+    for (int i = 0; i < otherRunX.size(); i++) {
+      float[] xs = otherRunX.get(i);
+      float labelCenterX = (xs[0] + xs[1]) / 2.0;
+      float labelHalfW = textWidth(otherRunLabel.get(i)) / 2.0;
+      if (labelCenterX - labelHalfW > lastLabelRightX) {
+        text(otherRunLabel.get(i), labelCenterX, stripLabelY);
+        lastLabelRightX = labelCenterX + labelHalfW;
+        claimedX.add(new float[]{labelCenterX - labelHalfW, lastLabelRightX});
+      }
+    }
+    String weekendLabel = STUDY.scheduleDisplayLabel(Calendars.DISPLAY_WEEKEND);
+    float weekendHalfW = textWidth(weekendLabel) / 2.0;
+    lastLabelRightX = Float.NEGATIVE_INFINITY;
+    for (float[] xs : weekendRunX) {
+      float labelCenterX = (xs[0] + xs[1]) / 2.0;
+      float left = labelCenterX - weekendHalfW;
+      float right = labelCenterX + weekendHalfW;
+      if (left <= lastLabelRightX) continue;
+      boolean collides = false;
+      for (float[] c : claimedX) {
+        if (left < c[1] && right > c[0]) { collides = true; break; }
+      }
+      if (collides) continue;
+      text(weekendLabel, labelCenterX, stripLabelY);
+      lastLabelRightX = right;
+    }
+    Y_control = stripLabelY + 6 * this.view_S;
+
     // As-Of Date line, when the project has one set (globalVariables.pde's
     // own scheduleAsOfDate, 0 = not set, same convention as every other
     // day-count field in this codebase) - the same vertical reference
@@ -6758,7 +6840,13 @@ class UI_rollout {
       fill(row.kind.equals("activity") ? 0 : color(90));
       textAlign(LEFT, CENTER);
       textSize(row.kind.equals("activity") ? 11 * this.view_S : 12 * this.view_S);
-      text(row.label, panelX0 + indent, rowYc);
+      // Truncated (truncateToWidth(), below) rather than drawn at full
+      // width - backported from viewport2D.pde's own plotGantt(), which
+      // hit this exact overflow with long WBS/Activity names (that
+      // board's own truncateToWidth() header comment); this column is a
+      // fixed labelW wide regardless of how long row.label gets.
+      String shownLabel = truncateToWidth(row.label, labelW - indent - 4 * this.view_S);
+      text(shownLabel, panelX0 + indent, rowYc);
 
       if (!row.kind.equals("activity")) continue;
 
@@ -6779,30 +6867,48 @@ class UI_rollout {
         fill(0);
         textAlign(LEFT, CENTER);
         textSize(11 * this.view_S);
-        text(row.label, panelX0 + indent, rowYc);
+        text(shownLabel, panelX0 + indent, rowYc);
       }
 
       // Baseline bars - thin, unfilled outlines behind the live bar, one
       // per slot, each only drawn when that slot's own pair is actually
       // set (same "0 on both ends" convention ganttDateRangeDays() above
-      // already relies on).
+      // already relies on). Repositioned (Baseline 1 directly UNDER its
+      // own row's live bar, Baseline 2 directly OVER it) and paired with
+      // a divergence "variance" line once the live bar itself is drawn
+      // below - backported from viewport2D.pde's own plotGantt(), whose
+      // header comment explains both: baseline reference lines read
+      // more naturally directly beneath/above the activity they belong
+      // to than the old fixed above/below-by-a-few-pixels placement,
+      // and a thin line bridging a slipped edge over to its live
+      // counterpart is the same "staple" convention most Gantt tools
+      // use to flag baseline slip at a glance, rather than requiring a
+      // side-by-side pixel comparison of two outline boxes to notice it.
+      boolean b1HasBar = false;
+      float b1x0 = 0, b1x1 = 0, b1y = 0;
       float b1s = allActivities.getBaseline1Start(a), b1f = allActivities.getBaseline1Finish(a);
       if (!(b1s == 0 && b1f == 0)) {
-        float x0 = axisX0 + ganttXFraction(min(b1s, b1f), range) * axisW;
-        float x1 = axisX0 + ganttXFraction(max(b1s, b1f), range) * axisW;
+        b1x0 = axisX0 + ganttXFraction(min(b1s, b1f), range) * axisW;
+        b1x1 = axisX0 + ganttXFraction(max(b1s, b1f), range) * axisW;
+        b1y = rowYc + barH / 2.0 + 1 * this.view_S; // the baseline rect's own TOP edge - right under the live bar above
+        b1HasBar = true;
         strokeWeight(1);
         stroke(150, 150, 220);
         noFill();
-        rect(x0, rowYc - barH / 2.0 - 3 * this.view_S, max(x1 - x0, 1), barH * 0.6);
+        rect(b1x0, b1y, max(b1x1 - b1x0, 1), barH * 0.6);
       }
+      boolean b2HasBar = false;
+      float b2x0 = 0, b2x1 = 0, b2y = 0;
       float b2s = allActivities.getBaseline2Start(a), b2f = allActivities.getBaseline2Finish(a);
       if (!(b2s == 0 && b2f == 0)) {
-        float x0 = axisX0 + ganttXFraction(min(b2s, b2f), range) * axisW;
-        float x1 = axisX0 + ganttXFraction(max(b2s, b2f), range) * axisW;
+        b2x0 = axisX0 + ganttXFraction(min(b2s, b2f), range) * axisW;
+        b2x1 = axisX0 + ganttXFraction(max(b2s, b2f), range) * axisW;
+        b2y = rowYc - barH / 2.0 - 1 * this.view_S; // the baseline2 rect's own BOTTOM edge - right above the live bar below
+        b2HasBar = true;
         strokeWeight(1);
         stroke(150, 200, 150);
         noFill();
-        rect(x0, rowYc + barH / 2.0 + 1 * this.view_S, max(x1 - x0, 1), barH * 0.6);
+        rect(b2x0, b2y - barH * 0.6, max(b2x1 - b2x0, 1), barH * 0.6);
       }
 
       // Live schedule bar - the main bar, filled; red when Critical Path
@@ -6827,6 +6933,27 @@ class UI_rollout {
           noStroke();
           fill(critical ? color(120, 0, 0) : color(40, 80, 150));
           rect(x0, rowYc - barH / 2.0, w * completion, barH);
+        }
+
+        // Baseline variance lines - a single thin horizontal line, at
+        // the baseline bar's own height, from whichever of its own
+        // edges (start, finish) has actually slipped, over to directly
+        // above/below the live bar's corresponding edge. Drawn only
+        // where the two edges actually differ (by at least half a
+        // day's own pixel width - two edges within that are the same
+        // date, just carrying ordinary floating-point noise).
+        float slipTol = 0.3 * axisW / max(range[1] - range[0], 1);
+        if (b1HasBar) {
+          strokeWeight(2);
+          stroke(80, 80, 200);
+          if (abs(b1x0 - x0) > slipTol) line(b1x0, b1y, x0, b1y);
+          if (abs(b1x1 - x1) > slipTol) line(b1x1, b1y, x1, b1y);
+        }
+        if (b2HasBar) {
+          strokeWeight(2);
+          stroke(60, 150, 60);
+          if (abs(b2x0 - x0) > slipTol) line(b2x0, b2y, x0, b2y);
+          if (abs(b2x1 - x1) > slipTol) line(b2x1, b2y, x1, b2y);
         }
 
         rowCenterY[a] = rowYc;
@@ -6876,6 +7003,29 @@ class UI_rollout {
         toX - ah * cos(ang + PI / 6), toY - ah * sin(ang + PI / 6)
       );
     }
+  }
+
+  // Truncates a row label (with a trailing "…") to fit within maxW
+  // pixels at the CURRENT textSize() - backported from viewport2D.pde's
+  // own STUDY.truncateToWidth(), which hit this exact overflow with
+  // long WBS/Activity names on that board's own (differently-shaped)
+  // label column; this tab's own labelW column is fixed-width too, so
+  // the same fix applies here. Plain textWidth(), not
+  // this.graphics.textWidth() - this tab draws straight onto the main
+  // canvas, the same convention every other measurement in this file
+  // (scheduleTextButtonWidth(), just below) already uses, not STUDY's
+  // own offscreen board buffer. Removes one character at a time rather
+  // than computing a split position directly, since textWidth() is
+  // itself irregular per character (kerning, variable-width glyphs) -
+  // cheap enough for a row count this tab's own scale actually reaches.
+  String truncateToWidth (String s, float maxW) {
+    if (textWidth(s) <= maxW) return s;
+    String ellipsis = "…";
+    for (int n = s.length() - 1; n > 0; n--) {
+      String candidate = s.substring(0, n) + ellipsis;
+      if (textWidth(candidate) <= maxW) return candidate;
+    }
+    return ellipsis;
   }
 
   // Shared width calculation for drawScheduleTextButton() and its
