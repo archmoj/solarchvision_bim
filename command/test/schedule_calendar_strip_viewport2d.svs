@@ -246,13 +246,21 @@ AddLink 1 from FS 0
 # the predecessor/successor roles are reversed from what the
 # Activities' own real-world order suggests, the one thing that makes
 # SF unlike the other three types and worth a dedicated example rather
-# than just another FS pair with a different name.
+# than just another FS pair with a different name. Both this Activity
+# and Final Walkthrough and Handover below get a 2-day span rather than
+# a single day - a go-live is rarely thrown over in a single instant
+# (a cutover weekend is the realistic shape), and a 1-day span renders
+# as a near-invisible sliver bar on this layout's own date-pixel scale;
+# the SF link's own meaning (the predecessor's START drives the
+# successor's own FINISH) only cares about this Activity's own START,
+# which stays 2026-11-27 either way, so Legacy System Decommission
+# below needs no change of its own.
 New Root WBS
 SetWbsName Systems Transition
 New Activity
 SetActivityName New System Go-Live
 SetActivityPlannedStart 2026-11-27
-SetActivityPlannedFinish 2026-11-27
+SetActivityPlannedFinish 2026-11-28
 
 New Activity
 SetActivityName Legacy System Decommission
@@ -264,13 +272,16 @@ AddLink 8 from SF 0
 # trees), same as tower_green_schedule.svs's own identical three-link
 # Final Walkthrough and Handover, plus the Legacy System Decommission
 # Activity just above (FS - handover can't happen until the old system
-# is actually off, same as every other predecessor here).
+# is actually off, same as every other predecessor here). Given 2 days
+# (2026-11-28..29, the last day the real bundled NAEFS forecast fixture
+# still covers) rather than tower_green_schedule.svs's own single day,
+# for the same sliver-bar reason as New System Go-Live above.
 New Root WBS
 SetWbsName Project Closeout
 New Activity
 SetActivityName Final Walkthrough and Handover
 SetActivityPlannedStart 2026-11-28
-SetActivityPlannedFinish 2026-11-28
+SetActivityPlannedFinish 2026-11-29
 AddLink 6 from FS 0
 AddLink 5 from FS 0
 AddLink 7 from FS 0
