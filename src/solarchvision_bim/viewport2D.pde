@@ -2318,11 +2318,27 @@ class STUDY {
       float fromY = rowCenterY[fromAct];
       float toY = rowCenterY[dest];
 
+      // S-curve connector - a cubic Bezier whose two control points sit
+      // at the SAME Y as each endpoint, offset only in X (both at the
+      // horizontal midpoint) - the standard Gantt-chart "leaves its
+      // row horizontally, bends through the rows between, arrives at
+      // the next row horizontally" connector shape, replacing the
+      // previous plain diagonal line.
+      float midX = (fromX + toX) / 2.0;
+      this.graphics.noFill();
       this.graphics.strokeWeight(1);
       this.graphics.stroke(100);
-      this.graphics.line(fromX, fromY, toX, toY);
+      this.graphics.bezier(fromX, fromY, midX, fromY, midX, toY, toX, toY);
 
-      float ang = atan2(toY - fromY, toX - fromX);
+      // Arrowhead angle: the curve's own tangent direction as it
+      // arrives at (toX, toY), not the old straight fromX/fromY->toX/
+      // toY angle - with both of the curve's own control points by
+      // the destination end sharing toY, that tangent is always
+      // perfectly horizontal (pointing back the way the curve came
+      // from in X), so the arrowhead sits flush with the bar it's
+      // pointing into, same as every other Gantt tool's own S-curve
+      // arrowheads.
+      float ang = (toX >= midX) ? 0 : PI;
       float ah = 3 * this.view_S;
       this.graphics.noStroke();
       this.graphics.fill(100);
