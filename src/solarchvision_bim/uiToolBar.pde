@@ -1237,8 +1237,17 @@ class UI_toolBar {
     stroke(255, 255, 0);
     noFill();
 
+    // Fixed, hand-picked ray lengths (one per 30-degree step around the
+    // seed/material icon) standing in for random(0.25, 0.75): keeps the
+    // same irregular, scattered-spark look the randomized version had,
+    // but draws identically every frame and every run, rather than
+    // reshuffling on each repaint - this icon was otherwise the only
+    // source of the small, known, below-threshold pixel jitter seen
+    // between any two image-test runs that happen to catch it mid-draw.
+    float[] seedRayLengths = {0.70, 0.35, 0.55, 0.30, 0.65, 0.45, 0.75, 0.40, 0.50, 0.60, 0.33, 0.68};
+
     for (int i = 0; i < 360; i += 30) {
-      float d = random(0.25, 0.75);
+      float d = seedRayLengths[i / 30];
 
       line(0, 0, 0.8 * r * d * cos(i), 0.8 * r * d * sin(i));
     }
