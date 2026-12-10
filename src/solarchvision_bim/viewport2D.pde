@@ -2009,7 +2009,7 @@ class STUDY {
     float ganttPlotW = totalSpan / 0.72;
     float ganttX = -0.28 * ganttPlotW;
     float scale = (viewLayout == 2) ? 1.3 : 0.9;
-    this.plotGantt(ganttX, -150 * this.view_S, ganttPlotW, 320 * scale * this.view_S);
+    this.plotGantt(ganttX, -150 * this.view_S, ganttPlotW, 420 * scale * this.view_S);
 
     this.plotHourly(0, ((viewLayout == 2) ? 450 : 150) * this.view_S, sx_Plot, sy_Plot);
 
@@ -2073,7 +2073,7 @@ class STUDY {
     if (range == null) {
       this.graphics.fill(0);
       this.graphics.textAlign(CENTER, CENTER);
-      this.graphics.textSize(11 * this.view_S);
+      this.graphics.textSize(20 * this.view_S);
       this.graphics.text("No Activities have Planned Start/Finish set yet.", plotW / 2.0, plotH / 2.0);
       this.graphics.popMatrix();
       return;
@@ -2083,7 +2083,7 @@ class STUDY {
     if (rows.size() == 0) {
       this.graphics.fill(0);
       this.graphics.textAlign(CENTER, CENTER);
-      this.graphics.textSize(11 * this.view_S);
+      this.graphics.textSize(20 * this.view_S);
       this.graphics.text("No WBS or Activities yet.", plotW / 2.0, plotH / 2.0);
       this.graphics.popMatrix();
       return;
@@ -2100,13 +2100,18 @@ class STUDY {
     int[] minYmd = new int[3]; allActivities.ymdFromDays((int) range[0], minYmd);
     int[] maxYmd = new int[3]; allActivities.ymdFromDays((int) range[1], maxYmd);
 
-    Y_plot += 16 * this.view_S;
+    // Date-range labels sized to match drawDayHeader()'s own per-column
+    // date labels (sx_Plot * 0.2 / horizontalUnitScale == 20 * view_S,
+    // the weather/impact panels' own day-label size above/below this
+    // board) rather than plotGantt()'s previous, much smaller, size -
+    // the user-reported "schedule text too small" complaint.
+    Y_plot += 25 * this.view_S;
     this.graphics.fill(0);
     this.graphics.textAlign(LEFT, CENTER);
-    this.graphics.textSize(11 * this.view_S);
-    this.graphics.text(nf(minYmd[0], 4) + "-" + nf(minYmd[1], 2) + "-" + nf(minYmd[2], 2), axisX0, Y_plot - 8 * this.view_S);
+    this.graphics.textSize(20 * this.view_S);
+    this.graphics.text(nf(minYmd[0], 4) + "-" + nf(minYmd[1], 2) + "-" + nf(minYmd[2], 2), axisX0, Y_plot - 14 * this.view_S);
     this.graphics.textAlign(RIGHT, CENTER);
-    this.graphics.text(nf(maxYmd[0], 4) + "-" + nf(maxYmd[1], 2) + "-" + nf(maxYmd[2], 2), axisX1, Y_plot - 8 * this.view_S);
+    this.graphics.text(nf(maxYmd[0], 4) + "-" + nf(maxYmd[1], 2) + "-" + nf(maxYmd[2], 2), axisX1, Y_plot - 14 * this.view_S);
 
     this.graphics.strokeWeight(1);
     this.graphics.stroke(120);
@@ -2158,9 +2163,9 @@ class STUDY {
       this.graphics.line(asOfX, Y_plot, asOfX, Y_plot + 6 * this.view_S);
       this.graphics.fill(0, 0, 200);
       this.graphics.textAlign(CENTER, CENTER);
-      this.graphics.textSize(9 * this.view_S);
-      this.graphics.text("As-Of", asOfX, Y_plot + 10 * this.view_S);
-      Y_plot += 14 * this.view_S;
+      this.graphics.textSize(16 * this.view_S);
+      this.graphics.text("As-Of", asOfX, Y_plot + 14 * this.view_S);
+      Y_plot += 20 * this.view_S;
     }
 
     // Resource Overallocation day-ticks, same as drawScheduleGanttTab()'s own -
@@ -2183,8 +2188,8 @@ class STUDY {
 
     float[] rowCenterY = new float[allActivities.num];
     boolean[] rowHasBar = new boolean[allActivities.num];
-    float barH = 8 * this.view_S;
-    float rowH = 14 * this.view_S;
+    float barH = 10 * this.view_S;
+    float rowH = 18 * this.view_S;
 
     CriticalPathResult cp = UI_rollout.criticalPathResult;
 
@@ -2196,7 +2201,7 @@ class STUDY {
       float indent = row.depth * 12 * this.view_S;
       this.graphics.fill(row.kind.equals("activity") ? 0 : color(90));
       this.graphics.textAlign(LEFT, CENTER);
-      this.graphics.textSize((row.kind.equals("activity") ? 9 : 10) * this.view_S);
+      this.graphics.textSize((row.kind.equals("activity") ? 13 : 14) * this.view_S);
       this.graphics.text(row.label, indent, rowYc);
 
       if (!row.kind.equals("activity")) continue;
