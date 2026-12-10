@@ -2048,6 +2048,22 @@ class STUDY {
     return 0; // DISPLAY_WORKING - never actually drawn, see plotGantt()'s own strip loop
   }
 
+  // One short label per classifyDayForDisplay() (calendars.pde) reason -
+  // same one-reason-per-line structure as scheduleDisplayColor() just
+  // above, so a new reason added there is a reminder to add its label
+  // here too. DISPLAY_WORKING returns "" (nothing printed - an ordinary
+  // day gets no strip rect from scheduleDisplayColor() either, so no
+  // label has anywhere to sit).
+  String scheduleDisplayLabel (int reason) {
+    if (reason == Calendars.DISPLAY_WEEKEND) return "Weekend";
+    if (reason == Calendars.DISPLAY_HOLIDAY) return "Holiday";
+    if (reason == Calendars.DISPLAY_CLIMATE_SEASON) return "Climate Season";
+    if (reason == Calendars.DISPLAY_FORECAST_BLOCK) return "Forecast Block";
+    if (reason == Calendars.DISPLAY_SEASON_CONFLICT) return "Season Conflict";
+    if (reason == Calendars.DISPLAY_FORECAST_CLEAR) return "Forecast Clear";
+    return "";
+  }
+
   // Draws the same project-wide Activity timeline drawScheduleGanttTab()
   // (uiRollout.pde) draws on the Schedule tab, onto this.graphics as a
   // plot board instead of the rollout panel - same bars/As-Of
@@ -2137,6 +2153,16 @@ class STUDY {
     // forces the final run to flush unconditionally.
     int dayFirst = (int) floor(range[0]);
     int dayLast = max(dayFirst, (int) ceil(range[1]) - 1);
+    // Every labeled run's own name is printed below its rect, centered
+    // within that run's own span - scheduleDisplayLabel() (just above
+    // scheduleDisplayColor()) is the one function both this loop and
+    // any future caller draw these names from, so every "day window"
+    // gets the same name wherever it's printed, in the same text
+    // format (size/fill) the date-range labels above this strip
+    // already use (the "schedule text too small" fix).
+    float stripLabelY = stripY0 + stripH + 13 * this.view_S;
+    this.graphics.textSize(20 * this.view_S);
+    this.graphics.textAlign(CENTER, CENTER);
     int runStart = dayFirst;
     int runReason = allCalendars.classifyDayForDisplay(allDefaultCalendarIndex, dayFirst);
     for (int d = dayFirst + 1; d <= dayLast + 1; d++) {
@@ -2148,12 +2174,14 @@ class STUDY {
           this.graphics.noStroke();
           this.graphics.fill(scheduleDisplayColor(runReason));
           this.graphics.rect(x0, stripY0, max(x1 - x0, 1), stripH);
+          this.graphics.fill(0);
+          this.graphics.text(scheduleDisplayLabel(runReason), (x0 + x1) / 2.0, stripLabelY);
         }
         runStart = d;
         runReason = reason;
       }
     }
-    Y_plot = stripY0 + stripH + 3 * this.view_S;
+    Y_plot = stripLabelY + 12 * this.view_S;
 
     // As-Of Date line, same as drawScheduleGanttTab()'s own.
     if (scheduleAsOfDate != 0) {
