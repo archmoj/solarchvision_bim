@@ -2371,20 +2371,20 @@ class STUDY {
       // than passing around it.
       //
       // Fixed by turning 180 degrees around each bar's own corner
-      // before the S-curve ever starts, rather than handing the S-curve
-      // the bar's own edge point directly. Each turn is itself a
-      // quarter-circle-shaped Bezier - horizontal tangent at the bar's
-      // own edge (so it leaves/arrives flush, matching the forward
-      // case), vertical tangent at its own far end - that carries the
-      // line sideways by "hook" (clearing the bar horizontally) AND
-      // vertically by "turnY" (clearing the bar's own half-height,
-      // barH/2, into the open gap between this row and the next),
-      // before the S-curve itself has to double back in X. The S-curve
-      // now spans gap-point to gap-point, with a VERTICAL tangent at
-      // both its own ends (continuing smoothly out of one turn and
-      // into the other) rather than the forward case's horizontal one -
-      // so it does all of its backward-X travel at the two rows' own
-      // gap height, never at either bar's own row height.
+      // before the S-curve ever starts, rather than handing the
+      // S-curve the bar's own edge point directly. Each "turn" here is
+      // a true half-circle - a small loop that leaves the bar's edge
+      // flush and horizontal (same as the forward case), sweeps
+      // through a full 180 degrees bulging AWAY from the bar (to the
+      // right of the source bar's own finish, to the left of the
+      // destination bar's own start), and comes back out the far side
+      // already offset vertically by a full loop-diameter - clear of
+      // the bar's own half-height - and already pointed the opposite
+      // (backward) way. Only once both ends have made that loop does
+      // the S-curve itself run, now gap-point to gap-point rather than
+      // bar-edge to bar-edge, so its own backward-X travel happens
+      // entirely at the two rows' own gap height, never at either
+      // bar's own row height.
       boolean backward = toX <= fromX;
       float ang;
       if (!backward) {
@@ -2395,24 +2395,36 @@ class STUDY {
         this.graphics.bezier(fromX, fromY, midX, fromY, midX, toY, toX, toY);
         ang = (toX >= midX) ? 0 : PI;
       } else {
-        float hook = 15 * this.view_S;
-        float turnY = 7 * this.view_S; // clears barH/2 (5*view_S) with a margin, well inside the half-row-spacing (9*view_S) to the next row
+        float r = 8 * this.view_S; // loop radius - clears barH/2 (5*view_S) with a margin, well inside the half-row-spacing (9*view_S) to the next row
+        float k = 0.5522847498f; // standard cubic-Bezier circle-approximation constant
         int turnDir = (toY >= fromY) ? 1 : -1;
-        float fromTurnX = fromX + hook;
-        float toTurnX = toX - hook;
-        float fromGapY = fromY + turnDir * turnY;
-        float toGapY = toY - turnDir * turnY;
-        float midGapY = (fromGapY + toGapY) / 2.0;
+
+        // Source loop: (fromX,fromY) -> P1, bulging to the right (away
+        // from the source bar, which ends at fromX), via the circle's
+        // own rightmost point R1.
+        float c1y = fromY + turnDir * r;
+        float p1x = fromX, p1y = fromY + turnDir * 2 * r;
+        float r1x = fromX + r, r1y = c1y;
+
+        // Destination loop: P2 -> (toX,toY), bulging to the left (away
+        // from the destination bar, which starts at toX), via the
+        // circle's own leftmost point L2.
+        float c2y = toY - turnDir * r;
+        float p2x = toX, p2y = toY - turnDir * 2 * r;
+        float l2x = toX - r, l2y = c2y;
 
         this.graphics.noFill();
         this.graphics.strokeWeight(1);
         this.graphics.stroke(100);
-        // Turn 1: (fromX,fromY), horizontal tangent -> (fromTurnX,fromGapY), vertical tangent.
-        this.graphics.bezier(fromX, fromY, fromTurnX, fromY, fromTurnX, fromGapY, fromTurnX, fromGapY);
-        // S-curve: gap-to-gap, vertical tangent at both ends.
-        this.graphics.bezier(fromTurnX, fromGapY, fromTurnX, midGapY, toTurnX, midGapY, toTurnX, toGapY);
-        // Turn 2: (toTurnX,toGapY), vertical tangent -> (toX,toY), horizontal tangent.
-        this.graphics.bezier(toTurnX, toGapY, toTurnX, toY, toX, toY, toX, toY);
+        // Source loop, two quarter-circle Beziers (A->R1->P1).
+        this.graphics.bezier(fromX, fromY, fromX + r * k, fromY, r1x, r1y - turnDir * r * k, r1x, r1y);
+        this.graphics.bezier(r1x, r1y, r1x, r1y + turnDir * r * k, p1x + r * k, p1y, p1x, p1y);
+        // S-curve: P1 to P2, horizontal tangent at both ends (same shape as the forward case above).
+        float midX = (p1x + p2x) / 2.0;
+        this.graphics.bezier(p1x, p1y, midX, p1y, midX, p2y, p2x, p2y);
+        // Destination loop, two quarter-circle Beziers (P2->L2->B).
+        this.graphics.bezier(p2x, p2y, p2x - r * k, p2y, l2x, l2y - turnDir * r * k, l2x, l2y);
+        this.graphics.bezier(l2x, l2y, l2x, l2y + turnDir * r * k, toX - r * k, toY, toX, toY);
         ang = 0; // always arrives moving in +X, flush into the destination bar's own left edge
       }
 
