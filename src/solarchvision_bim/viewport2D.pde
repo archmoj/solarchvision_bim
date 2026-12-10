@@ -2167,7 +2167,7 @@ class STUDY {
     // background shows through, same as every other library/background
     // day on this axis.
     float stripY0 = Y_plot + 3 * this.view_S;
-    float stripH = 5 * this.view_S;
+    float stripH = 14 * this.view_S; // thickened from 5*view_S so the color band reads clearly next to the now-larger day/period labels around it
     // One data-day per whole-day interval [d, d+1) overlapping the
     // axis range - dayFirst..dayLast inclusive - run-length-merged into
     // one rect per contiguous same-reason stretch rather than one rect
