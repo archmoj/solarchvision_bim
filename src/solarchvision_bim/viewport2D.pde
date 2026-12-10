@@ -2878,15 +2878,23 @@ class STUDY {
       // drawn between curveFromX/curveToX, not fromX/toX, with this
       // stub bridging the small remaining gap back to the true bar
       // edge on each end.
-      float stubLen = 14 * vS; // matches ah, below - the same "ah" constant, just not yet in scope this early
+      float ah = 14 * vS; // arrowhead size - moved up from this loop's old end so the floor below can read it; still the same "bumped up from 3*view_S" value documented at its own (now second) use further down
+      float stubLen = ah; // matches ah
       float gap = toX - fromX;
       // Forward links only: keep the curve's own start before its own
       // end even when the two bars sit closer together than 2 stub
       // lengths, rather than letting the inset flip them past each
       // other (the exact inversion this whole connector shape was
       // built to avoid in the first place - see this loop's own
-      // "backward" branch below).
-      float stubFrom = (gap > 0) ? min(stubLen, max(gap / 2.0 - 1, 0)) : stubLen;
+      // "backward" branch below). Floors at min(ah, gap/2.0), not a
+      // flat 0: a floor of 0 let the per-side stub shrink away entirely
+      // as the gap narrowed, so on a tight-but-still-forward link the
+      // arrowhead (ah wide) ended up seated mostly on the curve's own
+      // bend rather than on a straight run - min(ah, gap/2.0) keeps as
+      // much of the arrowhead's own width as the gap can hold without
+      // letting the two stubs cross (capped at gap/2.0, the same
+      // structural limit the old "-1" margin was already protecting).
+      float stubFrom = (gap > 0) ? min(stubLen, max(gap / 2.0 - 1, min(ah, gap / 2.0))) : stubLen;
       float stubTo = stubFrom;
       float curveFromX = fromX + stubFrom;
       float curveToX = toX - stubTo;
@@ -2972,7 +2980,6 @@ class STUDY {
         ang = 0; // always arrives moving in +X, flush into the destination bar's own left edge
       }
 
-      float ah = 14 * vS; // arrowhead size - bumped up from the original 3*view_S (7*view_S, tried first, was still barely visible at this board's own normal viewing scale), to read clearly without zooming in
       this.graphics.noStroke();
       this.graphics.fill(100);
       this.graphics.triangle(

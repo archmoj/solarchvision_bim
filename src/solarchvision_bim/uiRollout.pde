@@ -7002,9 +7002,20 @@ class UI_rollout {
       // Short straight lead-in/lead-out stub at each bar's own true edge
       // (same length as the arrowhead, ah, below), bridging back from
       // the curve/loop's own curveFromX/curveToX to the bar edge itself.
-      float stubLen = 10 * this.view_S; // matches ah, below
+      float ah = 10 * this.view_S; // arrowhead size - moved up from this loop's old end so the floor below can read it
+      float stubLen = ah; // matches ah
       float gap = toX - fromX;
-      float stubFrom = (gap > 0) ? min(stubLen, max(gap / 2.0 - 1, 0)) : stubLen;
+      // Floors at min(ah, gap/2.0), not a flat 0 - backported from
+      // viewport2D.pde's own matching fix (that loop's own comment has
+      // the full reasoning): a floor of 0 let the per-side stub shrink
+      // away entirely as the gap narrowed, so on a tight-but-still-
+      // forward link the arrowhead (ah wide) ended up seated mostly on
+      // the curve's own bend rather than on a straight run -
+      // min(ah, gap/2.0) keeps as much of the arrowhead's own width as
+      // the gap can hold without letting the two stubs cross (capped at
+      // gap/2.0, the same structural limit the old "-1" margin was
+      // already protecting).
+      float stubFrom = (gap > 0) ? min(stubLen, max(gap / 2.0 - 1, min(ah, gap / 2.0))) : stubLen;
       float stubTo = stubFrom;
       float curveFromX = fromX + stubFrom;
       float curveToX = toX - stubTo;
@@ -7047,7 +7058,6 @@ class UI_rollout {
         ang = 0;
       }
 
-      float ah = 10 * this.view_S; // arrowhead size - bumped up from the previous 4*view_S to read clearly without zooming in, matching this tab's own stubLen above
       noStroke();
       fill(100);
       triangle(
