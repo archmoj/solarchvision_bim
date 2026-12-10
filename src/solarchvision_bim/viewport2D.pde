@@ -853,13 +853,13 @@ class STUDY {
 
     float h = sx_Plot * 0.2 / this.horizontalUnitScale;
     float y = -1.2 * sx_Plot / this.horizontalUnitScale;
+    this.graphics.textSize(h);
+    int dayStep = this.dayLabelStep(sx_Plot);
 
     for (int j = this.startDay; j < this.endDay; j++) {
-      if ((this.horizontalUnitScale >= 0.75) || (((j - this.startDay) % int(1.5 / this.horizontalUnitScale)) == 0)) {
+      if (((j - this.startDay) % dayStep) == 0) {
 
         float x = (j - ((0 - 12) / 24.0)) * sx_Plot;
-
-        this.graphics.textSize(h);
 
         if ((this.plotLayoutIndex == -2) || (this.plotLayoutIndex == -1)) {
           this.graphics.text(
@@ -1517,21 +1517,54 @@ class STUDY {
     this.graphics.text((CurrentLayer_descriptions[activeLanguage]), 0, 1.0 * sx_Plot / this.horizontalUnitScale);
   }
 
+  // Shared by drawDayHeader() (just below - plotHourly()'s own per-day
+  // temperature/humidity/wind column labels) and drawDailyGrid()
+  // (plotImpact()'s own, the row above the hemisphere/wind-rose/sunpath
+  // panels) - both used to thin their labels with a fixed
+  // "this.horizontalUnitScale >= 0.75" guess, tuned for whatever day
+  // count a layout's own default window happened to have. That guess
+  // silently stopped thinning (and let labels overlap) the moment a
+  // window widened past it without getting proportionally MORE days
+  // than it was tuned for - exactly what setupPlot_schedule()'s own
+  // recomputed horizontalUnitScale (18.0/dayCount, same file) still
+  // hits once an earlier Baseline (the project's own real start, say)
+  // pulls the schedule's date range wider than its default 16-18 days.
+  // This measures each label's own rendered pixel width against
+  // sx_Plot - the actual day-to-day pitch both callers already draw
+  // at - the same approach plotGantt()'s own per-day axis (this file,
+  // its own sxDay/dayStep, right next to the baseline-divergence
+  // lines) already uses, so a widened window thins labels the same way
+  // in all three places rather than only the one. Two samples (first
+  // and last day in range) rather than one, so a span crossing a
+  // longer-named month still measures a representative worst case.
+  // Caller must already have set this.graphics' own textSize before
+  // calling this, since textWidth() measures at whatever size is
+  // currently active.
+  int dayLabelStep (float sx_Plot) {
+    int lastDay = max(this.startDay, this.endDay - 1);
+    float labelW = max(
+      this.graphics.textWidth(TIME.getDayText(this.startDay * this.dayIncrement + 286 + TIME.beginDay)),
+      this.graphics.textWidth(TIME.getDayText(lastDay * this.dayIncrement + 286 + TIME.beginDay))
+    );
+    return max(1, ceil(labelW * 1.15 / sx_Plot));
+  }
+
   // Draws the date label (and the "±N days" join-window label, if joining
-  // more than one day) above column j, unless it's been thinned out by the
-  // 1.5/horizontalUnitScale spacing rule.
+  // more than one day) above column j, unless it's been thinned out by
+  // dayLabelStep()'s own measured-width spacing rule.
   void drawDayHeader (int j, float sx_Plot) {
     this.graphics.stroke(0);
     this.graphics.fill(0);
     this.graphics.textAlign(CENTER, CENTER);
 
-    if ((this.horizontalUnitScale >= 0.75) || (((j - this.startDay) % int(1.5 / this.horizontalUnitScale)) == 0)) {
+    float h = sx_Plot * 0.2 / this.horizontalUnitScale;
+    this.graphics.textSize(h);
+
+    if (((j - this.startDay) % this.dayLabelStep(sx_Plot)) == 0) {
 
       float x = (j - ((0 - 12) / 24.0)) * sx_Plot;
       float y = -1.4 * sx_Plot / this.horizontalUnitScale;
-      float h = sx_Plot * 0.2 / this.horizontalUnitScale;
 
-      this.graphics.textSize(h);
       this.graphics.text(TIME.getDayText(j * this.dayIncrement + 286 + TIME.beginDay), x, y + h);
       if (this.daysMergedCount > 1) {
         this.graphics.text(("±" + int(this.daysMergedCount / 2) + TIME.WORDS[2][activeLanguage] + "s"), x, y);
