@@ -2878,26 +2878,27 @@ class STUDY {
       // drawn between curveFromX/curveToX, not fromX/toX, with this
       // stub bridging the small remaining gap back to the true bar
       // edge on each end.
-      float ah = 14 * vS; // arrowhead size - moved up from this loop's old end so the floor below can read it; still the same "bumped up from 3*view_S" value documented at its own (now second) use further down
+      float ah = 14 * vS; // arrowhead size - moved up from this loop's old end so "backward", below, can read it; still the same "bumped up from 3*view_S" value documented at its own (now second) use further down
       float stubLen = ah; // matches ah
-      float gap = toX - fromX;
-      // Forward links only: keep the curve's own start before its own
-      // end even when the two bars sit closer together than 2 stub
-      // lengths, rather than letting the inset flip them past each
-      // other (the exact inversion this whole connector shape was
-      // built to avoid in the first place - see this loop's own
-      // "backward" branch below). Floors at min(ah, gap/2.0), not a
-      // flat 0: a floor of 0 let the per-side stub shrink away entirely
-      // as the gap narrowed, so on a tight-but-still-forward link the
-      // arrowhead (ah wide) ended up seated mostly on the curve's own
-      // bend rather than on a straight run - min(ah, gap/2.0) keeps as
-      // much of the arrowhead's own width as the gap can hold without
-      // letting the two stubs cross (capped at gap/2.0, the same
-      // structural limit the old "-1" margin was already protecting).
-      float stubFrom = (gap > 0) ? min(stubLen, max(gap / 2.0 - 1, min(ah, gap / 2.0))) : stubLen;
-      float stubTo = stubFrom;
-      float curveFromX = fromX + stubFrom;
-      float curveToX = toX - stubTo;
+      // Always the FULL stubLen on both ends, never shrunk for a tight
+      // gap - an earlier version of this fix floored the per-side stub
+      // at min(ah, gap/2.0) instead of a flat 0, which kept the
+      // arrowhead seated on a straight run but didn't fix the actual
+      // curve shape: the plain same-midX S-curve's two control points
+      // stayed effectively on top of each other whenever curveFromX and
+      // curveToX came out close together (two vertically-stacked,
+      // horizontally-close rows being the common case), so the curve
+      // still had to bend from near-vertical to horizontal in the last
+      // sliver before the endpoint - reading as the stroke cutting
+      // across the arrowhead's own slanted side rather than entering
+      // flush through its back. Keeping both stubs full length instead,
+      // and routing through the same guaranteed-horizontal-entry loop
+      // already used for a genuinely backward link (see "backward",
+      // below) whenever the two full stubs wouldn't leave a clean
+      // straight run between them, fixes the curve itself rather than
+      // just its own tail end.
+      float curveFromX = fromX + stubLen;
+      float curveToX = toX - stubLen;
       this.graphics.strokeWeight(1);
       this.graphics.stroke(100);
       this.graphics.line(fromX, fromY, curveFromX, fromY);
@@ -2937,7 +2938,13 @@ class STUDY {
       // bar-edge to bar-edge, so its own backward-X travel happens
       // entirely at the two rows' own gap height, never at either
       // bar's own row height.
-      boolean backward = toX <= fromX;
+      // Broadened from "toX <= fromX" to "curveToX <= curveFromX" - now
+      // with both stubs always full length (see above), a forward link
+      // whose bars sit closer together than 2 stub lengths needs this
+      // same loop treatment too, not just a strictly backward one: the
+      // test is now "would the two full-length stubs leave any straight
+      // room between them at all", not just "which bar comes first".
+      boolean backward = curveToX <= curveFromX;
       float ang;
       if (!backward) {
         float midX = (curveFromX + curveToX) / 2.0;

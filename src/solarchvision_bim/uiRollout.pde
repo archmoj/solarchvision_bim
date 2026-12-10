@@ -7002,29 +7002,32 @@ class UI_rollout {
       // Short straight lead-in/lead-out stub at each bar's own true edge
       // (same length as the arrowhead, ah, below), bridging back from
       // the curve/loop's own curveFromX/curveToX to the bar edge itself.
-      float ah = 10 * this.view_S; // arrowhead size - moved up from this loop's old end so the floor below can read it
+      // Always the FULL stubLen on both ends now, never shrunk for a
+      // tight gap - an earlier version of this fix floored it at
+      // min(ah, gap/2.0) instead, which kept the arrowhead seated on a
+      // straight run but didn't fix the actual curve shape: the plain
+      // same-midX S-curve's two control points stayed effectively on
+      // top of each other whenever curveFromX and curveToX came out
+      // close together (two vertically-stacked, horizontally-close
+      // rows being the common case), so the curve still had to bend
+      // from near-vertical to horizontal in the last sliver before the
+      // endpoint - reading as the stroke cutting across the arrowhead's
+      // own slanted side rather than entering flush through its back.
+      // Keeping both stubs full length instead, and routing through the
+      // same guaranteed-horizontal-entry loop already used for a
+      // genuinely backward link (see "backward", below) whenever the
+      // two full stubs wouldn't leave a clean straight run between
+      // them, fixes the curve itself rather than just its tail end.
+      float ah = 10 * this.view_S; // arrowhead size - moved up from this loop's old end so "backward", below, can read it
       float stubLen = ah; // matches ah
-      float gap = toX - fromX;
-      // Floors at min(ah, gap/2.0), not a flat 0 - backported from
-      // viewport2D.pde's own matching fix (that loop's own comment has
-      // the full reasoning): a floor of 0 let the per-side stub shrink
-      // away entirely as the gap narrowed, so on a tight-but-still-
-      // forward link the arrowhead (ah wide) ended up seated mostly on
-      // the curve's own bend rather than on a straight run -
-      // min(ah, gap/2.0) keeps as much of the arrowhead's own width as
-      // the gap can hold without letting the two stubs cross (capped at
-      // gap/2.0, the same structural limit the old "-1" margin was
-      // already protecting).
-      float stubFrom = (gap > 0) ? min(stubLen, max(gap / 2.0 - 1, min(ah, gap / 2.0))) : stubLen;
-      float stubTo = stubFrom;
-      float curveFromX = fromX + stubFrom;
-      float curveToX = toX - stubTo;
+      float curveFromX = fromX + stubLen;
+      float curveToX = toX - stubLen;
       strokeWeight(1);
       stroke(100);
       line(fromX, fromY, curveFromX, fromY);
       line(curveToX, toY, toX, toY);
 
-      boolean backward = toX <= fromX;
+      boolean backward = curveToX <= curveFromX;
       float ang;
       if (!backward) {
         float midX = (curveFromX + curveToX) / 2.0;
