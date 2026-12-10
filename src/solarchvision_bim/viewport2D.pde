@@ -2366,8 +2366,40 @@ class STUDY {
 
     float[] rowCenterY = new float[allActivities.num];
     boolean[] rowHasBar = new boolean[allActivities.num];
+    // Each Activity's own bar geometry, filled in as the row loop below
+    // draws it - kept around afterward so the label pass that follows
+    // the loop (this board's own Activity names, now drawn above their
+    // bar rather than on/beside it) can check each candidate label
+    // against every OTHER Activity's own bar on this whole board, not
+    // just rows visited so far.
+    float[] barX0 = new float[allActivities.num];
+    float[] barX1 = new float[allActivities.num];
+    float[] barY0 = new float[allActivities.num];
+    float[] barY1 = new float[allActivities.num];
+    // Where a label should actually start measuring its own "above" gap
+    // from - the bar's own top edge, UNLESS this row also carries a
+    // Baseline 2 outline box (drawn directly above the bar itself, see
+    // below), in which case it's that box's own top edge instead - so a
+    // label never starts out guaranteed to overlap a box this same row
+    // already drew for itself.
+    float[] barTopForLabel = new float[allActivities.num];
     float barH = 10 * this.view_S;
     float rowH = 20 * this.view_S; // tall enough for the 20*view_S row labels/bar labels below (barH itself, the bar's own drawn thickness, stays independent and unchanged)
+
+    // Every left-column row label actually drawn below (WBS/bucket rows,
+    // plus any Activity with no live bar to put its own name on
+    // instead) - kept around the same way the bar geometry above is,
+    // so the Activity-name label pass that follows the row loop can
+    // avoid colliding with THESE too, not just with other bars: a
+    // label placed directly above a bar that sits right under a WBS
+    // row would otherwise read right on top of that row's own name.
+    int leftLabelCount = 0;
+    float[] leftLabelX0 = new float[rows.size()];
+    float[] leftLabelX1 = new float[rows.size()];
+    float[] leftLabelY0 = new float[rows.size()];
+    float[] leftLabelY1 = new float[rows.size()];
+    this.graphics.textSize(20 * this.view_S); // every row label and bar label on this board shares this one size, so this single ascent/descent measurement (textLineH, below) holds for all of them
+    float textLineH = this.graphics.textAscent() + this.graphics.textDescent();
 
     CriticalPathResult cp = UI_rollout.criticalPathResult;
 
@@ -2414,7 +2446,13 @@ class STUDY {
         // one).
         float availLabelW = max(axisX0 * 0.30 - indent, 40 * this.view_S);
         this.graphics.textAlign(RIGHT, CENTER);
-        this.graphics.text(truncateToWidth(row.label, availLabelW), axisX0 - 6 * this.view_S - indent, rowYc);
+        String shownWbs = truncateToWidth(row.label, availLabelW);
+        this.graphics.text(shownWbs, axisX0 - 6 * this.view_S - indent, rowYc);
+        leftLabelX1[leftLabelCount] = axisX0 - 6 * this.view_S - indent;
+        leftLabelX0[leftLabelCount] = leftLabelX1[leftLabelCount] - this.graphics.textWidth(shownWbs);
+        leftLabelY0[leftLabelCount] = rowYc - textLineH / 2.0;
+        leftLabelY1[leftLabelCount] = rowYc + textLineH / 2.0;
+        leftLabelCount++;
         continue;
       }
       int a = row.index;
@@ -2479,34 +2517,16 @@ class STUDY {
           this.graphics.rect(x0, rowYc - barH / 2.0, w * completion, barH);
         }
 
-        // This Activity's own name (row.label, already carrying its
-        // own "(N%)" completion suffix - the same string the left-side
-        // column drew before this row moved it here) - centered ON the
-        // bar, white-on-color, when it actually fits (measured, not
-        // assumed: a one-day Activity's own bar is drawn at this
-        // function's own 2*view_S floor width regardless of how far
-        // that compresses its real duration, this script's own Site
-        // Survey and Clearing row included, and a name that long never
-        // fits inside THAT). When it doesn't, falls back to black text
-        // just past the bar's own right edge instead, same convention
-        // most Gantt tools use for a bar too narrow for its own label.
-        // Font size matches the WBS column's own (20*view_S) and every
-        // other label on this board - taller than barH itself (the
-        // bar's own drawn thickness, unrelated to its row's now-taller
-        // rowH), so this text is expected to run past the bar's own
-        // top/bottom edges a little either way, not to stay confined
-        // inside its thin rectangle.
-        this.graphics.textSize(20 * this.view_S);
-        float barLabelPad = 4 * this.view_S;
-        if (this.graphics.textWidth(row.label) + 2 * barLabelPad <= w) {
-          this.graphics.fill(255);
-          this.graphics.textAlign(CENTER, CENTER);
-          this.graphics.text(row.label, x0 + w / 2.0, rowYc);
-        } else {
-          this.graphics.fill(0);
-          this.graphics.textAlign(LEFT, CENTER);
-          this.graphics.text(row.label, x0 + w + barLabelPad, rowYc);
-        }
+        // This Activity's own bar geometry, kept for the dedicated
+        // label pass below (run only once every bar on this board is
+        // drawn and known) - no label is actually drawn here anymore
+        // (requested: stop trying to fit names inside or beside their
+        // own bar; place them above it instead, see that pass).
+        barX0[a] = x0;
+        barX1[a] = x0 + w;
+        barY0[a] = rowYc - barH / 2.0;
+        barY1[a] = rowYc + barH / 2.0;
+        barTopForLabel[a] = b2HasBar ? (b2y - barH * 0.6) : barY0[a];
 
         // Baseline variance lines - a single thin horizontal line, at
         // the baseline bar's own height, from whichever of its own
@@ -2558,8 +2578,77 @@ class STUDY {
         this.graphics.textSize(20 * this.view_S);
         float availLabelW = max(axisX0 * 0.30 - indent, 40 * this.view_S);
         this.graphics.textAlign(RIGHT, CENTER);
-        this.graphics.text(truncateToWidth(row.label, availLabelW), axisX0 - 6 * this.view_S - indent, rowYc);
+        String shownNoBar = truncateToWidth(row.label, availLabelW);
+        this.graphics.text(shownNoBar, axisX0 - 6 * this.view_S - indent, rowYc);
+        leftLabelX1[leftLabelCount] = axisX0 - 6 * this.view_S - indent;
+        leftLabelX0[leftLabelCount] = leftLabelX1[leftLabelCount] - this.graphics.textWidth(shownNoBar);
+        leftLabelY0[leftLabelCount] = rowYc - textLineH / 2.0;
+        leftLabelY1[leftLabelCount] = rowYc + textLineH / 2.0;
+        leftLabelCount++;
       }
+    }
+
+    // Activity name labels - placed ABOVE each Activity's own bar (and
+    // above its own Baseline 2 outline box too, when it has one, via
+    // barTopForLabel - so a label never starts out guaranteed to
+    // overlap a box its own row already drew for itself), rather than
+    // on or beside the bar as before - squeezing a name inside or next
+    // to its own bar read as cramped once this board's font size grew
+    // to match everything else on it (20*view_S). Run as a pass of its
+    // own, now that every bar's own geometry above is fully known, so
+    // each label's own collision check can compare against every OTHER
+    // Activity's own bar on this whole board, not just rows visited so
+    // far in the loop above. A label is simply left off the board
+    // entirely - never shrunk, never truncated - whenever its own
+    // bounding box would collide with any Activity's own bar: a hidden
+    // label like that is meant to stay recoverable later (by zooming
+    // into the board, or a future hover tooltip), unlike a truncated
+    // name, which would not reliably stay legible either way.
+    this.graphics.textSize(20 * this.view_S);
+    float labelPad = 4 * this.view_S;
+    for (int a = 0; a < allActivities.num; a++) {
+      if (!rowHasBar[a]) continue;
+      String label = scheduleExplorerActivityLabel(a);
+      float nameW = this.graphics.textWidth(label);
+      float cx = (barX0[a] + barX1[a]) / 2.0;
+
+      // Centered above the bar by default. When that would run past
+      // this plot's own right edge (axisX1) - this script's own last
+      // few Activities, whose bars sit hard against it, included - the
+      // label is right-aligned to the bar's own right edge instead, so
+      // it reads back over the bar (and to its left) rather than
+      // spilling past the plotted area.
+      boolean rightAligned = (cx + nameW / 2.0 > axisX1);
+      float lx0 = rightAligned ? (barX1[a] - nameW) : (cx - nameW / 2.0);
+      float lx1 = rightAligned ? barX1[a] : (cx + nameW / 2.0);
+      float ly1 = barTopForLabel[a] - labelPad;
+      float ly0 = ly1 - textLineH;
+
+      boolean collides = false;
+      for (int b = 0; b < allActivities.num; b++) {
+        if (b == a || !rowHasBar[b]) continue;
+        if (lx0 < barX1[b] && lx1 > barX0[b] && ly0 < barY1[b] && ly1 > barY0[b]) {
+          collides = true;
+          break;
+        }
+      }
+      // A label floating above a short row can also land squarely on
+      // top of the row above's own WBS/no-bar name in the left column
+      // (that row's own text, not an Activity bar, so the check above
+      // alone misses it) - checked the same way.
+      if (!collides) {
+        for (int k = 0; k < leftLabelCount; k++) {
+          if (lx0 < leftLabelX1[k] && lx1 > leftLabelX0[k] && ly0 < leftLabelY1[k] && ly1 > leftLabelY0[k]) {
+            collides = true;
+            break;
+          }
+        }
+      }
+      if (collides) continue;
+
+      this.graphics.fill(0);
+      this.graphics.textAlign(rightAligned ? RIGHT : CENTER, BOTTOM);
+      this.graphics.text(label, rightAligned ? lx1 : cx, ly1);
     }
 
     // As-Of Date line - now that the row loop above has run, Y_plot
