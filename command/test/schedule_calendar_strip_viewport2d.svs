@@ -438,17 +438,6 @@ Schedule Plot Layout
 # already puts it.
 REC.png schedule_calendar_strip_viewport2d_default
 
-# RecordFrame()'s own save (saveImage.pde) only actually fires one frame
-# after the "REC.png" line above sets FRAME_record_IMG, not on that same
-# frame - so "Enlarge Time Viewport" right after it, with no divider of
-# its own between them, got its OWN redraw processed before that pending
-# save ever fired, and the capture above ended up being this script's
-# OWN enlarged frame instead (found by comparing a rendered frame
-# against the console's own per-frame log, not visible from the script
-# text alone). A divider exactly here, before anything advances the
-# view again, gives that save its own frame to actually complete in.
-=======
-
 # "Enlarge Time Viewport" (viewLayout 2, UI_setTo_Viewport(),
 # uiSetTo.pde) gives the STUDY plot board the whole window instead of
 # its own quarter-pane default, the same "enlarge before capturing"
