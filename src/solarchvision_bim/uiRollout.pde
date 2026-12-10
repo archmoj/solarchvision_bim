@@ -6999,129 +6999,38 @@ class UI_rollout {
       float fromY = rowCenterY[fromAct];
       float toY = rowCenterY[dest];
 
-      // Short straight lead-in/lead-out stub at each bar's own true edge
-      // (same length as the arrowhead, ah, below), bridging back from
-      // the curve/loop's own curveFromX/curveToX to the bar edge itself.
-      // Always the FULL stubLen on both ends now, never shrunk for a
-      // tight gap - an earlier version of this fix floored it at
-      // min(ah, gap/2.0) instead, which kept the arrowhead seated on a
-      // straight run but didn't fix the actual curve shape: the plain
-      // same-midX S-curve's two control points stayed effectively on
-      // top of each other whenever curveFromX and curveToX came out
-      // close together (two vertically-stacked, horizontally-close
-      // rows being the common case), so the curve still had to bend
-      // from near-vertical to horizontal in the last sliver before the
-      // endpoint - reading as the stroke cutting across the arrowhead's
-      // own slanted side rather than entering flush through its back.
-      // Keeping both stubs full length instead, and routing through the
-      // same guaranteed-horizontal-entry loop already used for a
-      // genuinely backward link (see "backward", below) whenever the
-      // two full stubs wouldn't leave a clean straight run between
-      // them, fixes the curve itself rather than just its tail end.
-      float ah = 10 * this.view_S; // arrowhead size - moved up from this loop's old end so "backward", below, can read it
-      float stubLen = ah; // matches ah
-      float curveFromX = fromX + stubLen;
-      float curveToX = toX - stubLen;
+      // Dependency-arrow connector shape (stub/S-curve/loop/tangent-trim
+      // geometry, all of it) lives in scheduleGantt.pde's own
+      // computeGanttLinkPath() - shared with viewport2D.pde's plotGantt(),
+      // which draws the identical shape to its own offscreen buffer. ah
+      // is the arrowhead size, also the length of both straight stubs;
+      // 6*view_S is this tab's own loop radius, scaled down from
+      // viewport2D's 8*view_S by this tab's own tighter rowH (18 vs
+      // 24*view_S there).
+      float ah = 10 * this.view_S;
+      GanttLinkPath linkPath = computeGanttLinkPath(fromX, fromY, toX, toY, ah, 6 * this.view_S);
 
-      // The whole connector - both straight stubs plus the curve/loop
-      // between them - is now drawn as ONE continuous beginShape()/
-      // endShape() path, not as several separate line()/bezier() calls.
-      // Processing's default strokeCap() is ROUND, so each separately-
-      // stroked call got its own round cap at both of its own
-      // endpoints; stroking five-plus pieces of one connector
-      // independently put one of those caps at every internal joint
-      // too (stub-to-curve, and every curve segment to the next), even
-      // though the joints already matched position and tangent exactly
-      // - the overlapping caps read as a small bump right at each
-      // joint, most visible where the loop's own radius is small
-      // enough for a cap's own footprint to be a noticeable fraction of
-      // it. A single path has only its own two true end caps, at the
-      // bar edges themselves, same as before.
+      // One continuous beginShape()/endShape() path, not several
+      // separate line()/bezier() calls - Processing's default
+      // strokeCap() is ROUND, so each separately-stroked call would get
+      // its own round cap at both of its own endpoints, putting one of
+      // those caps at every internal joint too, even where the joints
+      // already match position and tangent exactly; a single path has
+      // only its own two true end caps, at the bar edges themselves.
       noFill();
       strokeWeight(1);
       stroke(100);
-      boolean backward = curveToX <= curveFromX;
-      float ang;
       beginShape();
-      vertex(fromX, fromY);
-      vertex(curveFromX, fromY);
-      if (!backward) {
-        float midX = (curveFromX + curveToX) / 2.0;
-        bezierVertex(midX, fromY, midX, toY, curveToX, toY);
-        ang = (curveToX >= midX) ? 0 : PI;
-      } else {
-        float r = 6 * this.view_S; // loop radius, scaled down from viewport2D's 8*view_S by this tab's own tighter rowH (18 vs 24*view_S there)
-        int turnDir = (toY >= fromY) ? 1 : -1;
-
-        // Two equal circles, one hugging each stub's own far end (same
-        // loop centers as the plain double-quarter-circle shape this
-        // replaces, below).
-        float c1x = curveFromX, c1y = fromY + turnDir * r;
-        float c2x = curveToX, c2y = toY - turnDir * r;
-        float dx = c2x - c1x, dy = c2y - c1y;
-        float dist = sqrt(dx * dx + dy * dy);
-
-        if (dist > 2 * r) {
-          // Far enough apart to have a real common tangent: rather than
-          // each circle completing its own full half-circle and
-          // bridging the remaining gap with a second S-curve (whose own
-          // control points can again sit close enough together to read
-          // as a small dog-leg right where the arc meets the straight
-          // run - the same family of artifact as the stub/arrowhead fix
-          // above), trim each circle at the point where a single
-          // straight tangent line actually touches it, and run that
-          // tangent between the two trim points instead. The two loops
-          // curve in OPPOSITE senses (the source bulges toward the
-          // destination, the destination bulges back toward the
-          // source), so the tangent that keeps the path moving smoothly
-          // through both trim points - no reversal, no kink - is the
-          // INTERNAL one: the common tangent that crosses the line
-          // between the two circle centers, the same geometry as a
-          // crossed drive belt between two equal pulleys spinning
-          // opposite ways, rather than the external (parallel,
-          // non-crossing) tangent a same-sense pair of circles would
-          // need instead.
-          float ux = dx / dist, uy = dy / dist;
-          float nx = -uy, ny = ux;
-          float tanLen = sqrt(dist * dist - 4 * r * r);
-          float cosG = 2 * r / dist;
-          float sinG = -turnDir * tanLen / dist;
-          float vx = cosG * ux + sinG * nx;
-          float vy = cosG * uy + sinG * ny;
-
-          float t2x = c2x - r * vx, t2y = c2y - r * vy;
-
-          float startAngle = -turnDir * HALF_PI; // angle of (curveFromX,fromY) on circle 1
-          float t1Angle = atan2(vy, vx);
-          float t2Angle = atan2(-vy, -vx); // diametrically opposite v on circle 2, by the equal-radii internal-tangent symmetry
-          float endAngle = turnDir * HALF_PI; // angle of (curveToX,toY) on circle 2
-
-          appendArcBezier(c1x, c1y, r, startAngle, sweepInDirection(startAngle, t1Angle, turnDir), turnDir);
-          vertex(t2x, t2y);
-          appendArcBezier(c2x, c2y, r, t2Angle, sweepInDirection(t2Angle, endAngle, -turnDir), -turnDir);
+      vertex(linkPath.startX, linkPath.startY);
+      for (GanttLinkSegment seg : linkPath.segments) {
+        if (seg.isBezier) {
+          bezierVertex(seg.cx1, seg.cy1, seg.cx2, seg.cy2, seg.x, seg.y);
         } else {
-          // Too tight a gap and/or too large a loop radius for a real
-          // tangent to exist between the two circles - fall back to the
-          // plain double-quarter-circle loop bridged by its own small
-          // S-curve, the shape used everywhere before this tangent-trim
-          // was added.
-          float k = 0.5522847498f; // standard cubic-Bezier circle-approximation constant
-          float p1x = curveFromX, p1y = fromY + turnDir * 2 * r;
-          float r1x = curveFromX + r, r1y = c1y;
-          float p2x = curveToX, p2y = toY - turnDir * 2 * r;
-          float l2x = curveToX - r, l2y = c2y;
-
-          bezierVertex(curveFromX + r * k, fromY, r1x, r1y - turnDir * r * k, r1x, r1y);
-          bezierVertex(r1x, r1y + turnDir * r * k, p1x + r * k, p1y, p1x, p1y);
-          float midX = (p1x + p2x) / 2.0;
-          bezierVertex(midX, p1y, midX, p2y, p2x, p2y);
-          bezierVertex(p2x - r * k, p2y, l2x, l2y - turnDir * r * k, l2x, l2y);
-          bezierVertex(l2x, l2y + turnDir * r * k, curveToX - r * k, toY, curveToX, toY);
+          vertex(seg.x, seg.y);
         }
-        ang = 0;
       }
-      vertex(toX, toY);
       endShape();
+      float ang = linkPath.arrowAngle;
 
       noStroke();
       fill(100);
@@ -7131,46 +7040,6 @@ class UI_rollout {
         toX - ah * cos(ang + PI / 6), toY - ah * sin(ang + PI / 6)
       );
     }
-  }
-
-  // Appends one or more bezierVertex() calls approximating a circular
-  // arc on the circle (cx,cy,r), starting at startAngle (radians) and
-  // sweeping by sweep (radians, always >= 0) in the direction dirSign
-  // (+1 = increasing angle, -1 = decreasing). The path's current point
-  // must already be at (cx+r*cos(startAngle), cy+r*sin(startAngle)) -
-  // normally via a prior vertex() or appendArcBezier() call, same as
-  // bezierVertex() itself always continues on from wherever the path
-  // already is. Splits into chunks of at most 90° each, using the
-  // standard circle-to-cubic-Bezier conversion (control-point length
-  // r*(4/3)*tan(chunkSweep/4) - exactly where this file's own 90°-only
-  // loop code, above, got its 0.5522847498 kappa constant from in the
-  // first place, tan(22.5°)*4/3, generalized here to any chunk angle up
-  // to 90° instead of only exactly 90°).
-  void appendArcBezier (float cx, float cy, float r, float startAngle, float sweep, int dirSign) {
-    int steps = max(1, ceil(sweep / HALF_PI - 0.0001));
-    float step = (sweep / steps) * dirSign;
-    float a0 = startAngle;
-    for (int i = 0; i < steps; i++) {
-      float a1 = a0 + step;
-      float clen = r * (4.0 / 3.0) * tan(step / 4.0);
-      float p0x = cx + r * cos(a0), p0y = cy + r * sin(a0);
-      float p3x = cx + r * cos(a1), p3y = cy + r * sin(a1);
-      float p1x = p0x + clen * -sin(a0), p1y = p0y + clen * cos(a0);
-      float p2x = p3x - clen * -sin(a1), p2y = p3y - clen * cos(a1);
-      bezierVertex(p1x, p1y, p2x, p2y, p3x, p3y);
-      a0 = a1;
-    }
-  }
-
-  // The positive angle (radians, in [0, TWO_PI)) traveled starting at
-  // a0 and moving in direction dirSign (+1 increasing, -1 decreasing)
-  // before first reaching a1 - i.e. how far appendArcBezier(), above,
-  // needs to sweep to land exactly on a1.
-  float sweepInDirection (float a0, float a1, int dirSign) {
-    float diff = (a1 - a0) * dirSign;
-    diff = diff % TWO_PI;
-    if (diff < 0) diff += TWO_PI;
-    return diff;
   }
 
   // Truncates a row label (with a trailing "…") to fit within maxW

@@ -8,7 +8,11 @@
 // testable directly (GanttTest.java), with no Processing drawing calls
 // at all; the actual rect()/line()/text() drawing lives in
 // uiRollout.pde's own drawScheduleGanttTab(), which just walks whatever
-// this file returns.
+// this file returns. The dependency-arrow connector's own path geometry
+// (computeGanttLinkPath(), near the bottom of this file) is shared the
+// same way with viewport2D.pde's own plotGantt() - both tabs draw the
+// exact same bar/baseline/link shapes, so the one math lives here once
+// rather than as two independently-maintained copies, one per canvas.
 //
 // Never saved to the project file and nothing here mutates anything -
 // same "read-only, recomputed fresh every draw" shape Critical Path's
@@ -119,4 +123,183 @@ ArrayList<Integer> ganttOverallocatedDaysFlat (ResourceOverallocationResult resu
     }
   }
   return new ArrayList<Integer>(days);
+}
+
+// One segment of a Gantt dependency-link connector path, in the order
+// drawn: either a straight line to (x,y) (isBezier false; cx1/cy1/cx2/
+// cy2 unused) or a cubic Bezier to (x,y) via control points (cx1,cy1)
+// and (cx2,cy2) (isBezier true) - the same vocabulary Processing's own
+// vertex()/bezierVertex() calls use inside a beginShape()/endShape()
+// path, so a caller just replays each segment in order onto whichever
+// canvas it owns.
+class GanttLinkSegment {
+  boolean isBezier;
+  float cx1, cy1, cx2, cy2, x, y;
+
+  GanttLinkSegment (float x, float y) {
+    this.isBezier = false;
+    this.x = x; this.y = y;
+    this.cx1 = this.cy1 = this.cx2 = this.cy2 = 0;
+  }
+
+  GanttLinkSegment (float cx1, float cy1, float cx2, float cy2, float x, float y) {
+    this.isBezier = true;
+    this.cx1 = cx1; this.cy1 = cy1; this.cx2 = cx2; this.cy2 = cy2;
+    this.x = x; this.y = y;
+  }
+}
+
+// The full drawable path for one dependency-arrow connector between
+// two Gantt bars, computed by computeGanttLinkPath() below. startX/
+// startY is always the path's very first point (fromX,fromY) - a
+// caller's own vertex(startX,startY) call, same as any Processing
+// beginShape() path always needs its own first vertex() before any
+// bezierVertex(). segments is everything the path does from there,
+// ending at (toX,toY); arrowAngle is the direction (radians) the
+// arrowhead triangle at (toX,toY) should point back from.
+class GanttLinkPath {
+  float startX, startY;
+  ArrayList<GanttLinkSegment> segments = new ArrayList<GanttLinkSegment>();
+  float arrowAngle;
+}
+
+// Appends the chained cubic-Bezier segments approximating a circular
+// arc on circle (cx,cy,r), starting at startAngle (radians) and
+// sweeping by sweep (radians, always >= 0) in direction dirSign (+1 =
+// increasing angle, -1 = decreasing) - the path's current point must
+// already be at (cx+r*cos(startAngle), cy+r*sin(startAngle)), same
+// convention bezierVertex() itself always continues on from wherever a
+// path already is. Splits into chunks of at most 90° each, using the
+// standard circle-to-cubic-Bezier conversion (control-point length
+// r*(4/3)*tan(chunkSweep/4) - which is exactly where the
+// 0.5522847498 kappa constant used elsewhere in this codebase for an
+// exact 90° chunk, tan(22.5°)*4/3, comes from in the first place -
+// generalized here to any chunk angle up to 90° instead of only
+// exactly 90°).
+void appendGanttArc (GanttLinkPath path, float cx, float cy, float r, float startAngle, float sweep, int dirSign) {
+  int steps = max(1, ceil(sweep / HALF_PI - 0.0001));
+  float step = (sweep / steps) * dirSign;
+  float a0 = startAngle;
+  for (int i = 0; i < steps; i++) {
+    float a1 = a0 + step;
+    float clen = r * (4.0 / 3.0) * tan(step / 4.0);
+    float p0x = cx + r * cos(a0), p0y = cy + r * sin(a0);
+    float p3x = cx + r * cos(a1), p3y = cy + r * sin(a1);
+    float p1x = p0x + clen * -sin(a0), p1y = p0y + clen * cos(a0);
+    float p2x = p3x - clen * -sin(a1), p2y = p3y - clen * cos(a1);
+    path.segments.add(new GanttLinkSegment(p1x, p1y, p2x, p2y, p3x, p3y));
+    a0 = a1;
+  }
+}
+
+// The positive angle (radians, in [0, TWO_PI)) traveled starting at a0
+// and moving in direction dirSign (+1 increasing, -1 decreasing)
+// before first reaching a1 - i.e. how far appendGanttArc(), above,
+// needs to sweep to land exactly on a1.
+float ganttSweepInDirection (float a0, float a1, int dirSign) {
+  float diff = (a1 - a0) * dirSign;
+  diff = diff % TWO_PI;
+  if (diff < 0) diff += TWO_PI;
+  return diff;
+}
+
+// The full dependency-arrow connector path between two Gantt bars -
+// shared geometry for both drawScheduleGanttTab() (uiRollout.pde) and
+// plotGantt() (viewport2D.pde), which used to each carry their own
+// independently-maintained copy of this exact math (one in plain
+// Processing calls, one prefixed with this.graphics.* for its own
+// offscreen buffer) - a single pure function here can't drift out of
+// sync between the two, and is directly unit-testable
+// (GanttLinkGeometryTest.java) with no canvas or Processing runtime
+// involved, unlike the draw calls themselves.
+//
+// fromX/fromY/toX/toY: the two bar edges the link actually runs
+// between. ah: arrowhead size, also used as both straight stubs' own
+// length (always full length - see "backward", below). r: the loop
+// radius used only for a "backward" link.
+//
+// Each stub always runs its full length (ah) from the bar edge; the
+// plain forward case is a single S-curve whose two control points sit
+// at the same X (horizontal tangent at both ends). "backward" is
+// broadened from "toX <= fromX" to "curveToX <= curveFromX": a forward
+// link whose bars sit closer together than 2 stub lengths needs the
+// same loop treatment as a genuinely backward one, since a plain
+// S-curve's control points would otherwise sit too close together (near-
+// vertical through the gap, cutting across the arrowhead's own side
+// instead of entering flush through its back).
+//
+// A "backward" link is drawn via two equal circles (one hugging each
+// stub's own far end). When they're far enough apart to have a real
+// common tangent (dist > 2r), each circle is trimmed exactly at the
+// point a single straight tangent line touches it, and that tangent
+// bridges the two trim points - the two loops curve in OPPOSITE senses
+// (source bulges toward the destination, destination bulges back
+// toward the source), so the tangent that keeps the path moving
+// smoothly through both trim points is the INTERNAL one: the common
+// tangent that crosses the line between the two circle centers, same
+// geometry as a crossed drive belt between two equal pulleys spinning
+// opposite ways. When the gap is too tight for a real tangent to exist
+// (dist <= 2r), this falls back to the plain double-quarter-circle loop
+// bridged by its own small S-curve instead.
+GanttLinkPath computeGanttLinkPath (float fromX, float fromY, float toX, float toY, float ah, float r) {
+  float stubLen = ah;
+  float curveFromX = fromX + stubLen;
+  float curveToX = toX - stubLen;
+
+  GanttLinkPath path = new GanttLinkPath();
+  path.startX = fromX;
+  path.startY = fromY;
+  path.segments.add(new GanttLinkSegment(curveFromX, fromY));
+
+  boolean backward = curveToX <= curveFromX;
+  if (!backward) {
+    float midX = (curveFromX + curveToX) / 2.0;
+    path.segments.add(new GanttLinkSegment(midX, fromY, midX, toY, curveToX, toY));
+    path.arrowAngle = (curveToX >= midX) ? 0 : PI;
+  } else {
+    int turnDir = (toY >= fromY) ? 1 : -1;
+
+    float c1x = curveFromX, c1y = fromY + turnDir * r;
+    float c2x = curveToX, c2y = toY - turnDir * r;
+    float dx = c2x - c1x, dy = c2y - c1y;
+    float dist = sqrt(dx * dx + dy * dy);
+
+    if (dist > 2 * r) {
+      float ux = dx / dist, uy = dy / dist;
+      float nx = -uy, ny = ux;
+      float tanLen = sqrt(dist * dist - 4 * r * r);
+      float cosG = 2 * r / dist;
+      float sinG = -turnDir * tanLen / dist;
+      float vx = cosG * ux + sinG * nx;
+      float vy = cosG * uy + sinG * ny;
+
+      float t2x = c2x - r * vx, t2y = c2y - r * vy;
+
+      float startAngle = -turnDir * HALF_PI; // angle of (curveFromX,fromY) on circle 1
+      float t1Angle = atan2(vy, vx);
+      float t2Angle = atan2(-vy, -vx); // diametrically opposite v on circle 2, by the equal-radii internal-tangent symmetry
+      float endAngle = turnDir * HALF_PI; // angle of (curveToX,toY) on circle 2
+
+      appendGanttArc(path, c1x, c1y, r, startAngle, ganttSweepInDirection(startAngle, t1Angle, turnDir), turnDir);
+      path.segments.add(new GanttLinkSegment(t2x, t2y));
+      appendGanttArc(path, c2x, c2y, r, t2Angle, ganttSweepInDirection(t2Angle, endAngle, -turnDir), -turnDir);
+    } else {
+      float k = 0.5522847498f; // standard cubic-Bezier circle-approximation constant
+      float p1x = curveFromX, p1y = fromY + turnDir * 2 * r;
+      float r1x = curveFromX + r, r1y = c1y;
+      float p2x = curveToX, p2y = toY - turnDir * 2 * r;
+      float l2x = curveToX - r, l2y = c2y;
+
+      path.segments.add(new GanttLinkSegment(curveFromX + r * k, fromY, r1x, r1y - turnDir * r * k, r1x, r1y));
+      path.segments.add(new GanttLinkSegment(r1x, r1y + turnDir * r * k, p1x + r * k, p1y, p1x, p1y));
+      float midX = (p1x + p2x) / 2.0;
+      path.segments.add(new GanttLinkSegment(midX, p1y, midX, p2y, p2x, p2y));
+      path.segments.add(new GanttLinkSegment(p2x - r * k, p2y, l2x, l2y - turnDir * r * k, l2x, l2y));
+      path.segments.add(new GanttLinkSegment(l2x, l2y + turnDir * r * k, curveToX - r * k, toY, curveToX, toY));
+    }
+    path.arrowAngle = 0;
+  }
+
+  path.segments.add(new GanttLinkSegment(toX, toY));
+  return path;
 }
