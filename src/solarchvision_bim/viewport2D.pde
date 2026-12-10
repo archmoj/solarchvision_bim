@@ -1987,10 +1987,48 @@ class STUDY {
       int[] firstYmd = new int[3];
       allActivities.ymdFromDays(dayFirst, firstYmd);
       TIME.beginDay = TIME.convert2Date(firstYmd[1], firstYmd[2]);
-      this.dayIncrement = 1;
-      this.daysMergedCount = 1;
+      // One day per column (dayIncrement==daysMergedCount==1, endDay ==
+      // the real day span) only when the active data source is
+      // day-resolution to begin with (live forecast/observation - the
+      // handful of weeks these two actually cover). A climate-driven
+      // schedule (GenerateClimateSeason, Use Climate Engineering/Climate
+      // Typical Year) is already pooling many days together to classify
+      // even ONE day (buildClimateMask()'s own Days Merged Count-wide
+      // window, calendars.pde), and every OTHER reader of
+      // dayIncrement/daysMergedCount in this file (computeWrappedDayIndex(),
+      // drawDayHeader(), plotGantt()'s own date axis just below) already
+      // treats "j" as a MERGED-WINDOW COLUMN INDEX, not a real day
+      // index - it's j*dayIncrement that recovers the real day offset
+      // (computeWrappedDayIndex()'s own first line), the same convention
+      // "Day Increment 15" already relies on elsewhere (skin.svs) without
+      // ever touching endDay itself, because those scripts' own endDay
+      // is already a small, independently-set column count to begin
+      // with. This schedule-driven override is the one place endDay
+      // itself gets DERIVED (from the schedule's own real day span)
+      // rather than left alone, and it was deriving it as though every
+      // column were still one real day apart regardless of
+      // dayIncrement - so plotHourly()'s own "for (j = startDay; j <
+      // endDay; j++)" loop (this file) kept stepping 366 times across a
+      // year-long project even once dayIncrement/daysMergedCount above
+      // were fixed to 31, each of those 366 columns independently
+      // re-pooling its own heavily-overlapping +/-15-day window instead
+      // of the ~12 distinct, non-overlapping windows that same 31 is
+      // meant to divide a year into (keep_daysMergedCount, whatever Days
+      // Merged Count is actually set to, was simply being left out of
+      // the loop-length math below, even once it stopped being thrown
+      // away above). Dividing the real day span by dayIncrement here
+      // too keeps the loop itself, not just the window width each
+      // iteration of it pools, in proportion to that setting - the
+      // handful of merged-window steps (~366/31 = 12 for the default
+      // 31) it implies everywhere else it's read.
+      boolean usingClimate = (currentDataSource == dataID_climateEngineering
+        || currentDataSource == dataID_climateArchive
+        || currentDataSource == dataID_climateTypicalYear);
+      this.daysMergedCount = usingClimate ? max(keep_daysMergedCount, 1) : 1;
+      this.dayIncrement = usingClimate ? this.daysMergedCount : 1;
       this.startDay = 0;
-      this.endDay = max(dayLast - dayFirst, 0);
+      int realDaySpan = max(dayLast - dayFirst, 0);
+      this.endDay = usingClimate ? max(ceil(realDaySpan / this.dayIncrement), 1) : realDaySpan;
 
       // renderFrame() (viewport2D.pde) sets this.horizontalUnitScale from
       // this.endDay/this.startDay once per frame, BEFORE setupPlot()/
@@ -2067,8 +2105,12 @@ class STUDY {
       // collide with the Gantt's own last rows. 160*view_S clears both
       // (drawDayHeader()'s own "1.4*sx_Plot/horizontalUnitScale" offset
       // above y_Plot, which reduces to 140*view_S regardless of
-      // horizontalUnitScale, plus a visible gap).
-      float hourlyMargin = 160 * this.view_S;
+      // horizontalUnitScale, plus a visible gap). A second, merged-
+      // window "+/-Ndays" line (drawDayHeader()'s own daysMergedCount>1
+      // case, printed one text line - 20*view_S - above the plain date
+      // line) needs that much extra clearance again, or that line
+      // collides with whatever is directly above it instead.
+      float hourlyMargin = (160 + ((this.daysMergedCount > 1) ? 20 : 0)) * this.view_S;
       this.plotHourly(0, ganttY + ganttContentH + hourlyMargin, sx_Plot, sy_Plot);
     } else {
       // Default (non-enlarged) view - the regular 2D+3D+Map quarter-
@@ -2089,8 +2131,24 @@ class STUDY {
       // function's own header comment) to fit whatever fixed budget is
       // actually left above it instead.
       float hourlyY = 150 * this.view_S;
-      float hourlyMargin = 160 * this.view_S; // same clearance the enlarged branch's own hourlyMargin reserves, just subtracted from a fixed budget here instead of added to a dynamic one
-      float ganttY = -450 * this.view_S; // same distance above hourlyY this layout's own enlarged case keeps relative to plotImpact()'s old position - with no solar panel of its own to share that space with here, the Gantt gets all of it
+      // Same clearance the enlarged branch's own hourlyMargin reserves
+      // (including its own extra daysMergedCount>1 line), just
+      // subtracted from a fixed budget here instead of added to a
+      // dynamic one.
+      float hourlyMargin = (160 + ((this.daysMergedCount > 1) ? 20 : 0)) * this.view_S;
+      // This pane's own vertical half-extent (dY/2, in view_S-scaled
+      // "unit" space) is roughly half of the enlarged case's - -450 (the
+      // enlarged branch's own plotImpact-era anchor one screen up) sits
+      // well past that budget here, which let the Gantt board draw up
+      // and out of this pane entirely, over whatever the map/3D panes
+      // draw above it (discovered from a rendered frame, not visible in
+      // local/logical unit arithmetic alone - view_S itself is set from
+      // dX, same in both views, so a Y offset tuned for the enlarged
+      // view's own FULL dY carries over unchanged into this pane's own
+      // HALF dY instead of shrinking with it). -280 keeps a visible
+      // margin inside that same half-extent, the same way setupPlot_0()'s
+      // own default-view anchors (-150/+150) already stay well inside it.
+      float ganttY = -280 * this.view_S;
       float ganttBudgetH = (hourlyY - hourlyMargin) - ganttY;
       this.plotGantt(ganttX, ganttY, ganttPlotW, ganttBudgetH);
       this.plotHourly(0, hourlyY, sx_Plot, sy_Plot);
