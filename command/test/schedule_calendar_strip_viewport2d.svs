@@ -39,12 +39,15 @@
 # viewport2D-only baseline-variance-line feature (viewport2D.pde) across
 # the whole board rather than one single Activity, each for its own
 # real-world reason rather than three copies of the same one: Site
-# Survey and Clearing's own baseline start sits before this layout's own
-# fixed forecast window even begins - the project was actually planned
-# to start even earlier, delayed into the window itself by the live
-# forecast's own Forecast Block days right at its start (the same
-# forecast-override mechanism calendar_season_schedule.svs's own comment
-# explains); Install Spiral Stair Core's own baseline was planned
+# Survey and Clearing's own baseline start sits one single day before
+# this layout's own fixed forecast window even begins - the project
+# was actually planned to start one day earlier, delayed by exactly
+# that one day, into the window itself, by the live forecast's own
+# very first Forecast Block day (the same forecast-override mechanism
+# calendar_season_schedule.svs's own comment explains) - a one-day
+# weather delay, not a multi-day one, since that is what a single
+# blocked day at a project's own ground-breaking actually costs it;
+# Install Spiral Stair Core's own baseline was planned
 # strictly after the structural climb it now runs alongside, pulled
 # forward into the overlap that makes this script's own overallocation
 # pair overallocated in the first place, rather than the overlap being
@@ -152,27 +155,27 @@ SetWbsName Site Works
 New Activity
 SetActivityName Site Survey and Clearing
 
-# This Activity's own ORIGINAL plan - site works starting 2026-11-10,
-# three days before this layout's own fixed forecast window
+# This Activity's own ORIGINAL plan - site works starting 2026-11-12,
+# one single day before this layout's own fixed forecast window
 # (2026-11-13) even begins - is what Baseline 1 below (set once, after
 # every Activity below is created, with this one and the other three
 # further down still sitting at their own ORIGINAL dates) actually
-# captures for it; its own live Planned Start/Finish are pushed into
-# the window, already late against that original plan, further below
-# too, well after this script's own single Set Baseline 1 call -
-# "Set Baseline 1 captures every Activity's current date at once" (that
-# command's own header comment, scheduleMenuActions.pde) rules out
-# capturing one Activity's own baseline immediately after its own
-# Planned Start/Finish the way a script with only one diverging
-# Activity safely could: a second, later call anywhere below would
-# silently re-snapshot this Activity's own baseline to whatever its
-# live dates are BY THEN, erasing the divergence meant here. The live
-# NAEFS forecast's own first two days in-window (Forecast Block, the
-# calendar strip's own label) are exactly why the real plan starts
-# late - the real-world reason a project's own ground-breaking slips
-# are often outside anyone's control.
-SetActivityPlannedStart 2026-11-10
-SetActivityPlannedFinish 2026-11-11
+# captures for it; its own live Planned Start/Finish are pushed a
+# single day later, into the window itself, further below too, well
+# after this script's own single Set Baseline 1 call - "Set Baseline 1
+# captures every Activity's current date at once" (that command's own
+# header comment, scheduleMenuActions.pde) rules out capturing one
+# Activity's own baseline immediately after its own Planned Start/
+# Finish the way a script with only one diverging Activity safely
+# could: a second, later call anywhere below would silently
+# re-snapshot this Activity's own baseline to whatever its live dates
+# are BY THEN, erasing the divergence meant here. The live NAEFS
+# forecast's own very first in-window day (Forecast Block, the
+# calendar strip's own label) is exactly why the real plan starts one
+# day late - a single blocked day, not a run of several, is already
+# the real-world reason a project's own ground-breaking can slip.
+SetActivityPlannedStart 2026-11-12
+SetActivityPlannedFinish 2026-11-12
 
 New Root WBS
 SetWbsName Foundations
