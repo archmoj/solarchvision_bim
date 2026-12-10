@@ -180,14 +180,35 @@ arrows — drawn on the same plot board every other analysis layout
 with `Next`/`Previous Plot Layout`, so the schedule sits one click away
 from those rather than behind a separate tab. Every dependency arrow
 starts and ends with a short straight lead-in/lead-out stub the width
-of its own arrowhead, with the S-curve or half-circle loop (for a
-backward link) attaching to the far end of that stub rather than
-straight onto the bar itself — a small gap that keeps a dense web of
-arrows readable where bars sit close together. Activity names are drawn
-above their own bar rather than squeezed inside it, and a name that
-would collide with its neighbor is hidden rather than overlapped or
-truncated, the same "don't draw an unreadable mess" choice this board
-makes wherever two things would otherwise collide.
+of its own arrowhead, with an S-curve attaching to the far end of that
+stub rather than straight onto the bar itself — a small gap that keeps
+a dense web of arrows readable where bars sit close together. That
+S-curve itself only runs between two stubs that actually leave a clean
+straight gap between them; wherever they wouldn't — a genuinely
+backward link, where the destination's own Start sits before the
+source's own Finish, or simply two bars sitting closer together in X
+than their own two stub lengths, which two vertically adjacent, loosely
+overlapping activities hit often — both ends instead turn a full
+half-circle loop away from their own bar first, so the connector always
+arrives flush and horizontal at the arrowhead's own back rather than
+cutting across its side, and never doubles back through whatever bar
+sits between the two rows. Activity names are drawn above their own bar
+rather than squeezed inside it, and a name that would collide with its
+neighbor is hidden rather than overlapped or truncated, the same "don't
+draw an unreadable mess" choice this board makes wherever two things
+would otherwise collide.
+
+The Schedule tab's own dedicated Gantt panel — the "its own dedicated
+tab" this layout isn't confined to — shares this same polish rather
+than a simpler, older rendering of its own: the identical calendar-
+reason strip along its date axis, baseline boxes seated directly
+above/below their own live bar with a variance line bridging any edge
+that's actually slipped, long WBS/Activity names truncated to fit
+rather than overflowing their column, and the same stub/S-curve/loop
+dependency-arrow routing described above. The two boards draw from the
+same underlying WBS/Activity/Link model and read the same project
+Calendars, so a schedule looks and reads identically whether you're
+following it from the dedicated tab or from this plot layout.
 
 Along the date axis itself, a thin calendar-reason strip colors and
 labels every day by why it's non-working — Weekend, Holiday, a
