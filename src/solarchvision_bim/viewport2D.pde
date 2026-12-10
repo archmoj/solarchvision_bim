@@ -2176,7 +2176,22 @@ class STUDY {
     this.graphics.textAlign(CENTER, CENTER);
     this.graphics.textSize(20 * this.view_S);
     float sxDay = axisW / max(dayLast - dayFirst, 1);
-    int dayStep = (this.horizontalUnitScale >= 0.75) ? 1 : max(1, int(1.5 / this.horizontalUnitScale));
+    // Thinned directly from each label's own measured pixel width
+    // against sxDay, rather than through horizontalUnitScale (tuned for
+    // drawDayHeader()'s own axis, sized off the live schedule's own
+    // fixed day count - not this one, which widens whenever a Baseline
+    // sits outside the live schedule's own range, same as the project's
+    // own "Site Survey and Clearing" baseline above): on a widened
+    // range, horizontalUnitScale alone could still read as "zoomed in
+    // enough for every day," printing every label even though sxDay
+    // itself has shrunk and they'd now overlap. Two samples (first and
+    // last day in range) rather than one, so a span crossing a
+    // longer-named month still measures a representative worst case.
+    float sampleLabelW = max(
+      this.graphics.textWidth(TIME.getDayText(286 + TIME.beginDay)),
+      this.graphics.textWidth(TIME.getDayText((dayLast - dayFirst) + 286 + TIME.beginDay))
+    );
+    int dayStep = max(1, ceil(sampleLabelW * 1.15 / sxDay));
     for (int d = dayFirst; d <= dayLast; d++) {
       if (((d - dayFirst) % dayStep) != 0 && d != dayLast) continue; // thinned out, except the last day is always kept
       float x = axisX0 + (d - dayFirst + 0.5) * sxDay;
