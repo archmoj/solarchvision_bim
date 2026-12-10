@@ -6961,15 +6961,25 @@ class UI_rollout {
       }
     }
 
-    // Dependency arrows - one straight line per Link whose own from/to
-    // Activities both drew a bar above, predecessor's own bar-end to
-    // successor's own bar-start, with a small arrowhead at the successor
-    // end. Drawn last/on top of every row's own bar, same "later layer
-    // wins" ordering the As-Of Date line and overallocation ticks above
-    // already follow. Deliberately a straight line, not an orthogonal
-    // routed one - the same "first cut, no new rendering primitives"
-    // scope scheduleLinking.pde's own header comment already settled on
-    // for this feature area.
+    // Dependency arrows - backported from viewport2D.pde's own
+    // plotGantt() (that board's own header comment above its matching
+    // block has the full reasoning): a plain straight line read as a
+    // diagonal cutting across whatever rows sat between predecessor and
+    // successor, and - for a backward-running link, where the
+    // successor's own Start sits before the predecessor's own Finish -
+    // could run straight back THROUGH a bar sitting in that span rather
+    // than around it. Replaced with the same "leaves its row
+    // horizontally, bends through the rows between, arrives at the next
+    // row horizontally" S-curve connector, with a 180-degree loop around
+    // each bar's own edge first on a backward link so the S-curve itself
+    // always runs gap-point to gap-point, never through a bar's own row
+    // height. Same stub/curve/loop/arrowhead math as that board's own,
+    // just drawn with the plain (non-this.graphics) calls this tab's own
+    // direct-canvas convention already uses everywhere else here, and
+    // this tab's own barH/rowH (10*view_S / 18*view_S here, vs
+    // 10*view_S / 24*view_S there) in place of that board's own
+    // vS-scaled versions - this tab has no fixed camera frame to
+    // compress into, so its own view_S stands in for vS directly.
     for (int l = 0; l < allLinks.num; l++) {
       // Not named `from` - a newer Processing preprocessor's grammar
       // treats a bare `from` (and `to`) as a reserved token outside a
@@ -6989,12 +6999,55 @@ class UI_rollout {
       float fromY = rowCenterY[fromAct];
       float toY = rowCenterY[dest];
 
+      // Short straight lead-in/lead-out stub at each bar's own true edge
+      // (same length as the arrowhead, ah, below), bridging back from
+      // the curve/loop's own curveFromX/curveToX to the bar edge itself.
+      float stubLen = 10 * this.view_S; // matches ah, below
+      float gap = toX - fromX;
+      float stubFrom = (gap > 0) ? min(stubLen, max(gap / 2.0 - 1, 0)) : stubLen;
+      float stubTo = stubFrom;
+      float curveFromX = fromX + stubFrom;
+      float curveToX = toX - stubTo;
       strokeWeight(1);
       stroke(100);
-      line(fromX, fromY, toX, toY);
+      line(fromX, fromY, curveFromX, fromY);
+      line(curveToX, toY, toX, toY);
 
-      float ang = atan2(toY - fromY, toX - fromX);
-      float ah = 4 * this.view_S;
+      boolean backward = toX <= fromX;
+      float ang;
+      if (!backward) {
+        float midX = (curveFromX + curveToX) / 2.0;
+        noFill();
+        strokeWeight(1);
+        stroke(100);
+        bezier(curveFromX, fromY, midX, fromY, midX, toY, curveToX, toY);
+        ang = (curveToX >= midX) ? 0 : PI;
+      } else {
+        float r = 6 * this.view_S; // loop radius, scaled down from viewport2D's 8*view_S by this tab's own tighter rowH (18 vs 24*view_S there)
+        float k = 0.5522847498f; // standard cubic-Bezier circle-approximation constant
+        int turnDir = (toY >= fromY) ? 1 : -1;
+
+        float c1y = fromY + turnDir * r;
+        float p1x = curveFromX, p1y = fromY + turnDir * 2 * r;
+        float r1x = curveFromX + r, r1y = c1y;
+
+        float c2y = toY - turnDir * r;
+        float p2x = curveToX, p2y = toY - turnDir * 2 * r;
+        float l2x = curveToX - r, l2y = c2y;
+
+        noFill();
+        strokeWeight(1);
+        stroke(100);
+        bezier(curveFromX, fromY, curveFromX + r * k, fromY, r1x, r1y - turnDir * r * k, r1x, r1y);
+        bezier(r1x, r1y, r1x, r1y + turnDir * r * k, p1x + r * k, p1y, p1x, p1y);
+        float midX = (p1x + p2x) / 2.0;
+        bezier(p1x, p1y, midX, p1y, midX, p2y, p2x, p2y);
+        bezier(p2x, p2y, p2x - r * k, p2y, l2x, l2y - turnDir * r * k, l2x, l2y);
+        bezier(l2x, l2y, l2x, l2y + turnDir * r * k, curveToX - r * k, toY, curveToX, toY);
+        ang = 0;
+      }
+
+      float ah = 10 * this.view_S; // arrowhead size - bumped up from the previous 4*view_S to read clearly without zooming in, matching this tab's own stubLen above
       noStroke();
       fill(100);
       triangle(
