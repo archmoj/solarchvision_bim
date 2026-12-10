@@ -1,0 +1,429 @@
+# A duplicate of schedule_calendar_strip_viewport2d.svs exercising the
+# same plotLayoutIndex==-3 viewport2D layout
+# (setupPlot_schedule()/plotGantt(), viewport2D.pde) over a project
+# spanning almost a year (2026-11-12..2027-10-18, every date below
+# simply that shorter script's own dates stretched 20x further apart
+# from the same anchor, keeping every FS/SF link, overallocation pair,
+# Baseline divergence and exception day it already has) instead of
+# three compressed weeks, and real long-run CWEEDS climate data instead
+# of a live forecast fixture - the other half of this layout's own
+# calendar-strip feature that script's own real NAEFS fixture window
+# was too short to exercise on its own: GenerateClimateSeason's
+# CLIMATE_SEASON days need a project that actually runs long enough to
+# reach a real season (here, both Toronto's own winter AND summer),
+# which no few-week schedule can. See that script's own header comment
+# for everything about this layout, this WBS/Activity tree (adapted
+# from tower_green_schedule.svs) and these divergence/overallocation/
+# exception-day techniques that still applies unchanged; this comment
+# only covers what's actually different here.
+#
+# No live forecast anywhere in this script (Use NAEFS Forecast/
+# RefineCalendarSeasonWithEnsembleForecast, both gone) - only
+# GenerateClimateSeason against the real multi-year CWEEDS historical
+# record for Toronto (input/climate/CWEEDS/, same station calendar_
+# season_schedule.svs already uses), which recurs by day-of-year every
+# year rather than needing a specific forecast file's own real-world
+# date coverage, so it's the only kind of weather data in this codebase
+# that actually suits a project this long. Two seasons on the one
+# Calendar now, not one: Freeze Risk (below 0, same rule the shorter
+# script already uses) and Heat Risk (above 18) - this project's own
+# span actually reaches a real Toronto summer, so a blocking-HIGH-
+# temperature season has something to find in the record too, not just
+# a cold one ("don't use forecast weather data, use engineering climate
+# data for blocking highs and temperatures", this feature's own
+# request). Days Merged Count 31 pools a +/-15-day window of that
+# record around each day of year before thresholding it
+# (buildClimateMask(), calendars.pde) - the same day-merging convention
+# findScenarioCloseToDailyStatistic.pde's own "+/-15days" charts already
+# use, exercised here for the first time against a Calendar Season - so
+# a season's own day-by-day edge is a smoothed, pooled statistic over
+# about half a month either side, not a single raw day's own reading.
+RUN.STAMP 20261202_23
+RUN.NOW 20261202_23
+
+New projects/test/test.xml
+
+# default clear
+Delete all
+
+# TIME.year/month/day is the sun-angle clock every other schedule
+# script here sets (schedule_gantt.svs's own comment) - set to this
+# script's own project start. No live forecast is used anywhere in this
+# script (see the Calendar section just below), so unlike
+# calendar_season_schedule.svs this date has no second job as a
+# forecast-fixture anchor.
+Year 2026
+Month 12
+Day 2
+Hour 10
+
+# One Calendar, made the project's own default automatically (New
+# Calendar's own doc comment, command/README.md) - the strip below
+# reflects this one Calendar, per the design this feature was built to
+# (a shared band for the project default, not a per-Activity one). One
+# exception day added on an otherwise-ordinary weekday (2027-07-10 is a
+# Tuesday) puts HOLIDAY into the strip alongside whatever
+# CLIMATE_SEASON days the real climate record below contributes, and
+# lands inside Install Hyperboloid Facade Shell's own (baseline-slipped)
+# range below.
+New Calendar
+SetCalendarName 0 Site Calendar
+AddCalendarExceptionDay 0 2027-07-10
+
+# Real multi-year CWEEDS historical record for Toronto
+# (input/climate/CWEEDS/, calendar_season_schedule.svs's own comment has
+# the full reasoning) - no live forecast anywhere in this script (unlike
+# calendar_season_schedule.svs/the shorter schedule_calendar_strip_
+# viewport2d.svs this duplicates), since this project's own ~11-month
+# span runs the Gantt's date axis well past any forecast's own
+# real-world horizon: the long-run climate record is the only kind of
+# weather data that actually covers a window this wide. Days Merged
+# Count 31 (STUDY.daysMergedCount, this project's own default - see
+# command/README.md's own entry on it) pools a +/-15-day window of that
+# record around each day of year before GenerateClimateSeason below
+# thresholds it (calendars.pde's own buildClimateMask(), the same
+# day-merging convention findScenarioCloseToDailyStatistic.pde's own
+# "+/-15days" charts already use) - a season-length pattern like this
+# reads better smoothed over about half a month either way than judged
+# day by single day. Two seasons on the one Calendar, below/above the
+# same Well-tempered statistic: Freeze Risk, same rule
+# calendar_season_schedule.svs already uses, plus Heat Risk - this
+# script's own project now actually runs long enough to reach Toronto's
+# own real summer, so a blocking-HIGH-temperature season (not just a
+# cold one) actually has something to find in the record.
+Days Merged Count 31
+SetClimateEngineeringFilename CAN_ON_TORONTO-INTL-A_6158731_CWEEDS2011_1998-2017
+Use Climate Engineering
+GenerateClimateSeason 0 Surface Air Temperature Well-tempered below 0 Freeze Risk
+GenerateClimateSeason 0 Surface Air Temperature Well-tempered above 18 Heat Risk
+
+# A second, plain Calendar with no season - explicitly assigned to the
+# two overallocation-pair Activities below instead of letting them fall
+# back to Calendar 0 (which, being the project default, they'd
+# otherwise inherit). Calendar 0's own season above would otherwise mark
+# their shared 2027-03-12..04-21 overlap as non-working
+# (computeResourceOverallocation()'s own
+# "if (!allCalendars.isWorkingDay(...)) continue", resources.pde),
+# silently zeroing out the overallocation this pair exists to trigger.
+# The strip itself always reflects Calendar 0 regardless (by design -
+# "a dedicated thin strip" for the project default, not per-Activity),
+# so this only affects what governs THEIR OWN working days/overallocation,
+# not what the strip itself draws.
+New Calendar
+SetCalendarName 1 General Calendar
+
+New Resource
+SetResourceName 0 Crew A
+SetResourceMaxAvailability 0 1
+
+# WBS/Activity tree, adapted from tower_green_schedule.svs: same 9 root
+# WBS nodes, same 9 Activities (names kept verbatim), same FS-link
+# structure (every "AddLink <index> from FS 0" below names the same
+# predecessor, by creation-order index, that script's own identical
+# line names) - only the dates are this script's own, stretched across
+# almost a year instead, and Resource/Calendar assignments are added
+# where this script's own overallocation/calendar-blocking exercises
+# need them (tower_green_schedule.svs has neither - it exercises 4D
+# geometry-linking instead, which this layout has no panel for).
+New Root WBS
+SetWbsName Site Works
+New Activity
+SetActivityName Site Survey and Clearing
+
+# This Activity's own ORIGINAL plan - site works starting 2026-11-12,
+# three weeks before this project's own live start (2026-12-02) - is
+# what Baseline 1 below (set once, after every Activity below is
+# created, with this one and the other three further down still
+# sitting at their own ORIGINAL dates) actually captures for it; its
+# own live Planned Start/Finish are pushed out to the project's real
+# start, further below too, well after this script's own single Set
+# Baseline 1 call - "Set Baseline 1 captures every Activity's current
+# date at once" (that command's own header comment,
+# scheduleMenuActions.pde) rules out capturing one Activity's own
+# baseline immediately after its own Planned Start/Finish the way a
+# script with only one diverging Activity safely could: a second, later
+# call anywhere below would silently re-snapshot this Activity's own
+# baseline to whatever its live dates are BY THEN, erasing the
+# divergence meant here. A real-world ground-breaking delay (a weather
+# block, a permit holdup, equipment arriving late) is the everyday
+# reason this kind of slip happens, same spirit as calendar_season_
+# schedule.svs's own forecast-driven version of it, just not tied to
+# any one specific blocked day here.
+SetActivityPlannedStart 2026-11-12
+SetActivityPlannedFinish 2026-11-12
+
+New Root WBS
+SetWbsName Foundations
+New Activity
+SetActivityName Pour Mat Foundation
+SetActivityPlannedStart 2026-12-22
+SetActivityPlannedFinish 2027-01-11
+AddLink 0 from FS 0
+
+New Root WBS
+SetWbsName Structural Frame
+New Activity
+SetActivityName Erect Ground Floor Structure
+SetActivityPlannedStart 2027-01-31
+SetActivityPlannedFinish 2027-02-20
+AddLink 1 from FS 0
+
+# Erect Upper Floors and Roof Structure/Install Spiral Stair Core below
+# are this script's own overallocation pair - tower_green_schedule.svs's
+# own comment already notes the stair core "runs in parallel with the
+# structural climb above it", so sharing one Resource between them
+# (same unit count, genuinely overlapping 2027-03-12..04-21) is this test's own
+# exercise of that same parallelism, not a change to the plan's own
+# intent.
+New Root WBS
+SetWbsName Structural Frame
+New Activity
+SetActivityName Erect Upper Floors and Roof Structure
+SetActivityPlannedStart 2027-03-12
+SetActivityPlannedFinish 2027-04-21
+AddLink 2 from FS 0
+AssignResource 0 1
+SetActivityCalendar 1
+
+# Install Hyperboloid Facade Shell and Entrance Canopy is this script's
+# own baseline-divergence Activity (schedule_gantt.svs's own technique,
+# applied here at this script's own compressed dates) - left on the
+# project's own default Calendar 0, so it (and its FS-successor Erect
+# Hyperbolic Disc Roof below) are the Activities actually exercising
+# Calendar 0's own season-blocked-day routing during
+# Reschedule, the same role Pour Footings played in this script's own
+# previous, smaller schedule. Its own ORIGINAL plan (2027-05-11..22) is
+# set here; Baseline 1 (below, after every Activity is created) and its
+# own live Planned Finish pushed out two days (via Select Activity,
+# also below) both come later - see Site Survey and Clearing's own
+# comment above for why a script with more than one diverging Activity
+# can't do either step immediately here the way
+# tower_green_schedule.svs's own single-Activity version still safely
+# does.
+New Root WBS
+SetWbsName Facade
+New Activity
+SetActivityName Install Hyperboloid Facade Shell and Entrance Canopy
+SetActivityPlannedStart 2027-05-11
+SetActivityPlannedFinish 2027-05-31
+AddLink 3 from FS 0
+
+# Install Spiral Stair Core's own ORIGINAL plan ran strictly AFTER the
+# structural climb (Erect Upper Floors and Roof Structure, 2027-03-12
+# to 2027-04-21 above) rather than alongside it - set here, with its
+# own live dates (below, after every Activity is created) pulled
+# forward into the overlap that makes Crew A (shared with that same
+# Activity) actually overallocated: the overallocation this script's
+# own comment elsewhere already documents has an actual baseline-
+# divergence cause here, not just a coincidence of dates.
+New Root WBS
+SetWbsName Vertical Circulation
+New Activity
+SetActivityName Install Spiral Stair Core
+SetActivityPlannedStart 2027-05-11
+SetActivityPlannedFinish 2027-07-10
+AddLink 2 from FS 0
+AssignResource 0 1
+SetActivityCalendar 1
+
+# Erect Hyperbolic Disc Roof, Solar Panels and Rainwater System's own
+# ORIGINAL plan, set here, is this script's own third, unrelated reason
+# for a slip (its own live dates, below, stand in for an ordinary
+# supply delay) - the everyday cause behind most real schedule slips
+# that is neither weather (Site Survey and Clearing above) nor a
+# resource conflict (Install Spiral Stair Core just above).
+New Root WBS
+SetWbsName Rooftop and Sustainability
+New Activity
+SetActivityName Erect Hyperbolic Disc Roof, Solar Panels and Rainwater System
+SetActivityPlannedStart 2027-06-20
+SetActivityPlannedFinish 2027-07-10
+AddLink 4 from FS 0
+
+# Plant Perimeter Trees runs with generous float across most of the
+# structural phase, same as tower_green_schedule.svs's own comment on
+# this same Activity describes.
+New Root WBS
+SetWbsName Landscaping
+New Activity
+SetActivityName Plant Perimeter Trees
+SetActivityPlannedStart 2027-01-31
+SetActivityPlannedFinish 2027-09-08
+AddLink 1 from FS 0
+
+# Systems Transition - this layout's own addition, not part of
+# tower_green_schedule.svs's own plan: the one pair of Activities in
+# this whole script exercising a Start-to-Finish (SF) Link, the one
+# CPM relationship kind every other Activity pair above still leaves
+# untouched (every link above is FS; criticalPath.pde's own forward/
+# backward passes already handle SS/FF/SF too, scheduleReduceDuration.
+# pde/scheduleReduceOverallocation.pde read all four, and links.pde's
+# own header comment documents all four - but nothing elsewhere in
+# this script exercised SS/FF/SF, not good practice for a schedule
+# meant to be this layout's fullest single-screenshot check). The
+# textbook real-world case for SF (tensix.com's own "Start-to-Finish
+# (SF) Relationships in P6": "automates resource retention - if the
+# start of the new system is delayed, the old system automatically
+# extends, preventing premature demobilization") is exactly this pair:
+# the legacy system must stay operational (not finish) until the new
+# system has actually started, so the OLD system's own Finish is
+# driven by the NEW system's own Start, not the usual "successor
+# starts after predecessor finishes" shape every FS link above uses -
+# the predecessor/successor roles are reversed from what the
+# Activities' own real-world order suggests, the one thing that makes
+# SF unlike the other three types and worth a dedicated example rather
+# than just another FS pair with a different name. Both this Activity
+# and Final Walkthrough and Handover below get a 2-day span rather than
+# a single day - a go-live is rarely thrown over in a single instant
+# (a cutover weekend is the realistic shape), and a 1-day span renders
+# as a near-invisible sliver bar on this layout's own date-pixel scale;
+# the SF link's own meaning (the predecessor's START drives the
+# successor's own FINISH) only cares about this Activity's own START,
+# which stays 2027-09-08 either way, so Legacy System Decommission
+# below needs no change of its own.
+New Root WBS
+SetWbsName Systems Transition
+New Activity
+SetActivityName New System Go-Live
+SetActivityPlannedStart 2027-09-08
+SetActivityPlannedFinish 2027-09-28
+
+New Activity
+SetActivityName Legacy System Decommission
+SetActivityPlannedStart 2027-01-31
+SetActivityPlannedFinish 2027-09-08
+AddLink 8 from SF 0
+
+# Depends on every terminal branch (roof/solar/rainwater, spiral stair,
+# trees), same as tower_green_schedule.svs's own identical three-link
+# Final Walkthrough and Handover, plus the Legacy System Decommission
+# Activity just above (FS - handover can't happen until the old system
+# is actually off, same as every other predecessor here). Given 2 days
+# Given 2 days (2027-09-28..29) rather than tower_green_schedule.svs's
+# own single day, for the same sliver-bar reason as New System Go-Live
+# above.
+New Root WBS
+SetWbsName Project Closeout
+New Activity
+SetActivityName Final Walkthrough and Handover
+SetActivityPlannedStart 2027-09-28
+SetActivityPlannedFinish 2027-10-18
+AddLink 6 from FS 0
+AddLink 5 from FS 0
+AddLink 7 from FS 0
+AddLink 9 from FS 0
+
+# One single Set Baseline 1 for the whole project, now that every
+# Activity exists - its own header comment (scheduleMenuActions.pde)
+# is explicit that it snapshots EVERY non-deleted Activity's own
+# CURRENT Start/Finish at once, into the one shared Baseline 1 slot,
+# not a per-Activity capture; calling it more than once anywhere in
+# this script would silently re-snapshot every Activity created so far,
+# including the three diverging ones above, to whatever their dates
+# are BY THEN - the real reason tower_green_schedule.svs's own
+# single-Activity version safely calls this right next to the one
+# Activity it diverges, and why this script, diverging four, cannot.
+# Every Activity still sits at its own ORIGINAL plan right here (Site
+# Survey and Clearing, Install Hyperboloid Facade Shell, Install Spiral
+# Stair Core and Erect Hyperbolic Disc Roof above all still show their
+# own pre-divergence dates), so this one call is this project's whole
+# original baseline, captured in one frame.
+Set Baseline 1
+
+# Each diverging Activity's own live (ACTUAL) Start/Finish, applied
+# now that Baseline 1 above has already captured its own original plan -
+# Select Activity (scheduleSelectActivityByIndex(), scheduleMenuActions.
+# pde) is this script's own by-index reselect, added precisely so a
+# script can still go back and edit an Activity created earlier once
+# later ones exist, the one thing New Activity's own auto-select alone
+# can never do. Indices are this script's own creation order, 0-based,
+# exactly as every AddLink <index> above already reads them.
+Select Activity 0
+SetActivityPlannedStart 2026-12-02
+SetActivityPlannedFinish 2026-12-02
+
+Select Activity 4
+SetActivityPlannedFinish 2027-07-10
+
+Select Activity 5
+SetActivityPlannedStart 2027-03-12
+SetActivityPlannedFinish 2027-05-11
+
+Select Activity 6
+SetActivityPlannedStart 2027-07-30
+SetActivityPlannedFinish 2027-08-19
+
+Compute Critical Path
+Check Resource Overallocation
+
+# As-Of Date mid-way through Install Hyperboloid Facade Shell's own
+# (slipped) span, same positioning tower_green_schedule.svs's own
+# identical comment describes for this same Activity - structure and
+# stair fully topped out, the facade is the visible construction
+# frontier, with the roof/solar/rainwater package, trees and closeout
+# still ahead.
+SetAsOfDate 2027-06-20
+Reschedule
+
+# Both results just above are re-run here rather than trusted from
+# before Reschedule: endScheduleChange() (globalFunctions.pde)
+# unconditionally invalidates both UI_rollout.criticalPathResult and
+# UI_rollout.resourceOverallocationResult on EVERY Schedule edit -
+# "err toward invalidating too often rather than too rarely", its own
+# header comment - and Reschedule's own completion sweep is wrapped in
+# exactly that beginScheduleChange()/endScheduleChange() pair, so the
+# Compute Critical Path/Check Resource Overallocation pair above is
+# already stale (silently wiped back to null) by the time it would
+# otherwise be read here. This is also true of schedule_gantt.svs's own
+# identical ordering - re-running both here, after Reschedule rather
+# than only before it, is this script's own fix for its own goal of
+# showing every one of this layout's features in a single frame, not a
+# divergence from an established convention elsewhere.
+Compute Critical Path
+Check Resource Overallocation
+
+# A frame to let every change above (the WBS/Activity/Link tree,
+# Critical Path/Resource Overallocation results, the Baseline 1
+# snapshot, Reschedule's own completion sweep) actually settle before
+# switching layouts and capturing it - same "=" divider mechanism
+# schedule_gantt.svs's own comment explains in full.
+=======
+
+# "Schedule Plot Layout" (actions.pde) jumps plotLayoutIndex straight to
+# -3 - the new schedule/calendar layout this script exercises - in one
+# step, rather than the three "Previous Plot Layout" steps from
+# plotLayoutIndex's own default of 0 this used to take
+# (0 -> -1 -> -2 -> -3, PLOT_SETUP_MODE_COUNT's own -3..8 range,
+# viewport2D.pde).
+Schedule Plot Layout
+
+# A frame for the layout switch to actually redraw before capturing it
+# (requestStudyRedraw(), same as every other STUDY redraw in this
+# codebase).
+=======
+
+# Captured BEFORE "Enlarge Time Viewport" below, in the STUDY board's
+# own default (non-enlarged) framing - the regular 2D+3D+Map quarter-
+# pane split, not the full window. setupPlot_schedule() (viewport2D.pde)
+# treats this differently from the enlarged case: plotImpact()'s own
+# solar-on-sphere panel is dropped entirely (enlarged-view-only now),
+# and plotGantt() itself compresses to fit the roughly-half-height
+# budget that leaves, with plotHourly()'s own temperature panel still
+# anchored exactly where every other layout's own non-enlarged case
+# already puts it.
+REC.png schedule_calendar_strip_viewport2d_climate_year_default
+
+# "Enlarge Time Viewport" (viewLayout 2, UI_setTo_Viewport(),
+# uiSetTo.pde) gives the STUDY plot board the whole window instead of
+# its own quarter-pane default, the same "enlarge before capturing"
+# technique fxy_phase_ratio.svs's/tiling_area.svs's own ENLARGE3D
+# comments explain for the 3D viewport.
+Enlarge Time Viewport
+
+# The pane resize above only actually redraws on its own next frame -
+# another divider here, not combined with the one above, so REC.png
+# below captures the fully switched-over, fully redrawn frame rather
+# than a stale one.
+=======
+
+REC.png schedule_calendar_strip_viewport2d_climate_year

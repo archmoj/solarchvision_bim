@@ -170,6 +170,64 @@ The Gantt chart itself draws live progress, baseline comparison,
 dependency arrows, and ticked-off overallocated days on one timeline,
 recomputed fresh every time it's drawn, never stored.
 
+## A standalone Gantt board, alongside the 3D/map/weather viewports
+
+The Gantt chart isn't confined to its own dedicated tab. `Schedule Plot
+Layout` switches the main 2D plot board itself over to a full schedule
+view — WBS/Activity rows, bars, baseline-variance lines, and dependency
+arrows — drawn on the same plot board every other analysis layout
+(solar impact, hourly weather, and the rest) already cycles through
+with `Next`/`Previous Plot Layout`, so the schedule sits one click away
+from those rather than behind a separate tab. Every dependency arrow
+starts and ends with a short straight lead-in/lead-out stub the width
+of its own arrowhead, with the S-curve or half-circle loop (for a
+backward link) attaching to the far end of that stub rather than
+straight onto the bar itself — a small gap that keeps a dense web of
+arrows readable where bars sit close together. Activity names are drawn
+above their own bar rather than squeezed inside it, and a name that
+would collide with its neighbor is hidden rather than overlapped or
+truncated, the same "don't draw an unreadable mess" choice this board
+makes wherever two things would otherwise collide.
+
+Along the date axis itself, a thin calendar-reason strip colors and
+labels every day by why it's non-working — Weekend, Holiday, a
+`GenerateClimateSeason`-derived Climate Season, or a live forecast
+block — so the Gantt and the project's own Calendars read as one
+picture instead of two. On a schedule long enough to pack many such
+runs close together (a project spanning the better part of a year, as
+the climate-only example below does), the strip prioritizes the rarer,
+more informative labels — a Climate Season, a Holiday, a forecast block
+— over the far more frequent "Weekend," which fills in only whatever
+date-axis space those leave behind, rather than letting whichever label
+comes first crowd out the rest.
+
+Captured before `Enlarge Time Viewport`, this layout's own default
+framing — the regular 2D+3D+Map split, not the full window — drops the
+"total solar on sphere" impact panel entirely (it's an enlarged-view-
+only extra) and compresses the Gantt board itself to fit the roughly
+half-height budget that split leaves, so the same schedule still reads
+cleanly in the narrower space rather than overflowing it; the hourly
+weather panel underneath stays exactly where every other layout's own
+default framing already puts it.
+
+### A climate-only, year-long schedule example
+
+`command/test/schedule_calendar_strip_viewport2d_climate_year.svs` runs
+this whole layout against a project spanning almost a year, long enough
+to actually reach a real winter and a real summer, with its Calendar
+driven purely by real long-run climate data rather than a live
+forecast: two `GenerateClimateSeason` rules on the one Calendar, a
+Freeze Risk season (below freezing) and a Heat Risk season (above a
+warm threshold), both read straight from the real multi-year CWEEDS
+historical record for the project's own location. `Days Merged Count
+31` sets the pooling window each day-of-year's statistic is drawn from
+to the same established "±15 days" convention used elsewhere in this
+codebase (`STUDY.daysMergedCount`/`halfWindow`, pooling the surrounding
+±15 days of CWEEDS history, across every available year, into each
+generic day's own threshold check) — a season's own edges fall out of
+that smoothed, multi-year statistic, rather than any single raw day's
+own reading.
+
 ## Exchange
 
 Activities, the WBS, Links, Calendars, and Resources can be imported

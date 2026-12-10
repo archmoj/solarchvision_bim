@@ -414,24 +414,41 @@ Check Resource Overallocation
 # schedule_gantt.svs's own comment explains in full.
 =======
 
-# Three "Previous Plot Layout" steps from plotLayoutIndex's own default
-# of 0 land on -3 (0 -> -1 -> -2 -> -3, PLOT_SETUP_MODE_COUNT's own -3..8
-# range, viewport2D.pde) - the new schedule/calendar layout this script
-# exercises. "Enlarge Time Viewport" (viewLayout 2, UI_setTo_Viewport(),
+# "Schedule Plot Layout" (actions.pde) jumps plotLayoutIndex straight to
+# -3 - the new schedule/calendar layout this script exercises - in one
+# step, rather than the three "Previous Plot Layout" steps from
+# plotLayoutIndex's own default of 0 this used to take
+# (0 -> -1 -> -2 -> -3, PLOT_SETUP_MODE_COUNT's own -3..8 range,
+# viewport2D.pde).
+Schedule Plot Layout
+
+# A frame for the layout switch to actually redraw before capturing it
+# (requestStudyRedraw(), same as every other STUDY redraw in this
+# codebase).
+=======
+
+# Captured BEFORE "Enlarge Time Viewport" below, in the STUDY board's
+# own default (non-enlarged) framing - the regular 2D+3D+Map quarter-
+# pane split, not the full window. setupPlot_schedule() (viewport2D.pde)
+# treats this differently from the enlarged case: plotImpact()'s own
+# solar-on-sphere panel is dropped entirely (enlarged-view-only now),
+# and plotGantt() itself compresses to fit the roughly-half-height
+# budget that leaves, with plotHourly()'s own temperature panel still
+# anchored exactly where every other layout's own non-enlarged case
+# already puts it.
+REC.png schedule_calendar_strip_viewport2d_default
+
+# "Enlarge Time Viewport" (viewLayout 2, UI_setTo_Viewport(),
 # uiSetTo.pde) gives the STUDY plot board the whole window instead of
 # its own quarter-pane default, the same "enlarge before capturing"
 # technique fxy_phase_ratio.svs's/tiling_area.svs's own ENLARGE3D
 # comments explain for the 3D viewport.
 Enlarge Time Viewport
-Previous Plot Layout
-Previous Plot Layout
-Previous Plot Layout
 
-# Both the pane resize above and the plot-layout change only actually
-# redraw on their own next frame (requestStudyRedraw(), same as every
-# other STUDY redraw in this codebase) - another divider here, not
-# combined with the one above, so REC.png below captures the fully
-# switched-over, fully redrawn frame rather than a stale one.
+# The pane resize above only actually redraws on its own next frame -
+# another divider here, not combined with the one above, so REC.png
+# below captures the fully switched-over, fully redrawn frame rather
+# than a stale one.
 =======
 
 REC.png schedule_calendar_strip_viewport2d

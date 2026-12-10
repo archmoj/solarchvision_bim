@@ -2013,19 +2013,6 @@ class STUDY {
     float sx_Plot = 100.0 * this.horizontalUnitScale * this.view_S;
     float sy_Plot = -1.0 * this.verticalUnitScale * this.view_S;
 
-    // Kept/restored around the one plotImpact() call below, same
-    // "temporarily override, then put back" convention
-    // setupPlot_1()/setupPlot_2()'s own viewLayout==2 branches and
-    // setupPlot_cycles() all already use for this same pair of fields -
-    // this layout's own fixed "total solar on sphere" choice shouldn't
-    // leak into whatever the person has actually selected elsewhere.
-    int keep_impactGraphIndex = this.impactGraphIndex;
-    int keep_impactTypeIndex = this.impactTypeIndex;
-    this.impactGraphIndex = impactGraphIndex_GLOBAL_ACTIVE;
-    this.plotImpact(0, -450 * this.view_S, sx_Plot, sy_Plot);
-    this.impactGraphIndex = keep_impactGraphIndex;
-    this.impactTypeIndex = keep_impactTypeIndex;
-
     // plotGantt()'s own box width is otherwise unrelated to sx_Plot - it
     // reserves its first 28% (labelW, plotGantt()'s own local constant)
     // for row labels before its date axis even starts, so a plain
@@ -2042,40 +2029,72 @@ class STUDY {
     float ganttPlotW = totalSpan / 0.72;
     float ganttX = -0.28 * ganttPlotW;
 
-    // plotGantt()'s own plotH argument was never actually read for
-    // anything but its two early-exit messages (that function's own
-    // header comment) - its real content height grows with however
-    // many WBS/Activity rows the project has, which a caller can't
-    // know in advance without either guessing (wrong more than once
-    // this session alone: too short silently draws the bottom rows
-    // UNDER plotHourly()'s own panel just below, with nothing printed
-    // to say so) or duplicating plotGantt()'s own row-height math here.
-    // Reading its RETURN value instead - the actual bottom Y_plot it
-    // drew to - means this layout's two stacked panels never overlap,
-    // regardless of how many WBS/Activities the project ends up with.
-    // Raised from -150 (measured against a rendered frame: that left a
-    // roughly 100px-tall fully blank band between plotImpact()'s own
-    // sun-path panel above and this board's own date axis - requested:
-    // use that dead space as drawing room for the Gantt board itself
-    // rather than leaving it empty) - shifting the whole board (and,
-    // via ganttContentH below, plotHourly() under it too) up by the
-    // same amount, in effect pushing that reclaimed space down to the
-    // BOTTOM of this layout's fixed camera framing, where rowH (below)
-    // can actually spend it.
-    float ganttY = -240 * this.view_S;
-    float ganttContentH = this.plotGantt(ganttX, ganttY, ganttPlotW, 0);
+    if (viewLayout == 2) {
+      // Enlarged view - the STUDY plot board has the whole window, so
+      // plotImpact()'s own solar-on-sphere panel (optional - only drawn
+      // here, never in the default/narrow case below) and plotGantt()
+      // itself both draw at their natural, uncompressed size, with
+      // plotHourly() positioned from plotGantt()'s own RETURN value
+      // (the actual bottom Y_plot it drew to - this function's own
+      // plotH argument is never read for anything else, see its header
+      // comment) so the two stacked panels never overlap regardless of
+      // how many WBS/Activities the project ends up with.
+      int keep_impactGraphIndex = this.impactGraphIndex;
+      int keep_impactTypeIndex = this.impactTypeIndex;
+      this.impactGraphIndex = impactGraphIndex_GLOBAL_ACTIVE;
+      this.plotImpact(0, -450 * this.view_S, sx_Plot, sy_Plot);
+      this.impactGraphIndex = keep_impactGraphIndex;
+      this.impactTypeIndex = keep_impactTypeIndex;
 
-    // plotHourly()'s own y_Plot is its DATA area's anchor, not its
-    // visual top - drawTimeGrid()'s own day-header row (drawDayHeader(),
-    // this file) draws ABOVE that anchor, same as drawColumnRangeTitle()'s
-    // own title row above that again, so plain "end of Gantt + a small
-    // gap" still let that header row collide with the Gantt's own last
-    // rows. 160*view_S clears both (drawDayHeader()'s own
-    // "1.4*sx_Plot/horizontalUnitScale" offset above y_Plot, which
-    // reduces to 140*view_S regardless of horizontalUnitScale, plus a
-    // visible gap).
-    float hourlyMargin = 160 * this.view_S;
-    this.plotHourly(0, ganttY + ganttContentH + hourlyMargin, sx_Plot, sy_Plot);
+      // Raised from -150 (measured against a rendered frame: that left
+      // a roughly 100px-tall fully blank band between plotImpact()'s
+      // own sun-path panel above and this board's own date axis -
+      // requested: use that dead space as drawing room for the Gantt
+      // board itself rather than leaving it empty) - shifting the
+      // whole board (and, via ganttContentH below, plotHourly() under
+      // it too) up by the same amount, in effect pushing that
+      // reclaimed space down to the BOTTOM of this layout's fixed
+      // camera framing, where rowH (plotGantt(), this file) can
+      // actually spend it.
+      float ganttY = -240 * this.view_S;
+      float ganttContentH = this.plotGantt(ganttX, ganttY, ganttPlotW, 0);
+
+      // plotHourly()'s own y_Plot is its DATA area's anchor, not its
+      // visual top - drawTimeGrid()'s own day-header row
+      // (drawDayHeader(), this file) draws ABOVE that anchor, same as
+      // drawColumnRangeTitle()'s own title row above that again, so
+      // plain "end of Gantt + a small gap" still let that header row
+      // collide with the Gantt's own last rows. 160*view_S clears both
+      // (drawDayHeader()'s own "1.4*sx_Plot/horizontalUnitScale" offset
+      // above y_Plot, which reduces to 140*view_S regardless of
+      // horizontalUnitScale, plus a visible gap).
+      float hourlyMargin = 160 * this.view_S;
+      this.plotHourly(0, ganttY + ganttContentH + hourlyMargin, sx_Plot, sy_Plot);
+    } else {
+      // Default (non-enlarged) view - the regular 2D+3D+Map quarter-
+      // pane split, with roughly half the vertical room the enlarged
+      // case above gets. plotImpact()'s own solar-on-sphere panel is
+      // dropped here entirely (requested: that panel is optional, and
+      // belongs to the enlarged view only - there's no room left for a
+      // third stacked panel on top of both the Gantt and the
+      // temperature graph in this narrower pane), and plotHourly()
+      // stays at the exact same fixed y every OTHER layout's own
+      // non-enlarged case already uses (150*view_S - see
+      // setupPlot_0()'s own non-enlarged plotHourly() call, for
+      // instance) rather than following plotGantt()'s own return value
+      // the way the enlarged branch above does - so the temperature
+      // graph never moves regardless of how this board's own row count
+      // changes, and plotGantt() itself has to compress (its own plotH
+      // argument, read for exactly this when it's > 0 - see that
+      // function's own header comment) to fit whatever fixed budget is
+      // actually left above it instead.
+      float hourlyY = 150 * this.view_S;
+      float hourlyMargin = 160 * this.view_S; // same clearance the enlarged branch's own hourlyMargin reserves, just subtracted from a fixed budget here instead of added to a dynamic one
+      float ganttY = -450 * this.view_S; // same distance above hourlyY this layout's own enlarged case keeps relative to plotImpact()'s old position - with no solar panel of its own to share that space with here, the Gantt gets all of it
+      float ganttBudgetH = (hourlyY - hourlyMargin) - ganttY;
+      this.plotGantt(ganttX, ganttY, ganttPlotW, ganttBudgetH);
+      this.plotHourly(0, hourlyY, sx_Plot, sy_Plot);
+    }
 
     TIME.beginDay = keep_TIME_beginDay;
     this.dayIncrement = keep_dayIncrement;
@@ -2310,6 +2329,25 @@ class STUDY {
     this.graphics.textAlign(CENTER, CENTER);
     int runStart = dayFirst;
     int runReason = allCalendars.classifyDayForDisplay(allDefaultCalendarIndex, dayFirst);
+    // Every run's own rect is still filled immediately, below, in this
+    // one left-to-right walk - only each run's own LABEL is deferred,
+    // collected here instead (two parallel lists, WEEKEND's own runs
+    // kept apart from every other reason's), so the two label-placement
+    // passes further below can give WEEKEND - by far the most frequent
+    // reason, and the one every other reason already implies isn't a
+    // plain working day without needing its own repeated caption - the
+    // LOWEST placement priority instead of whichever rect a plain
+    // left-to-right sweep happened to reach first. A year-long
+    // project's own compressed date axis packs far more alternating
+    // runs into the same width than the ~17-day scripts this strip was
+    // first built against ever did, where a single greedy sweep was
+    // still fine - dense enough here that "Weekend" (recurring roughly
+    // weekly) would otherwise claim almost every gap first and crowd
+    // out the rarer, more informative "Freeze Risk"/"Heat Risk"/
+    // "Holiday"/etc. labels this whole feature exists to show.
+    ArrayList<float[]> weekendRunX = new ArrayList<float[]>();
+    ArrayList<float[]> otherRunX = new ArrayList<float[]>();
+    ArrayList<String> otherRunLabel = new ArrayList<String>();
     for (int d = dayFirst + 1; d <= dayLast + 1; d++) {
       int reason = (d <= dayLast) ? allCalendars.classifyDayForDisplay(allDefaultCalendarIndex, d) : (runReason + 1);
       if (reason != runReason) {
@@ -2319,12 +2357,55 @@ class STUDY {
           this.graphics.noStroke();
           this.graphics.fill(scheduleDisplayColor(runReason));
           this.graphics.rect(x0, stripY0, max(x1 - x0, 1), stripH);
-          this.graphics.fill(0);
-          this.graphics.text(scheduleDisplayLabel(runReason), (x0 + x1) / 2.0, stripLabelY);
+          if (runReason == Calendars.DISPLAY_WEEKEND) {
+            weekendRunX.add(new float[]{x0, x1});
+          } else {
+            otherRunX.add(new float[]{x0, x1});
+            otherRunLabel.add(scheduleDisplayLabel(runReason));
+          }
         }
         runStart = d;
         runReason = reason;
       }
+    }
+    this.graphics.fill(0);
+    // Pass 1: every non-WEEKEND run's own label, in date order, hidden
+    // only against ANOTHER SUCH label already drawn just before it
+    // (lastLabelRightX) - unchanged from a plain greedy left-to-right
+    // sweep, since this pass alone is exactly that.
+    float lastLabelRightX = Float.NEGATIVE_INFINITY;
+    ArrayList<float[]> claimedX = new ArrayList<float[]>();
+    for (int i = 0; i < otherRunX.size(); i++) {
+      float[] xs = otherRunX.get(i);
+      float labelCenterX = (xs[0] + xs[1]) / 2.0;
+      float labelHalfW = this.graphics.textWidth(otherRunLabel.get(i)) / 2.0;
+      if (labelCenterX - labelHalfW > lastLabelRightX) {
+        this.graphics.text(otherRunLabel.get(i), labelCenterX, stripLabelY);
+        lastLabelRightX = labelCenterX + labelHalfW;
+        claimedX.add(new float[]{labelCenterX - labelHalfW, lastLabelRightX});
+      }
+    }
+    // Pass 2: "Weekend" labels fill in whatever gaps pass 1 left -
+    // hidden against EVERY label pass 1 already claimed (not just its
+    // own immediately preceding "Weekend", the way pass 1's own
+    // single-tracker check works), since a "Weekend" run sitting
+    // between two labeled non-WEEKEND runs can otherwise still overlap
+    // one of them despite never colliding with another "Weekend".
+    String weekendLabel = scheduleDisplayLabel(Calendars.DISPLAY_WEEKEND);
+    float weekendHalfW = this.graphics.textWidth(weekendLabel) / 2.0;
+    lastLabelRightX = Float.NEGATIVE_INFINITY;
+    for (float[] xs : weekendRunX) {
+      float labelCenterX = (xs[0] + xs[1]) / 2.0;
+      float left = labelCenterX - weekendHalfW;
+      float right = labelCenterX + weekendHalfW;
+      if (left <= lastLabelRightX) continue;
+      boolean collides = false;
+      for (float[] c : claimedX) {
+        if (left < c[1] && right > c[0]) { collides = true; break; }
+      }
+      if (collides) continue;
+      this.graphics.text(weekendLabel, labelCenterX, stripLabelY);
+      lastLabelRightX = right;
     }
     Y_plot = stripLabelY + 12 * this.view_S;
 
@@ -2392,8 +2473,35 @@ class STUDY {
     // label never starts out guaranteed to overlap a box this same row
     // already drew for itself.
     float[] barTopForLabel = new float[allActivities.num];
-    float barH = 10 * this.view_S;
-    float rowH = 24 * this.view_S; // raised from 20 now that ganttY (above) reclaims the dead space that used to sit above this whole board - more breathing room between rows' own labels, still comfortably inside plotHourly()'s own unchanged position below (hourlyMargin, unchanged, is measured from THIS function's own return value, so it always clears however tall the rows below actually end up)
+
+    // plotH, unused everywhere else in this function (this function's
+    // own header comment explains why: every OTHER position comes from
+    // Y_plot's own running total, not a guessed height) - its one job
+    // is this: when a caller actually has a fixed height budget to fit
+    // inside (plotH > 0 - setupPlot_schedule()'s own default/non-
+    // enlarged case, which keeps plotHourly() fixed in place rather
+    // than following this function's own return value the way the
+    // enlarged case does), every row/bar/label/connector size below
+    // (rowH, barH, every font size, every padding) scales down together
+    // by vS in place of this.view_S, so the whole board actually fits
+    // that budget instead of running past it - down to a 50% floor, so
+    // a very tall project's rows never shrink past legibility. The
+    // calendar-strip header above this point is deliberately NOT
+    // rescaled - Y_plot already holds exactly how much of plotH that
+    // fixed-size header consumed, so what's left (avail) is this budget
+    // divided across the rows themselves only.
+    float vS = this.view_S;
+    if (plotH > 0 && rows.size() > 0) {
+      float avail = plotH - Y_plot;
+      float naturalRowH = 24 * this.view_S;
+      float fitRowH = avail / rows.size();
+      if (avail > 0 && fitRowH < naturalRowH) {
+        vS = this.view_S * max(fitRowH / naturalRowH, 0.5);
+      }
+    }
+
+    float barH = 10 * vS;
+    float rowH = 24 * vS; // raised from 20 (now that ganttY, setupPlot_schedule(), reclaims the dead space that used to sit above this whole board) when vS == this.view_S (the enlarged view's own unconstrained case) - scaled down with everything else above via vS when a caller is fitting this into a fixed budget instead
 
     // Every left-column row label actually drawn below (WBS/bucket rows,
     // plus any Activity with no live bar to put its own name on
@@ -2407,7 +2515,7 @@ class STUDY {
     float[] leftLabelX1 = new float[rows.size()];
     float[] leftLabelY0 = new float[rows.size()];
     float[] leftLabelY1 = new float[rows.size()];
-    this.graphics.textSize(20 * this.view_S); // every row label and bar label on this board shares this one size, so this single ascent/descent measurement (textLineH, below) holds for all of them
+    this.graphics.textSize(20 * vS); // every row label and bar label on this board shares this one size, so this single ascent/descent measurement (textLineH, below) holds for all of them
     float textLineH = this.graphics.textAscent() + this.graphics.textDescent();
 
     CriticalPathResult cp = UI_rollout.criticalPathResult;
@@ -2417,7 +2525,7 @@ class STUDY {
       Y_plot += rowH;
       float rowYc = rowY0 + rowH / 2.0;
 
-      float indent = row.depth * 12 * this.view_S;
+      float indent = row.depth * 12 * vS;
       // Font size matches every other text on this board (20*view_S -
       // the calendar-strip labels, the date axis, "As-Of") rather than
       // its own smaller size - requested: these were reading small
@@ -2429,7 +2537,7 @@ class STUDY {
       // left, move Activity names onto their own bars).
       if (!row.kind.equals("activity")) {
         this.graphics.fill(color(90));
-        this.graphics.textSize(20 * this.view_S);
+        this.graphics.textSize(20 * vS);
         // Right-aligned, ending just before the date axis (axisX0),
         // rather than left-aligned starting at this row's own indent -
         // indent sits in the same deeply-negative local-x territory
@@ -2453,11 +2561,11 @@ class STUDY {
         // read the camera's own actual zoom/pan to measure this
         // exactly, hence a measured constant rather than a derived
         // one).
-        float availLabelW = max(axisX0 * 0.30 - indent, 40 * this.view_S);
+        float availLabelW = max(axisX0 * 0.30 - indent, 40 * vS);
         this.graphics.textAlign(RIGHT, CENTER);
         String shownWbs = truncateToWidth(row.label, availLabelW);
-        this.graphics.text(shownWbs, axisX0 - 6 * this.view_S - indent, rowYc);
-        leftLabelX1[leftLabelCount] = axisX0 - 6 * this.view_S - indent;
+        this.graphics.text(shownWbs, axisX0 - 6 * vS - indent, rowYc);
+        leftLabelX1[leftLabelCount] = axisX0 - 6 * vS - indent;
         leftLabelX0[leftLabelCount] = leftLabelX1[leftLabelCount] - this.graphics.textWidth(shownWbs);
         leftLabelY0[leftLabelCount] = rowYc - textLineH / 2.0;
         leftLabelY1[leftLabelCount] = rowYc + textLineH / 2.0;
@@ -2484,7 +2592,7 @@ class STUDY {
       if (!(b1s == 0 && b1f == 0)) {
         b1x0 = axisX0 + ganttXFraction(min(b1s, b1f), range) * axisW;
         b1x1 = axisX0 + ganttXFraction(max(b1s, b1f), range) * axisW;
-        b1y = rowYc + barH / 2.0 + 1 * this.view_S; // the baseline rect's own TOP edge - right under the live bar above, so the variance line below reads as belonging to it
+        b1y = rowYc + barH / 2.0 + 1 * vS; // the baseline rect's own TOP edge - right under the live bar above, so the variance line below reads as belonging to it
         b1HasBar = true;
         this.graphics.strokeWeight(1);
         this.graphics.stroke(150, 150, 220);
@@ -2497,7 +2605,7 @@ class STUDY {
       if (!(b2s == 0 && b2f == 0)) {
         b2x0 = axisX0 + ganttXFraction(min(b2s, b2f), range) * axisW;
         b2x1 = axisX0 + ganttXFraction(max(b2s, b2f), range) * axisW;
-        b2y = rowYc - barH / 2.0 - 1 * this.view_S; // the baseline2 rect's own BOTTOM edge - right above the live bar below, so the variance line above reads as belonging to it
+        b2y = rowYc - barH / 2.0 - 1 * vS; // the baseline2 rect's own BOTTOM edge - right above the live bar below, so the variance line above reads as belonging to it
         b2HasBar = true;
         this.graphics.strokeWeight(1);
         this.graphics.stroke(150, 200, 150);
@@ -2511,7 +2619,7 @@ class STUDY {
       if (!(ss == 0 && sf == 0)) {
         float x0 = axisX0 + ganttXFraction(min(ss, sf), range) * axisW;
         float x1 = axisX0 + ganttXFraction(max(ss, sf), range) * axisW;
-        float w = max(x1 - x0, 2 * this.view_S);
+        float w = max(x1 - x0, 2 * vS);
 
         boolean critical = (cp != null && !cp.hasCycle && a < cp.num && cp.critical[a]);
         this.graphics.strokeWeight(1);
@@ -2584,12 +2692,12 @@ class STUDY {
         // is the only place left to show it at all, same truncated/
         // right-aligned treatment the WBS rows above use.
         this.graphics.fill(0);
-        this.graphics.textSize(20 * this.view_S);
-        float availLabelW = max(axisX0 * 0.30 - indent, 40 * this.view_S);
+        this.graphics.textSize(20 * vS);
+        float availLabelW = max(axisX0 * 0.30 - indent, 40 * vS);
         this.graphics.textAlign(RIGHT, CENTER);
         String shownNoBar = truncateToWidth(row.label, availLabelW);
-        this.graphics.text(shownNoBar, axisX0 - 6 * this.view_S - indent, rowYc);
-        leftLabelX1[leftLabelCount] = axisX0 - 6 * this.view_S - indent;
+        this.graphics.text(shownNoBar, axisX0 - 6 * vS - indent, rowYc);
+        leftLabelX1[leftLabelCount] = axisX0 - 6 * vS - indent;
         leftLabelX0[leftLabelCount] = leftLabelX1[leftLabelCount] - this.graphics.textWidth(shownNoBar);
         leftLabelY0[leftLabelCount] = rowYc - textLineH / 2.0;
         leftLabelY1[leftLabelCount] = rowYc + textLineH / 2.0;
@@ -2613,8 +2721,8 @@ class STUDY {
     // label like that is meant to stay recoverable later (by zooming
     // into the board, or a future hover tooltip), unlike a truncated
     // name, which would not reliably stay legible either way.
-    this.graphics.textSize(20 * this.view_S);
-    float labelPad = 4 * this.view_S;
+    this.graphics.textSize(20 * vS);
+    float labelPad = 4 * vS;
     for (int a = 0; a < allActivities.num; a++) {
       if (!rowHasBar[a]) continue;
       String label = scheduleExplorerActivityLabel(a);
@@ -2688,6 +2796,31 @@ class STUDY {
       float fromY = rowCenterY[fromAct];
       float toY = rowCenterY[dest];
 
+      // A short straight lead-in/lead-out stub at each bar's own true
+      // edge, the same length as the arrowhead itself (ah, below) -
+      // requested: the half-circle loops and S-curves below should
+      // attach to the END of a small straight line, rather than
+      // directly to the bar's own corner. Curves/loops themselves are
+      // drawn between curveFromX/curveToX, not fromX/toX, with this
+      // stub bridging the small remaining gap back to the true bar
+      // edge on each end.
+      float stubLen = 14 * vS; // matches ah, below - the same "ah" constant, just not yet in scope this early
+      float gap = toX - fromX;
+      // Forward links only: keep the curve's own start before its own
+      // end even when the two bars sit closer together than 2 stub
+      // lengths, rather than letting the inset flip them past each
+      // other (the exact inversion this whole connector shape was
+      // built to avoid in the first place - see this loop's own
+      // "backward" branch below).
+      float stubFrom = (gap > 0) ? min(stubLen, max(gap / 2.0 - 1, 0)) : stubLen;
+      float stubTo = stubFrom;
+      float curveFromX = fromX + stubFrom;
+      float curveToX = toX - stubTo;
+      this.graphics.strokeWeight(1);
+      this.graphics.stroke(100);
+      this.graphics.line(fromX, fromY, curveFromX, fromY);
+      this.graphics.line(curveToX, toY, toX, toY);
+
       // S-curve connector - a cubic Bezier whose two control points sit
       // at the SAME Y as each endpoint, offset only in X (both at the
       // horizontal midpoint) - the standard Gantt-chart "leaves its
@@ -2725,47 +2858,47 @@ class STUDY {
       boolean backward = toX <= fromX;
       float ang;
       if (!backward) {
-        float midX = (fromX + toX) / 2.0;
+        float midX = (curveFromX + curveToX) / 2.0;
         this.graphics.noFill();
         this.graphics.strokeWeight(1);
         this.graphics.stroke(100);
-        this.graphics.bezier(fromX, fromY, midX, fromY, midX, toY, toX, toY);
-        ang = (toX >= midX) ? 0 : PI;
+        this.graphics.bezier(curveFromX, fromY, midX, fromY, midX, toY, curveToX, toY);
+        ang = (curveToX >= midX) ? 0 : PI;
       } else {
-        float r = 8 * this.view_S; // loop radius - clears barH/2 (5*view_S) with a margin, well inside the half-row-spacing (9*view_S) to the next row
+        float r = 8 * vS; // loop radius - clears barH/2 (5*view_S) with a margin, well inside the half-row-spacing (9*view_S) to the next row
         float k = 0.5522847498f; // standard cubic-Bezier circle-approximation constant
         int turnDir = (toY >= fromY) ? 1 : -1;
 
-        // Source loop: (fromX,fromY) -> P1, bulging to the right (away
-        // from the source bar, which ends at fromX), via the circle's
-        // own rightmost point R1.
+        // Source loop: (curveFromX,fromY) -> P1, bulging to the right
+        // (away from the source bar, which ends at curveFromX via its
+        // own stub above), via the circle's own rightmost point R1.
         float c1y = fromY + turnDir * r;
-        float p1x = fromX, p1y = fromY + turnDir * 2 * r;
-        float r1x = fromX + r, r1y = c1y;
+        float p1x = curveFromX, p1y = fromY + turnDir * 2 * r;
+        float r1x = curveFromX + r, r1y = c1y;
 
-        // Destination loop: P2 -> (toX,toY), bulging to the left (away
-        // from the destination bar, which starts at toX), via the
-        // circle's own leftmost point L2.
+        // Destination loop: P2 -> (curveToX,toY), bulging to the left
+        // (away from the destination bar, which starts at curveToX via
+        // its own stub above), via the circle's own leftmost point L2.
         float c2y = toY - turnDir * r;
-        float p2x = toX, p2y = toY - turnDir * 2 * r;
-        float l2x = toX - r, l2y = c2y;
+        float p2x = curveToX, p2y = toY - turnDir * 2 * r;
+        float l2x = curveToX - r, l2y = c2y;
 
         this.graphics.noFill();
         this.graphics.strokeWeight(1);
         this.graphics.stroke(100);
         // Source loop, two quarter-circle Beziers (A->R1->P1).
-        this.graphics.bezier(fromX, fromY, fromX + r * k, fromY, r1x, r1y - turnDir * r * k, r1x, r1y);
+        this.graphics.bezier(curveFromX, fromY, curveFromX + r * k, fromY, r1x, r1y - turnDir * r * k, r1x, r1y);
         this.graphics.bezier(r1x, r1y, r1x, r1y + turnDir * r * k, p1x + r * k, p1y, p1x, p1y);
         // S-curve: P1 to P2, horizontal tangent at both ends (same shape as the forward case above).
         float midX = (p1x + p2x) / 2.0;
         this.graphics.bezier(p1x, p1y, midX, p1y, midX, p2y, p2x, p2y);
         // Destination loop, two quarter-circle Beziers (P2->L2->B).
         this.graphics.bezier(p2x, p2y, p2x - r * k, p2y, l2x, l2y - turnDir * r * k, l2x, l2y);
-        this.graphics.bezier(l2x, l2y, l2x, l2y + turnDir * r * k, toX - r * k, toY, toX, toY);
+        this.graphics.bezier(l2x, l2y, l2x, l2y + turnDir * r * k, curveToX - r * k, toY, curveToX, toY);
         ang = 0; // always arrives moving in +X, flush into the destination bar's own left edge
       }
 
-      float ah = 14 * this.view_S; // arrowhead size - bumped up from the original 3*view_S (7*view_S, tried first, was still barely visible at this board's own normal viewing scale), to read clearly without zooming in
+      float ah = 14 * vS; // arrowhead size - bumped up from the original 3*view_S (7*view_S, tried first, was still barely visible at this board's own normal viewing scale), to read clearly without zooming in
       this.graphics.noStroke();
       this.graphics.fill(100);
       this.graphics.triangle(

@@ -3049,6 +3049,17 @@ void build_allActions() {
     requestStudyRedraw();
   });
 
+  // Jumps straight to plotLayoutIndex == -3 (the schedule/calendar
+  // layout, setupPlot_schedule()/plotGantt(), viewport2D.pde) from
+  // whichever layout is currently active, rather than three
+  // "Previous Plot Layout" steps from the default (0 -> -1 -> -2 -> -3)
+  // - the exact sequence every script exercising this layout used to
+  // need, spelled out as one direct action instead.
+  putAction("Schedule Plot Layout", () -> {
+    STUDY.plotLayoutIndex = -3;
+    requestStudyRedraw();
+  });
+
   putAction("Toggle Impact Summary", () -> {
     STUDY.showImpactSummary = !STUDY.showImpactSummary;
     requestStudyRedraw();
