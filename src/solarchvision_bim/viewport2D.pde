@@ -2356,22 +2356,66 @@ class STUDY {
       // horizontal midpoint) - the standard Gantt-chart "leaves its
       // row horizontally, bends through the rows between, arrives at
       // the next row horizontally" connector shape, replacing the
-      // previous plain diagonal line.
-      float midX = (fromX + toX) / 2.0;
-      this.graphics.noFill();
-      this.graphics.strokeWeight(1);
-      this.graphics.stroke(100);
-      this.graphics.bezier(fromX, fromY, midX, fromY, midX, toY, toX, toY);
+      // previous plain diagonal line. That plain S-curve alone is only
+      // safe when toX > fromX (the ordinary case - the destination
+      // bar sits to the right of where the source bar ends): the curve
+      // leaves fromX already moving away from the source bar (to the
+      // right) and arrives at toX already clear of the destination bar
+      // (coming from its own left). When toX <= fromX instead (a
+      // backward-running link - this layout's own first example is the
+      // SF link above, where the destination's Start the link reads
+      // from can sit well before the source's own Finish/Start), that
+      // same curve's control points sit BETWEEN toX and fromX, so the
+      // curve bulges back across whichever bar sits in that span, at
+      // that bar's own row height - cutting straight through it rather
+      // than passing around it.
+      //
+      // Fixed by turning 180 degrees around each bar's own corner
+      // before the S-curve ever starts, rather than handing the S-curve
+      // the bar's own edge point directly. Each turn is itself a
+      // quarter-circle-shaped Bezier - horizontal tangent at the bar's
+      // own edge (so it leaves/arrives flush, matching the forward
+      // case), vertical tangent at its own far end - that carries the
+      // line sideways by "hook" (clearing the bar horizontally) AND
+      // vertically by "turnY" (clearing the bar's own half-height,
+      // barH/2, into the open gap between this row and the next),
+      // before the S-curve itself has to double back in X. The S-curve
+      // now spans gap-point to gap-point, with a VERTICAL tangent at
+      // both its own ends (continuing smoothly out of one turn and
+      // into the other) rather than the forward case's horizontal one -
+      // so it does all of its backward-X travel at the two rows' own
+      // gap height, never at either bar's own row height.
+      boolean backward = toX <= fromX;
+      float ang;
+      if (!backward) {
+        float midX = (fromX + toX) / 2.0;
+        this.graphics.noFill();
+        this.graphics.strokeWeight(1);
+        this.graphics.stroke(100);
+        this.graphics.bezier(fromX, fromY, midX, fromY, midX, toY, toX, toY);
+        ang = (toX >= midX) ? 0 : PI;
+      } else {
+        float hook = 15 * this.view_S;
+        float turnY = 7 * this.view_S; // clears barH/2 (5*view_S) with a margin, well inside the half-row-spacing (9*view_S) to the next row
+        int turnDir = (toY >= fromY) ? 1 : -1;
+        float fromTurnX = fromX + hook;
+        float toTurnX = toX - hook;
+        float fromGapY = fromY + turnDir * turnY;
+        float toGapY = toY - turnDir * turnY;
+        float midGapY = (fromGapY + toGapY) / 2.0;
 
-      // Arrowhead angle: the curve's own tangent direction as it
-      // arrives at (toX, toY), not the old straight fromX/fromY->toX/
-      // toY angle - with both of the curve's own control points by
-      // the destination end sharing toY, that tangent is always
-      // perfectly horizontal (pointing back the way the curve came
-      // from in X), so the arrowhead sits flush with the bar it's
-      // pointing into, same as every other Gantt tool's own S-curve
-      // arrowheads.
-      float ang = (toX >= midX) ? 0 : PI;
+        this.graphics.noFill();
+        this.graphics.strokeWeight(1);
+        this.graphics.stroke(100);
+        // Turn 1: (fromX,fromY), horizontal tangent -> (fromTurnX,fromGapY), vertical tangent.
+        this.graphics.bezier(fromX, fromY, fromTurnX, fromY, fromTurnX, fromGapY, fromTurnX, fromGapY);
+        // S-curve: gap-to-gap, vertical tangent at both ends.
+        this.graphics.bezier(fromTurnX, fromGapY, fromTurnX, midGapY, toTurnX, midGapY, toTurnX, toGapY);
+        // Turn 2: (toTurnX,toGapY), vertical tangent -> (toX,toY), horizontal tangent.
+        this.graphics.bezier(toTurnX, toGapY, toTurnX, toY, toX, toY, toX, toY);
+        ang = 0; // always arrives moving in +X, flush into the destination bar's own left edge
+      }
+
       float ah = 3 * this.view_S;
       this.graphics.noStroke();
       this.graphics.fill(100);
