@@ -2113,21 +2113,45 @@ class STUDY {
 
     float Y_plot = 0;
 
-    int[] minYmd = new int[3]; allActivities.ymdFromDays((int) range[0], minYmd);
-    int[] maxYmd = new int[3]; allActivities.ymdFromDays((int) range[1], maxYmd);
+    // dayFirst/dayLast - every whole calendar day the axis spans,
+    // needed both by the per-day date labels just below and by the
+    // calendar-reason strip's own run-length loop further down.
+    int dayFirst = (int) floor(range[0]);
+    int dayLast = max(dayFirst, (int) ceil(range[1]) - 1);
 
-    // Date-range labels sized to match drawDayHeader()'s own per-column
-    // date labels (sx_Plot * 0.2 / horizontalUnitScale == 20 * view_S,
-    // the weather/impact panels' own day-label size above/below this
-    // board) rather than plotGantt()'s previous, much smaller, size -
-    // the user-reported "schedule text too small" complaint.
+    // Per-day date axis labels - one per day (thinned with the exact
+    // same spacing rule, and the same "+/-N days" merged-window suffix,
+    // drawDayHeader() (this file) uses for the weather/impact panels'
+    // own day columns above/below this board), printed with
+    // TIME.getDayText() so the wording matches those panels exactly
+    // rather than this board's own "yyyy-MM-dd" format - setupPlot_
+    // schedule() already points TIME.beginDay/dayIncrement at this same
+    // axis window before calling plotGantt(), so the day-index formula
+    // below (d - dayFirst) is exactly drawDayHeader()'s own "j" for day d.
+    //
+    // Positioned on a day-pitch computed straight from axisW/(dayLast-
+    // dayFirst) - the same integer day count setupPlot_schedule() built
+    // sx_Plot/totalSpan/ganttPlotW from - rather than through
+    // ganttXFraction(d, range) (range's own min/max come from the
+    // Activities' actual, possibly-fractional, Schedule/Baseline times,
+    // a fraction of a day off whatever integer-day span sx_Plot was
+    // sized for); that small a mismatch is invisible on bars, but
+    // compounds visibly over many day labels, crowding them slightly
+    // tighter than drawDayHeader()'s own identical-content labels below.
     Y_plot += 25 * this.view_S;
     this.graphics.fill(0);
-    this.graphics.textAlign(LEFT, CENTER);
+    this.graphics.textAlign(CENTER, CENTER);
     this.graphics.textSize(20 * this.view_S);
-    this.graphics.text(nf(minYmd[0], 4) + "-" + nf(minYmd[1], 2) + "-" + nf(minYmd[2], 2), axisX0, Y_plot - 14 * this.view_S);
-    this.graphics.textAlign(RIGHT, CENTER);
-    this.graphics.text(nf(maxYmd[0], 4) + "-" + nf(maxYmd[1], 2) + "-" + nf(maxYmd[2], 2), axisX1, Y_plot - 14 * this.view_S);
+    float sxDay = axisW / max(dayLast - dayFirst, 1);
+    int dayStep = (this.horizontalUnitScale >= 0.75) ? 1 : max(1, int(1.5 / this.horizontalUnitScale));
+    for (int d = dayFirst; d <= dayLast; d++) {
+      if (((d - dayFirst) % dayStep) != 0 && d != dayLast) continue; // thinned out, except the last day is always kept
+      float x = axisX0 + (d - dayFirst + 0.5) * sxDay;
+      this.graphics.text(TIME.getDayText((d - dayFirst) + 286 + TIME.beginDay), x, Y_plot - 14 * this.view_S);
+      if (this.daysMergedCount > 1) {
+        this.graphics.text(("±" + int(this.daysMergedCount / 2) + TIME.WORDS[2][activeLanguage] + "s"), x, Y_plot + 2 * this.view_S);
+      }
+    }
 
     this.graphics.strokeWeight(1);
     this.graphics.stroke(120);
@@ -2150,9 +2174,8 @@ class STUDY {
     // per day (a multi-year project can span thousands of days). The
     // sentinel past dayLast (runReason + 1, guaranteed to differ from
     // whatever runReason actually is, DISPLAY_WORKING==0 included)
-    // forces the final run to flush unconditionally.
-    int dayFirst = (int) floor(range[0]);
-    int dayLast = max(dayFirst, (int) ceil(range[1]) - 1);
+    // forces the final run to flush unconditionally. dayFirst/dayLast
+    // were already computed above, for the per-day date axis labels.
     // Every labeled run's own name is printed below its rect, centered
     // within that run's own span - scheduleDisplayLabel() (just above
     // scheduleDisplayColor()) is the one function both this loop and
