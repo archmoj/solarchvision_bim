@@ -2119,6 +2119,38 @@ class STUDY {
     return "";
   }
 
+  // Truncates a row label (with a trailing "…") to fit within maxW
+  // pixels at this.graphics' own CURRENT textSize - plotGantt()'s own
+  // row-label column (labelW, just below) sits mostly to the LEFT of
+  // this whole board's own local x=0 (ganttX's own header comment in
+  // setupPlot_schedule() explains why: aligning the date axis with the
+  // weather panels' above/below it pushes the label column into
+  // negative local-x territory), and a long WBS/Activity name (often
+  // 40+ characters, this script's own longest with its "(N%)"
+  // completion suffix included) drawn at its own natural width
+  // overflows that column by far more than a short axis-value label
+  // (the only other text sharing that same territory, drawTimeGrid()'s
+  // own y-axis numbers) ever would - left untruncated, most of a long
+  // name's own text fell entirely off whatever's actually visible,
+  // leaving only its last few characters in view. Caller measures its
+  // OWN available width (maxW) from whatever it actually knows about
+  // this row - here, the distance from this row's own indent to
+  // axisX0, since that is this column's own declared budget even
+  // though only part of it, in turn, ends up on-screen. Removes one
+  // character at a time rather than computing a split position
+  // directly, since textWidth() is itself irregular per character
+  // (kerning, variable-width glyphs) - cheap enough for a row count
+  // this script's own scale actually reaches.
+  String truncateToWidth (String s, float maxW) {
+    if (this.graphics.textWidth(s) <= maxW) return s;
+    String ellipsis = "…";
+    for (int n = s.length() - 1; n > 0; n--) {
+      String candidate = s.substring(0, n) + ellipsis;
+      if (this.graphics.textWidth(candidate) <= maxW) return candidate;
+    }
+    return ellipsis;
+  }
+
   // Draws the same project-wide Activity timeline drawScheduleGanttTab()
   // (uiRollout.pde) draws on the Schedule tab, onto this.graphics as a
   // plot board instead of the rollout panel - same bars/As-Of
@@ -2287,17 +2319,30 @@ class STUDY {
     }
     Y_plot = stripLabelY + 12 * this.view_S;
 
-    // As-Of Date line, same as drawScheduleGanttTab()'s own.
-    if (scheduleAsOfDate != 0) {
-      float asOfX = axisX0 + ganttXFraction(scheduleAsOfDate, range) * axisW;
+    // As-Of Date marker - label text sized the same as the calendar-
+    // reason strip's own labels just above it (20*view_S, "Weekend"/
+    // "Forecast Block"/etc.), not a smaller size of its own, so the
+    // two read as one consistent row of captions rather than the
+    // As-Of one looking undersized next to them. The line itself
+    // (asOfLineX/asOfLineTop, carried past this block) is drawn once
+    // the row loop below has run, not here - this point is only this
+    // line's own TOP; its actual bottom depends on how many WBS/
+    // Activity rows the project ends up with, same reason
+    // plotGantt()'s own header comment gives for reading
+    // ganttContentH back from this function rather than it being
+    // known in advance.
+    float asOfLineX = 0;
+    boolean drawAsOfLine = (scheduleAsOfDate != 0);
+    if (drawAsOfLine) {
+      asOfLineX = axisX0 + ganttXFraction(scheduleAsOfDate, range) * axisW;
       this.graphics.strokeWeight(1);
       this.graphics.stroke(0, 0, 200);
-      this.graphics.line(asOfX, Y_plot, asOfX, Y_plot + 6 * this.view_S);
+      this.graphics.line(asOfLineX, Y_plot, asOfLineX, Y_plot + 6 * this.view_S);
       this.graphics.fill(0, 0, 200);
       this.graphics.textAlign(CENTER, CENTER);
-      this.graphics.textSize(16 * this.view_S);
-      this.graphics.text("As-Of", asOfX, Y_plot + 14 * this.view_S);
-      Y_plot += 20 * this.view_S;
+      this.graphics.textSize(20 * this.view_S);
+      this.graphics.text("As-Of", asOfLineX, Y_plot + 16 * this.view_S);
+      Y_plot += 26 * this.view_S;
     }
 
     // Resource Overallocation day-ticks, same as drawScheduleGanttTab()'s own -
@@ -2317,6 +2362,7 @@ class STUDY {
     if (overDays.size() > 0) Y_plot += 9 * this.view_S;
 
     Y_plot += 6 * this.view_S;
+    float asOfLineTop = Y_plot; // the row area's own top - where the As-Of split line (drawn after the row loop below, once its own bottom is known too) actually starts
 
     float[] rowCenterY = new float[allActivities.num];
     boolean[] rowHasBar = new boolean[allActivities.num];
@@ -2332,9 +2378,32 @@ class STUDY {
 
       float indent = row.depth * 12 * this.view_S;
       this.graphics.fill(row.kind.equals("activity") ? 0 : color(90));
-      this.graphics.textAlign(LEFT, CENTER);
       this.graphics.textSize((row.kind.equals("activity") ? 13 : 14) * this.view_S);
-      this.graphics.text(row.label, indent, rowYc);
+      // Right-aligned, ending just before the date axis (axisX0),
+      // rather than left-aligned starting at this row's own indent -
+      // indent sits in the same deeply-negative local-x territory
+      // axisX0's own header comment (plotGantt()'s own x_Plot argument,
+      // -0.28 of its box width, set in setupPlot_schedule()) explains
+      // the whole label column was pushed into to align this board's
+      // date axis with the weather panels' above/below it, so text
+      // drawn there never reached the actually-visible part of the
+      // window at all (confirmed against a rendered frame of this very
+      // script: a debug marker at local x=0 never appeared anywhere in
+      // the output, while one near axisX0 landed on-screen as
+      // expected) - only text ending close to axisX0 itself has any
+      // chance of landing in view. Truncated (truncateToWidth(), just
+      // above) to roughly the fraction of this whole labelW column
+      // that camera actually shows on screen at its own default zoom -
+      // about 0.30 of labelW (axisX0's own value), the same rendered
+      // frame's own measurement - rather than labelW's own full width,
+      // which still overflows well past the window's own left edge for
+      // most WBS/Activity names even right-aligned (this function has
+      // no way to read the camera's own actual zoom/pan to measure
+      // this exactly, hence a measured constant rather than a derived
+      // one).
+      float availLabelW = max(axisX0 * 0.30 - indent, 40 * this.view_S);
+      this.graphics.textAlign(RIGHT, CENTER);
+      this.graphics.text(truncateToWidth(row.label, availLabelW), axisX0 - 6 * this.view_S - indent, rowYc);
 
       if (!row.kind.equals("activity")) continue;
       int a = row.index;
@@ -2441,6 +2510,20 @@ class STUDY {
         rowCenterY[a] = rowYc;
         rowHasBar[a] = true;
       }
+    }
+
+    // As-Of Date line - now that the row loop above has run, Y_plot
+    // holds the actual bottom of the last WBS/Activity row, so the
+    // line can run the row area's own full height (asOfLineTop,
+    // captured just before that loop started) rather than the short
+    // tick-mark-only version this used to be - splitting every row's
+    // own bar into what's before/after the As-Of date the way the
+    // name "As-Of" is meant to read, not just flagging the date along
+    // the axis above them.
+    if (drawAsOfLine) {
+      this.graphics.strokeWeight(1);
+      this.graphics.stroke(0, 0, 200);
+      this.graphics.line(asOfLineX, asOfLineTop, asOfLineX, Y_plot);
     }
 
     // Dependency arrows, same as drawScheduleGanttTab()'s own.
