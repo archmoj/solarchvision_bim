@@ -2053,7 +2053,16 @@ class STUDY {
     // Reading its RETURN value instead - the actual bottom Y_plot it
     // drew to - means this layout's two stacked panels never overlap,
     // regardless of how many WBS/Activities the project ends up with.
-    float ganttY = -150 * this.view_S;
+    // Raised from -150 (measured against a rendered frame: that left a
+    // roughly 100px-tall fully blank band between plotImpact()'s own
+    // sun-path panel above and this board's own date axis - requested:
+    // use that dead space as drawing room for the Gantt board itself
+    // rather than leaving it empty) - shifting the whole board (and,
+    // via ganttContentH below, plotHourly() under it too) up by the
+    // same amount, in effect pushing that reclaimed space down to the
+    // BOTTOM of this layout's fixed camera framing, where rowH (below)
+    // can actually spend it.
+    float ganttY = -240 * this.view_S;
     float ganttContentH = this.plotGantt(ganttX, ganttY, ganttPlotW, 0);
 
     // plotHourly()'s own y_Plot is its DATA area's anchor, not its
@@ -2384,7 +2393,7 @@ class STUDY {
     // already drew for itself.
     float[] barTopForLabel = new float[allActivities.num];
     float barH = 10 * this.view_S;
-    float rowH = 20 * this.view_S; // tall enough for the 20*view_S row labels/bar labels below (barH itself, the bar's own drawn thickness, stays independent and unchanged)
+    float rowH = 24 * this.view_S; // raised from 20 now that ganttY (above) reclaims the dead space that used to sit above this whole board - more breathing room between rows' own labels, still comfortably inside plotHourly()'s own unchanged position below (hourlyMargin, unchanged, is measured from THIS function's own return value, so it always clears however tall the rows below actually end up)
 
     // Every left-column row label actually drawn below (WBS/bucket rows,
     // plus any Activity with no live bar to put its own name on
@@ -2756,7 +2765,7 @@ class STUDY {
         ang = 0; // always arrives moving in +X, flush into the destination bar's own left edge
       }
 
-      float ah = 3 * this.view_S;
+      float ah = 14 * this.view_S; // arrowhead size - bumped up from the original 3*view_S (7*view_S, tried first, was still barely visible at this board's own normal viewing scale), to read clearly without zooming in
       this.graphics.noStroke();
       this.graphics.fill(100);
       this.graphics.triangle(
