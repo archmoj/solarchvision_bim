@@ -2009,7 +2009,7 @@ class STUDY {
     float ganttPlotW = totalSpan / 0.72;
     float ganttX = -0.28 * ganttPlotW;
     float scale = (viewLayout == 2) ? 1.3 : 0.9;
-    this.plotGantt(ganttX, -150 * this.view_S, ganttPlotW, 220 * scale * this.view_S);
+    this.plotGantt(ganttX, -150 * this.view_S, ganttPlotW, 320 * scale * this.view_S);
 
     this.plotHourly(0, ((viewLayout == 2) ? 450 : 150) * this.view_S, sx_Plot, sy_Plot);
 

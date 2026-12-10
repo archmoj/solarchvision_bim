@@ -9,11 +9,23 @@
 # calendar_season_schedule.svs's own real climate-season +
 # live-forecast-override Calendar (so CLIMATE_SEASON/FORECAST_BLOCK/
 # FORECAST_CLEAR all actually appear in the strip, not just synthetic
-# WEEKEND/HOLIDAY) with schedule_gantt.svs's own overallocated-Resource
-# pair and Baseline-vs-live divergence (so the ported bars/baseline
-# outlines/overallocation ticks/critical-path coloring/As-Of line are
-# all visible in the same frame too) - the fullest single-screenshot
-# check of this layout's whole feature set.
+# WEEKEND/HOLIDAY) with a WBS/Activity tree adapted from
+# tower_green_schedule.svs's own 9-WBS/9-Activity plan (names and
+# FS-link structure kept as that script has them; its own 3D geometry/
+# Link Current Selection calls are dropped entirely - this layout has
+# no 3D/4D panel of its own, only the schedule board, so there is
+# nothing here for geometry to link to) - richer than this script's own
+# previous 2-WBS/3-Activity schedule, the fullest single-screenshot
+# check of this layout's whole feature set, now at a scale closer to
+# what a real project's Gantt actually looks like. Every date below is
+# compressed from tower_green_schedule.svs's own ~7-week span down to
+# this script's own forecast window (2026-11-13..2026-11-29, the real
+# bundled NAEFS fixture's own coverage) while keeping every one of that
+# script's own FS dependencies (by creation-order index, exactly as it
+# has them), and keeps this script's own existing overallocation-pair/
+# Baseline-divergence/exception-day techniques, just moved onto two of
+# the adapted schedule's own naturally-parallel Activities rather than
+# on bespoke ones invented only to demonstrate the feature.
 #
 # setupPlot_schedule() follows setupPlot_0()'s own two-panel shape (a
 # diagram on top, a plotHourly() of whatever parameter is currently
@@ -28,11 +40,11 @@
 # (Surface Air Temperature, going by this script's own baseline
 # screenshot) exactly as every other setupPlot_N() layout's own bottom
 # plot does. Both weather panels' own date window is auto-aligned to
-# this schedule's own date range (ganttDateRangeDays(), the same Nov
-# 9-28 span the Gantt board and its date-axis labels already use) every
-# time this layout draws, overriding whatever window the Days:/Hours:
-# selectors were last left on - this script doesn't set that window
-# itself, setupPlot_schedule() derives it from the schedule every time.
+# this schedule's own date range (ganttDateRangeDays(), the same span
+# the Gantt board and its date-axis labels already use) every time this
+# layout draws, overriding whatever window the Days:/Hours: selectors
+# were last left on - this script doesn't set that window itself,
+# setupPlot_schedule() derives it from the schedule every time.
 
 # Two real-clock overrides, needed before "Use NAEFS Forecast" below can
 # find the real bundled fixture by name (update_NAEFS() builds the
@@ -59,11 +71,12 @@ Hour 10
 # One Calendar, made the project's own default automatically (New
 # Calendar's own doc comment, command/README.md) - the strip below
 # reflects this one Calendar, per the design this feature was built to
-# (a shared band for the project default, not a per-Activity one). Pour
-# Footings' own range below (2026-11-20..28) already spans two ordinary
-# weekends (Nov 21-22, Nov 28) under the Calendar's plain default mask,
-# so WEEKEND needs no exercising here - one exception day added on an
-# otherwise-ordinary weekday puts HOLIDAY into the strip too.
+# (a shared band for the project default, not a per-Activity one). One
+# exception day added on an otherwise-ordinary weekday (2026-11-24 is a
+# Tuesday) puts HOLIDAY into the strip alongside whatever
+# CLIMATE_SEASON/FORECAST_BLOCK/FORECAST_CLEAR days the real
+# climate/forecast fixtures below contribute, and lands inside Install
+# Hyperboloid Facade Shell's own (baseline-slipped) range below.
 New Calendar
 SetCalendarName 0 Site Calendar
 AddCalendarExceptionDay 0 2026-11-24
@@ -80,11 +93,12 @@ GenerateClimateSeason 0 Surface Air Temperature Well-tempered below 0 Freeze Ris
 Use NAEFS Forecast
 RefineCalendarSeasonWithEnsembleForecast 0 0
 
-# A second, plain Calendar with no season - explicitly assigned to Clear
-# Site/Site Survey below instead of letting them fall back to Calendar 0
-# (which, being the project default, they'd otherwise inherit). Calendar
-# 0's own season above turned out to mark their entire Nov 9-12 range as
-# non-working (computeResourceOverallocation()'s own
+# A second, plain Calendar with no season - explicitly assigned to the
+# two overallocation-pair Activities below instead of letting them fall
+# back to Calendar 0 (which, being the project default, they'd
+# otherwise inherit). Calendar 0's own season above would otherwise mark
+# their shared Nov 18-20 overlap as non-working
+# (computeResourceOverallocation()'s own
 # "if (!allCalendars.isWorkingDay(...)) continue", resources.pde),
 # silently zeroing out the overallocation this pair exists to trigger.
 # The strip itself always reflects Calendar 0 regardless (by design -
@@ -98,58 +112,134 @@ New Resource
 SetResourceName 0 Crew A
 SetResourceMaxAvailability 0 1
 
-# WBS tree: two root nodes, each renamed right after creation -
-# schedule_gantt.svs's own comment explains why only the FIRST "New
-# Activity" after each "New Root WBS" actually lands under it.
+# WBS/Activity tree, adapted from tower_green_schedule.svs: same 9 root
+# WBS nodes, same 9 Activities (names kept verbatim), same FS-link
+# structure (every "AddLink <index> from FS 0" below names the same
+# predecessor, by creation-order index, that script's own identical
+# line names) - only the dates are this script's own, compressed to
+# fit the forecast window, and Resource/Calendar assignments are added
+# where this script's own overallocation/calendar-blocking exercises
+# need them (tower_green_schedule.svs has neither - it exercises 4D
+# geometry-linking instead, which this layout has no panel for).
 New Root WBS
-SetWbsName Site Preparation
+SetWbsName Site Works
 New Activity
-SetActivityName Clear Site
-SetActivityPlannedStart 2026-11-09
-SetActivityPlannedFinish 2026-11-12
-AssignResource 0 1
-SetActivityCalendar 1
-
-# Unassigned Activity, overlapping Clear Site's own dates and sharing its
-# Resource at the same unit count - schedule_gantt.svs's own comment on
-# why this is what Check Resource Overallocation below finds over
-# capacity (its own axis ticks on the chart).
-New Activity
-SetActivityName Site Survey
-SetActivityPlannedStart 2026-11-09
-SetActivityPlannedFinish 2026-11-12
-AssignResource 0 1
-SetActivityCalendar 1
+SetActivityName Site Survey and Clearing
+SetActivityPlannedStart 2026-11-13
+SetActivityPlannedFinish 2026-11-13
 
 New Root WBS
 SetWbsName Foundations
 New Activity
-SetActivityName Pour Footings
-SetActivityPlannedStart 2026-11-20
-SetActivityPlannedFinish 2026-11-25
+SetActivityName Pour Mat Foundation
+SetActivityPlannedStart 2026-11-14
+SetActivityPlannedFinish 2026-11-15
 AddLink 0 from FS 0
 
-# Assigns the Calendar above to Pour Footings (still the currently
-# selected Activity) so Reschedule below has to route around whatever
-# days the season/forecast override above actually blocks - exactly
-# calendar_season_schedule.svs's own assignment.
-SetActivityCalendar 0
+New Root WBS
+SetWbsName Structural Frame
+New Activity
+SetActivityName Erect Ground Floor Structure
+SetActivityPlannedStart 2026-11-16
+SetActivityPlannedFinish 2026-11-17
+AddLink 1 from FS 0
 
-# Baseline 1 captures Pour Footings' own CURRENT Planned Start/Finish,
-# then its Planned Finish is pushed out a few days - schedule_gantt.svs's
-# own technique for making the Gantt chart's thin baseline outline bar
-# and its live bar visibly diverge.
+# Erect Upper Floors and Roof Structure/Install Spiral Stair Core below
+# are this script's own overallocation pair - tower_green_schedule.svs's
+# own comment already notes the stair core "runs in parallel with the
+# structural climb above it", so sharing one Resource between them
+# (same unit count, genuinely overlapping Nov 18-20) is this test's own
+# exercise of that same parallelism, not a change to the plan's own
+# intent.
+New Root WBS
+SetWbsName Structural Frame
+New Activity
+SetActivityName Erect Upper Floors and Roof Structure
+SetActivityPlannedStart 2026-11-18
+SetActivityPlannedFinish 2026-11-20
+AddLink 2 from FS 0
+AssignResource 0 1
+SetActivityCalendar 1
+
+# Install Hyperboloid Facade Shell and Entrance Canopy is this script's
+# own baseline-divergence Activity (schedule_gantt.svs's own technique,
+# applied here exactly as tower_green_schedule.svs's own identical
+# Set Baseline 1/SetActivityPlannedFinish pair already does, just at
+# this script's own compressed dates) - left on the project's own
+# default Calendar 0, so it (and its FS-successor Erect Hyperbolic Disc
+# Roof below) are the Activities actually exercising Calendar 0's own
+# season/forecast-blocked-day routing during Reschedule, the same role
+# Pour Footings played in this script's own previous, smaller schedule.
+New Root WBS
+SetWbsName Facade
+New Activity
+SetActivityName Install Hyperboloid Facade Shell and Entrance Canopy
+SetActivityPlannedStart 2026-11-21
+SetActivityPlannedFinish 2026-11-22
+AddLink 3 from FS 0
+
+# Baseline 1 captures Install Hyperboloid Facade Shell's own CURRENT
+# Planned Start/Finish, then its Planned Finish is pushed out two days -
+# schedule_gantt.svs's own technique (and tower_green_schedule.svs's own
+# identical use of it on this same Activity) for making the Gantt
+# chart's thin baseline outline bar and its live bar visibly diverge.
+# Must happen immediately, while this Activity is still current - no
+# by-index Activity reselect command exists.
 Set Baseline 1
+SetActivityPlannedFinish 2026-11-24
+
+New Root WBS
+SetWbsName Vertical Circulation
+New Activity
+SetActivityName Install Spiral Stair Core
+SetActivityPlannedStart 2026-11-18
+SetActivityPlannedFinish 2026-11-21
+AddLink 2 from FS 0
+AssignResource 0 1
+SetActivityCalendar 1
+
+New Root WBS
+SetWbsName Rooftop and Sustainability
+New Activity
+SetActivityName Erect Hyperbolic Disc Roof, Solar Panels and Rainwater System
+SetActivityPlannedStart 2026-11-25
+SetActivityPlannedFinish 2026-11-26
+AddLink 4 from FS 0
+
+# Plant Perimeter Trees runs with generous float across most of the
+# structural phase, same as tower_green_schedule.svs's own comment on
+# this same Activity describes.
+New Root WBS
+SetWbsName Landscaping
+New Activity
+SetActivityName Plant Perimeter Trees
+SetActivityPlannedStart 2026-11-16
+SetActivityPlannedFinish 2026-11-27
+AddLink 1 from FS 0
+
+# Depends on every terminal branch (roof/solar/rainwater, spiral stair,
+# trees), same as tower_green_schedule.svs's own identical three-link
+# Final Walkthrough and Handover.
+New Root WBS
+SetWbsName Project Closeout
+New Activity
+SetActivityName Final Walkthrough and Handover
+SetActivityPlannedStart 2026-11-28
 SetActivityPlannedFinish 2026-11-28
+AddLink 6 from FS 0
+AddLink 5 from FS 0
+AddLink 7 from FS 0
 
 Compute Critical Path
 Check Resource Overallocation
 
-# As-Of Date inside Pour Footings' own (weather-extended) range, and
-# deliberately past the Nov 24 exception day above - Reschedule derives
-# every Activity's own completion from it, so the chart's completion
-# fill and its own As-Of Date vertical line both have something to show.
-SetAsOfDate 2026-11-26
+# As-Of Date mid-way through Install Hyperboloid Facade Shell's own
+# (slipped) span, same positioning tower_green_schedule.svs's own
+# identical comment describes for this same Activity - structure and
+# stair fully topped out, the facade is the visible construction
+# frontier, with the roof/solar/rainwater package, trees and closeout
+# still ahead.
+SetAsOfDate 2026-11-23
 Reschedule
 
 # Both results just above are re-run here rather than trusted from
@@ -162,20 +252,18 @@ Reschedule
 # Compute Critical Path/Check Resource Overallocation pair above is
 # already stale (silently wiped back to null) by the time it would
 # otherwise be read here. This is also true of schedule_gantt.svs's own
-# identical ordering - neither its own baseline nor the Rollout Gantt
-# tab it captures actually shows an overallocation tick either, for the
-# same reason - so re-running both here, after Reschedule rather than
-# only before it, is this script's own fix for its own goal of showing
-# every one of this layout's features in a single frame, not a
+# identical ordering - re-running both here, after Reschedule rather
+# than only before it, is this script's own fix for its own goal of
+# showing every one of this layout's features in a single frame, not a
 # divergence from an established convention elsewhere.
 Compute Critical Path
 Check Resource Overallocation
 
-# A frame to let every change above (Critical Path/Resource
-# Overallocation results, the Baseline 1 snapshot, Reschedule's own
-# completion sweep) actually settle before switching layouts and
-# capturing it - same "=" divider mechanism schedule_gantt.svs's own
-# comment explains in full.
+# A frame to let every change above (the WBS/Activity/Link tree,
+# Critical Path/Resource Overallocation results, the Baseline 1
+# snapshot, Reschedule's own completion sweep) actually settle before
+# switching layouts and capturing it - same "=" divider mechanism
+# schedule_gantt.svs's own comment explains in full.
 =======
 
 # Three "Previous Plot Layout" steps from plotLayoutIndex's own default
