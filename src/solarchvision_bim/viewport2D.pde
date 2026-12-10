@@ -2899,10 +2899,6 @@ class STUDY {
       // just its own tail end.
       float curveFromX = fromX + stubLen;
       float curveToX = toX - stubLen;
-      this.graphics.strokeWeight(1);
-      this.graphics.stroke(100);
-      this.graphics.line(fromX, fromY, curveFromX, fromY);
-      this.graphics.line(curveToX, toY, toX, toY);
 
       // S-curve connector - a cubic Bezier whose two control points sit
       // at the SAME Y as each endpoint, offset only in X (both at the
@@ -2944,14 +2940,32 @@ class STUDY {
       // same loop treatment too, not just a strictly backward one: the
       // test is now "would the two full-length stubs leave any straight
       // room between them at all", not just "which bar comes first".
+      //
+      // The whole connector - both straight stubs plus the curve/loop
+      // between them - is drawn as ONE continuous beginShape()/
+      // endShape() path, not as several separate line()/bezier() calls.
+      // Processing's default strokeCap() is ROUND, so each separately-
+      // stroked call got its own round cap at both of its own
+      // endpoints; stroking five-plus pieces of one connector
+      // independently put one of those caps at every internal joint
+      // too (stub-to-curve, and every curve segment to the next), even
+      // though the joints already matched position and tangent exactly
+      // - the overlapping caps read as a small bump right at each
+      // joint, most visible where the loop's own radius is small
+      // enough for a cap's own footprint to be a noticeable fraction of
+      // it. A single path has only its own two true end caps, at the
+      // bar edges themselves, same as before.
+      this.graphics.noFill();
+      this.graphics.strokeWeight(1);
+      this.graphics.stroke(100);
       boolean backward = curveToX <= curveFromX;
       float ang;
+      this.graphics.beginShape();
+      this.graphics.vertex(fromX, fromY);
+      this.graphics.vertex(curveFromX, fromY);
       if (!backward) {
         float midX = (curveFromX + curveToX) / 2.0;
-        this.graphics.noFill();
-        this.graphics.strokeWeight(1);
-        this.graphics.stroke(100);
-        this.graphics.bezier(curveFromX, fromY, midX, fromY, midX, toY, curveToX, toY);
+        this.graphics.bezierVertex(midX, fromY, midX, toY, curveToX, toY);
         ang = (curveToX >= midX) ? 0 : PI;
       } else {
         float r = 8 * vS; // loop radius - clears barH/2 (5*view_S) with a margin, well inside the half-row-spacing (9*view_S) to the next row
@@ -2972,20 +2986,19 @@ class STUDY {
         float p2x = curveToX, p2y = toY - turnDir * 2 * r;
         float l2x = curveToX - r, l2y = c2y;
 
-        this.graphics.noFill();
-        this.graphics.strokeWeight(1);
-        this.graphics.stroke(100);
         // Source loop, two quarter-circle Beziers (A->R1->P1).
-        this.graphics.bezier(curveFromX, fromY, curveFromX + r * k, fromY, r1x, r1y - turnDir * r * k, r1x, r1y);
-        this.graphics.bezier(r1x, r1y, r1x, r1y + turnDir * r * k, p1x + r * k, p1y, p1x, p1y);
+        this.graphics.bezierVertex(curveFromX + r * k, fromY, r1x, r1y - turnDir * r * k, r1x, r1y);
+        this.graphics.bezierVertex(r1x, r1y + turnDir * r * k, p1x + r * k, p1y, p1x, p1y);
         // S-curve: P1 to P2, horizontal tangent at both ends (same shape as the forward case above).
         float midX = (p1x + p2x) / 2.0;
-        this.graphics.bezier(p1x, p1y, midX, p1y, midX, p2y, p2x, p2y);
+        this.graphics.bezierVertex(midX, p1y, midX, p2y, p2x, p2y);
         // Destination loop, two quarter-circle Beziers (P2->L2->B).
-        this.graphics.bezier(p2x, p2y, p2x - r * k, p2y, l2x, l2y - turnDir * r * k, l2x, l2y);
-        this.graphics.bezier(l2x, l2y, l2x, l2y + turnDir * r * k, curveToX - r * k, toY, curveToX, toY);
+        this.graphics.bezierVertex(p2x - r * k, p2y, l2x, l2y - turnDir * r * k, l2x, l2y);
+        this.graphics.bezierVertex(l2x, l2y + turnDir * r * k, curveToX - r * k, toY, curveToX, toY);
         ang = 0; // always arrives moving in +X, flush into the destination bar's own left edge
       }
+      this.graphics.vertex(toX, toY);
+      this.graphics.endShape();
 
       this.graphics.noStroke();
       this.graphics.fill(100);

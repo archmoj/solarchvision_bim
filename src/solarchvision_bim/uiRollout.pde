@@ -7022,19 +7022,32 @@ class UI_rollout {
       float stubLen = ah; // matches ah
       float curveFromX = fromX + stubLen;
       float curveToX = toX - stubLen;
+
+      // The whole connector - both straight stubs plus the curve/loop
+      // between them - is now drawn as ONE continuous beginShape()/
+      // endShape() path, not as several separate line()/bezier() calls.
+      // Processing's default strokeCap() is ROUND, so each separately-
+      // stroked call got its own round cap at both of its own
+      // endpoints; stroking five-plus pieces of one connector
+      // independently put one of those caps at every internal joint
+      // too (stub-to-curve, and every curve segment to the next), even
+      // though the joints already matched position and tangent exactly
+      // - the overlapping caps read as a small bump right at each
+      // joint, most visible where the loop's own radius is small
+      // enough for a cap's own footprint to be a noticeable fraction of
+      // it. A single path has only its own two true end caps, at the
+      // bar edges themselves, same as before.
+      noFill();
       strokeWeight(1);
       stroke(100);
-      line(fromX, fromY, curveFromX, fromY);
-      line(curveToX, toY, toX, toY);
-
       boolean backward = curveToX <= curveFromX;
       float ang;
+      beginShape();
+      vertex(fromX, fromY);
+      vertex(curveFromX, fromY);
       if (!backward) {
         float midX = (curveFromX + curveToX) / 2.0;
-        noFill();
-        strokeWeight(1);
-        stroke(100);
-        bezier(curveFromX, fromY, midX, fromY, midX, toY, curveToX, toY);
+        bezierVertex(midX, fromY, midX, toY, curveToX, toY);
         ang = (curveToX >= midX) ? 0 : PI;
       } else {
         float r = 6 * this.view_S; // loop radius, scaled down from viewport2D's 8*view_S by this tab's own tighter rowH (18 vs 24*view_S there)
@@ -7049,17 +7062,16 @@ class UI_rollout {
         float p2x = curveToX, p2y = toY - turnDir * 2 * r;
         float l2x = curveToX - r, l2y = c2y;
 
-        noFill();
-        strokeWeight(1);
-        stroke(100);
-        bezier(curveFromX, fromY, curveFromX + r * k, fromY, r1x, r1y - turnDir * r * k, r1x, r1y);
-        bezier(r1x, r1y, r1x, r1y + turnDir * r * k, p1x + r * k, p1y, p1x, p1y);
+        bezierVertex(curveFromX + r * k, fromY, r1x, r1y - turnDir * r * k, r1x, r1y);
+        bezierVertex(r1x, r1y + turnDir * r * k, p1x + r * k, p1y, p1x, p1y);
         float midX = (p1x + p2x) / 2.0;
-        bezier(p1x, p1y, midX, p1y, midX, p2y, p2x, p2y);
-        bezier(p2x, p2y, p2x - r * k, p2y, l2x, l2y - turnDir * r * k, l2x, l2y);
-        bezier(l2x, l2y, l2x, l2y + turnDir * r * k, curveToX - r * k, toY, curveToX, toY);
+        bezierVertex(midX, p1y, midX, p2y, p2x, p2y);
+        bezierVertex(p2x - r * k, p2y, l2x, l2y - turnDir * r * k, l2x, l2y);
+        bezierVertex(l2x, l2y + turnDir * r * k, curveToX - r * k, toY, curveToX, toY);
         ang = 0;
       }
+      vertex(toX, toY);
+      endShape();
 
       noStroke();
       fill(100);
