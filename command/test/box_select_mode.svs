@@ -84,6 +84,26 @@
 # script set, plus the single Polyline left selected by the very last
 # BoxSelect call above).
 
+# Pins the simulated project date, needed because the final screenshot's
+# frame also happens to include the STUDY board's solar-hemisphere/
+# "Surface Air Temperature" panels (visible only incidentally, left over
+# from whatever plot layout a prior run/session state leaves active -
+# this test itself never reads or asserts anything from them). Those
+# panels draw their "±15days <Month>" column labels from
+# TIME.beginDay (TIME.convert2Date(TIME.month, TIME.day), react.pde),
+# and TIME.month/TIME.day themselves default-construct straight off
+# Processing's real-clock month()/day() (time.pde) whenever a script
+# never sets them explicitly - exactly this script's own case. Left
+# unset, the month labels/colors drawn there, and therefore this
+# script's own baseline screenshot, silently drift with whatever real
+# calendar day the test happens to run on, even though nothing about
+# BoxSelect itself is date-dependent. Explicitly setting Year/Month/Day
+# (the same fixed date several other scripts already anchor to) makes
+# the screenshot reproducible regardless of the real run date.
+Year 2026
+Month 11
+Day 13
+
 Delete all
 
 Location Longitude 0
