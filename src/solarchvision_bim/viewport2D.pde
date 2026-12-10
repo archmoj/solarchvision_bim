@@ -2367,7 +2367,7 @@ class STUDY {
     float[] rowCenterY = new float[allActivities.num];
     boolean[] rowHasBar = new boolean[allActivities.num];
     float barH = 10 * this.view_S;
-    float rowH = 18 * this.view_S;
+    float rowH = 20 * this.view_S; // tall enough for the 20*view_S row labels/bar labels below (barH itself, the bar's own drawn thickness, stays independent and unchanged)
 
     CriticalPathResult cp = UI_rollout.criticalPathResult;
 
@@ -2377,35 +2377,46 @@ class STUDY {
       float rowYc = rowY0 + rowH / 2.0;
 
       float indent = row.depth * 12 * this.view_S;
-      this.graphics.fill(row.kind.equals("activity") ? 0 : color(90));
-      this.graphics.textSize((row.kind.equals("activity") ? 13 : 14) * this.view_S);
-      // Right-aligned, ending just before the date axis (axisX0),
-      // rather than left-aligned starting at this row's own indent -
-      // indent sits in the same deeply-negative local-x territory
-      // axisX0's own header comment (plotGantt()'s own x_Plot argument,
-      // -0.28 of its box width, set in setupPlot_schedule()) explains
-      // the whole label column was pushed into to align this board's
-      // date axis with the weather panels' above/below it, so text
-      // drawn there never reached the actually-visible part of the
-      // window at all (confirmed against a rendered frame of this very
-      // script: a debug marker at local x=0 never appeared anywhere in
-      // the output, while one near axisX0 landed on-screen as
-      // expected) - only text ending close to axisX0 itself has any
-      // chance of landing in view. Truncated (truncateToWidth(), just
-      // above) to roughly the fraction of this whole labelW column
-      // that camera actually shows on screen at its own default zoom -
-      // about 0.30 of labelW (axisX0's own value), the same rendered
-      // frame's own measurement - rather than labelW's own full width,
-      // which still overflows well past the window's own left edge for
-      // most WBS/Activity names even right-aligned (this function has
-      // no way to read the camera's own actual zoom/pan to measure
-      // this exactly, hence a measured constant rather than a derived
-      // one).
-      float availLabelW = max(axisX0 * 0.30 - indent, 40 * this.view_S);
-      this.graphics.textAlign(RIGHT, CENTER);
-      this.graphics.text(truncateToWidth(row.label, availLabelW), axisX0 - 6 * this.view_S - indent, rowYc);
-
-      if (!row.kind.equals("activity")) continue;
+      // Font size matches every other text on this board (20*view_S -
+      // the calendar-strip labels, the date axis, "As-Of") rather than
+      // its own smaller size - requested: these were reading small
+      // next to the rest. Only WBS/bucket rows are actually drawn in
+      // this left-side column now - an Activity's own name moves onto
+      // (or beside, when its own bar is too narrow) its bar itself,
+      // just below, instead of competing with every WBS name for the
+      // same cramped column (requested too: keep the WBS tree on the
+      // left, move Activity names onto their own bars).
+      if (!row.kind.equals("activity")) {
+        this.graphics.fill(color(90));
+        this.graphics.textSize(20 * this.view_S);
+        // Right-aligned, ending just before the date axis (axisX0),
+        // rather than left-aligned starting at this row's own indent -
+        // indent sits in the same deeply-negative local-x territory
+        // axisX0's own header comment (plotGantt()'s own x_Plot
+        // argument, -0.28 of its box width, set in
+        // setupPlot_schedule()) explains the whole label column was
+        // pushed into to align this board's date axis with the
+        // weather panels' above/below it, so text drawn there never
+        // reached the actually-visible part of the window at all
+        // (confirmed against a rendered frame of this very script: a
+        // debug marker at local x=0 never appeared anywhere in the
+        // output, while one near axisX0 landed on-screen as expected) -
+        // only text ending close to axisX0 itself has any chance of
+        // landing in view. Truncated (truncateToWidth(), just above)
+        // to roughly the fraction of this whole labelW column that
+        // camera actually shows on screen at its own default zoom -
+        // about 0.30 of labelW (axisX0's own value), the same rendered
+        // frame's own measurement - rather than labelW's own full
+        // width, which still overflows well past the window's own
+        // left edge even right-aligned (this function has no way to
+        // read the camera's own actual zoom/pan to measure this
+        // exactly, hence a measured constant rather than a derived
+        // one).
+        float availLabelW = max(axisX0 * 0.30 - indent, 40 * this.view_S);
+        this.graphics.textAlign(RIGHT, CENTER);
+        this.graphics.text(truncateToWidth(row.label, availLabelW), axisX0 - 6 * this.view_S - indent, rowYc);
+        continue;
+      }
       int a = row.index;
 
       // Baseline bars - thin, unfilled outlines behind the live bar.
@@ -2468,6 +2479,35 @@ class STUDY {
           this.graphics.rect(x0, rowYc - barH / 2.0, w * completion, barH);
         }
 
+        // This Activity's own name (row.label, already carrying its
+        // own "(N%)" completion suffix - the same string the left-side
+        // column drew before this row moved it here) - centered ON the
+        // bar, white-on-color, when it actually fits (measured, not
+        // assumed: a one-day Activity's own bar is drawn at this
+        // function's own 2*view_S floor width regardless of how far
+        // that compresses its real duration, this script's own Site
+        // Survey and Clearing row included, and a name that long never
+        // fits inside THAT). When it doesn't, falls back to black text
+        // just past the bar's own right edge instead, same convention
+        // most Gantt tools use for a bar too narrow for its own label.
+        // Font size matches the WBS column's own (20*view_S) and every
+        // other label on this board - taller than barH itself (the
+        // bar's own drawn thickness, unrelated to its row's now-taller
+        // rowH), so this text is expected to run past the bar's own
+        // top/bottom edges a little either way, not to stay confined
+        // inside its thin rectangle.
+        this.graphics.textSize(20 * this.view_S);
+        float barLabelPad = 4 * this.view_S;
+        if (this.graphics.textWidth(row.label) + 2 * barLabelPad <= w) {
+          this.graphics.fill(255);
+          this.graphics.textAlign(CENTER, CENTER);
+          this.graphics.text(row.label, x0 + w / 2.0, rowYc);
+        } else {
+          this.graphics.fill(0);
+          this.graphics.textAlign(LEFT, CENTER);
+          this.graphics.text(row.label, x0 + w + barLabelPad, rowYc);
+        }
+
         // Baseline variance lines - a single thin horizontal line, at
         // the baseline bar's own height, from whichever of its own
         // edges (start, finish) has actually slipped, over to directly
@@ -2509,6 +2549,16 @@ class STUDY {
 
         rowCenterY[a] = rowYc;
         rowHasBar[a] = true;
+      } else {
+        // No live bar to put this Activity's own name on (its own
+        // Planned Start/Finish are both unset) - the left-side column
+        // is the only place left to show it at all, same truncated/
+        // right-aligned treatment the WBS rows above use.
+        this.graphics.fill(0);
+        this.graphics.textSize(20 * this.view_S);
+        float availLabelW = max(axisX0 * 0.30 - indent, 40 * this.view_S);
+        this.graphics.textAlign(RIGHT, CENTER);
+        this.graphics.text(truncateToWidth(row.label, availLabelW), axisX0 - 6 * this.view_S - indent, rowYc);
       }
     }
 
