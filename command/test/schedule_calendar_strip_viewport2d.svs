@@ -463,3 +463,29 @@ Enlarge Time Viewport
 =======
 
 REC.png schedule_calendar_strip_viewport2d
+
+# RecordFrame()'s own save (saveImage.pde) only actually fires one frame
+# after the "REC.png" line above sets FRAME_record_IMG, not on that same
+# frame (see this same script's own comment further up, before "Enlarge
+# Time Viewport", for the full explanation) - so a divider here, before
+# anything changes the view again, gives that save its own frame to
+# actually complete in, rather than ending up with the hover boxes below
+# baked into what this "plain" capture was meant to show.
+=======
+
+# Pin a hover point on a plain Activity bar and one on a Critical Path
+# bar (plotGantt()'s own Activity-bar hover - GanttActivityHoverBox,
+# hoverOnStudyGantt.pde) - the same "hover" command/pin mechanism
+# studies.svs already uses for its own STUDY hover coverage, pointed at
+# two of this board's own already-placed landmarks: "Pour Mat
+# Foundation (100%)" (plain blue bar) and "Legacy System Decommission
+# (64%)" (Critical Path, drawn in that bar's own red) - one of each
+# bar color this feature has to hit-test and show correctly.
+hover 380,461 550,755
+
+# A frame for both pins to actually resolve/draw before capturing them
+# (place_STUDY_hover()'s own per-frame hit-test/placement, same as
+# every other STUDY hover already covered this way).
+=======
+
+REC.png schedule_calendar_strip_viewport2d_hover

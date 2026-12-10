@@ -438,3 +438,32 @@ Enlarge Time Viewport
 =======
 
 REC.png schedule_calendar_strip_viewport2d_climate_year
+
+# RecordFrame()'s own save (saveImage.pde) only actually fires one frame
+# after the "REC.png" line above sets FRAME_record_IMG, not on that same
+# frame (see this same script's sibling schedule_calendar_strip_
+# viewport2d.svs, or the "Enlarge Time Viewport" comment further up, for
+# the full explanation) - so a divider here, before anything changes the
+# view again, gives that save its own frame to actually complete in,
+# rather than ending up with the hover boxes below baked into what this
+# "plain" capture was meant to show.
+=======
+
+# Pin a hover point on a plain Activity bar and one on a Critical Path
+# bar (plotGantt()'s own Activity-bar hover - GanttActivityHoverBox,
+# hoverOnStudyGantt.pde) - the same "hover" command/pin mechanism
+# studies.svs already uses for its own STUDY hover coverage. Unlike the
+# shorter schedule_calendar_strip_viewport2d.svs, "Pour Mat Foundation"
+# is itself on the Critical Path here (this project's much longer span
+# pushes it onto the critical chain), so the plain-bar landmark is
+# "Install Spiral Stair Core (100%)" instead, alongside "Legacy System
+# Decommission (64%)" again for the Critical Path bar - still one of
+# each bar color this feature has to hit-test and show correctly.
+hover 700,589 700,755
+
+# A frame for both pins to actually resolve/draw before capturing them
+# (place_STUDY_hover()'s own per-frame hit-test/placement, same as
+# every other STUDY hover already covered this way).
+=======
+
+REC.png schedule_calendar_strip_viewport2d_climate_year_hover
