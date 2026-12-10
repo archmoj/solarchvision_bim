@@ -2008,10 +2008,32 @@ class STUDY {
     float totalSpan = (this.endDay - this.startDay) * sx_Plot;
     float ganttPlotW = totalSpan / 0.72;
     float ganttX = -0.28 * ganttPlotW;
-    float scale = (viewLayout == 2) ? 1.3 : 0.9;
-    this.plotGantt(ganttX, -150 * this.view_S, ganttPlotW, 420 * scale * this.view_S);
 
-    this.plotHourly(0, ((viewLayout == 2) ? 450 : 150) * this.view_S, sx_Plot, sy_Plot);
+    // plotGantt()'s own plotH argument was never actually read for
+    // anything but its two early-exit messages (that function's own
+    // header comment) - its real content height grows with however
+    // many WBS/Activity rows the project has, which a caller can't
+    // know in advance without either guessing (wrong more than once
+    // this session alone: too short silently draws the bottom rows
+    // UNDER plotHourly()'s own panel just below, with nothing printed
+    // to say so) or duplicating plotGantt()'s own row-height math here.
+    // Reading its RETURN value instead - the actual bottom Y_plot it
+    // drew to - means this layout's two stacked panels never overlap,
+    // regardless of how many WBS/Activities the project ends up with.
+    float ganttY = -150 * this.view_S;
+    float ganttContentH = this.plotGantt(ganttX, ganttY, ganttPlotW, 0);
+
+    // plotHourly()'s own y_Plot is its DATA area's anchor, not its
+    // visual top - drawTimeGrid()'s own day-header row (drawDayHeader(),
+    // this file) draws ABOVE that anchor, same as drawColumnRangeTitle()'s
+    // own title row above that again, so plain "end of Gantt + a small
+    // gap" still let that header row collide with the Gantt's own last
+    // rows. 160*view_S clears both (drawDayHeader()'s own
+    // "1.4*sx_Plot/horizontalUnitScale" offset above y_Plot, which
+    // reduces to 140*view_S regardless of horizontalUnitScale, plus a
+    // visible gap).
+    float hourlyMargin = 160 * this.view_S;
+    this.plotHourly(0, ganttY + ganttContentH + hourlyMargin, sx_Plot, sy_Plot);
 
     TIME.beginDay = keep_TIME_beginDay;
     this.dayIncrement = keep_dayIncrement;
@@ -2081,7 +2103,18 @@ class STUDY {
   // other setupPlot_N() plot already takes (unlike the rollout tab's
   // own row-click-to-select behavior, which belongs to an on-screen
   // panel, not a world-placed board).
-  void plotGantt (float x_Plot, float y_Plot, float plotW, float plotH) {
+  // Returns the actual content height this call drew, in the SAME
+  // local units Y_plot itself accumulates in below (plotH, unlike
+  // every other plot_N() function's own plotW/plotH pair, was never
+  // actually read anywhere past the two early-exit messages just below -
+  // every row/strip/line position comes from Y_plot's own running
+  // total, which grows with however many WBS/Activity rows the project
+  // actually has, not from this argument) - so a caller that needs to
+  // place something else below this board (setupPlot_schedule()'s own
+  // plotHourly() call, just below this function) positions it from
+  // THIS return value instead of a guessed plotH, and never overlaps
+  // this board regardless of how many rows it ends up drawing.
+  float plotGantt (float x_Plot, float y_Plot, float plotW, float plotH) {
     this.graphics.pushMatrix();
     this.graphics.translate(x_Plot, y_Plot);
 
@@ -2092,7 +2125,7 @@ class STUDY {
       this.graphics.textSize(20 * this.view_S);
       this.graphics.text("No Activities have Planned Start/Finish set yet.", plotW / 2.0, plotH / 2.0);
       this.graphics.popMatrix();
-      return;
+      return plotH;
     }
 
     ArrayList<ScheduleExplorerRow> rows = buildGanttRows();
@@ -2102,7 +2135,7 @@ class STUDY {
       this.graphics.textSize(20 * this.view_S);
       this.graphics.text("No WBS or Activities yet.", plotW / 2.0, plotH / 2.0);
       this.graphics.popMatrix();
-      return;
+      return plotH;
     }
 
     float labelW = 0.28 * plotW;
@@ -2350,6 +2383,7 @@ class STUDY {
     }
 
     this.graphics.popMatrix();
+    return Y_plot; // the bottom of the last row drawn - see this function's own header comment
   }
 
   // plotLayoutIndex == 0 : the default layout - one impact diagram (or three, split

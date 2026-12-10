@@ -25,7 +25,15 @@
 # has them), and keeps this script's own existing overallocation-pair/
 # Baseline-divergence/exception-day techniques, just moved onto two of
 # the adapted schedule's own naturally-parallel Activities rather than
-# on bespoke ones invented only to demonstrate the feature.
+# on bespoke ones invented only to demonstrate the feature. One further
+# WBS/Activity pair beyond tower_green_schedule.svs's own 9 WBS/9
+# Activities ("Systems Transition", further below) exercises this
+# script's own first Start-to-Finish Link - every one of
+# tower_green_schedule.svs's own links, and so every link this script
+# had until now, is FS; criticalPath.pde's own forward/backward passes
+# already handle SS/FF/SF too, so leaving them permanently untested
+# here isn't good practice for the one script meant to exercise this
+# layout's whole feature set in a single screenshot.
 #
 # setupPlot_schedule() follows setupPlot_0()'s own two-panel shape (a
 # diagram on top, a plotHourly() of whatever parameter is currently
@@ -217,9 +225,46 @@ SetActivityPlannedStart 2026-11-16
 SetActivityPlannedFinish 2026-11-27
 AddLink 1 from FS 0
 
+# Systems Transition - this layout's own addition, not part of
+# tower_green_schedule.svs's own plan: the one pair of Activities in
+# this whole script exercising a Start-to-Finish (SF) Link, the one
+# CPM relationship kind every other Activity pair above still leaves
+# untouched (every link above is FS; criticalPath.pde's own forward/
+# backward passes already handle SS/FF/SF too, scheduleReduceDuration.
+# pde/scheduleReduceOverallocation.pde read all four, and links.pde's
+# own header comment documents all four - but nothing elsewhere in
+# this script exercised SS/FF/SF, not good practice for a schedule
+# meant to be this layout's fullest single-screenshot check). The
+# textbook real-world case for SF (tensix.com's own "Start-to-Finish
+# (SF) Relationships in P6": "automates resource retention - if the
+# start of the new system is delayed, the old system automatically
+# extends, preventing premature demobilization") is exactly this pair:
+# the legacy system must stay operational (not finish) until the new
+# system has actually started, so the OLD system's own Finish is
+# driven by the NEW system's own Start, not the usual "successor
+# starts after predecessor finishes" shape every FS link above uses -
+# the predecessor/successor roles are reversed from what the
+# Activities' own real-world order suggests, the one thing that makes
+# SF unlike the other three types and worth a dedicated example rather
+# than just another FS pair with a different name.
+New Root WBS
+SetWbsName Systems Transition
+New Activity
+SetActivityName New System Go-Live
+SetActivityPlannedStart 2026-11-27
+SetActivityPlannedFinish 2026-11-27
+
+New Activity
+SetActivityName Legacy System Decommission
+SetActivityPlannedStart 2026-11-16
+SetActivityPlannedFinish 2026-11-27
+AddLink 8 from SF 0
+
 # Depends on every terminal branch (roof/solar/rainwater, spiral stair,
 # trees), same as tower_green_schedule.svs's own identical three-link
-# Final Walkthrough and Handover.
+# Final Walkthrough and Handover, plus the Legacy System Decommission
+# Activity just above (FS - handover can't happen until the old system
+# is actually off, same as every other predecessor here).
 New Root WBS
 SetWbsName Project Closeout
 New Activity
@@ -229,6 +274,7 @@ SetActivityPlannedFinish 2026-11-28
 AddLink 6 from FS 0
 AddLink 5 from FS 0
 AddLink 7 from FS 0
+AddLink 9 from FS 0
 
 Compute Critical Path
 Check Resource Overallocation
