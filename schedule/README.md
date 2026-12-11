@@ -43,6 +43,12 @@ crew working through the selection back-to-back, or every Activity
 getting its own duration from a shared start, as if each had its own
 crew.
 
+<p align="center">
+  <img src="../test/image/baseline/draft_schedule_from_geometry_gantt.png" width="700" alt="The Schedule sidebar's Gantt sub-tab listing each auto-derived Activity, named from its own Face's area and location or its Polyline's length, nested under the WBS groups Auto Link built, each with a small Gantt bar">
+</p>
+
+<p align="center"><sub>Auto-derived Activity names, areas, and WBS grouping, each with its own Gantt bar (<code>command/test/draft_schedule_from_geometry.svs</code>).</sub></p>
+
 ## Calendars that read real climate and forecast data
 
 A Calendar's working/non-working days don't have to be typed in by
@@ -71,6 +77,12 @@ shared forecast array regardless of which command filled it —
 Forecasts`'s own grid-sampled ones (see the main README's [Related
 projects](../README.md#related-projects) section) — so nothing here
 changes based on which source is active.
+
+<p align="center">
+  <img src="../test/image/baseline/calendar_season_schedule.png" width="700" alt="The Schedule sidebar's Gantt view showing Pour Footings partway complete within a date window shaped by a climate-derived Freeze Risk season refined by a live forecast">
+</p>
+
+<p align="center"><sub>Clear Site and Pour Footings scheduled within a window shaped by a climate-derived Freeze Risk season, refined by a live ensemble forecast (<code>command/test/calendar_season_schedule.svs</code>).</sub></p>
 
 ## Spring tide blackouts, from the same Moon the sky already models
 
@@ -121,6 +133,12 @@ Resource Assignments onto every new piece as a starting point to edit
 down. Same subdivision instinct as tessellating a Face — applied to a
 schedule instead of a surface.
 
+<p align="center">
+  <img src="../test/image/baseline/parallelize_split_activity_gantt.png" width="700" alt="The Schedule sidebar's Gantt view showing Pour Footings forked into a pre/parallel/post fan of bars, and Wire Building and Install Pipes each split into sequential pieces">
+</p>
+
+<p align="center"><sub>ParallelizeActivity's fork/join fan and SplitActivity's sequential pieces, side by side in the Gantt view (<code>command/test/parallelize_split_activity.svs</code>).</sub></p>
+
 ## Resequencing without ever risking the live schedule
 
 `Attempt Write Reduce Duration Candidates From Selected WBS` and
@@ -135,6 +153,12 @@ a chosen candidate file back in and applies it, Activity by stable
 identity. Two different scoring goals (finish earlier vs. leave fewer
 overallocated Resource-days project-wide) share that same safe
 write-then-explicitly-apply shape.
+
+<p align="center">
+  <img src="../test/image/baseline/reduce_duration_overallocation_gantt.png" width="700" alt="The Schedule sidebar's Gantt view showing two WBS subtrees of Activities at their current, un-revised dates, with dependency arrows and overallocation ticks above the date axis">
+</p>
+
+<p align="center"><sub>Two WBS subtrees at their current, un-revised dates — what a resequencing candidate from <code>Attempt Write...</code> would improve on (<code>command/test/reduce_duration_overallocation.svs</code>).</sub></p>
 
 ## 4D spatio-temporal clash detection
 
@@ -169,6 +193,12 @@ writing anything to the project file; run it again any time to refresh.
 The Gantt chart itself draws live progress, baseline comparison,
 dependency arrows, and ticked-off overallocated days on one timeline,
 recomputed fresh every time it's drawn, never stored.
+
+<p align="center">
+  <img src="../test/image/baseline/schedule_gantt.png" width="700" alt="The Schedule sidebar's Gantt view listing WBS-grouped Activities with percent-complete bars, dependency arrows between them, and Holiday/Weekend calendar ticks above the date axis">
+</p>
+
+<p align="center"><sub>WBS grouping, percent complete, dependency arrows, and calendar ticks, all in the same compact Gantt view (<code>command/test/schedule_gantt.svs</code>).</sub></p>
 
 ## A standalone Gantt board, alongside the 3D/map/weather viewports
 
@@ -238,15 +268,32 @@ geometry with an Activity (see [Draft a schedule as you
 design](#draft-a-schedule-as-you-design), above) works just as well on
 geometry built up by hand, piece by piece, as it does on geometry
 drafted straight from a selection. Once every Activity has its own
-linked geometry, `Sync Shading to Activities` followed by `Shade Face
-Phase Ratio Overlay` colors that same geometry by each Activity's own
-Phase Ratio — built, in progress, or on the Critical Path — straight in
-the 3D viewport, reading the project's own current As-Of Date exactly
-the way the `%` menu's own selections already do, above. Switching back
-to this layout's regular 2D+3D+Map split (`Display All Viewports`)
-after that puts the Gantt board and the shaded building in the same
-frame: the building's own progress, and the schedule driving it, read
-as one picture rather than two separate views to flip between.
+linked geometry, two different syncs can drive its color: `Sync Shading
+to Activities` reads each Activity's own stored Completion field
+directly, while `Sync Shading to As-Of Date` instead derives a fresh
+ratio from the project's current As-Of Date against each Activity's own
+Planned/Actual Start and Planned Finish — the same derivation
+Reschedule itself uses, and the same one the `%` menu's own selections
+already read from, above. Either way, `Shade Face Phase Ratio Overlay`
+is what actually paints the result onto each Activity's own linked
+geometry, at its full un-shrunk size, straight in the 3D viewport:
+
+<p align="center">
+  <img src="../test/image/baseline/schedule_shading_from_activities.png" width="700" alt="Two panels in the 3D viewport shaded by Sync Shading to Activities: one blue at a high stored completion, the other orange at a low one">
+</p>
+
+<p align="center"><sub><code>Sync Shading to Activities</code>, reading each panel's color straight from its own Activity's stored Completion (<code>command/test/schedule_shading_from_activities.svs</code>).</sub></p>
+
+<p align="center">
+  <img src="../test/image/baseline/schedule_shading_as_of_date.png" width="700" alt="Two panels in the 3D viewport shaded by Sync Shading to As-Of Date: one red for an Activity already partway through its range, the other yellow for one that hasn't started yet">
+</p>
+
+<p align="center"><sub><code>Sync Shading to As-Of Date</code>, deriving each panel's color from the project's current date rather than any stored value (<code>command/test/schedule_shading_as_of_date.svs</code>).</sub></p>
+
+Switching back to this layout's regular 2D+3D+Map split (`Display All
+Viewports`) after that puts the Gantt board and the shaded building in
+the same frame: the building's own progress, and the schedule driving
+it, read as one picture rather than two separate views to flip between.
 
 <p align="center">
   <img src="../test/image/baseline/schedule_calendar_strip_viewport2d_climate_year_gantt_3d4d.png" width="700" alt="A calendar-strip Gantt chart and Surface Air Temperature graph below a map and a 3D hyperboloid-facade tower, the tower's facade shaded cyan by schedule Phase Ratio, surrounded by varied trees and a few small figures for scale">
