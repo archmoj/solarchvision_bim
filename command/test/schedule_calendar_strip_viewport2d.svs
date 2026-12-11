@@ -148,8 +148,18 @@ SetResourceMaxAvailability 0 1
 # line names) - only the dates are this script's own, compressed to
 # fit the forecast window, and Resource/Calendar assignments are added
 # where this script's own overallocation/calendar-blocking exercises
-# need them (tower_green_schedule.svs has neither - it exercises 4D
-# geometry-linking instead, which this layout has no panel for).
+# need them. Each Activity below is also now linked to real 3D
+# geometry, the same tower_green_schedule.svs-derived recipe schedule_
+# calendar_strip_viewport2d_climate_year.svs's own identical comment
+# explains in full - this layout's own board has no 3D/4D panel of its
+# own, but the project's regular 3D viewport does, so "Shade Face Phase
+# Ratio Overlay" at the very end of this script now has a real building
+# to color by completion/critical-path status. Systems Transition (New
+# System Go-Live/Legacy System Decommission) has no tower_green_
+# schedule.svs counterpart and stays ungeometried.
+Mesh4 m:18 tes:0 lyr:0 x1:-15 y1:-15 z1:0 x2:15 y2:-15 z2:0 x3:15 y3:15 z3:0 x4:-15 y4:15 z4:0
+Select faces last
+
 New Root WBS
 SetWbsName Site Works
 New Activity
@@ -176,6 +186,7 @@ SetActivityName Site Survey and Clearing
 # the real-world reason a project's own ground-breaking can slip.
 SetActivityPlannedStart 2026-11-12
 SetActivityPlannedFinish 2026-11-12
+Link Current Selection
 
 New Root WBS
 SetWbsName Foundations
@@ -185,6 +196,11 @@ SetActivityPlannedStart 2026-11-14
 SetActivityPlannedFinish 2026-11-15
 AddLink 0 from FS 0
 
+Box m:11 tes:0 lyr:0 x:0 y:0 z:-0.5 dx:10 dy:10 dz:1 r:0
+Select Groups
+Select last
+Link Current Selection
+
 New Root WBS
 SetWbsName Structural Frame
 New Activity
@@ -192,6 +208,31 @@ SetActivityName Erect Ground Floor Structure
 SetActivityPlannedStart 2026-11-16
 SetActivityPlannedFinish 2026-11-17
 AddLink 1 from FS 0
+
+Cylinder m:12 tes:0 lyr:0 x:3  y:3  z:6.15 d:0.6 h:12.3 deg:16 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Cylinder m:12 tes:0 lyr:0 x:-3 y:3  z:6.15 d:0.6 h:12.3 deg:16 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Cylinder m:12 tes:0 lyr:0 x:3  y:-3 z:6.15 d:0.6 h:12.3 deg:16 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Cylinder m:12 tes:0 lyr:0 x:-3 y:-3 z:6.15 d:0.6 h:12.3 deg:16 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:11 tes:0 lyr:0 x:0 y:0 z:0.15 dx:8 dy:8 dz:0.3 r:0
+Select Groups
+Select last
+Link Current Selection
 
 # Erect Upper Floors and Roof Structure/Install Spiral Stair Core below
 # are this script's own overallocation pair - tower_green_schedule.svs's
@@ -210,6 +251,66 @@ AddLink 2 from FS 0
 AssignResource 0 1
 SetActivityCalendar 1
 
+Box m:11 tes:0 lyr:0 x:0 y:0 z:3.15 dx:8 dy:8 dz:0.3 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:12 tes:0 lyr:0 x:0 y:0 z:3 dx:6 dy:0.4 dz:0.4 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:12 tes:0 lyr:0 x:0 y:0 z:3 dx:0.4 dy:6 dz:0.4 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:11 tes:0 lyr:0 x:0 y:0 z:6.15 dx:8 dy:8 dz:0.3 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:12 tes:0 lyr:0 x:0 y:0 z:6 dx:6 dy:0.4 dz:0.4 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:12 tes:0 lyr:0 x:0 y:0 z:6 dx:0.4 dy:6 dz:0.4 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:11 tes:0 lyr:0 x:0 y:0 z:9.15 dx:8 dy:8 dz:0.3 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:12 tes:0 lyr:0 x:0 y:0 z:9 dx:6 dy:0.4 dz:0.4 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:12 tes:0 lyr:0 x:0 y:0 z:9 dx:0.4 dy:6 dz:0.4 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:11 tes:0 lyr:0 x:0 y:0 z:12.15 dx:8 dy:8 dz:0.3 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:12 tes:0 lyr:0 x:0 y:0 z:12 dx:6 dy:0.4 dz:0.4 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:12 tes:0 lyr:0 x:0 y:0 z:12 dx:0.4 dy:6 dz:0.4 r:0
+Select Groups
+Select last
+Link Current Selection
+
 # Install Hyperboloid Facade Shell and Entrance Canopy is this script's
 # own baseline-divergence Activity (schedule_gantt.svs's own technique,
 # applied here at this script's own compressed dates) - left on the
@@ -225,6 +326,13 @@ SetActivityCalendar 1
 # can't do either step immediately here the way
 # tower_green_schedule.svs's own single-Activity version still safely
 # does.
+Parametric m:9 tes:0 lyr:0 n:10 x:0 y:0 z:6 dx:10 dy:10 dz:13 u:16 v:24
+Select faces last
+Modifier Inset Depth 0.08
+Inset Faces
+Modifier Opening Depth 0.1
+Thicken Selected Faces
+
 New Root WBS
 SetWbsName Facade
 New Activity
@@ -232,6 +340,16 @@ SetActivityName Install Hyperboloid Facade Shell and Entrance Canopy
 SetActivityPlannedStart 2026-11-21
 SetActivityPlannedFinish 2026-11-22
 AddLink 3 from FS 0
+
+Select Groups
+Select last
+Link Current Selection
+
+Mesh4 m:13 tes:0 lyr:0 x1:-1 y1:-4.3 z1:1 x2:1 y2:-4.3 z2:1 x3:1 y3:-4.3 z3:2.3 x4:-1 y4:-4.3 z4:2.3
+Select faces last
+Modifier Opening Depth 0.2
+Extrude Face Edges
+Link Current Selection
 
 # Install Spiral Stair Core's own ORIGINAL plan ran strictly AFTER the
 # structural climb (Erect Upper Floors and Roof Structure, 2026-11-18
@@ -241,6 +359,10 @@ AddLink 3 from FS 0
 # Activity) actually overallocated: the overallocation this script's
 # own comment elsewhere already documents has an actual baseline-
 # divergence cause here, not just a coincidence of dates.
+Parametric m:12 tes:0 lyr:0 n:11 x:0 y:0 z:6 dx:2.4 dy:2.4 dz:12.3 turns:4 u:16 v:40
+Select Groups
+Select last
+
 New Root WBS
 SetWbsName Vertical Circulation
 New Activity
@@ -250,6 +372,7 @@ SetActivityPlannedFinish 2026-11-24
 AddLink 2 from FS 0
 AssignResource 0 1
 SetActivityCalendar 1
+Link Current Selection
 
 # Erect Hyperbolic Disc Roof, Solar Panels and Rainwater System's own
 # ORIGINAL plan, set here, is this script's own third, unrelated reason
@@ -257,6 +380,10 @@ SetActivityCalendar 1
 # supply delay) - the everyday cause behind most real schedule slips
 # that is neither weather (Site Survey and Clearing above) nor a
 # resource conflict (Install Spiral Stair Core just above).
+Parametric m:16 tes:0 lyr:0 n:8 x:0 y:0 z:14 dx:14 dy:14 dz:3
+Select Groups
+Select last
+
 New Root WBS
 SetWbsName Rooftop and Sustainability
 New Activity
@@ -264,10 +391,43 @@ SetActivityName Erect Hyperbolic Disc Roof, Solar Panels and Rainwater System
 SetActivityPlannedStart 2026-11-23
 SetActivityPlannedFinish 2026-11-24
 AddLink 4 from FS 0
+Link Current Selection
+
+Box m:16 tes:0 lyr:0 x:4  y:4  z:14.49 dx:2 dy:2 dz:0.1 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:16 tes:0 lyr:0 x:-4 y:-4 z:14.49 dx:2 dy:2 dz:0.1 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:16 tes:0 lyr:0 x:4  y:-4 z:13.51 dx:2 dy:2 dz:0.1 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Box m:16 tes:0 lyr:0 x:-4 y:4  z:13.51 dx:2 dy:2 dz:0.1 r:0
+Select Groups
+Select last
+Link Current Selection
+
+Cylinder m:19 tes:0 lyr:0 x:6 y:-6 z:0.75 d:2 h:1.5 deg:16 r:0
+Select Groups
+Select last
+Link Current Selection
 
 # Plant Perimeter Trees runs with generous float across most of the
 # structural phase, same as tower_green_schedule.svs's own comment on
 # this same Activity describes.
+Tree2 m=4 x=-10 y=10  z=0 h=6
+Tree2 m=4 x=10  y=10  z=0 h=6
+Tree2 m=4 x=-10 y=-10 z=0 h=6
+Tree2 m=4 x=10  y=-10 z=0 h=6
+Tree2 m=4 x=0   y=12  z=0 h=6
+Select All Model1Ds
+
 New Root WBS
 SetWbsName Landscaping
 New Activity
@@ -275,6 +435,7 @@ SetActivityName Plant Perimeter Trees
 SetActivityPlannedStart 2026-11-16
 SetActivityPlannedFinish 2026-11-27
 AddLink 1 from FS 0
+Link Current Selection
 
 # Systems Transition - this layout's own addition, not part of
 # tower_green_schedule.svs's own plan: the one pair of Activities in
@@ -407,6 +568,11 @@ Reschedule
 Compute Critical Path
 Check Resource Overallocation
 
+# Drives the 3D viewport's own "Shade Face Phase Ratio Overlay" below
+# - see schedule_calendar_strip_viewport2d_climate_year.svs's own
+# identical comment for why this has to run before that call.
+Sync Shading to Activities
+
 # A frame to let every change above (the WBS/Activity/Link tree,
 # Critical Path/Resource Overallocation results, the Baseline 1
 # snapshot, Reschedule's own completion sweep) actually settle before
@@ -489,3 +655,74 @@ hover 380,461 550,755
 =======
 
 REC.png schedule_calendar_strip_viewport2d_hover
+
+# A frame for the hover screenshot above to actually complete before
+# anything below changes the view again.
+=======
+
+# The real building this project's Activities are linked to, colored
+# by schedule status - see schedule_calendar_strip_viewport2d_climate_
+# year.svs's own identical final step for why this sequence (and the
+# divider right after ENLARGE3D) looks the way it does.
+ENLARGE3D
+=======
+
+S.E.
+3DModelSize
+Shade Face Phase Ratio Overlay
+REC.png schedule_calendar_strip_viewport2d_3d4d
+
+# A frame for that capture to actually complete before anything below
+# changes the view again.
+=======
+
+# Back to the regular quarter-pane split ("Display All Viewports",
+# UI_setTo_Viewport(0)) rather than the enlarged-3D-only framing just
+# above, so the calendar-strip Gantt (still on plotLayoutIndex==-3, a
+# plot-layout setting entirely separate from viewLayout/viewport
+# framing, so it's still showing from "Schedule Plot Layout" way above)
+# and the linked building (still Phase-Ratio-shaded - WIN3D.shadingMode
+# is its own persistent flag, untouched by a viewport-layout switch)
+# are both visible in the same frame, the building in relation to the
+# schedule that drives its own coloring. CLEARHOVER first clears the
+# two pins from the "_hover" capture above (__CLEARHOVER__'s own
+# "allHoverPoints = null;", extraCommands.pde - a bare "hover" with no
+# coordinates does NOT do this; it only prints a usage hint) - left
+# set, their fixed screen coordinates would land somewhere else
+# entirely once this layout switch shrinks the Gantt back down to its
+# quarter-pane size, showing a stray, unrelated hover box in this
+# capture (confirmed by first trying a bare "hover" here, which left
+# the stray box in place).
+CLEARHOVER
+Display All Viewports
+
+# The quarter-pane 3D viewport is noticeably smaller on screen than
+# the ENLARGE3D capture just above was, so the building (unchanged
+# camera distance from the "S.E." rotation earlier) reads much
+# smaller here too - same world-space camera position, fewer screen
+# pixels to show it in. "+MoveTowardsSelection -1.5" (move_3DViewport_
+# towards_Selection(), viewport3D.pde: newDistance = pow(2, 0.5*-1.5)
+# ~= 0.35 * oldDistance) moves the camera most of the way towards
+# Select3D's pivot - still whatever was last selected (the Activity-7
+# tree placements, "Select All Model1Ds" above), close enough to the
+# building for this purpose - bringing the building right up close in
+# this smaller pane. ("Select All Groups" first, to re-centre the
+# pivot on the whole building, was tried here and rejected: its
+# bounding box also pulls in Activity 0's full-site lawn, pushing the
+# pivot down near grade instead of the building's middle, and a move
+# sized for that off-centre pivot drove the camera into the ground/
+# water instead of towards the building. A single "-2" (0.5x) call,
+# or two chained "-1" calls to the same effect, was also tried and
+# rejected: using this same tree-placement pivot, it clips the camera
+# partway into the building/ground instead of framing it whole; -1.5
+# is the closer value found to still keep the whole building in
+# frame.)
++MoveTowardsSelection -1.5
+
+# The pane-layout switch and camera move above only actually redraw
+# on their own next frame - a divider here, same reasoning as every
+# other layout switch in this script, so REC.png below captures the
+# fully redrawn frame.
+=======
+
+REC.png schedule_calendar_strip_viewport2d_gantt_3d4d
