@@ -400,11 +400,68 @@ Link Current Selection
 # Plant Perimeter Trees runs with generous float across most of the
 # structural phase, same as tower_green_schedule.svs's own comment on
 # this same Activity describes.
-Tree2 m=4 x=-10 y=10  z=0 h=6
-Tree2 m=4 x=10  y=10  z=0 h=6
-Tree2 m=4 x=-10 y=-10 z=0 h=6
-Tree2 m=4 x=10  y=-10 z=0 h=6
-Tree2 m=4 x=0   y=12  z=0 h=6
+#
+# Reworked from the original tight ring of five same-species trees at
+# radius ~14 (all "m=4", Birch - input/images/trees/, sorted index 4):
+# at this script's own close-dollied "_gantt_3d4d" quarter-pane camera
+# (see "+MoveTowardsSelection -1.5" far below), that ring sat close
+# enough, and squarely enough in front of the building's own south/
+# east faces, to read as a single dense clump masking the facade
+# rather than as perimeter landscaping. These are unchanged billboard
+# "TREES" Model2Ds (Tree2's own m=file-index into that sorted folder,
+# h=billboard height) - fifteen species ship there in total; nine are
+# used here for real variety instead of one repeated. Positions are
+# pushed out to radius ~20-27 (comfortably past the building's own
+# widest extent, the hyperbolic disc roof's dx:14/dy:14 ~7 half-width
+# above) and weighted toward the back/east/west (positive-Y or near-
+# zero-Y with large |X|), away from the south-east camera's own near
+# field, so nothing sits between it and the building: a tall back
+# grove (Sequoia, Maple, Birch, Aspen) reads as a backdrop rather than
+# a screen, and the remaining five (Oak, Spruce, Willow, Palm, Baobab)
+# flank the east and west sides at a near-zero Y, clear of the
+# footprint on either side rather than out in front of it. A first
+# attempt put Willow, Palm and Baobab further south (negative-Y, "in
+# front", matching the ring they replace) on the idea that spreading
+# them to the corners would keep the facade clear between them; it
+# didn't - "_3d4d"'s own un-dollied, wider ENLARGE3D framing (unlike
+# "_gantt_3d4d"'s closer one) showed Willow's own wide droopy canopy
+# still landing dead-centre over the building's base at x=13 y=-15.
+# Every south-of-the-building (negative-Y) position tried the same
+# way risked the same thing, so all five now sit due east/west, at a
+# small positive Y (matching Oak/Spruce's own working y=-2/y=3 rather
+# than Willow's original -15 or Baobab's own first retry at -10,
+# which still left it looming oversized in the near foreground) - the
+# one place confirmed clear of the building from both camera
+# framings, with Baobab's own height also trimmed from 10 to 8 so its
+# already-wide canopy (the one species here with real presence even
+# at a distance) doesn't dominate the frame the way it did at -10.
+Tree2 m=13 x=-14 y=20  z=0 h=11
+Tree2 m=9  x=6   y=22  z=0 h=8
+Tree2 m=4  x=-20 y=14  z=0 h=6.5
+Tree2 m=1  x=16  y=19  z=0 h=8
+Tree2 m=10 x=23  y=-2  z=0 h=9
+Tree2 m=14 x=-23 y=3   z=0 h=10
+Tree2 m=11 x=27  y=5   z=0 h=6
+Tree2 m=15 x=-22 y=2   z=0 h=7
+Tree2 m=3  x=28  y=4   z=0 h=8
+
+# A few people for scale and life, in two small, loosely-grouped
+# clusters rather than scattered at random - Person's own "m" is a
+# file index into input/images/people/ (43 portraits there; five
+# distinct ones used here), fixed at human scale (allModel2Ds.create's
+# own hard-coded size, 2.5, same for every Person regardless of "m" -
+# see __PERSON__, extraCommands.pde), so none of them comes close to
+# masking the building the way the original tree ring did. A pair
+# flanks the entrance canopy's own path (south side, between the
+# hyperboloid facade and the camera, but close to the building rather
+# than out at the tree line, and small enough not to block it), one
+# each stands further out to the east and west as if walking the
+# grounds, and one more lingers back in the new grove's own shade.
+Person m=5  x=3  y=-9  z=0
+Person m=12 x=-3 y=-9  z=0
+Person m=23 x=9  y=3   z=0
+Person m=31 x=-9 y=5   z=0
+Person m=40 x=0  y=16  z=0
 Select All Model1Ds
 
 New Root WBS
