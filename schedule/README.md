@@ -319,6 +319,37 @@ generic day's own threshold check) — a season's own edges fall out of
 that smoothed, multi-year statistic, rather than any single raw day's
 own reading.
 
+## Two worked examples, from a single house to a green tower
+
+`command/test/house_site_schedule.svs` and `command/test/tower_green_schedule.svs`
+each put several of the pieces above to work on one real geometry, rather
+than demonstrating any one in isolation: a WBS/Activity schedule whose
+Links follow the actual build sequence — for the house, including the
+access constraint its own perimeter trees create by restricting site
+access from two sides — a Baseline snapshot, an As-Of Date and
+Reschedule pass, `Compute Critical Path`, and a "4D" pass (`Sync
+Shading to Activities` + `Shade Face Phase Ratio Overlay`) over the
+model's own linked geometry.
+
+<p align="center">
+  <img src="../test/image/baseline/house_site_schedule_3d4d.png" width="700" alt="A small house shaded cyan (100% complete) by schedule Phase Ratio, a paved access path threading a gap in its perimeter trees, alongside its own Gantt-sidebar WBS of Site Works, Landscaping, Site Access, Foundations, House Shell, Facade Detailing, Entrance Detailing, and Project Closeout">
+</p>
+
+<p align="center"><sub>A single house: site access threaded between its own perimeter trees, shaded by Phase Ratio alongside the schedule driving it (<code>command/test/house_site_schedule.svs</code>).</sub></p>
+
+`tower_green_schedule.svs` scales the same recipe up to a 5-level
+green/sustainable tower — a genuine hyperboloid-of-revolution envelope,
+a hyperbolic disc roof, and a central spiral-stair core, rather than a
+single boxy shell — with its own WBS running from Site Works and
+Foundations through two Structural Frame phases, Facade, Vertical
+Circulation, and Rooftop and Sustainability.
+
+<p align="center">
+  <img src="../test/image/baseline/tower_green_schedule_3d4d.png" width="700" alt="A 5-level hyperboloid tower with a hyperbolic disc roof and central spiral stair, shaded cyan by schedule Phase Ratio, alongside its own longer Gantt-sidebar WBS">
+</p>
+
+<p align="center"><sub>The same recipe at tower scale: a hyperboloid envelope and spiral stair core, shaded by Phase Ratio alongside their own longer WBS (<code>command/test/tower_green_schedule.svs</code>).</sub></p>
+
 ## Exchange
 
 Activities, the WBS, Links, Calendars, and Resources can be imported
