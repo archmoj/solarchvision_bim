@@ -174,6 +174,13 @@ The initial layout can vary. Use the `Setup` menu to switch among available 3D m
 - Generate working/non-working calendar seasons from real long-term climate data, and sharpen near-term dates with live ensemble forecasts as they arrive.
 - Block a coastal schedule around spring tides, computed from the same lunar-phase model driving the Moon's own position in the sky.
 - Flag 4D spatio-temporal clashes—geometry close in space *and* overlapping in scheduled time—and review Critical, Delayed, Completed, Not Started, In Progress, or On Hold status at a glance.
+- Link 3D model geometry to Activities and shade it by Phase Ratio, so the building itself—not just the Gantt bars—reads as built, in progress, or critical, right alongside the schedule driving its color.
+
+<p align="center">
+  <img src="test/image/baseline/schedule_calendar_strip_viewport2d_climate_year_gantt_3d4d.png" width="700" alt="A calendar-strip Gantt chart and Surface Air Temperature graph below a map and a 3D hyperboloid-facade tower, the tower's facade shaded cyan by schedule Phase Ratio, surrounded by varied trees and a few small figures for scale">
+</p>
+
+<p align="center"><sub>The calendar-strip Gantt board and the schedule's own linked 3D geometry, shaded by Phase Ratio, in the same frame (<code>command/test/schedule_calendar_strip_viewport2d_climate_year.svs</code>).</sub></p>
 
 See the [scheduling documentation](schedule/README.md) for the full picture.
 

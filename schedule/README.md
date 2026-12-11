@@ -231,6 +231,29 @@ cleanly in the narrower space rather than overflowing it; the hourly
 weather panel underneath stays exactly where every other layout's own
 default framing already puts it.
 
+### The schedule's own 3D model, shaded by what's driving the Gantt
+
+The same `Link Current Selection` used to associate any piece of
+geometry with an Activity (see [Draft a schedule as you
+design](#draft-a-schedule-as-you-design), above) works just as well on
+geometry built up by hand, piece by piece, as it does on geometry
+drafted straight from a selection. Once every Activity has its own
+linked geometry, `Sync Shading to Activities` followed by `Shade Face
+Phase Ratio Overlay` colors that same geometry by each Activity's own
+Phase Ratio — built, in progress, or on the Critical Path — straight in
+the 3D viewport, reading the project's own current As-Of Date exactly
+the way the `%` menu's own selections already do, above. Switching back
+to this layout's regular 2D+3D+Map split (`Display All Viewports`)
+after that puts the Gantt board and the shaded building in the same
+frame: the building's own progress, and the schedule driving it, read
+as one picture rather than two separate views to flip between.
+
+<p align="center">
+  <img src="../test/image/baseline/schedule_calendar_strip_viewport2d_climate_year_gantt_3d4d.png" width="700" alt="A calendar-strip Gantt chart and Surface Air Temperature graph below a map and a 3D hyperboloid-facade tower, the tower's facade shaded cyan by schedule Phase Ratio, surrounded by varied trees and a few small figures for scale">
+</p>
+
+<p align="center"><sub>The linked 3D model, shaded by Phase Ratio, alongside this layout's own Gantt board (<code>command/test/schedule_calendar_strip_viewport2d_climate_year.svs</code>).</sub></p>
+
 ### A climate-only, year-long schedule example
 
 `command/test/schedule_calendar_strip_viewport2d_climate_year.svs` runs
