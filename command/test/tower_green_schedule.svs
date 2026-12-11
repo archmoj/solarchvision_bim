@@ -325,13 +325,47 @@ Link Current Selection
 # --- Landscaping: perimeter trees, started once the foundation work
 # frees up the site edges, running with generous float through most of
 # the structural phase. Select All Model1Ds is safe here the same way
-# it was in house_site_schedule.svs - trees are the only Model1D-
-# category element anywhere in this script. ----------------------------
-Tree2 m=4 x=-10 y=10  z=0 h=6
-Tree2 m=4 x=10  y=10  z=0 h=6
-Tree2 m=4 x=-10 y=-10 z=0 h=6
-Tree2 m=4 x=10  y=-10 z=0 h=6
-Tree2 m=4 x=0   y=12  z=0 h=6
+# it was in house_site_schedule.svs - trees (and, below, people) are
+# the only Model1D-category element anywhere in this script. -----------
+#
+# Reused verbatim from schedule_calendar_strip_viewport2d.svs's own
+# Plant Perimeter Trees block rather than re-tuned from scratch: this
+# building is the identical hyperboloid-facade/hyperbolic-disc-roof
+# geometry (dx:10/dy:10 facade, dx:14/dy:14 roof, cistern at x=6 y=-6)
+# that layout was already tuned against, confirmed clear of the
+# building from both a close-dollied and a wider un-dollied camera
+# framing there (see that script's own header comment for the two
+# rejected intermediate attempts). This script's own "S.E."/
+# "3DModelSize" capture below never dollies in at all (no
+# "+MoveTowardsSelection" here, unlike that one), so the same positions
+# sit even further back relative to the building here, if anything -
+# nine species (one of the fifteen in input/images/trees/ repeated
+# five times before this) in a back grove plus east/west flankers,
+# instead of the original tight ring of five identical Birch (m=4) at
+# radius ~10, which at this capture's own closer, pre-landscaping-era
+# framing read as a single dense clump rather than real perimeter
+# planting.
+Tree2 m=13 x=-14 y=20  z=0 h=11
+Tree2 m=9  x=6   y=22  z=0 h=8
+Tree2 m=4  x=-20 y=14  z=0 h=6.5
+Tree2 m=1  x=16  y=19  z=0 h=8
+Tree2 m=10 x=23  y=-2  z=0 h=9
+Tree2 m=14 x=-23 y=3   z=0 h=10
+Tree2 m=11 x=27  y=5   z=0 h=6
+Tree2 m=15 x=-22 y=2   z=0 h=7
+Tree2 m=3  x=28  y=4   z=0 h=8
+
+# A few people for scale and life, same positions and portraits as
+# schedule_calendar_strip_viewport2d.svs's own set - Person's own "m"
+# indexes input/images/people/ (43 portraits; five used here), fixed at
+# human scale (allModel2Ds.create's own hard-coded size, 2.5,
+# regardless of "m" - see __PERSON__, extraCommands.pde) so none of
+# them risks masking the building the way the original tree ring did.
+Person m=5  x=3  y=-9  z=0
+Person m=12 x=-3 y=-9  z=0
+Person m=23 x=9  y=3   z=0
+Person m=31 x=-9 y=5   z=0
+Person m=40 x=0  y=16  z=0
 Select All Model1Ds
 
 New Root WBS
