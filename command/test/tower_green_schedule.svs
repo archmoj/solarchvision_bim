@@ -335,10 +335,11 @@ Link Current Selection
 # that layout was already tuned against, confirmed clear of the
 # building from both a close-dollied and a wider un-dollied camera
 # framing there (see that script's own header comment for the two
-# rejected intermediate attempts). This script's own "S.E."/
-# "3DModelSize" capture below never dollies in at all (no
-# "+MoveTowardsSelection" here, unlike that one), so the same positions
-# sit even further back relative to the building here, if anything -
+# rejected intermediate attempts). This script's own "S.E."/"Dolly to
+# Fit Selection" capture below ends up not moving the camera at all
+# (confirmed empirically - the plain S.E. framing already satisfies the
+# fit, so there's nothing for it to correct), so the same positions sit
+# even further back relative to the building here, if anything -
 # nine species (one of the fifteen in input/images/trees/ repeated
 # five times before this) in a back grove plus east/west flankers,
 # instead of the original tight ring of five identical Birch (m=4) at
@@ -408,6 +409,19 @@ REC.png tower_green_schedule_gantt
 ENLARGE3D
 =======
 S.E.
-3DModelSize
+Select Faces All
+Dolly to Fit Selection
+# Deselect right after - a purple selection highlight on the whole
+# building/terrain isn't this shot's own point, only the camera fit is
+# (see house_site_schedule.svs's own comment on this same pairing).
+# Switching back to Model1Ds (not just "Select nothing", which would
+# leave the category on Faces) matters here specifically: the FACE
+# category itself draws every face's own edges as a picking aid
+# whenever it's active, selected or not, so staying on it after this
+# block would leave the tower/terrain/trees edge-outlined in the final
+# render even with nothing selected - Model1Ds was this script's own
+# active category beforehand (the last "Select All Model1Ds" above)
+# and doesn't have that same always-on edge affordance.
+Select Model1Ds nothing
 Shade Face Phase Ratio Overlay
 REC.png tower_green_schedule_3d4d

@@ -281,18 +281,39 @@ REC.png house_site_schedule_gantt
 #
 # ENLARGE3D (not Enlarge 3D Viewport - same command, see "Viewports"
 # in the main README) needs its own frame to actually apply before
-# S.E./3DModelSize/REC.png below run, same reasoning as the "=" divider
-# right after it just above - see tiling_area.svs's own ENLARGE3D
-# comment for why. S.E. (not Top) is the viewpoint: looking from the
-# south-east shows the open, tree-free approach, the paved access path,
-# and the house's own windowed south facade and door all at once,
-# without the North/West trees blocking any of it the way a Top-down or
-# North-facing view would.
+# S.E./Dolly to Fit Selection/REC.png below run, same reasoning as the
+# "=" divider right after it just above - see tiling_area.svs's own
+# ENLARGE3D comment for why. S.E. (not Top) is the viewpoint: looking
+# from the south-east shows the open, tree-free approach, the paved
+# access path, and the house's own windowed south facade and door all
+# at once, without the North/West trees blocking any of it the way a
+# Top-down or North-facing view would.
 ENLARGE3D
 =======
 
 S.E.
-3DModelSize
+# Select Faces All/Dolly to Fit Selection in place of 3DModelSize -
+# that command only arms an interactive mouse-wheel/drag tool
+# (mouseWheel.pde/mouseDragged.pde's own ModelSize_Pan_TargetRoll
+# checks), so without an actual mouse event following it (there is
+# none here, this runs headless) it was a pure no-op and this shot's
+# framing came entirely from whatever camera state S.E. itself left
+# behind. Faces All covers the house/terrain/path geometry (not the
+# Tree1/Tree2 trees, which are Model1D, not Face, objects), which is
+# enough to snugly frame the site itself the way 3DModelSize's own
+# name suggested it would. Select nothing right after, before the
+# shade/capture below, so this shot still reads the Faces' own
+# materials rather than the purple selection highlight Select Faces
+# All leaves behind - only the camera, not the selection, is this
+# block's own point. Plain "Select nothing" (not "Select Faces
+# nothing") is enough here: Faces was already this script's own active
+# category beforehand (the last "Select faces last" above), so this
+# isn't switching categories the way tower_green_schedule.svs's own
+# equivalent block has to (see its own comment on why that one needs
+# to name the category explicitly).
+Select Faces All
+Dolly to Fit Selection
+Select nothing
 
 Shade Face Phase Ratio Overlay
 
