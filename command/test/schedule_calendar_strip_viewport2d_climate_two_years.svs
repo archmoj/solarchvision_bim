@@ -612,6 +612,14 @@ S.E.
 # identical pairing (and, past that, tower_green_schedule.svs) for why.
 # No separate "Look at Selection" needed before the fit call - see tower_
 # green_schedule.svs's own comment on this same cleanup for why.
+#
+# "Orthographic" added explicitly too - see
+# schedule_shading_from_activities.svs's own comment on this same line
+# for why relying on this viewport's own default projection (already
+# orthographic here, which is why this capture never showed a problem)
+# rather than stating it was the real bug behind that script's own
+# broken camera.
+Orthographic
 Select Faces All
 Dolly to Fit Selection
 Select Model1Ds nothing

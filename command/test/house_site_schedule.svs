@@ -321,6 +321,14 @@ S.E.
 # S.E. alone only ever aimed here by coincidence, not by contract); the
 # command itself does it now, so that line would just re-aim at an
 # already-aimed pivot a second time for nothing.
+#
+# "Orthographic" added explicitly here too, even though this viewport's
+# own default projection already happens to be orthographic (which is
+# exactly why this capture never showed a problem) - see
+# schedule_shading_from_activities.svs's own comment on this same line
+# for why relying on that default rather than stating it was the real
+# bug behind that script's own broken camera.
+Orthographic
 Select Faces All
 Dolly to Fit Selection
 Select nothing

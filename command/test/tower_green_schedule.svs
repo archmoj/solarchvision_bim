@@ -414,6 +414,15 @@ S.E.
 # Selection() (viewport3D.pde) now aims at the selection's own pivot
 # internally before solving the fit, a contract S.E. alone used to only
 # meet here by coincidence.
+#
+# "Orthographic" added explicitly here too - this viewport's own
+# default projection happened to already be orthographic, which is
+# exactly why this capture never hit it, but see
+# schedule_shading_from_activities.svs's own comment on this same line
+# for why relying on that default rather than stating it was the real
+# bug behind that script's own broken camera: forcing it here removes
+# the same silent dependency rather than leaving it correct by luck.
+Orthographic
 Select Faces All
 Dolly to Fit Selection
 # Deselect right after - a purple selection highlight on the whole
