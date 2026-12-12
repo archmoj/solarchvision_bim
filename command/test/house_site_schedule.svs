@@ -312,17 +312,16 @@ S.E.
 # equivalent block has to (see its own comment on why that one needs
 # to name the category explicitly).
 #
-# "Look at Selection" (key 5) added right before the fit call itself -
-# Dolly to Fit Selection's own header comment (viewport3D.pde) says
-# outright that it "leaves rotationX/rotationZ untouched" and expects
-# whoever calls it to have already aimed the camera at the same pivot
-# first via "Look at Selection". S.E. already happens to aim roughly at
-# this site's own geometry (this block's own fit came out needing only
-# a tiny correction even without it), so this was previously silently
-# relying on that coincidence rather than the documented contract -
-# this line closes that gap explicitly rather than leaving it to luck.
+# No separate "Look at Selection" needed before the fit call itself -
+# dollyToFitSelection() (viewport3D.pde) now calls look_3DViewport_
+# towards_Selection() internally before solving the fit, so the camera
+# is aimed at the same pivot it fits around by construction. An earlier
+# pass through this script added an explicit "Look at Selection" line
+# here first (when that was still the caller's own job to remember -
+# S.E. alone only ever aimed here by coincidence, not by contract); the
+# command itself does it now, so that line would just re-aim at an
+# already-aimed pivot a second time for nothing.
 Select Faces All
-Look at Selection
 Dolly to Fit Selection
 Select nothing
 

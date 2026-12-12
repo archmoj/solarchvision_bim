@@ -409,14 +409,12 @@ REC.png tower_green_schedule_gantt
 ENLARGE3D
 =======
 S.E.
-# "Look at Selection" before the fit call itself - see house_site_
-# schedule.svs's own comment on this same addition for why: Dolly to
-# Fit Selection's own header comment documents that it leaves rotationX/
-# rotationZ untouched and expects the camera already aimed at the same
-# pivot via "Look at Selection" first, a contract S.E. alone was only
-# meeting here by coincidence.
+# No separate "Look at Selection" needed before the fit call - see
+# house_site_schedule.svs's own comment on this same cleanup: dollyToFit
+# Selection() (viewport3D.pde) now aims at the selection's own pivot
+# internally before solving the fit, a contract S.E. alone used to only
+# meet here by coincidence.
 Select Faces All
-Look at Selection
 Dolly to Fit Selection
 # Deselect right after - a purple selection highlight on the whole
 # building/terrain isn't this shot's own point, only the camera fit is

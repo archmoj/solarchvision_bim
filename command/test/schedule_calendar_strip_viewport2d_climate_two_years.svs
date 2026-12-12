@@ -610,10 +610,9 @@ S.E.
 # Select Faces All/Dolly to Fit Selection in place of 3DModelSize -
 # see schedule_calendar_strip_viewport2d_climate_year.svs's own
 # identical pairing (and, past that, tower_green_schedule.svs) for why.
-# "Look at Selection" added right before the fit call too - see tower_
-# green_schedule.svs's own comment on this same addition for why.
+# No separate "Look at Selection" needed before the fit call - see tower_
+# green_schedule.svs's own comment on this same cleanup for why.
 Select Faces All
-Look at Selection
 Dolly to Fit Selection
 Select Model1Ds nothing
 Shade Face Phase Ratio Overlay

@@ -1348,9 +1348,17 @@ class WIN3D {
   // moveCameraTowards()) and leaves zoom/cameraFieldOfView untouched;
   // "Zoom to Fit Selection" leaves the eye in place and changes zoom/
   // cameraFieldOfView instead (see cameraFieldOfView's own two-writer
-  // note below - this command is the third, on purpose). Neither touches
-  // rotationX/rotationZ - run "Look at Selection" (key 5) first to aim
-  // at the same pivot these two then fit around.
+  // note below - this command is the third, on purpose). Both call
+  // look_3DViewport_towards_Selection() themselves first (same primitive
+  // "Look at Selection"/key 5 drives) to aim at that same pivot before
+  // fitting around it - previously left to the caller to do explicitly
+  // first, which every .svs script using these from command/test/ had to
+  // remember (and, in a couple of cases, only "worked" because whatever
+  // view happened to already be active was coincidentally close enough -
+  // see schedule_calendar_strip_viewport2d.svs's own comment on this same
+  // addition for how large a difference actually aiming first can make).
+  // Baking it in here means the fit itself is correct by construction
+  // regardless of whatever rotationX/rotationZ the camera already had.
   //
   // Both do nothing at all when nothing is selected. This is NOT the
   // same decision as getPivot()'s own documented origin fallback (left
@@ -1396,6 +1404,7 @@ class WIN3D {
 
   void dollyToFitSelection () {
     if (!Select3D.hasSelection()) return;
+    this.look_3DViewport_towards_Selection(); // aim at the same pivot the fit below solves around - see this function's own header comment
     float[][] corners = fitSelection_WorldCorners();
     float[] pivot = Select3D.getPivot();
 
@@ -1476,6 +1485,7 @@ class WIN3D {
 
   void zoomToFitSelection () {
     if (!Select3D.hasSelection()) return;
+    this.look_3DViewport_towards_Selection(); // aim at the same pivot the fit below solves around - see dollyToFitSelection()'s own header comment
     float[][] corners = fitSelection_WorldCorners();
 
     if (this.projectionTypeIndex == 1) { // perspective: eye fixed, solve the FOV that makes the tightest corner touch the margin
