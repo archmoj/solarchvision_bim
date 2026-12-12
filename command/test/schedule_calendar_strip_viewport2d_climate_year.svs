@@ -719,7 +719,12 @@ S.E.
 # and why Model1Ds (this script's own active category up to here, via
 # "Select All Model1Ds" earlier) has to be named explicitly when
 # switching back afterward, rather than a bare "Select nothing".
+# "Look at Selection" added right before the fit call too - see tower_
+# green_schedule.svs's own comment on this same addition: Dolly to Fit
+# Selection's own header comment documents it leaves rotationX/rotationZ
+# untouched and expects the camera already aimed at the pivot first.
 Select Faces All
+Look at Selection
 Dolly to Fit Selection
 Select Model1Ds nothing
 Shade Face Phase Ratio Overlay
