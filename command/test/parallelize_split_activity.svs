@@ -214,6 +214,61 @@ Resume Activity
 Compute Critical Path
 Check Resource Overallocation
 
+# Small, distinct 3D geometry for a few of the final representative
+# Activities, added here - only AFTER every Parallelize/Split/Resume
+# operation above has fully completed - via explicit "Select Activity
+# <final-index>" calls, so none of it disturbs the by-index reselection
+# sequence this script exists to test. Schedule-tab selection
+# (currentActivityIndex) and 3D-scene selection (Select3D's own face/
+# group selection) are tracked completely independently, so freely
+# interleaving "Select Activity N" with "Select Groups"/"Select last"/
+# "Link Current Selection" here is safe in both directions.
+
+# Activity 0: Pour Footings/Pre - a concrete footing strip.
+Select Activity 0
+Box m:11 tes:0 lyr:0 x:-10 y:12 z:0.4 dx:10 dy:1.5 dz:0.8 r:0
+Select Groups
+Select last
+Link Current Selection
+Select nothing
+
+# Activity 1: Backfill - an earth mound next to the footing.
+Select Activity 1
+Box m:17 tes:0 lyr:0 x:-10 y:8.5 z:0.6 dx:10 dy:3 dz:1.2 r:0
+Select Groups
+Select last
+Link Current Selection
+Select nothing
+
+# Activity 6: Wire Building/Piece1 - an electrical panel.
+Select Activity 6
+Box m:12 tes:0 lyr:0 x:-10 y:4 z:1.5 dx:1.5 dy:0.5 dz:3 r:0
+Select Groups
+Select last
+Link Current Selection
+Select nothing
+
+# Activity 7: Conduit Install - a run of conduit beside the panel.
+# Cylinder's own "r:" only rotates its cross-section around its own
+# (always-vertical) Z axis (addTempObjectToScene()'s own x/y-only
+# rotation, z left untouched) - it can never tip a cylinder onto its
+# side, so a lying-down conduit run is a long thin Box instead.
+Select Activity 7
+Box m:16 tes:0 lyr:0 x:-10 y:1 z:0.6 dx:8 dy:0.4 dz:0.4 r:0
+Select Groups
+Select last
+Link Current Selection
+Select nothing
+
+# Activity 10: Install Pipes/remaining - a pipe run, same lying-down
+# Box technique as the conduit above.
+Select Activity 10
+Box m:16 tes:0 lyr:0 x:-10 y:-3.5 z:0.5 dx:10 dy:0.6 dz:0.6 r:0
+Select Groups
+Select last
+Link Current Selection
+Select nothing
+
 # A settle frame before switching tabs and capturing - same "="
 # divider mechanism draft_schedule_from_geometry.svs's own comments
 # explain in full; without it REC.png below would risk capturing a

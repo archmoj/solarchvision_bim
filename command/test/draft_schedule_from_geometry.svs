@@ -58,7 +58,7 @@ SetAsOfDate 2026-03-01
 # re-select is needed before Auto Link below.
 Modifier Tessellate Rows 1
 Modifier Tessellate Columns 3
-Mesh4 m:7 tes:0 lyr:0 x1:0 y1:0 z1:0 x2:30 y2:0 z2:0 x3:30 y3:10 z3:0 x4:0 y4:10 z4:0
+Mesh4 m:7 tes:0 lyr:0 x1:-40 y1:0 z1:0 x2:-10 y2:0 z2:0 x3:-10 y3:10 z3:0 x4:-40 y4:10 z4:0
 Select faces last
 Grid Tessellate
 
@@ -74,6 +74,18 @@ Auto Link And Activity From Selected Faces
 SetProductionRate 50
 SetDraftScheduleSequential true
 Draft Schedule From Selected Faces
+
+# A decorative concrete slab sitting exactly under the 3 tessellated
+# faces just linked above, so this activity group has a notable 3D
+# model behind it rather than an invisible flat rectangle - created
+# AFTER Auto Link/Draft Schedule have already consumed the face
+# selection above, and never itself selected or linked, so it has no
+# effect whatsoever on the area/duration math those two commands just
+# derived from the (still perfectly flat, zero-thickness) Mesh4 faces -
+# this Box only exists to be looked at. Material 11 Concrete, same
+# 30x10 footprint, top flush at z:0 so the invisible linked faces sit
+# right on its own visible top surface.
+Box m:11 tes:0 lyr:0 x:-25 y:5 z:-0.15 dx:30 dy:10 dz:0.3 r:0
 
 # --- Rooftop Unit: one isolated face, no shared vertex with anything -
 #
@@ -95,21 +107,46 @@ Draft Schedule From Selected Faces
 # the same way schedule_gantt.svs's own "Site Survey" ends up there via
 # New Activity's own currentScheduleSelectionKind flip, not via Auto
 # Link.
-Mesh4 m:3 tes:0 lyr:0 x1:100 y1:0 z1:0 x2:105 y2:0 z2:0 x3:105 y3:5 z3:0 x4:100 y4:5 z4:0
+# Moved from x:100 (off in isolation, far outside any camera's default
+# framing) to just east of the slab strip above, and raised to z:8 - no
+# longer a ground panel but a literal rooftop footprint, sitting on top
+# of the small building mass created below. Still a cluster of 1 of its
+# own: this script's own header comment already establishes that
+# vertex-sharing only ever happens through Grid Tessellate's own split
+# of ONE Mesh4 (clusterEntitiesBySharedVertex()'s own "share a vertex"
+# rule) - two separately-issued commands never share a vertex index
+# regardless of how close (or even coincident) their coordinates are -
+# so simply not overlapping the slab's own x:-40..-10 strip is enough
+# on its own, proximity or not.
+Mesh4 m:3 tes:0 lyr:0 x1:-4 y1:0 z1:8 x2:1 y2:0 z2:8 x3:1 y3:5 z3:8 x4:-4 y4:5 z4:8
 Select faces last
 Auto Link And Activity From Selected Faces
 Draft Schedule From Selected Faces
 
+# A small building mass under the rooftop footprint, plus the rooftop
+# unit itself sitting on it - decorative only, created AFTER the Auto
+# Link/Draft Schedule calls above already consumed the face selection,
+# and never itself selected, so it has no bearing on this activity's
+# own derived area/duration. Material 11 Concrete for the building
+# mass, material 16 MEP/Plastics (the same "serviceable glazed-cyan
+# stand-in" tower_green_schedule.svs's own header comment uses for
+# rooftop equipment) for the unit casing on top of the now-visible
+# rooftop slab.
+Box m:11 tes:0 lyr:0 x:-1.5 y:2.5 z:4   dx:5 dy:5   dz:8   r:0
+Box m:16 tes:0 lyr:0 x:-1.5 y:2.5 z:9.2 dx:3 dy:2.5 dz:2.4 r:0
+
 # --- Utilities: one polyline, the "...From Selected Polylines" pair --
 #
-# 40m straight run, far from both face groups (y=-50) - Production Rate
-# is a SEPARATE m/day global from the faces' own m²/day one, so it has
-# to be set again even though Sequential Scheduling (shared) is already
-# on from above. Explicitly put back under a WBS root (unlike Rooftop
-# Unit just above) to also exercise the ASSIGNED path one more time,
-# this time for a polyline-sourced Activity rather than a face-sourced
-# one.
-Polyline m:7 tes:0 lyr:0 0,-50,0 40,-50,0
+# 40m straight run, moved from y=-50 (far outside any camera's default
+# framing) to y=-15 - still clear of both face groups above, sharing no
+# vertex with either regardless (same reasoning as the Rooftop Unit's
+# own comment above). Production Rate is a SEPARATE m/day global from
+# the faces' own m²/day one, so it has to be set again even though
+# Sequential Scheduling (shared) is already on from above. Explicitly
+# put back under a WBS root (unlike Rooftop Unit just above) to also
+# exercise the ASSIGNED path one more time, this time for a polyline-
+# sourced Activity rather than a face-sourced one.
+Polyline m:7 tes:0 lyr:0 -40,-15,0 0,-15,0
 Select lines last
 New Root WBS
 SetWbsName Utilities
@@ -117,6 +154,16 @@ Auto Link And Activity From Selected Polylines
 
 SetPolylineProductionRate 20
 Draft Schedule From Selected Polylines
+
+# An open utility trench under the same 40m run, plus the pipe it
+# carries - decorative only, created AFTER Auto Link/Draft Schedule
+# above already consumed the polyline selection, and never itself
+# selected, so it has no bearing on this activity's own derived
+# length/duration (which reads the actual Polyline's own geometry, not
+# this Box). Material 17 Earth/Soil, sunk below grade; material 16
+# MEP/Plastics for the pipe resting in it.
+Box m:17 tes:0 lyr:0 x:-20 y:-15 z:-0.4  dx:40 dy:1.2 dz:0.8 r:0
+Box m:16 tes:0 lyr:0 x:-20 y:-15 z:-0.25 dx:40 dy:0.3 dz:0.3 r:0
 
 # A frame to let the WBS/Activity tree built above and the rollout
 # panel redraw before switching tabs and capturing it - same "="

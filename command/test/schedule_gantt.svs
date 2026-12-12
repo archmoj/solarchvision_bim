@@ -56,6 +56,16 @@ SetActivityPlannedStart 2026-02-02
 SetActivityPlannedFinish 2026-02-04
 AssignResource 0 1
 
+# A graded earth pad, standing in for "Clear Site" - material 17 Earth/
+# Soil, a thin Box (auto-groups on creation, same convention
+# tower_green_schedule.svs's own Box mat foundation relies on, so
+# "Select Groups"/"Select last" grabs it in one step).
+Box m:17 tes:0 lyr:0 x:-10 y:0 z:-0.15 dx:16 dy:12 dz:0.3 r:0
+Select Groups
+Select last
+Link Current Selection
+Select nothing
+
 # Unassigned Activity, overlapping Clear Site's own dates and sharing
 # its Resource at the same unit count - 1 + 1 = 2 against Crew A's own
 # max availability of 1, so Check Resource Overallocation below finds
@@ -66,6 +76,16 @@ SetActivityPlannedStart 2026-02-02
 SetActivityPlannedFinish 2026-02-04
 AssignResource 0 1
 
+# Four survey stakes at the graded pad's own corners.
+Cylinder m:12 tes:0 lyr:0 x:-17 y:5  z:0.5 d:0.15 h:1 deg:16 r:0
+Cylinder m:12 tes:0 lyr:0 x:-3  y:5  z:0.5 d:0.15 h:1 deg:16 r:0
+Cylinder m:12 tes:0 lyr:0 x:-17 y:-5 z:0.5 d:0.15 h:1 deg:16 r:0
+Cylinder m:12 tes:0 lyr:0 x:-3  y:-5 z:0.5 d:0.15 h:1 deg:16 r:0
+Select Groups
+Select last 4
+Link Current Selection
+Select nothing
+
 New Root WBS
 SetWbsName Foundations
 New Activity
@@ -74,11 +94,33 @@ SetActivityPlannedStart 2026-02-05
 SetActivityPlannedFinish 2026-02-09
 AddLink 0 from FS 0
 
+# A shallow excavated pit sunk into the graded pad - same footprint as
+# the walls that will eventually rise from it below, material 17
+# Earth/Soil again but a darker, deeper Box (sunk below z:0, not sitting
+# on top of it) to read as dug-out ground rather than more fill.
+Box m:17 tes:0 lyr:0 x:-10 y:0 z:-1 dx:12 dy:8 dz:2 r:0
+Select Groups
+Select last
+Link Current Selection
+Select nothing
+
 New Activity
 SetActivityName Pour Footings
 SetActivityPlannedStart 2026-02-10
 SetActivityPlannedFinish 2026-02-13
 AddLink 2 from FS 0
+
+# Perimeter concrete footings poured at the bottom of the excavation,
+# material 11 Concrete - four short strips tracing the same 12x8
+# rectangle the walls above will stand on.
+Box m:11 tes:0 lyr:0 x:-10   y:3.7  z:-1.8 dx:12  dy:0.6 dz:0.4 r:0
+Box m:11 tes:0 lyr:0 x:-10   y:-3.7 z:-1.8 dx:12  dy:0.6 dz:0.4 r:0
+Box m:11 tes:0 lyr:0 x:-15.7 y:0    z:-1.8 dx:0.6 dy:8   dz:0.4 r:0
+Box m:11 tes:0 lyr:0 x:-4.3  y:0    z:-1.8 dx:0.6 dy:8   dz:0.4 r:0
+Select Groups
+Select last 4
+Link Current Selection
+Select nothing
 
 New Root WBS
 SetWbsName Walls
@@ -87,6 +129,17 @@ SetActivityName Build Walls
 SetActivityPlannedStart 2026-02-16
 SetActivityPlannedFinish 2026-02-27
 AddLink 3 from FS 0
+
+# Four masonry walls rising from the footings, closing the same 12x8
+# perimeter - material 14 Masonry (Brick/CMU Block).
+Box m:14 tes:0 lyr:0 x:-10   y:3.7  z:1.5 dx:12  dy:0.4 dz:3 r:0
+Box m:14 tes:0 lyr:0 x:-10   y:-3.7 z:1.5 dx:12  dy:0.4 dz:3 r:0
+Box m:14 tes:0 lyr:0 x:-15.8 y:0    z:1.5 dx:0.4 dy:8   dz:3 r:0
+Box m:14 tes:0 lyr:0 x:-4.2  y:0    z:1.5 dx:0.4 dy:8   dz:3 r:0
+Select Groups
+Select last 4
+Link Current Selection
+Select nothing
 
 # Baseline 1 captures every Activity's CURRENT Planned Start/Finish
 # (including Build Walls' own 02-16..02-27 just set above) - then Build
