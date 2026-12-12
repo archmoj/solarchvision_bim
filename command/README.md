@@ -3176,6 +3176,17 @@ for that action:
     viewport a fixed step toward/away from the current selection
 -   `Nudge Closer to Selection`, `Nudge Away from Selection`: a finer,
     mouse-wheel-style version of the dolly pair above
+-   `Dolly to Fit Selection`: move the viewport toward or away from the
+    current selection by exactly the amount needed to frame it snugly,
+    without changing the field of view - the one-shot, exact-fit
+    counterpart of the `Dolly Toward/Away Selection` pair above. Run
+    `Look at Selection` first to aim at the same selection this frames.
+    Does nothing if nothing is selected.
+-   `Zoom to Fit Selection`: adjust the field of view (or, in
+    orthographic view, the zoom level) to frame the current selection
+    snugly, without moving the viewport - the one-shot, exact-fit
+    counterpart of `Narrow/Widen Field of View` above. Does nothing if
+    nothing is selected.
 -   `Orbit Up Around Selection`, `Orbit Down Around Selection`,
     `Orbit Left Around Selection`, `Orbit Right Around Selection`
 

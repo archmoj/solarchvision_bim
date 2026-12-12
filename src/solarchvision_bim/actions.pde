@@ -2899,6 +2899,22 @@ void build_allActions() {
     view_changed();
   });
 
+  // Unlike the fixed-step Dolly/Orbit pairs above and below, these two
+  // solve the exact amount needed to frame the current selection snugly
+  // - see their own definitions (viewport3D.pde) for the derivation, and
+  // for why, unlike Look at Selection/Orbit/Dolly, they do nothing at
+  // all when nothing is selected (a style choice for those; a hard
+  // mathematical necessity for these).
+  putAction("Dolly to Fit Selection", () -> {
+    WIN3D.dollyToFitSelection();
+    view_changed();
+  });
+
+  putAction("Zoom to Fit Selection", () -> {
+    WIN3D.zoomToFitSelection();
+    view_changed();
+  });
+
   putAction("Narrow Field of View", () -> {
     WIN3D.zoom = 2 * funcs.atan_ang((1.0 / 1.1) * funcs.tan_ang(0.5 * WIN3D.zoom));
     view_changed();

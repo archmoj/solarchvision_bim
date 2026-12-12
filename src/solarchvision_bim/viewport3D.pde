@@ -1337,6 +1337,199 @@ class WIN3D {
   }
 
 
+  // ---- "Dolly to Fit Selection" / "Zoom to Fit Selection" ----
+  //
+  // Both frame Select3D's current selection snugly in the viewport, each
+  // spending a different lever to do it - matching the split this engine
+  // already has between Dolly Away/Toward Selection (moves the eye) and
+  // Narrow/Widen Field of View (changes the lens), just solved exactly
+  // instead of stepped: "Dolly to Fit Selection" moves the eye along the
+  // line to Select3D.getPivot() (same primitive as the Dolly pair,
+  // moveCameraTowards()) and leaves zoom/cameraFieldOfView untouched;
+  // "Zoom to Fit Selection" leaves the eye in place and changes zoom/
+  // cameraFieldOfView instead (see cameraFieldOfView's own two-writer
+  // note below - this command is the third, on purpose). Neither touches
+  // rotationX/rotationZ - run "Look at Selection" (key 5) first to aim
+  // at the same pivot these two then fit around.
+  //
+  // Both do nothing at all when nothing is selected. This is NOT the
+  // same decision as getPivot()'s own documented origin fallback (left
+  // as-is for Look at Selection/Orbit/Dolly, which only ever need A
+  // POINT - see select3D.pde): a fit needs a real, non-zero EXTENT to
+  // solve for, and an empty selection's own bounding box has none, so
+  // Select3D.hasSelection() is checked first, as a hard mathematical
+  // precondition rather than a style preference.
+
+  float FIT_SELECTION_MARGIN = 1.1; // shrink the target by 10% so the fit leaves a visible margin, not an exact edge-to-edge crop
+
+  // The 8 corners of Select3D's current bounding box, world-space.
+  float[][] fitSelection_WorldCorners () {
+    Select3D.calculate_BoundingBox();
+    float x0 = Select3D.BoundingBox[0][0], y0 = Select3D.BoundingBox[0][1], z0 = Select3D.BoundingBox[0][2];
+    float x1 = Select3D.BoundingBox[2][0], y1 = Select3D.BoundingBox[2][1], z1 = Select3D.BoundingBox[2][2];
+    float[][] corners = new float[8][3];
+    int n = 0;
+    for (int ix = 0; ix < 2; ix++) for (int iy = 0; iy < 2; iy++) for (int iz = 0; iz < 2; iz++) {
+      corners[n][0] = (ix == 0) ? x0 : x1;
+      corners[n][1] = (iy == 0) ? y0 : y1;
+      corners[n][2] = (iz == 0) ? z0 : z1;
+      n++;
+    }
+    return corners;
+  }
+
+  // Tightens [range[0],range[1]] with the linear inequality "a - s*b <= 0"
+  // (every constraint below is first put into exactly this form): b>0
+  // means the inequality fails for s too small, so it raises the lower
+  // bound; b<0 means it fails for s too large, so it lowers the upper
+  // bound; b==0 leaves the range alone either way (one single corner's
+  // degenerate, always-true or vanishingly-rare always-false case isn't
+  // worth failing the whole fit over). A plain numeric classification,
+  // not a hand-derived sign table, so it stays correct regardless of
+  // which physical direction a given corner's constraint turns out to
+  // need.
+  float[] fitSelection_TightenRange (float[] range, float a, float b) {
+    if (b > 0) range[0] = max(range[0], a / b);
+    else if (b < 0) range[1] = min(range[1], a / b);
+    return range;
+  }
+
+  void dollyToFitSelection () {
+    if (!Select3D.hasSelection()) return;
+    float[][] corners = fitSelection_WorldCorners();
+    float[] pivot = Select3D.getPivot();
+
+    if (this.projectionTypeIndex == 1) { // perspective: move the eye toward/away from pivot, FOV untouched
+
+      // cameraFieldOfView is otherwise only refreshed from zoom inside
+      // reverseTransform_3DViewport() (plus XML load - confirmed via a
+      // full-codebase grep for its other writers); explicitly refresh it
+      // here too so this solve is correct even if no other camera
+      // command has run yet this session.
+      this.cameraFieldOfView = this.zoom * PI / 180;
+
+      float K = (0.5 * this.scale / tan(0.5 * this.cameraFieldOfView)) * this.referenceScale;
+      float Lx = (0.5 * this.dX / K) / FIT_SELECTION_MARGIN;
+      float Ly = (0.5 * this.dY / K) / FIT_SELECTION_MARGIN;
+
+      float[] Cp = calculate_CameraSpace_Internally(pivot[0], pivot[1], pivot[2]);
+      float[] range = { -1e9, 1e9 };
+      boolean anyInFront = false;
+
+      for (int i = 0; i < corners.length; i++) {
+        float[] Cc = calculate_CameraSpace_Internally(corners[i][0], corners[i][1], corners[i][2]);
+        if (Cc[2] > 0) anyInFront = true;
+
+        // Along the dolly line, C_new(s) = C_old(corner) - s*C_old(pivot)
+        // for any point - because moving the eye a fraction s of the way
+        // from its current position to pivot rotates/translates every
+        // world point by exactly that same subtraction in camera space
+        // (the eye's own motion is -s*(oldEye-pivot), which is what
+        // calculate_CameraSpace_Internally would itself subtract for any
+        // point if the eye, not the point, had moved). s=0 is "no
+        // change" (matches moveCameraTowards's own t=1-s convention);
+        // s>0 moves toward pivot (dolly in), s<0 moves away (dolly out).
+        //
+        // Screen bound |axis(s)| <= L*z(s), split into its two linear
+        // one-sided forms and rearranged into fitSelection_TightenRange's
+        // "a - s*b <= 0" shape:
+        //   axis(s) - L*z(s) <= 0  =>  a=Cc[axis]-L*Cc[2],  b=Cp[axis]-L*Cp[2]
+        //  -axis(s) - L*z(s) <= 0  =>  a=-Cc[axis]-L*Cc[2], b=-(Cp[axis]+L*Cp[2])
+        range = fitSelection_TightenRange(range, Cc[0] - Lx * Cc[2], Cp[0] - Lx * Cp[2]);
+        range = fitSelection_TightenRange(range, -Cc[0] - Lx * Cc[2], -(Cp[0] + Lx * Cp[2]));
+        range = fitSelection_TightenRange(range, Cc[1] - Ly * Cc[2], Cp[1] - Ly * Cp[2]);
+        range = fitSelection_TightenRange(range, -Cc[1] - Ly * Cc[2], -(Cp[1] + Ly * Cp[2]));
+
+        // Stay in front of the eye: z(s) >= epsilon, i.e. -z(s)+epsilon <= 0
+        // => a = -Cc[2]+epsilon, b = -Cp[2]
+        range = fitSelection_TightenRange(range, -Cc[2] + 0.001, -Cp[2]);
+      }
+
+      if (!anyInFront || range[0] > range[1] || range[1] >= 1e9 || range[1] <= -1e9) return; // degenerate - leave the camera untouched rather than guess
+
+      float s = range[1]; // the tightest "don't overflow / stay in front" upper bound - the exact snug fit, whichever direction that turns out to be
+      float t = 1 - s;
+      moveCameraTowards(pivot[0], pivot[1], pivot[2], t);
+
+    } else { // ortho: resize positionX/Y/Z's own magnitude, zoom field untouched - see this function's own header comment on why ortho's "dolly" works differently from perspective's
+
+      float zoomRequired = fitSelection_RequiredOrthoZoom(corners);
+      if (zoomRequired <= 0) return;
+
+      float currentMag = sqrt(this.positionX*this.positionX + this.positionY*this.positionY + this.positionZ*this.positionZ);
+      if (currentMag <= 0.00001) return; // no direction to scale along - leave untouched rather than guess one
+
+      float requiredMag = zoomRequired * this.referenceScale / (0.5 * this.zoom * PI / 180);
+      float ratio = requiredMag / currentMag;
+      // Direct positionX/Y/Z mutation, cameraX/Y/Z left as-is: the same
+      // established pattern __$PANVIEWY__ already uses (extraCommands.pde)
+      // for a one-axis version of this same kind of move - it leaves
+      // cameraX/Y/Z stale until the next look/orbit/dolly command
+      // resyncs them via reverseTransform_3DViewport(), same as that
+      // existing command already does.
+      this.positionX *= ratio;
+      this.positionY *= ratio;
+      this.positionZ *= ratio;
+      view_changed();
+    }
+  }
+
+  void zoomToFitSelection () {
+    if (!Select3D.hasSelection()) return;
+    float[][] corners = fitSelection_WorldCorners();
+
+    if (this.projectionTypeIndex == 1) { // perspective: eye fixed, solve the FOV that makes the tightest corner touch the margin
+
+      float minK = Float.POSITIVE_INFINITY;
+      boolean anyInFront = false;
+      for (int i = 0; i < corners.length; i++) {
+        float[] Cc = calculate_CameraSpace_Internally(corners[i][0], corners[i][1], corners[i][2]);
+        if (Cc[2] <= 0) continue; // behind the eye - no FOV fits it; skip rather than let it dominate the solve
+        anyInFront = true;
+        if (abs(Cc[0]) > 0.00001) minK = min(minK, (0.5 * this.dX * Cc[2]) / abs(Cc[0]));
+        if (abs(Cc[1]) > 0.00001) minK = min(minK, (0.5 * this.dY * Cc[2]) / abs(Cc[1]));
+      }
+      if (!anyInFront || minK == Float.POSITIVE_INFINITY) return;
+
+      float K = minK / FIT_SELECTION_MARGIN;
+      float tanHalfFov = (0.5 * this.scale * this.referenceScale) / K;
+      float fov = 2 * atan(tanHalfFov);
+      fov = constrain(fov, radians(1), radians(170)); // keep the result a usable camera, not a degenerate point/fisheye
+
+      this.zoom = fov * 180 / PI;
+      this.cameraFieldOfView = fov; // explicit - see this field's own two-writer note; this third writer must set it directly too, not rely on a reverseTransform that this command never calls
+      view_changed();
+
+    } else { // ortho: eye fixed, solve the zoom field directly
+
+      float zoomRequired = fitSelection_RequiredOrthoZoom(corners);
+      if (zoomRequired <= 0) return;
+      float mag = sqrt(this.positionX*this.positionX + this.positionY*this.positionY + this.positionZ*this.positionZ);
+      if (mag <= 0.00001) return;
+      this.zoom = zoomRequired * this.referenceScale / (0.5 * PI / 180 * mag);
+      view_changed();
+    }
+  }
+
+  // Shared by both ortho branches above: the ZOOM (Orthographic_ZOOM()'s
+  // own value, not the WIN3D.zoom field) that makes every corner just
+  // touch the margin-shrunk viewport bounds, using the CURRENT eye and
+  // rotation only - ortho's apparent size depends purely on this ZOOM
+  // value (no depth divide at all, see calculate_Perspective_fromCameraSpace's
+  // own ortho branch), so unlike the perspective dolly solve above this
+  // needs no eye-motion term at all.
+  float fitSelection_RequiredOrthoZoom (float[][] corners) {
+    float needed = 0;
+    for (int i = 0; i < corners.length; i++) {
+      float[] Cc = calculate_CameraSpace_Internally(corners[i][0], corners[i][1], corners[i][2]);
+      needed = max(needed, abs(Cc[0]) * this.scale / this.dX);
+      needed = max(needed, abs(Cc[1]) * this.scale / this.dY);
+    }
+    if (needed <= 0) return 0; // zero-extent selection (or exactly centered on the view axis on both axes) - nothing sane to solve for
+    return needed * FIT_SELECTION_MARGIN;
+  }
+
+
   // Keyboard-nudge equivalent of react.pde's applyRotValue/applyScaleValue/
   // applyPosValue - same reasoning applies to the first three blocks below:
   // Rotate3D/Scale3D/Move3D.selection() already wrap their own

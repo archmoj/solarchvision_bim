@@ -390,6 +390,8 @@ class UI_menuBar {
       "Look at Origin",
       "Look at Cursor",
       "Look at Selection",
+      "Dolly to Fit Selection",
+      "Zoom to Fit Selection",
       "Pan",
       "PanX",
       "PanY",

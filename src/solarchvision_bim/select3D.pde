@@ -624,6 +624,33 @@ class Select3D {
     this.update_BoundingBox = true;
   }
 
+  // Whether the active currentObjectCategory's own selection array is
+  // non-empty - mirrors calculate_BoundingBox()'s own category switch
+  // exactly, so it always agrees with what that function would actually
+  // measure. Unlike getPivot()'s own origin fallback (that function's
+  // own comment - a deliberate, useful default for callers that only
+  // need A point), "Dolly to Fit Selection"/"Zoom to Fit Selection"
+  // (viewport3D.pde) need a real, non-zero EXTENT to solve for, which an
+  // empty selection's collapsed-to-origin bounding box can never give
+  // them - so those two check this first and do nothing at all when
+  // it's false, rather than inheriting the origin fallback and
+  // "fitting" to a single point (which would mean dividing by a
+  // zero-sized box, not a sensible fallback to fall back to).
+  boolean hasSelection () {
+    if (currentObjectCategory == ObjectCategory.CAMERA)    return this.cameraSelection.length > 0;
+    if (currentObjectCategory == ObjectCategory.SECTION)   return this.sectionSelection.length > 0;
+    if (currentObjectCategory == ObjectCategory.SOLID)     return this.solidSelection.length > 0;
+    if (currentObjectCategory == ObjectCategory.VERTEX ||
+        currentObjectCategory == ObjectCategory.SOFTVERTEX) return this.vertexSelection.length > 0;
+    if (currentObjectCategory == ObjectCategory.FACE)      return this.faceSelection.length > 0;
+    if (currentObjectCategory == ObjectCategory.POLYLINE)  return this.polylineSelection.length > 0;
+    if (currentObjectCategory == ObjectCategory.GROUP)     return this.groupSelection.length > 0;
+    if (currentObjectCategory == ObjectCategory.MODEL2D)   return this.model2DSelection.length > 0;
+    if (currentObjectCategory == ObjectCategory.MODEL1D)   return this.model1DSelection.length > 0;
+    if (currentObjectCategory == ObjectCategory.TERRAIN)   return this.terrainVertexSelection.length > 0;
+    return false;
+  }
+
   void calculate_BoundingBox () {
 
     this.update_BoundingBox = false;
