@@ -93,10 +93,10 @@ projects](../README.md#related-projects) section) — so nothing here
 changes based on which source is active.
 
 <p align="center">
-  <img src="../test/image/baseline/calendar_season_schedule.png" width="700" alt="The Schedule sidebar's Gantt view showing Pour Footings partway complete within a date window shaped by a climate-derived Freeze Risk season refined by a live forecast">
+  <img src="../test/image/baseline/schedule_calendar_strip_viewport2d.png" width="700" alt="A Gantt board's date axis with a colored calendar-reason strip labeling Forecast Block, Weekend, and Holiday/Forecast Clear days, generated from a climate-derived Freeze Risk season refined by a live NAEFS ensemble forecast">
 </p>
 
-<p align="center"><sub>Clear Site and Pour Footings scheduled within a window shaped by a climate-derived Freeze Risk season, refined by a live ensemble forecast (<code>command/test/calendar_season_schedule.svs</code>).</sub></p>
+<p align="center"><sub>The calendar-reason strip itself: a climate-derived Freeze Risk season, refined by a live NAEFS ensemble forecast into alternating Forecast Block/Forecast Clear days (<code>command/test/schedule_calendar_strip_viewport2d.svs</code>).</sub></p>
 
 ## Spring tide blackouts, from the same Moon the sky already models
 
