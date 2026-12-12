@@ -26,6 +26,20 @@ shared, assignable capacity with a max-availability limit. None of this
 is unusual on its own — it's the ordinary vocabulary of construction
 scheduling. What's unusual is who else gets to read and write it.
 
+Every Activity and WBS node is also addressable by its own stable
+index, not just by whatever `New Activity`/`New Root WBS`/`New Child
+WBS` happened to leave selected: `Select Activity <N>`/`Select WBS <N>`
+jump straight back to an earlier one, so a field change — or a new
+child node that should attach under an earlier WBS branch — can land
+exactly where it's meant to, even after several more Activities have
+been created and selected since.
+
+<p align="center">
+  <img src="../test/image/baseline/select_by_index_reschedule.png" width="700" alt="A small Gantt chart with Clear Site selected and highlighted, its bar showing a gap between its original Baseline outline and its pushed-out live schedule">
+</p>
+
+<p align="center"><sub><code>Select Activity 0</code> reselecting Clear Site — the first Activity created — to push its own Planned Finish, even though Pour Footings (created last) was still the active selection (<code>command/test/select_by_index_reschedule.svs</code>).</sub></p>
+
 ## Draft a schedule as you design
 
 `Auto Link And Activity From Selected Faces`/`...From Selected
@@ -227,6 +241,12 @@ rather than squeezed inside it, and a name that would collide with its
 neighbor is hidden rather than overlapped or truncated, the same "don't
 draw an unreadable mess" choice this board makes wherever two things
 would otherwise collide.
+
+<p align="center">
+  <img src="../test/image/baseline/schedule_calendar_strip_viewport2d.png" width="700" alt="A full-window Gantt board with WBS-grouped Activity bars, stub/S-curve/loop dependency arrows including one routed as a full loop back up to an earlier row, and a calendar-reason strip along the date axis labeling Forecast Block, Weekend, and Holiday days">
+</p>
+
+<p align="center"><sub>The full-window Gantt board after <code>Enlarge Time Viewport</code>: WBS grouping, dependency-arrow routing (including a looped-back link), and the calendar-reason strip along the date axis (<code>command/test/schedule_calendar_strip_viewport2d.svs</code>).</sub></p>
 
 The Schedule tab's own dedicated Gantt panel — the "its own dedicated
 tab" this layout isn't confined to — shares this same polish rather
