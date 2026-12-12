@@ -8,90 +8,208 @@ Hour 10
 
 Delete all
 
-# Each "panel" is a single Face (Mesh4 - Create3D.add_Mesh4(), the one
-# geometry-creation command that makes exactly ONE Face rather than
-# several, unlike Box's 6) - see
-# schedule_shading_from_activities.svs's own header comment for why that
-# matters here: Faces.phaseRatio defaults to 1 (100%, the same light-
-# blue/cyan end of the scale a genuinely-synced near-complete ratio also
-# lands near), so a Box's other 5 never-linked faces would visually
-# swamp the one that actually got a synced value. A single Mesh4 face
-# has no other faces to hide behind.
-#
-# Activity 0 - Planned Start/Finish set, STORED completion deliberately
-# left at its own default (0) and never touched anywhere in this script.
-# "Sync Shading to As-Of Date" (scheduleSyncShadingToActivitiesAsOf(),
-# the date-derived "4D" sync) derives a fresh 0..1 ratio from the
-# project's own current As-Of Date against each linked Activity's own
-# Planned/Actual Start and Planned Finish - completionFromAsOfDate(),
-# the same derivation Reschedule itself uses - and never reads or writes
-# the stored completion field at all, so leaving it at 0 here is exactly
-# the point: whatever color this ends up with can only have come from
-# the As-Of Date derivation below, not from a stored value (that's
-# schedule_shading_from_activities.svs's own distinct scenario instead,
-# which is the mirror image of this one - stored completion set, no
-# dates, no As-Of Date).
+# Two bookend Milestones spanning the whole calendar year, never linked
+# to any geometry - see schedule_shading_from_activities.svs's own
+# header comment for the full reasoning (ganttDateRangeDays()'s date
+# axis is always exactly [min, max] across every Activity's own Planned
+# dates, with no separate "show the full year regardless" setting, so
+# without these two the axis would auto-zoom to just the few months of
+# real work below).
 New Activity
-SetActivityName Pour Footings
+SetActivityName Project Start
+SetActivityPlannedStart 2026-01-01
+SetActivityPlannedFinish 2026-01-01
+
+# Four linked Activities instead of the original two flat panels' worth
+# - Grade Site, Erect Support Columns, Install Elevated Tank, Plant
+# Site Landscaping - same four as schedule_shading_from_activities.svs,
+# but every one here gets Planned Start/Finish ONLY, no stored
+# completion at all (left at its own default, 0): "Sync Shading to
+# As-Of Date" below derives each one's own ratio from these dates
+# against the single As-Of Date set further down, the same mirror-
+# image split the original two-Activity version of this script already
+# established. Real work still runs Feb 2 - Apr 30, a few months, not
+# the full year the two bookends above stretch the AXIS to.
+New Activity
+SetActivityName Grade Site
 SetActivityPlannedStart 2026-02-02
-SetActivityPlannedFinish 2026-02-16
+SetActivityPlannedFinish 2026-02-20
 
-Mesh4 m:3 x1:-10 y1:-4 z1:0 x2:-10 y2:4 z2:0 x3:-10 y3:4 z3:8 x4:-10 y4:-4 z4:8
+# n:1 "Dome Surface" (create3D.pde) - swapped from n:9 "Paraboloid
+# Dome" per the explicit ask for "an actual dome surface", which also
+# halves the physical crest height for free (this preset's local z
+# runs 0..1, not n:9's own 0..2, so the same dz now buys half the
+# apex-above-rim height) - see schedule_shading_from_activities.svs's
+# own comment on this same shape for the full derivation, including why
+# dx:24/dy:24 (unchanged) still keeps the near edge safely clear of the
+# camera at this x:-10.
+Parametric m:3 tes:0 lyr:0 n:1 x:-10 y:0 z:0 dx:24 dy:24 dz:8 u:16 v:24
 Select Faces
-Select last
+Select last 384
 Link Current Selection
 Select nothing
 
-# Activity 1 - starts AFTER the As-Of Date set below, so
-# completionFromAsOfDate()'s own "before Start -> 0.0" case applies: a
-# clean, unambiguous 0%, at the opposite (yellow) end of the Phase
-# Ratio scale from Activity 0's own partial ratio below and from the
-# default-unlinked 100%/cyan either panel would otherwise show. This is
-# exactly why the REC.png section below uses "Shade Face Phase Ratio
-# Overlay" rather than plain "Shade Face Phase Ratio": the plain mode
-# draws each face at its true as-built, phase-ratio-SHRUNK size (shrunk
-# toward the face's own center - shade.pde's own Face_PhaseRatioOverlay
-# comment), so this panel's exact 0.0 ratio would shrink it to nothing
-# and it would not appear in the rendered image at all - a "did the
-# sync even run" false negative, not useful for a color-comparison
-# test. The Overlay mode paints the same color onto the original,
-# un-shrunk polygon instead, so this panel stays full-size and its 0%
-# yellow is as visible and unmistakable as Activity 0's own partial-
-# ratio color - the two panels end up two clearly different colors,
-# and neither one is the default.
-# Panel 2 is stacked straight above Panel 1 (same x/y, z+20), not
-# placed beside it at a different x - see
-# schedule_shading_from_activities.svs's own comment on this same
-# layout for why (Cam00's default framing looks nearly straight down
-# the x axis, so an x- or y-only offset leaves the two panels
-# overlapping/occluding in the rendered image).
+# Four Cylinder columns holding the drum up by its own sides - see
+# schedule_shading_from_activities.svs's own comment on this same block
+# for the full reasoning (Cylinder auto-groups, so one "Select last 4"
+# covers all four; ring of radius 5 around the drum's own axis, clear
+# of its footprint). Each spans z:3..24 (h:21, centered at z:13.5) -
+# z:3 roughly matches the mound's own surface height out at this ring's
+# radius-5 distance from its center, so the columns now rise up out of
+# the mound rather than floating beside it, and z:24 reaches up
+# alongside most of the drum's own height, nearly to its own center
+# (z:22) - not just touching its actual base (z:18.4, not the z:14 a
+# naive half-height guess over its z:22/dz:16 would give - see the
+# drum's own comment below for the derivation), which read as a gap-
+# with-a-touch rather than the columns visibly gripping the tank from
+# its sides.
 New Activity
-SetActivityName Frame Walls
-SetActivityPlannedStart 2026-02-17
-SetActivityPlannedFinish 2026-03-03
+SetActivityName Erect Support Columns
+SetActivityPlannedStart 2026-02-23
+SetActivityPlannedFinish 2026-03-13
 
-Mesh4 m:5 x1:-10 y1:-4 z1:20 x2:-10 y2:4 z2:20 x3:-10 y3:4 z3:28 x4:-10 y4:-4 z4:28
-Select Faces
-Select last
+Cylinder m:9 tes:0 lyr:0 x:-5  y:0  z:13.5 d:1.2 h:21 deg:16 r:0
+Cylinder m:9 tes:0 lyr:0 x:-15 y:0  z:13.5 d:1.2 h:21 deg:16 r:0
+Cylinder m:9 tes:0 lyr:0 x:-10 y:5  z:13.5 d:1.2 h:21 deg:16 r:0
+Cylinder m:9 tes:0 lyr:0 x:-10 y:-5 z:13.5 d:1.2 h:21 deg:16 r:0
+Select Groups
+Select last 4
 Link Current Selection
 Select nothing
 
-# 2026-02-06 - four days into Activity 0's own 2026-02-02..2026-02-16
-# range (a genuine partial ratio, roughly 2 1/2 working weeks still to
-# go - not 0% or 100%), and still 11 days before Activity 1's own
-# 2026-02-17 Planned Start (reads as a clean 0%, completionFromAsOfDate()'s
-# own "before Start" case).
-SetAsOfDate 2026-02-06
+# The drum itself - n:20 "Supertoroid" tuned into a thick-walled drum -
+# see schedule_shading_from_activities.svs's own comment on this same
+# shape for the full reasoning (stouter/stinner/stvr proportions; its
+# own real z-extent, 18.4..25.6, not the 14..30 a naive half-dz guess
+# would give). Left at its own unmoved z:22 through this whole round's
+# redesign of the mound/columns around it.
+New Activity
+SetActivityName Install Elevated Tank
+SetActivityPlannedStart 2026-03-16
+SetActivityPlannedFinish 2026-04-10
 
-# A frame to let both Activity links and the As-Of Date above actually
-# settle before the sync/shading-mode/camera-framing/REC.png section
-# below runs - same "=" divider mechanism edits.svs/tiling_area.svs's
-# own comments explain in full.
+Parametric m:5 tes:0 lyr:0 n:20 x:-10 y:0 z:22 dx:8 dy:8 dz:16 u:16 v:24 stouter:1 stinner:0.1 stvr:0.6 stur:1
+Select Faces
+Select last 384
+Link Current Selection
+Select nothing
+
+# A small roof cap on top of the tank - n:3 "Saddle Surface", per the
+# explicit ask to "add a saddle surface on top" - see
+# schedule_shading_from_activities.svs's own comment on this same shape
+# for the full reasoning (its symmetric +-1 local z range, why dz:3 at
+# z:27 sits flush with the tank's own real top at z:25.6, and why it's
+# still linked to this same "Install Elevated Tank" Activity rather
+# than getting one of its own).
+Parametric m:16 tes:0 lyr:0 n:3 x:-10 y:0 z:27 dx:10 dy:10 dz:3 u:16 v:24
+Select Faces
+Select last 384
+Link Current Selection
+Select nothing
+
+# Trees and people scattered around the mound now sitting directly
+# under the columns/drum, dropped onto its own curved surface - see
+# schedule_shading_from_activities.svs's own comment on this same block
+# for the full reasoning, including why this uses "Select Model2Ds"
+# (what Tree2/Person actually are, allModel2Ds.create() in
+# extraCommands.pde's own __TREE2__/__PERSON__) rather than the "Select
+# All Model1Ds" convention a pre-existing, harmless-there mismatch
+# elsewhere in this codebase uses for an otherwise identical block.
+Tree2 m=2  x=-19 y=6   z=100 h=9
+Tree2 m=6  x=-19 y=-6  z=100 h=7
+Tree2 m=10 x=-1  y=7   z=100 h=8
+Tree2 m=13 x=-1  y=-7  z=100 h=10
+Tree2 m=4  x=-10 y=11  z=100 h=6.5
+Tree2 m=8  x=-10 y=-11 z=100 h=9
+Person m=7  x=-16 y=9  z=100
+Person m=19 x=-4  y=-9 z=100
+Person m=33 x=-17 y=-9 z=100
+Select Model2Ds
+Select All
+Drop on ModelSurface (Down)
+
+New Activity
+SetActivityName Plant Site Landscaping
+SetActivityPlannedStart 2026-04-13
+SetActivityPlannedFinish 2026-04-30
+Link Current Selection
+Select nothing
+
+# The second bookend - see the first one's own comment, far above, for
+# why this exists at all.
+New Activity
+SetActivityName Project Finish
+SetActivityPlannedStart 2026-12-31
+SetActivityPlannedFinish 2026-12-31
+
+# 2026-03-08 - chosen to land the four real Activities in three
+# different completionFromAsOfDate() states at once, not just the
+# original two-Activity version's own "one partial, one exactly 0%":
+# Grade Site (Feb 2 - Feb 20) is long finished by Mar 8 -> a clean
+# 100%; Erect Support Columns (Feb 23 - Mar 13) is 13 of its own 18
+# days in -> a genuine partial ratio (~72%), neither 0% nor 100%;
+# Install Elevated Tank (Mar 16 - Apr 10) and Plant Site Landscaping
+# (Apr 13 - Apr 30) both start AFTER this date -> completionFromAsOfDate()'s
+# own "before Start -> 0.0" case for both, two activities that
+# genuinely haven't started yet rather than a contrived third state.
+SetAsOfDate 2026-03-08
+
+# A frame to let every Activity link and the As-Of Date above actually
+# settle before the sync/shading-mode/layout/REC.png section below runs
+# - same "=" divider mechanism edits.svs/tiling_area.svs's own comments
+# explain in full.
 =======
 
 Sync Shading to As-Of Date
 
+# "Shade Face Phase Ratio Overlay" rather than plain "Shade Face Phase
+# Ratio" (== SHADE.PHASERATIO) deliberately - the plain mode draws each
+# face at its true as-built, phase-ratio-SHRUNK size (shrunk toward the
+# face's own center), so this script's own exact-0.0 cases (the tank,
+# the landscaping) would shrink every one of their own Faces to nothing
+# and vanish from the rendered image entirely - a "did the sync even
+# run" false negative, not useful for a color-comparison test. The
+# Overlay mode (SHADE.PHASERATIOOVERLAY) paints the same per-face Phase
+# Ratio color onto each face's original, UN-shrunk polygon instead
+# (shade.pde's own Face_PhaseRatioOverlay comment), so every shape
+# stays full-size and whole here and the color alone is what this test
+# is actually asserting on.
 Shade Face Phase Ratio Overlay
+
+# Another divider before switching the main 2D plot board over to the
+# schedule view - same "let the previous change settle before issuing
+# the next one" reasoning schedule_calendar_strip_viewport2d.svs's own
+# header comment on chaining several layout switches explains in full.
+=======
+
+# "Schedule Plot Layout" switches the main 2D plot board itself over to
+# a full schedule/Gantt view, still in its own regular quarter-pane
+# framing (not enlarged).
+Schedule Plot Layout
+
+=======
+
+# "Show Schedule Gantt" switches the Schedule tab's own dedicated
+# rollout sidebar to its Gantt sub-view too, so both schedule-facing
+# panels this engine offers show the same six Activities (and, here,
+# the As-Of marker) at once, rather than the rollout being left on
+# Location & Data.
+Show Schedule Gantt
+
+# The structure now reaches a real z of about 28.5 with the roof cap
+# on top - tall enough that the default camera's own framing clipped
+# its top two wingtips against the viewport's upper edge. See
+# schedule_shading_from_activities.svs's own comment on this same fix
+# for the full reasoning: "+RotationX" and "+OrbitSelectionZ" were both
+# tried and rejected (this scene sits far enough off world origin that
+# either one rotates it wildly, non-monotonically, in and out of the
+# frustum rather than giving a small, reliable adjustment), while
+# "+PanViewY" (== "+PositionY") - which this engine's ORTHOGRAPHIC
+# default view ties directly to the ortho frustum's own size via
+# Orthographic_ZOOM() - gave a clean, small, one-directional widening
+# instead. +0.15 (positionY 5 -> 5.15) was enough to bring the roof
+# cap's own top fully into frame with a clean margin of sky above it.
++PanViewY 0.15
 
 3DModelSize
 
