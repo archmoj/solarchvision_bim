@@ -199,18 +199,18 @@ Show Schedule Gantt
 # The structure now reaches a real z of about 28.5 with the roof cap
 # on top - tall enough that the default camera's own framing clipped
 # its top two wingtips against the viewport's upper edge. See
-# schedule_shading_from_activities.svs's own comment on this same fix
-# for the full reasoning: "+RotationX" and "+OrbitSelectionZ" were both
-# tried and rejected (this scene sits far enough off world origin that
-# either one rotates it wildly, non-monotonically, in and out of the
-# frustum rather than giving a small, reliable adjustment), while
-# "+PanViewY" (== "+PositionY") - which this engine's ORTHOGRAPHIC
-# default view ties directly to the ortho frustum's own size via
-# Orthographic_ZOOM() - gave a clean, small, one-directional widening
-# instead. +0.15 (positionY 5 -> 5.15) was enough to bring the roof
-# cap's own top fully into frame with a clean margin of sky above it.
-+PanViewY 0.15
-
-3DModelSize
+# schedule_shading_from_activities.svs's own comment for the full
+# reasoning and history ("+RotationX"/"+OrbitSelectionZ" tried and
+# rejected, then "+PanViewY", now replaced by this same "Select Faces
+# All"/"Dolly to Fit Selection" idiom used elsewhere, and why this
+# building's own camera needs an explicit "Orthographic" first that
+# house_site_schedule.svs/tower_green_schedule.svs don't: this
+# viewport's own default projection is perspective, not orthographic,
+# and both fit commands go badly wrong in perspective for this
+# mound/tank/roof shape's own bounding box).
+Orthographic
+Select Faces All
+Dolly to Fit Selection
+Select Model2Ds nothing
 
 REC.png schedule_shading_as_of_date

@@ -316,35 +316,40 @@ Show Schedule Gantt
 # entirely"), with no small, reliable "raise the camera a bit" step
 # available this way for a structure this far off-origin.
 #
-# "+PanViewY" (== "+PositionY" - same WIN3D.positionY field,
-# extraCommands.pde's own __$PANVIEWY__/__$POSITIONY__) is what
-# actually worked: this engine's default 3D view is ORTHOGRAPHIC, and
-# Orthographic_ZOOM() (viewport3D.pde) scales the ortho frustum's own
-# width/height directly by sqrt(positionX^2+positionY^2+positionZ^2) -
-# so nudging positionY UP from its own default 5 widens that frustum
-# (more world fits on screen - effectively a higher, further-back
-# camera), while nudging it DOWN shrinks the frustum fast enough to
-# push the whole structure out of frame almost immediately (tested;
-# rejected for the same reason as the rotation attempts above). +0.15
-# (positionY 5 -> 5.15, a small, deliberately conservative step given
-# how sharply this same field misbehaves in the other direction) was
-# enough on its own to bring the roof cap's own top fully into frame
-# with a clean margin of sky above it, confirmed by rendering and
-# inspecting a zoomed crop of the tank/roof area.
+# "+PanViewY" (a positionY nudge, == "+PositionY") was what this script
+# used to reach here with, since replaced by "Select Faces All"/"Dolly
+# to Fit Selection" (same idiom as house_site_schedule.svs and
+# tower_green_schedule.svs) - that swap is why the rotation-based
+# attempts above, and the original "+PanViewY 0.15" one that replaced
+# them, are now history rather than this script's own current camera
+# line, but are kept here for whoever revisits the rotation approaches.
 #
-# Worth knowing for any future revisit of the rotation-based approaches
-# above: WIN3D.rotateZ_3DViewport_around_Selection()/
-# rotateXY_3DViewport_around_Selection() (what "+OrbitSelectionZ" drives)
-# pivot around Select3D.getPivot(), which deliberately resolves to world
-# origin whenever nothing is selected (see that function's own comment,
-# select3D.pde) rather than erroring or no-op'ing. The "+OrbitSelectionZ"
-# attempt above had already reselected the roof cap's own faces first,
-# so that specific result wasn't this - but it's a real gotcha for any
-# orbit-around-selection attempt made right after this script's own
-# habitual "Select nothing", and is the first thing to rule out before
-# concluding the command itself is unstable.
-+PanViewY 0.15
-
-3DModelSize
+# This building's own camera needs one thing those two other scripts'
+# don't: an explicit "Orthographic" first. This viewport's own default
+# projection here is PERSPECTIVE, not orthographic (confirmed by
+# instrumenting projectionTypeIndex directly - the "this engine's
+# default 3D view is ORTHOGRAPHIC" claim an earlier version of this
+# comment made was true of a fresh project's camera, not of whatever
+# this saved project's own camera happens to carry). Left in
+# perspective, both "Dolly to Fit Selection" and "Zoom to Fit
+# Selection" (viewport3D.pde) go badly wrong on this particular
+# mound/tank/roof shape: its nearest bounding-box corner to the default
+# eye sits at a steep off-axis angle (close in depth, wide in camera-
+# space Y), and fitting every corner via a straight dolly or a single
+# FOV change - both solved with the camera's rotation held fixed, see
+# dollyToFitSelection()'s/zoomToFitSelection()'s own header comment -
+# has no good answer for a corner like that: Dolly solves for an eye
+# position so far past the pivot the structure shrinks to a speck,
+# Zoom solves for a near-fisheye FOV that blows the structure up into
+# the same handful of pixels from the opposite direction. Orthographic
+# projection doesn't have a "near corner at a steep angle" blowup in
+# the same way (there's no eye-distance term for a corner to diverge
+# against), so forcing it first sidesteps the whole problem rather than
+# attempting to fix the perspective solve's own math for this one
+# shape.
+Orthographic
+Select Faces All
+Dolly to Fit Selection
+Select Model2Ds nothing
 
 REC.png schedule_shading_from_activities
