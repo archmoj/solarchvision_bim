@@ -955,6 +955,13 @@ class WIN3D {
     rotateXTowards(P[0] / overallScale, P[1] / overallScale, P[2] / overallScale);
   }
 
+  // Key 5 / "Look at Selection". With nothing selected, Select3D.getPivot()
+  // (its own comment, select3D.pde) resolves to world origin rather than
+  // erroring or no-op'ing - a deliberate, useful fallback: it gives this
+  // command (and the three siblings below it that share the same pivot
+  // source) a sensible, repeatable target - the origin - any time there's
+  // no selection to look at/orbit/dolly towards, instead of doing nothing
+  // or acting on a stale pivot left over from a previous selection.
   void look_3DViewport_towards_Selection () {
     this.lookXY_3DViewport_towards_Selection();
     this.lookZ_3DViewport_towards_Selection();
@@ -1089,11 +1096,24 @@ class WIN3D {
     moveCameraTowards(ray_end[0] / overallScale, ray_end[1] / overallScale, ray_end[2] / overallScale, t);
   }
 
+  // Dolly Away/Toward Selection ('*'/'/') and the mouse-wheel dolly. See
+  // look_3DViewport_towards_Selection() above for why an empty selection
+  // resolving to world origin here is intentional, not a bug.
   void move_3DViewport_towards_Selection (float t) {
     float[] P = Select3D.getPivot();
     moveCameraTowards(P[0], P[1], P[2], t);
   }
 
+  // Orbit Up/Down Around Selection (arrow keys), the mouse-drag/wheel
+  // orbit, and - reused purely as an implementation shortcut to reach an
+  // absolute rotationX, not because it cares about any selection -
+  // UI_setTo_View_3DViewPoint()'s own Top/Front/Back/Right/Bottom/Left/
+  // S.W./S.E./N.E./N.W./3D-Viewpoint presets (uiSetTo.pde). See
+  // look_3DViewport_towards_Selection() above for why an empty selection
+  // resolving to world origin here is intentional, not a bug - that
+  // holds for the orbit commands; for the view-preset callers it simply
+  // means the preset pivots around the origin instead of whatever was
+  // last selected, which is a reasonable default for them too.
   void rotateZ_3DViewport_around_Selection (float t) {
     this.rotationX += t;
 
@@ -1124,6 +1144,11 @@ class WIN3D {
     this.reverseTransform_3DViewport();
   }
 
+  // Orbit Left/Right Around Selection and the Z half of the same
+  // Top/Front/Back/.../3D-Viewpoint preset family - see
+  // rotateZ_3DViewport_around_Selection() just above for both the
+  // empty-selection-resolves-to-origin rationale and the view-preset
+  // reuse note; both apply here identically.
   void rotateXY_3DViewport_around_Selection (float t) {
     this.rotationZ += t;
 

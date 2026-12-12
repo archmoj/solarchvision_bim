@@ -331,6 +331,18 @@ Show Schedule Gantt
 # enough on its own to bring the roof cap's own top fully into frame
 # with a clean margin of sky above it, confirmed by rendering and
 # inspecting a zoomed crop of the tank/roof area.
+#
+# Worth knowing for any future revisit of the rotation-based approaches
+# above: WIN3D.rotateZ_3DViewport_around_Selection()/
+# rotateXY_3DViewport_around_Selection() (what "+OrbitSelectionZ" drives)
+# pivot around Select3D.getPivot(), which deliberately resolves to world
+# origin whenever nothing is selected (see that function's own comment,
+# select3D.pde) rather than erroring or no-op'ing. The "+OrbitSelectionZ"
+# attempt above had already reselected the roof cap's own faces first,
+# so that specific result wasn't this - but it's a real gotcha for any
+# orbit-around-selection attempt made right after this script's own
+# habitual "Select nothing", and is the first thing to rule out before
+# concluding the command itself is unstable.
 +PanViewY 0.15
 
 3DModelSize

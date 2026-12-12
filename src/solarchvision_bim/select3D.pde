@@ -1076,6 +1076,22 @@ class Select3D {
 
 
 
+  // Reads whatever calculate_BoundingBox() last wrote into this.BoundingBox
+  // for the active currentObjectCategory - it does not itself check
+  // whether that category's own selection array is empty. When it is,
+  // calculate_BoundingBox()'s own posX/posY/posZ default of (0,0,0)
+  // survives untouched (its vertex min/max pass only overwrites
+  // BoundingBox when is_defined() sees real vertices to measure), so
+  // getPivot() quietly returns world origin rather than, say, raising
+  // an error or returning the previous selection's stale pivot. This is
+  // by design, not a bug to guard against: WIN3D's own
+  // look_3DViewport_towards_Selection()/rotateZ_3DViewport_around_Selection()/
+  // rotateXY_3DViewport_around_Selection()/move_3DViewport_towards_Selection()
+  // (viewport3D.pde) all call this as their one shared pivot source, and
+  // all four lean on exactly this fallback to give "Look at Selection"
+  // (key 5), arrow-key orbit, and dolly a sensible, predictable target -
+  // the world origin - whenever nothing happens to be selected, instead
+  // of doing nothing or acting on a leftover selection from before.
   float[] getPivot () {
 
     float posX = this.BoundingBox[1][0];
