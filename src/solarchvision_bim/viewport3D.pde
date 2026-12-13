@@ -1370,20 +1370,23 @@ class WIN3D {
 
   float FIT_SELECTION_MARGIN = 1.1; // shrink the target by 10% so the fit leaves a visible margin, not an exact edge-to-edge crop
 
-  // The 8 corners of Select3D's current bounding box, world-space.
-  float[][] fitSelection_WorldCorners () {
+  // Every selected vertex's real world-space position, not just the 8
+  // corners of its bounding box. Used to be the 8 AABB corners (still
+  // computed here via calculate_BoundingBox(), since getPivot() right
+  // after this call in both callers below still needs it current) -
+  // fine for a box-shaped selection, but for anything with a curved or
+  // non-rectangular footprint (a round mound, say) none of those 8
+  // corners is an actual point on the selected geometry, and fitting
+  // against them can demand a far more extreme camera move than the
+  // real geometry ever needed (see get_SelectedWorldVertices()'s own
+  // header comment, select3D.pde, for the full reasoning and the
+  // concrete case this was found from). Every caller below already
+  // just iterates whatever this returns without caring how many points
+  // there are, so swapping what feeds them this way needed no other
+  // change at any call site.
+  float[][] fitSelection_WorldPoints () {
     Select3D.calculate_BoundingBox();
-    float x0 = Select3D.BoundingBox[0][0], y0 = Select3D.BoundingBox[0][1], z0 = Select3D.BoundingBox[0][2];
-    float x1 = Select3D.BoundingBox[2][0], y1 = Select3D.BoundingBox[2][1], z1 = Select3D.BoundingBox[2][2];
-    float[][] corners = new float[8][3];
-    int n = 0;
-    for (int ix = 0; ix < 2; ix++) for (int iy = 0; iy < 2; iy++) for (int iz = 0; iz < 2; iz++) {
-      corners[n][0] = (ix == 0) ? x0 : x1;
-      corners[n][1] = (iy == 0) ? y0 : y1;
-      corners[n][2] = (iz == 0) ? z0 : z1;
-      n++;
-    }
-    return corners;
+    return Select3D.get_SelectedWorldVertices();
   }
 
   // Tightens [range[0],range[1]] with the linear inequality "a - s*b <= 0"
@@ -1405,7 +1408,7 @@ class WIN3D {
   void dollyToFitSelection () {
     if (!Select3D.hasSelection()) return;
     this.look_3DViewport_towards_Selection(); // aim at the same pivot the fit below solves around - see this function's own header comment
-    float[][] corners = fitSelection_WorldCorners();
+    float[][] corners = fitSelection_WorldPoints();
     float[] pivot = Select3D.getPivot();
 
     if (this.projectionTypeIndex == 1) { // perspective: move the eye toward/away from pivot, FOV untouched
@@ -1486,7 +1489,7 @@ class WIN3D {
   void zoomToFitSelection () {
     if (!Select3D.hasSelection()) return;
     this.look_3DViewport_towards_Selection(); // aim at the same pivot the fit below solves around - see dollyToFitSelection()'s own header comment
-    float[][] corners = fitSelection_WorldCorners();
+    float[][] corners = fitSelection_WorldPoints();
 
     if (this.projectionTypeIndex == 1) { // perspective: eye fixed, solve the FOV that makes the tightest corner touch the margin
 

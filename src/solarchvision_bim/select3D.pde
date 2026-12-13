@@ -952,6 +952,254 @@ class Select3D {
 
 
 
+  // calculate_BoundingBox()'s own sibling: every selected vertex's real
+  // world-space position, instead of the 8 synthetic corners its own
+  // min/max collapses them into. Added for viewport3D.pde's fit-
+  // selection commands (dollyToFitSelection()/zoomToFitSelection()),
+  // which used to solve their camera fit against those 8 AABB corners -
+  // fine for a box-shaped selection, but for anything with a curved or
+  // non-rectangular footprint (a round mound, say) none of those 8
+  // corners is an actual point on the selected geometry: they're
+  // independent per-axis min/max combinations, which can land well
+  // outside the real silhouette and demand a far more extreme camera
+  // move than the real geometry ever needed. Fitting against the real
+  // vertices instead can only ask for an equal or tighter fit.
+  //
+  // Deliberately NOT folded into calculate_BoundingBox() itself to keep
+  // this a pure, side-effect-free query: the category switch below is a
+  // straight copy of that function's own per-vertex loop (keep both in
+  // sync if that category list ever changes), but where that original
+  // temporarily overwrites this.BoundingBox[*] with an identity-scale/
+  // zero-rotation reference frame while it loops (see its own lines
+  // right before "float posX_min" and inside the loop's own
+  // translateOutside_ReferencePivot() call), this copy saves the real
+  // BoundingBox first and restores it afterward, so calling this never
+  // corrupts whatever calculate_BoundingBox() last established there -
+  // callers can call this before or after calculate_BoundingBox() in
+  // any order and get the same answer either way.
+  float[][] get_SelectedWorldVertices () {
+
+    int[] theVertices = new int [0];
+
+    if (currentObjectCategory == ObjectCategory.CAMERA) {
+      theVertices = this.cameraSelection;
+    }
+
+    if (currentObjectCategory == ObjectCategory.SECTION) {
+      theVertices = this.sectionSelection;
+    }
+
+    if (currentObjectCategory == ObjectCategory.SOLID) {
+      theVertices = this.solidSelection;
+    }
+
+    if ((currentObjectCategory == ObjectCategory.VERTEX) ||
+        (currentObjectCategory == ObjectCategory.SOFTVERTEX)) {
+
+      theVertices = this.vertexSelection;
+    }
+    if (currentObjectCategory == ObjectCategory.FACE) {
+      theVertices = this.get_Face_Vertices();
+    }
+    if (currentObjectCategory == ObjectCategory.POLYLINE) {
+      theVertices = this.get_Polyline_Vertices();
+    }
+    if (currentObjectCategory == ObjectCategory.GROUP) {
+      theVertices = this.get_Group_Vertices();
+    }
+    if (currentObjectCategory == ObjectCategory.MODEL2D) {
+      theVertices = this.model2DSelection;
+    }
+    if (currentObjectCategory == ObjectCategory.MODEL1D) {
+      theVertices = this.model1DSelection;
+    }
+    if (currentObjectCategory == ObjectCategory.TERRAIN) {
+      theVertices = this.terrainVertexSelection;
+    }
+
+    float[][] result = new float[theVertices.length][3];
+    if (theVertices.length == 0) return result;
+
+    float posX = 0;
+    float posY = 0;
+    float posZ = 0;
+
+    if (currentObjectCategory == ObjectCategory.GROUP) {
+
+      if (this.groupSelection.length > 0) {
+
+        for (int o = 0; o < this.groupSelection.length; o++) {
+
+          int OBJ_ID = this.groupSelection[o];
+
+          if (OBJ_ID < allGroups.Pivots.length) {
+            posX += allGroups.Pivots[OBJ_ID][0] / this.groupSelection.length;
+            posY += allGroups.Pivots[OBJ_ID][1] / this.groupSelection.length;
+            posZ += allGroups.Pivots[OBJ_ID][2] / this.groupSelection.length;
+          }
+        }
+      }
+    }
+
+    int keep_selection_pivotAlignmentX = this.pivotAlignmentX;
+    int keep_selection_pivotAlignmentY = this.pivotAlignmentY;
+    int keep_selection_pivotAlignmentZ = this.pivotAlignmentZ;
+
+    this.pivotAlignmentX = 0; // apply the centre - matches calculate_BoundingBox()'s own forcing of this below
+    this.pivotAlignmentY = 0;
+    this.pivotAlignmentZ = 0;
+
+    float[][] keep_BoundingBox = new float[3][9];
+    for (int i = 0; i < 3; i++) {
+      for (int j = 0; j < 9; j++) {
+        keep_BoundingBox[i][j] = this.BoundingBox[i][j];
+      }
+    }
+
+    for (int i = 0; i < 3; i++) {
+      this.BoundingBox[i][0] = posX;
+      this.BoundingBox[i][1] = posY;
+      this.BoundingBox[i][2] = posZ;
+
+      this.BoundingBox[i][3] = 1;
+      this.BoundingBox[i][4] = 1;
+      this.BoundingBox[i][5] = 1;
+
+      this.BoundingBox[i][6] = 0;
+      this.BoundingBox[i][7] = 0;
+      this.BoundingBox[i][8] = 0;
+    }
+
+    for (int q = 0; q < theVertices.length; q++) {
+
+      float x = 0;
+      float y = 0;
+      float z = 0;
+
+      if (currentObjectCategory == ObjectCategory.CAMERA) {
+        int n = theVertices[q];
+
+        if (n < allCameras.num) {
+
+          float Camera_pX = allCameras.get_posX(n);
+          float Camera_pY = allCameras.get_posY(n);
+          float Camera_pZ = allCameras.get_posZ(n);
+          float Camera_pT = allCameras.get_posT(n);
+          float Camera_rX = allCameras.get_rotX(n);
+          float Camera_rY = allCameras.get_rotY(n);
+          float Camera_rZ = allCameras.get_rotZ(n);
+          float Camera_rT = allCameras.get_rotT(n);
+          float Camera_zoom = allCameras.get_zoom(n);
+          int   Camera_type = allCameras.get_type(n);
+
+          float[][] ImageVertex = allCameras.getCorners(Camera_type, Camera_pX, Camera_pY, Camera_pZ, Camera_pT, Camera_rX, Camera_rY, Camera_rZ, Camera_rT, Camera_zoom);
+
+          x = ImageVertex[0][0];
+          y = ImageVertex[0][1];
+          z = ImageVertex[0][2];
+        }
+      }
+
+      if (currentObjectCategory == ObjectCategory.SECTION) {
+        int n = theVertices[q];
+
+        if (n < allSections.num) {
+
+          float Section_X = allSections.getX(n);
+          float Section_Y = allSections.getY(n);
+          float Section_Z = allSections.getZ(n);
+          float Section_RotX = allSections.getRotX(n);
+          float Section_RotY = allSections.getRotY(n);
+          float Section_RotZ = allSections.getRotZ(n);
+
+          float[] box = allSections.sectionBoundingBox(allSections.getCornersXY(n));
+          float[] centerWorld = arbitrarySection_pointLocalToWorld(box[0], box[1], 0, Section_RotX, Section_RotY, Section_RotZ, Section_X, Section_Y, Section_Z);
+
+          x = centerWorld[0];
+          y = centerWorld[1];
+          z = centerWorld[2];
+        }
+      }
+
+      if (currentObjectCategory == ObjectCategory.SOLID) {
+        int n = theVertices[q];
+
+        if (n < allSolids.DEF.length) {
+
+          x = allSolids.get_posX(n);
+          y = allSolids.get_posY(n);
+          z = allSolids.get_posZ(n);
+        }
+      }
+
+
+      if ((currentObjectCategory == ObjectCategory.GROUP) ||
+          (currentObjectCategory == ObjectCategory.FACE) ||
+          (currentObjectCategory == ObjectCategory.POLYLINE) ||
+          (currentObjectCategory == ObjectCategory.VERTEX) ||
+          (currentObjectCategory == ObjectCategory.SOFTVERTEX)) {
+
+        int n = theVertices[q];
+
+        x = allPoints.getX(n);
+        y = allPoints.getY(n);
+        z = allPoints.getZ(n);
+      }
+      if (currentObjectCategory == ObjectCategory.MODEL2D) {
+        int n = theVertices[q];
+
+        x = allModel2Ds.getX(n);
+        y = allModel2Ds.getY(n);
+        z = allModel2Ds.getZ(n);
+      }
+      if (currentObjectCategory == ObjectCategory.MODEL1D) {
+        int n = theVertices[q];
+
+        x = allModel1Ds.getX(n);
+        y = allModel1Ds.getY(n);
+        z = allModel1Ds.getZ(n);
+      }
+      if (currentObjectCategory == ObjectCategory.TERRAIN) {
+        int n = theVertices[q];
+
+        int OBJ_ID = n;
+
+        int the_i = OBJ_ID / Terrain.columnCount;
+        int the_j = OBJ_ID % Terrain.columnCount;
+
+        x = Terrain.Mesh[the_i][the_j][0];
+        y = Terrain.Mesh[the_i][the_j][1];
+        z = Terrain.Mesh[the_i][the_j][2];
+      }
+
+      float[] A = this.translateOutside_ReferencePivot(x, y, z);
+
+      // translateOutside_ReferencePivot() just subtracted (posX,posY,posZ)
+      // (the reference frame this.BoundingBox[*] was set to right above -
+      // identity scale/rotation, so that call is a plain subtraction here)
+      // - add it back so this returns real, final world-space positions,
+      // matching how calculate_BoundingBox() adds that same dx/dy/dz back
+      // to posX_min/posX_max (etc) after its own, equivalent loop.
+      result[q][0] = A[0] + posX;
+      result[q][1] = A[1] + posY;
+      result[q][2] = A[2] + posZ;
+    }
+
+    for (int i = 0; i < 3; i++) {
+      for (int j = 0; j < 9; j++) {
+        this.BoundingBox[i][j] = keep_BoundingBox[i][j];
+      }
+    }
+
+    this.pivotAlignmentX = keep_selection_pivotAlignmentX;
+    this.pivotAlignmentY = keep_selection_pivotAlignmentY;
+    this.pivotAlignmentZ = keep_selection_pivotAlignmentZ;
+
+    return result;
+  }
+
+
+
   void save_current_BoundingBox () {
 
     for (int i = 0; i < 3; i++) {
