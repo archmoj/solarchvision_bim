@@ -315,6 +315,19 @@ class UI_toolBar {
       HelperText += ": " + this.Items[i][j];
     }
 
+    // Optional one-line commands.json summary for whatever command this
+    // exact (Bar_Switch, i, j) would actually run - resolveToolbarCommandName()
+    // (below) mirrors performAction()'s own mapping purely for this
+    // lookup; it never calls anything, so this can never affect what
+    // performAction() itself runs. Silent (nothing appended) for the
+    // cases with no single named command at all ("Layer Type"/
+    // "Model Type", the "Point"/"Polygon" shapes, most out-of-range
+    // index branches) - same policy as the menu hover hint.
+    String summary = lookupCommandSummary(resolveToolbarCommandName(Bar_Switch, i, j));
+    if (summary != null && !summary.equals("")) {
+      HelperText += " - " + summary;
+    }
+
     float estimatedWidth = textWidth(HelperText) + MessageSize;
 
     // draw over menu bar
@@ -364,6 +377,245 @@ class UI_toolBar {
 
     this.Items[i][0] = nf(n, 0);
     return n;
+  }
+
+  // Mirrors performAction()'s own switch/if structure (below), case for
+  // case, purely to name what command a given (Bar_Switch, i, j) would
+  // run - used only for toggleHelper()'s own optional hint text, above.
+  // Deliberately NEVER calls anything, and is never called BY
+  // performAction() either: several of that function's own branches
+  // (Scale/Move/Rotate's j-1==3 "all axes" case, in particular)
+  // deliberately bypass the named-dispatch path on purpose, per its own
+  // comments on the bypassAllActionsFor collisions - routing both
+  // through one shared function would either have to re-litigate those
+  // same collisions here or risk quietly changing what actually runs.
+  // Returns null for every case with no single named command at all:
+  // "Layer Type"/"Model Type" (raw state assignment, no dispatch of any
+  // kind), "Point"/"Polygon" in the Living/Building Type table (no
+  // command's own no-args branch matches either), and any out-of-range
+  // index past the ones performAction() itself special-cases (where
+  // that function falls through to a direct UI_setTo_Modify_*()/
+  // UI_setTo_View_*() call with no named equivalent).
+  String resolveToolbarCommandName (String Bar_Switch, int i, int j) {
+    switch (Bar_Switch) {
+
+      case "Living Type":
+      case "Building Type":
+        switch (this.Items[i][j]) {
+          case "1D-Tree": return "Tree1";
+          case "2D-Tree": return "Tree2";
+          case "Person": return "Person";
+          case "Polyline": return "Polyline";
+          case "Spline": return "Spline";
+          case "Arc": return "Arc";
+          case "Surface": return "Mesh";
+          case "Pyramid": return "Pyramid";
+          case "Plane": return "PolygonMesh";
+          case "Extrude": return "PolygonExtrude";
+          case "Crown": return "PolygonHyper";
+          case "House3": return "House3";
+          case "House2": return "House2";
+          case "House1": return "House1";
+          case "Box": return "Box";
+          case "Icosahedron": return "Icosahedron";
+          case "Octahedron": return "Octahedron";
+          case "Tetrahedron": return "Tetrahedron";
+          case "Dodecahedron": return "Dodecahedron";
+          case "Sphere": return "Sphere";
+          case "Cylinder": return "Cylinder";
+          case "Cone": return "Cone";
+          case "Cushion": return "Cushion";
+          case "Parametric": return "PARAMETRIC"; // approximation - the real call preserves the currently-selected sub-type index, this just names the family
+          default: return null; // "Point", "Polygon"
+        }
+
+      case "Change Seed/Material":
+        switch (this.Items[i][j]) {
+          case "0": return "Change Seed/Material";
+          case "1": return "Pick Seed/Material";
+          case "2": return "Assign Seed/Material";
+          default: return null;
+        }
+
+      case "Change Tessellation":
+        switch (this.Items[i][j]) {
+          case "0": return "Change tessellation";
+          case "1": return "Pick tessellation";
+          case "2": return "Assign tessellation";
+          default: return null;
+        }
+
+      case "Change Layer":
+        switch (this.Items[i][j]) {
+          case "0": return "Change Layer";
+          case "1": return "Pick Layer";
+          case "2": return "Assign Layer";
+          default: return null;
+        }
+
+      case "Change Visibility":
+        switch (this.Items[i][j]) {
+          case "0": return "Change Visibility";
+          case "1": return "Pick Visibility";
+          case "2": return "Assign Visibility";
+          default: return null;
+        }
+
+      case "Change Weight":
+        switch (this.Items[i][j]) {
+          case "0": return "Change Weight";
+          case "1": return "Pick Weight";
+          case "2": return "Assign Weight";
+          default: return null;
+        }
+
+      case "Normal":
+        switch (this.Items[i][j]) {
+          case "1": return "Flip Normal";
+          case "2": return "Set-Out Normal";
+          case "3": return "Set-In Normal";
+          default: return null;
+        }
+
+      case "First Vertex":
+        return (this.Items[i][j]).equals("") ? "Get FirstVertex" : null;
+
+      case "Power":
+        if (j - 1 == 0) return "PowerX";
+        else if (j - 1 == 1) return "PowerY";
+        else if (j - 1 == 2) return "PowerZ";
+        else return "Power";
+
+      case "Scale":
+        if (j - 1 == 0) return "ScaleX";
+        else if (j - 1 == 1) return "ScaleY";
+        else if (j - 1 == 2) return "ScaleZ";
+        else return "Scale";
+
+      case "Move":
+        if (j - 1 == 0) return "MoveX";
+        else if (j - 1 == 1) return "MoveY";
+        else if (j - 1 == 2) return "MoveZ";
+        else return "Move";
+
+      case "Get Length":
+        if (j - 1 == 0) return "Get dX";
+        else if (j - 1 == 1) return "Get dY";
+        else if (j - 1 == 2) return "Get dZ";
+        else if (j - 1 == 3) return "Get dXYZ";
+        else if (j - 1 == 4) return "Get dXY";
+        else return null;
+
+      case "Drop":
+        if (j - 1 == 0) return "Drop on LandSurface";
+        else if (j - 1 == 1) return "Drop on ModelSurface (Down)";
+        else if (j - 1 == 2) return "Drop on ModelSurface (Up)";
+        else return null;
+
+      case "Projection Type":
+        if (j - 1 == 0) return "Orthographic";
+        else if (j - 1 == 1) return "Perspective";
+        else return null;
+
+      case "Pick Select":
+        if (j - 1 == 0) return "Pick Select";
+        else if (j - 1 == 1) return "Pick Select+";
+        else if (j - 1 == 2) return "Pick Select-";
+        else return null;
+
+      case "Window Select":
+        if (j - 1 == 0) return "Window Select";
+        else if (j - 1 == 1) return "Window Select+";
+        else if (j - 1 == 2) return "Window Select-";
+        else return null;
+
+      case "PivotX":
+        if (j - 2 == -1) return "PivotX:Minimum";
+        else if (j - 2 == 0) return "PivotX:Center";
+        else if (j - 2 == 1) return "PivotX:Maximum";
+        else return null;
+
+      case "PivotY":
+        if (j - 2 == -1) return "PivotY:Minimum";
+        else if (j - 2 == 0) return "PivotY:Center";
+        else if (j - 2 == 1) return "PivotY:Maximum";
+        else return null;
+
+      case "PivotZ":
+        if (j - 2 == -1) return "PivotZ:Minimum";
+        else if (j - 2 == 0) return "PivotZ:Center";
+        else if (j - 2 == 1) return "PivotZ:Maximum";
+        else return null;
+
+      case "Terrain Orbit": return "TerrainOrbit";
+
+      case "Orbit":
+        if (j - 1 == 0) return "Orbit";
+        else if (j - 1 == 1) return "OrbitZ";
+        else if (j - 1 == 2) return "OrbitXY";
+        else return null;
+
+      case "Camera Roll":
+        if (j - 1 == 0) return "CameraRoll";
+        else if (j - 1 == 1) return "CameraRollZ";
+        else if (j - 1 == 2) return "CameraRollXY";
+        else return null;
+
+      case "Target Roll":
+        if (j - 1 == 0) return "TargetRoll";
+        else if (j - 1 == 1) return "TargetRollZ";
+        else if (j - 1 == 2) return "TargetRollXY";
+        else return null;
+
+      case "Look At Origin":
+        return (j - 1 == 0) ? "Look at Origin" : null;
+
+      case "Look At Direction":
+        return (j - 1 == 0) ? "Look at Cursor" : null;
+
+      case "Look At Selection":
+        return (j - 1 == 0) ? "Look at Selection" : null;
+
+      case "Pan":
+        if (j - 1 == 0) return "Pan";
+        else if (j - 1 == 1) return "PanX";
+        else if (j - 1 == 2) return "PanY";
+        else return null;
+
+      case "Zoom":
+        if (j - 1 == 0) return "Zoom";
+        else if (j - 1 == 1) return "Default Zoom";
+        else return null;
+
+      case "Camera Distance": return "CameraDistance";
+      case "Dist XY": return "DistMouseXY";
+      case "Dist Z": return "DistZ";
+
+      case "Truck":
+        if (j - 1 == 0) return "TruckZ";
+        else if (j - 1 == 1) return "TruckX";
+        else if (j - 1 == 2) return "TruckY";
+        else return null;
+
+      case "3D-model Size": return "3DModelSize";
+      case "Skydome Size": return "SkydomeSize";
+      case "All Model Size": return "AllModelSize";
+
+      case "View Layout":
+        if (j - 1 == 0) return "Display All Viewports";
+        else if (j - 1 == 1) return "Enlarge 3D Viewport";
+        else if (j - 1 == 2) return "Enlarge Time Viewport";
+        else if (j - 1 == 3) return "Enlarge Map Viewport";
+        else return null;
+
+      case "View Point": {
+        String[] viewPointNames = {"Top", "Front", "Left", "Back", "Right", "Bottom", "S.W.", "S.E.", "N.E.", "N.W."};
+        int vpIndex = j - 1;
+        return ((vpIndex >= 0) && (vpIndex < viewPointNames.length)) ? viewPointNames[vpIndex] : null;
+      }
+
+      default: return null; // "Layer Type", "Model Type"
+    }
   }
 
   // Performs the action associated with a toolbar item once it has been clicked.

@@ -116,20 +116,39 @@ void loadCommandDescriptions () {
   }
 }
 
-// Returns the one-line "summary" for a registered command name (exact
-// case - commands.json's keys are case-sensitive, matching
-// scripts/extract_command_names.py's own output), or null if
-// commandDescriptions didn't load, the name isn't in it, or that entry
-// has no "summary". Never throws - callers (today, just the menu hover
-// hint) are already expected to show nothing for the many labels that
-// were never meant to resolve here (dynamically-numbered buttons like
-// "3D-model 3"/"Layout 2", or a composite label built from fragments).
+// Returns the one-line "summary" for a registered command name, or null
+// if commandDescriptions didn't load, no form of the name is in it, or
+// that entry has no "summary". Never throws - callers (the menu hover
+// hint, the toolbar's resolveToolbarCommandName()) are already expected
+// to show nothing for the many names that were never meant to resolve
+// here (dynamically-numbered buttons like "3D-model 3"/"Layout 2", a
+// composite label built from fragments, or resolveToolbarCommandName()
+// returning null outright).
+//
+// Tries the name exactly as given first - commands.json's keys are
+// normally case-sensitive, matching scripts/extract_command_names.py's
+// own output, and every menu-item label matches this way (uiMenuBar.pde's
+// own label IS its registered name, confirmed directly against
+// runSelectedItem()'s own lookup). Only falls back to an uppercase
+// match when that fails - needed for a handful of toolbar-resolved
+// names (runScriptLine()'s own argument, e.g. "Tree1"/"Mesh"/
+// "PolygonMesh") that runScriptLine() itself resolves case-insensitively
+// at runtime (parts[0].toUpperCase() in ___executeScriptLine___,
+// runScript.pde) but which extract_command_names.py only ever recorded
+// in their ALL-CAPS case="..." form ("TREE1"/"MESH"/"POLYGONMESH").
 String lookupCommandSummary (String registeredName) {
   if (commandDescriptions == null || registeredName == null) return null;
   try {
-    if (!commandDescriptions.hasKey(registeredName)) return null;
-    JSONObject entry = commandDescriptions.getJSONObject(registeredName);
-    return entry.hasKey("summary") ? entry.getString("summary") : null;
+    if (commandDescriptions.hasKey(registeredName)) {
+      JSONObject entry = commandDescriptions.getJSONObject(registeredName);
+      return entry.hasKey("summary") ? entry.getString("summary") : null;
+    }
+    String upper = registeredName.toUpperCase();
+    if (!upper.equals(registeredName) && commandDescriptions.hasKey(upper)) {
+      JSONObject entry = commandDescriptions.getJSONObject(upper);
+      return entry.hasKey("summary") ? entry.getString("summary") : null;
+    }
+    return null;
   }
   catch (Exception e) {
     return null;
