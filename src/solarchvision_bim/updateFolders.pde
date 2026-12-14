@@ -155,6 +155,80 @@ String lookupCommandSummary (String registeredName) {
   }
 }
 
+// Finds the closest registered command name to `typed` (case-insensitive
+// Levenshtein edit distance over commandDescriptions.keys() - the same
+// nearly-complete 1352/1355 pool every other commandDescriptions lookup
+// here already uses) for a "Did you mean...?" suggestion when a typed
+// command didn't match anything at all - runScript.pde's own
+// UnrecognizedCommand path. A deliberately different trigger and
+// matching strategy from the console bar's ghost-text completion
+// (uiConsoleBar.pde's computeGhostSuggestion()): that one only ever
+// fires on a clean PREFIX while still actively typing; this one fires
+// once a full line was submitted and rejected outright, where the
+// mismatch is just as often a transposition or substitution in the
+// middle of the word (e.g. "SRCALE" for "SCALE") that a prefix match
+// would never catch. Returns null if commandDescriptions never loaded,
+// `typed` is empty, or the closest candidate is still too far off to be
+// a plausible typo rather than just an unrelated, genuinely wrong name.
+String suggestClosestCommandName (String typed) {
+  if (commandDescriptions == null || typed == null || typed.equals("")) return null;
+
+  String typedLower = typed.toLowerCase();
+  String best = null;
+  int bestDistance = Integer.MAX_VALUE;
+
+  for (Object keyObj : commandDescriptions.keys()) {
+    String candidate = keyObj.toString();
+    int distance = levenshteinDistance(typedLower, candidate.toLowerCase());
+    // Same tie-break as the console bar's own ghost-text completion
+    // (uiConsoleBar.pde's computeGhostSuggestion()) - prefer the
+    // shorter name. Ties are common here (e.g. "ROTATX" is exactly one
+    // edit away from both "ROTATE" and "ROTATEX"), and without this,
+    // which one wins would otherwise just depend on
+    // commandDescriptions.keys()'s own, unspecified iteration order.
+    if (
+      (distance < bestDistance) ||
+      ((distance == bestDistance) && (best != null) && (candidate.length() < best.length()))
+    ) {
+      bestDistance = distance;
+      best = candidate;
+    }
+  }
+
+  if (best == null) return null;
+
+  // A real typo is usually just one or two characters off - reject a
+  // "closest" match that's still far enough away that suggesting it
+  // would more likely confuse than help (e.g. a single stray character
+  // typed alone shouldn't suggest some unrelated, much longer command
+  // name just because it happened to be the least-wrong candidate).
+  int threshold = max(2, typed.length() / 3);
+  return (bestDistance <= threshold) ? best : null;
+}
+
+// Standard dynamic-programming Levenshtein (edit) distance between two
+// strings: the minimum number of single-character insertions,
+// deletions, or substitutions needed to turn one into the other. Pure
+// utility, no dependency on commandDescriptions or anything else here -
+// kept alongside suggestClosestCommandName() (above), its only caller.
+int levenshteinDistance (String a, String b) {
+  int[][] dp = new int[a.length() + 1][b.length() + 1];
+  for (int i = 0; i <= a.length(); i++) dp[i][0] = i;
+  for (int j = 0; j <= b.length(); j++) dp[0][j] = j;
+
+  for (int i = 1; i <= a.length(); i++) {
+    for (int j = 1; j <= b.length(); j++) {
+      int substitutionCost = (a.charAt(i - 1) == b.charAt(j - 1)) ? 0 : 1;
+      int deletion = dp[i - 1][j] + 1;
+      int insertion = dp[i][j - 1] + 1;
+      int substitution = dp[i - 1][j - 1] + substitutionCost;
+      dp[i][j] = min(deletion, min(insertion, substitution));
+    }
+  }
+
+  return dp[a.length()][b.length()];
+}
+
 void update_input_folders () {
   Folder_Input = BaseFolder + "/input";
 

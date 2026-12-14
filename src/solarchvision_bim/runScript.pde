@@ -111,10 +111,30 @@ String _runScriptLine (String lineSTR, boolean shouldDrawDirective) {
       hint = ___executeScriptLine___(lineSTR);
 
       if(!hint.equals("")) {
-        if(shouldDrawDirective) UI_consoleBar.drawDirective(hint, false);
-
         boolean isUnrecognizedCommand = hint.equals(UnrecognizedCommand);
-        printFeedback(hint, isUnrecognizedCommand);
+
+        // Display/log text only - never the returned hint value itself,
+        // which every caller up the chain (runScriptLines' own
+        // mid-script interrupt, right below; anything else comparing
+        // this function's return value) still needs to equal
+        // UnrecognizedCommand EXACTLY to keep working. "Did you mean...?"
+        // (updateFolders.pde's suggestClosestCommandName(), an edit-
+        // distance match - a plain prefix match, like the console bar's
+        // own ghost-text completion already uses, would miss a
+        // transposition/substitution typo like "SRCALE" for "SCALE")
+        // only ever changes what's shown here, nothing that's returned
+        // or compared.
+        String textToShow = hint;
+        if (isUnrecognizedCommand) {
+          String typedCommand = lineSTR.split("\\s+")[0];
+          String suggestion = suggestClosestCommandName(typedCommand);
+          if (suggestion != null) {
+            textToShow = hint + " Did you mean \"" + suggestion + "\"?";
+          }
+        }
+
+        if(shouldDrawDirective) UI_consoleBar.drawDirective(textToShow, false);
+        printFeedback(textToShow, isUnrecognizedCommand);
 
         // interrupt in case of error
         if(isUnrecognizedCommand) return UnrecognizedCommand;
