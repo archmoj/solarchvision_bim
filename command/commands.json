@@ -1,0 +1,98 @@
+{
+  "$comment": "One-line descriptions for a subset of the command surface listed in command/docs/*.md, keyed by the exact registered name (case-sensitive, matching scripts/extract_command_names.py's own output). This is seeded incrementally, not meant to be complete yet - see scripts/check_command_coverage.py's own header comment for the policy (coverage gaps are fine; a 'stale' entry naming a command that no longer exists is not). A command-kind entry (SELECT, DELETE, ...) dispatches a whole family of sub-arguments through one switch-case, so its description covers the family, not one specific invocation; an action-kind entry is a single fixed-name menu action or spinner/toggle command. Commands live under the top-level \"commands\" key, not at the top level, so this comment (and any other future metadata key) is never mistaken for a command name by the coverage checker.",
+
+  "commands": {
+    "PREFLIGHT": {
+      "description": "Reports, as JSON, what a pure camera-movement command would do to the current selection's screen-space vertices, then restores the camera exactly - for diagnosing/tuning a camera move numerically before committing to a real render.",
+      "doc": "../docs/preflight-usage.md"
+    },
+    "+MOVETOWARDSSELECTION": {
+      "description": "Dollies the camera toward (positive) or away from (negative) the current selection's pivot by a signed distance factor, without changing where the camera is looking.",
+      "doc": "../docs/preflight-usage.md"
+    },
+    "SELECT": {
+      "description": "Selects objects by category and/or action word (e.g. `Select faces last`, `Select groups all`) - category and action words are tokenized independently, so either order works and either can be given alone.",
+      "doc": "docs/core-commands.md#selection-and-editing"
+    },
+    "DELETE": {
+      "description": "Deletes the current selection, or every object of a given category (e.g. `Delete all`, `Delete groups`).",
+      "doc": "docs/core-commands.md#selection-and-editing"
+    },
+    "CLS": {
+      "description": "Clears the command line screen.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "SAVE": {
+      "description": "Saves the project.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "SAVE.AS": {
+      "description": "Saves the project under a new name.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "RUN.SCRIPT": {
+      "description": "Executes a script file (commonly `.svs`), running its commands one per line.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "N.E.": {
+      "description": "Switches the camera to the north-east corner view.",
+      "doc": "docs/core-commands.md#views"
+    },
+    "N.W.": {
+      "description": "Switches the camera to the north-west corner view.",
+      "doc": "docs/core-commands.md#views"
+    },
+    "S.E.": {
+      "description": "Switches the camera to the south-east corner view.",
+      "doc": "docs/core-commands.md#views"
+    },
+    "S.W.": {
+      "description": "Switches the camera to the south-west corner view.",
+      "doc": "docs/core-commands.md#views"
+    },
+    "Perspective": {
+      "description": "Switches the active viewport to perspective projection.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Orthographic": {
+      "description": "Switches the active viewport to orthographic projection.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Look at Selection": {
+      "description": "Rotates the camera to face the current selection's pivot, without moving the camera or changing zoom/field of view.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Dolly to Fit Selection": {
+      "description": "Moves the viewport toward or away from the current selection so it fills the frame - can misframe a selection whose nearest corner sits at a steep angle to the eye in perspective; see Preflight's usage doc for a camera-move pattern that avoids this.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Zoom to Fit Selection": {
+      "description": "Adjusts the field of view (or, in orthographic, the zoom level) so the current selection fills the frame - same steep-angle misframing risk in perspective as Dolly to Fit Selection.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Select All Groups": {
+      "description": "Selects every Group in the scene.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select Model1Ds": {
+      "description": "Selects every Model1D (polyline/section/curve-like object) in the scene.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Hide Sun Grid": {
+      "description": "Hides the sun-path grid overlay drawn at the sky dome's radius.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Sun Path": {
+      "description": "Hides the sun-path line overlay drawn at the sky dome's radius.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Reassign Material": {
+      "description": "Writes a new material/seed value to the whole current selection immediately, the same effect as committing that field's spinner.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "End Day": {
+      "description": "Number of days included in the impact plot (1 to 365).",
+      "doc": "docs/spinner-and-toggle-commands.md#analysis-window"
+    }
+  }
+}

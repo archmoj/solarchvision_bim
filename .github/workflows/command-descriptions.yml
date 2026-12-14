@@ -1,0 +1,50 @@
+name: command/commands.json coverage and drift
+
+# command/commands.json holds one-line descriptions for a subset of the
+# ~1,355 commands actually registered in source (see scripts/
+# extract_command_names.py's own header comment for how that number is
+# found, and why it's bigger than a naive grep over actions.pde alone
+# would suggest). It's seeded incrementally on purpose - see
+# scripts/check_command_coverage.py's own header comment - so this job
+# never fails for incompleteness. It fails only when an entry in
+# command/commands.json names a command that scripts/
+# extract_command_names.py can no longer find in source at all: that's
+# unambiguous drift (a rename or removal the description was never
+# updated for), not a documentation gap.
+#
+# The coverage percentage is still worth seeing on every run even when
+# it doesn't fail anything, so it's written to the job summary.
+
+on:
+  push:
+    branches: '**'
+  pull_request:
+    branches: '**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Report coverage and fail only on stale entries
+        run: |
+          python3 scripts/check_command_coverage.py | tee coverage_report.txt
+          exit_code=${PIPESTATUS[0]}
+          {
+            echo "### command/commands.json coverage"
+            echo '```'
+            cat coverage_report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$exit_code"

@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Extract the live, statically-named command-line/action surface from
+source, as the ground truth for command/commands.json's coverage check
+(scripts/check_command_coverage.py) and for command/docs/*.md itself.
+
+Commands are registered through five call patterns, found by reading
+the engine source directly (not by trusting any doc, since docs can go
+stale - this script exists because they do: running it found that
+`Preflight`, a fully working command added and tested in this same
+repo's history, had never been given an entry anywhere in
+command/docs/*.md):
+
+  1. `case "NAME":` in runScript.pde - single-token/`+`-prefixed
+     commands, dispatched by switch statement.
+  2. `putAction("NAME", ...)` literal calls in actions.pde - menu-caption
+     phrases with no numeric value.
+  3. `putSelectedIntValueAction("NAME", ...)` / `putSelectedFloatValueAction(
+     "NAME", ...)` literal calls in uiRollout.pde - the "Reassign ..."
+     typed-value property edits.
+  4. `String command = "NAME";` followed by `putValueAction(command, ...)`
+     or `putValueActionDouble(command, ...)` in valueModifier.pde - one
+     per UI spinner/toggle, registered through a local variable rather
+     than a literal argument (this is by far the largest source: ~310
+     of the ~332 "action"-kind value commands, and the reason a naive
+     grep for `putAction("..."` alone undercounts the real surface by
+     a wide margin).
+  5. A small number of direct `putValueAction("NAME", ...)` literal
+     calls in valueModifier.pde (e.g. "Select Activity", "Select WBS")
+     that don't go through the String-variable indirection above.
+
+Known blind spots - NOT covered, and not chased here because they
+aren't fixed names in source at all, so no source-parsing approach can
+enumerate them without executing the UI-building code itself:
+  - Per-layer menu actions (`putAction(item, ...)` in actions.pde's
+    build_allActions(), where `item` comes from
+    UI_menuBar.populateLayerMenu()) - these depend on which data
+    layers are actually loaded, so they aren't a fixed command set.
+  - "^<Parent>" menu-tab-opening commands (one per top-level menu tab,
+    built from UI_menuBar.Items) - a small, stable set in practice,
+    but resolving it needs the menu-building code itself, not a regex
+    over literals. Revisit if these ever need their own help text;
+    they're not very "help"-worthy (same as clicking the tab).
+
+Usage:
+    python3 scripts/extract_command_names.py            # summary + counts
+    python3 scripts/extract_command_names.py --json out.json   # full dump
+"""
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+SRC = REPO / "src" / "solarchvision_bim"
+
+
+def find_with_lines(path, pattern):
+    """Return [(name, line_no)] for every match of a one-group regex."""
+    text = path.read_text(encoding="utf-8")
+    out = []
+    for i, line in enumerate(text.splitlines(), start=1):
+        m = re.search(pattern, line)
+        if m:
+            out.append((m.group(1), i))
+    return out
+
+
+def extract():
+    entries = {}  # name -> (kind, [(file, line), ...])
+
+    def add(name, kind, file, line):
+        if name not in entries:
+            entries[name] = {"kind": kind, "locations": []}
+        entries[name]["locations"].append(f"{file}:{line}")
+        if entries[name]["kind"] != kind and kind == "command":
+            # a name can legitimately be both (e.g. the compass directions
+            # N.E./N.W./S.E./S.W. are both a typed command and a menu
+            # action) - prefer labeling it "command" since that's the
+            # more specific/primary registration.
+            entries[name]["kind"] = "command"
+
+    runscript = SRC / "runScript.pde"
+    for name, ln in find_with_lines(runscript, r'^\s*case\s+"([^"]+)"\s*:'):
+        add(name, "command", "runScript.pde", ln)
+
+    actions = SRC / "actions.pde"
+    for name, ln in find_with_lines(actions, r'putAction\("([^"]+)"'):
+        add(name, "action", "actions.pde", ln)
+
+    rollout = SRC / "uiRollout.pde"
+    for name, ln in find_with_lines(
+        rollout, r'putSelected(?:Int|Float)ValueAction\("([^"]+)"'
+    ):
+        add(name, "action", "uiRollout.pde", ln)
+
+    vm = SRC / "valueModifier.pde"
+    for name, ln in find_with_lines(vm, r'String command = "([^"]+)";'):
+        add(name, "action", "valueModifier.pde", ln)
+    for name, ln in find_with_lines(vm, r'putValueAction(?:Double)?\("([^"]+)"'):
+        add(name, "action", "valueModifier.pde", ln)
+
+    return entries
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--json", metavar="PATH", help="write the full extracted set to this file as JSON")
+    args = ap.parse_args()
+
+    entries = extract()
+    commands = {n: e for n, e in entries.items() if e["kind"] == "command"}
+    actions = {n: e for n, e in entries.items() if e["kind"] == "action"}
+
+    print(f"commands (runScript.pde switch-cases): {len(commands)}")
+    print(f"actions  (putAction/putValueAction/... literals): {len(actions)}")
+    print(f"total unique: {len(entries)}")
+
+    if args.json:
+        Path(args.json).write_text(json.dumps(entries, indent=2, sort_keys=True) + "\n")
+        print(f"wrote {args.json}")
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
