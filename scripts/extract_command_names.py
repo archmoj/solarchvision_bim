@@ -44,6 +44,12 @@ enumerate them without executing the UI-building code itself:
 Usage:
     python3 scripts/extract_command_names.py            # summary + counts
     python3 scripts/extract_command_names.py --json out.json   # full dump
+
+Importable as a module too - extract(read_file=...) takes an optional
+reader so scripts/check_new_commands_documented.py can run this same
+parsing logic against another git ref's file content (via `git show
+<ref>:path`) instead of the working tree, without duplicating any of
+the patterns above.
 """
 import argparse
 import json
@@ -55,9 +61,12 @@ REPO = Path(__file__).resolve().parent.parent
 SRC = REPO / "src" / "solarchvision_bim"
 
 
-def find_with_lines(path, pattern):
+def _read_from_disk(relative_name):
+    return (SRC / relative_name).read_text(encoding="utf-8")
+
+
+def find_with_lines(text, pattern):
     """Return [(name, line_no)] for every match of a one-group regex."""
-    text = path.read_text(encoding="utf-8")
     out = []
     for i, line in enumerate(text.splitlines(), start=1):
         m = re.search(pattern, line)
@@ -66,7 +75,11 @@ def find_with_lines(path, pattern):
     return out
 
 
-def extract():
+def extract(read_file=_read_from_disk):
+    """read_file(relative_name) -> file text; defaults to reading from
+    this checkout's src/solarchvision_bim/ directory. Pass a different
+    reader to extract the command surface as it existed at another git
+    ref instead (see scripts/check_new_commands_documented.py)."""
     entries = {}  # name -> (kind, [(file, line), ...])
 
     def add(name, kind, file, line):
@@ -80,24 +93,24 @@ def extract():
             # more specific/primary registration.
             entries[name]["kind"] = "command"
 
-    runscript = SRC / "runScript.pde"
-    for name, ln in find_with_lines(runscript, r'^\s*case\s+"([^"]+)"\s*:'):
+    runscript_text = read_file("runScript.pde")
+    for name, ln in find_with_lines(runscript_text, r'^\s*case\s+"([^"]+)"\s*:'):
         add(name, "command", "runScript.pde", ln)
 
-    actions = SRC / "actions.pde"
-    for name, ln in find_with_lines(actions, r'putAction\("([^"]+)"'):
+    actions_text = read_file("actions.pde")
+    for name, ln in find_with_lines(actions_text, r'putAction\("([^"]+)"'):
         add(name, "action", "actions.pde", ln)
 
-    rollout = SRC / "uiRollout.pde"
+    rollout_text = read_file("uiRollout.pde")
     for name, ln in find_with_lines(
-        rollout, r'putSelected(?:Int|Float)ValueAction\("([^"]+)"'
+        rollout_text, r'putSelected(?:Int|Float)ValueAction\("([^"]+)"'
     ):
         add(name, "action", "uiRollout.pde", ln)
 
-    vm = SRC / "valueModifier.pde"
-    for name, ln in find_with_lines(vm, r'String command = "([^"]+)";'):
+    vm_text = read_file("valueModifier.pde")
+    for name, ln in find_with_lines(vm_text, r'String command = "([^"]+)";'):
         add(name, "action", "valueModifier.pde", ln)
-    for name, ln in find_with_lines(vm, r'putValueAction(?:Double)?\("([^"]+)"'):
+    for name, ln in find_with_lines(vm_text, r'putValueAction(?:Double)?\("([^"]+)"'):
         add(name, "action", "valueModifier.pde", ln)
 
     return entries
