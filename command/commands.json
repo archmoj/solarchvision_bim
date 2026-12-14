@@ -159,7 +159,8 @@
     },
     "IMPORT.CITYGML": {
       "summary": "Imports building geometry from a CityGML (.gml) file.",
-      "doc": "docs/core-commands.md#file-and-session"
+      "doc": "docs/core-commands.md#file-and-session",
+      "details": "Built on IMPORT.GEOJSON's geometry handling. Every `<bldg:Building>`'s `<gml:Polygon>`s (at any LOD1-4 solid/semantic wrapping) import directly, never extruded. A Building with only a flat LOD0 footprint gets the height-extrusion option instead, and `<bldg:measuredHeight>` is read into a ready-made `measuredHeight` property for that case. Unlike GeoJSON/TopoJSON/KML (always lon/lat), CityGML coordinates default to already-local-planar meters - the options dialog's extra checkbox opts into lon/lat projection instead."
     },
     "IMPORT.SHAPEFILE": {
       "summary": "Imports an ESRI Shapefile (.shp), with its sibling .dbf and .prj read automatically.",
@@ -167,7 +168,8 @@
     },
     "IMPORT.SVG": {
       "summary": "Imports flat 2D shapes from an SVG (.svg) file.",
-      "doc": "docs/core-commands.md#file-and-session"
+      "doc": "docs/core-commands.md#file-and-session",
+      "details": "2D-only: no coordinate reference system, so no lon/lat projection or height/extrusion - every shape imports flat at Z=0. Supports the `M`/`L`/`H`/`V`/`C`/`S`/`Q`/`T`/`Z` path commands (not elliptical arcs); `<rect>`/`<circle>`/`<ellipse>`/`<line>`/`<polyline>`/`<polygon>` convert to the equivalent path shape. A shape's `fill` decides Face-vs-Polyline; SVG's Y-down convention is always flipped to this app's north-up plane. The options dialog has one checkbox: group/cycle material by each shape's own `id`."
     },
     "IMPORT.P6XML": {
       "summary": "Imports a Primavera P6 Project Export XML (PMXML) schedule: WBS, activities, and relationships.",
@@ -199,7 +201,8 @@
     },
     "EXPORT.DXF": {
       "summary": "Exports the scene in AutoCAD DXF (.dxf) format.",
-      "doc": "docs/core-commands.md#file-and-session"
+      "doc": "docs/core-commands.md#file-and-session",
+      "details": "Not built on EXPORT.GEOJSON's shared core: coordinates are written already-local-planar, no reverse-projection. A 3-4 corner Face becomes one 3DFACE entity; a Face with more than 4 corners becomes a fan-triangulated polyface-mesh POLYLINE instead (reimporting recovers separate triangles, not the original n-gon). Material and layer are folded into one composite DXF layer name, `LAYER_<layer>_MAT_<material>`, since DXF has no separate material channel. Writes DXF R12 (`$ACADVER` `AC1009`), the plainest dialect."
     },
     "EXPORT.STL": {
       "summary": "Exports the scene as an ASCII STL (.stl) file, triangulating any larger faces.",
@@ -235,7 +238,8 @@
     },
     "EXPORT.EPHEMERIS.UTC": {
       "summary": "Exports a UTC time series of computed Sun, Moon, planet, and star positions to an ephemeris XML file.",
-      "doc": "docs/core-commands.md#file-and-session"
+      "doc": "docs/core-commands.md#file-and-session",
+      "details": "UTC-native throughout, unlike every other date/time command here (which runs on the station's simulated local civil clock). Writes per-sample Sun/Moon/all-seven-other-planets/Polaris/5 bright-star positions (right ascension, declination, altitude, azimuth, plus distance for planets), and per-day dawn/sunrise/sunset/dusk times, darkness/moonlit/moonless hours, and low-sun glare windows. Planets use real Keplerian orbital mechanics (Schlyter's standard low-precision method, ~1 arcminute). With no arguments, defaults to today's UTC date, hourly, at the station's own position."
     },
     "RUN.STAMP": {
       "summary": "Overrides RunStamp, the timestamp folded into session folder names, with a given value.",
@@ -347,7 +351,8 @@
     },
     "PARAMETRIC": {
       "summary": "Creates a parametric surface; the `n` argument selects which formula (dome, torus, seashell, and dozens more).",
-      "doc": "docs/core-commands.md#object-creation"
+      "doc": "docs/core-commands.md#object-creation",
+      "details": "`n` (0-30) selects the formula: Cushion, Dome, Egg-Crate, Saddle, Tetra Wave, Tetra Sphere, Grid Sphere, Torus, Hyperbolic Disc, Paraboloid Dome, Hyperboloid of Revolution, Helicoid, Catenoid, Conoid, Tractricoid, Monkey Saddle, Scherk's Surface, Dini's Surface, Seashell, Torus Knot, Supertoroid, Enneper Surface, Double Cone, Rounded Barrel, Pinched Hourglass, Twisted Paraboloid, Morphing Superellipse Volcano, Quartic Double Saddle, Product-Sine Ripple, Lissajous Pillow, Four-Spike Crater. `u`/`v` set grid resolution for every shape; each shape also takes its own shape-specific param(s) (e.g. `router`/`rinner` for the Torus, `tkp`/`tkq`/`tkouter`/`tkinner`/`tktube` for Torus Knot). See docs/core-commands.md#object-creation for the full per-shape table."
     },
     "CUSHION": {
       "summary": "Creates a cushion-like object.",
@@ -2542,11 +2547,11 @@
       "doc": "docs/spinner-and-toggle-commands.md#wind-roses-and-wind-flow"
     },
     "Faces Display All": {
-      "summary": "Toggle: show all faces",
+      "summary": "Toggle: show all Faces",
       "doc": "docs/spinner-and-toggle-commands.md#other-display--toggles"
     },
     "Solids Display All": {
-      "summary": "Toggle: show all solids",
+      "summary": "Toggle: show all Solids",
       "doc": "docs/spinner-and-toggle-commands.md#other-display--toggles"
     },
     "Model1Ds Display All": {
@@ -2562,7 +2567,7 @@
       "doc": "docs/spinner-and-toggle-commands.md#other-display--toggles"
     },
     "Polylines Display All": {
-      "summary": "Toggle: show all polylines",
+      "summary": "Toggle: show all Polylines",
       "doc": "docs/spinner-and-toggle-commands.md#other-display--toggles"
     },
     "Sections Display All": {
@@ -2739,19 +2744,23 @@
     },
     "Attempt Write Reduce Duration Candidates From Selected WBS": {
       "summary": "Writes candidate changes that would reduce the duration of the Activities under the selected WBS node.",
-      "doc": "docs/schedule.md#schedule"
+      "doc": "docs/schedule.md#schedule",
+      "details": "Never touches the live project - only searches and writes candidate XML files to disk; applying one is the separate `Attempt Revise Schedule From Candidate` step. Re-times every Activity under the selected WBS subtree under 4 priority rules (Longest/Shortest Duration First, Most Resource-Hungry First, Earliest Currently Scheduled First), keeping every Link and duration fixed. Non-improving candidates are discarded; survivors are written as `<ProjectName>_ReduceDuration_<WbsNodeName>_Rank<N>.xml` (Rank 1 = earliest finish), sorted earliest-finish-first."
     },
     "Attempt Write Reduce Overallocation Candidates From Selected WBS": {
       "summary": "Writes candidate changes that would reduce resource overallocation for the Activities under the selected WBS node.",
-      "doc": "docs/schedule.md#schedule"
+      "doc": "docs/schedule.md#schedule",
+      "details": "Shares the same `Attempt Revise Schedule From Candidate` apply step as Reduce Duration (same XML schema, different root tag/score field). Closes a gap Reduce Duration leaves open: that search only levels Resource demand among the selected subtree's own Activities, so an outside Activity sharing the same Resource can still leave a conflict. This instead treats every outside Resource-sharing Activity as fixed capacity, and scores candidates by total project-wide overallocated Resource-days - only a strictly-improving candidate is kept."
     },
     "ParallelizeActivity": {
       "summary": "Splits an Activity into N parallel sub-activities sharing overlapping start/finish windows.",
-      "doc": "docs/schedule.md#schedule"
+      "doc": "docs/schedule.md#schedule",
+      "details": "`startPercent`/`finishPercent` are added on top of the original duration (not carved out of it), so the overall finish lands later than the original's Planned Finish. The original Activity becomes the pre step in place (same persistentId); `n` new parallel Activities each get an FS Link from it; one more new Activity becomes the post step with a converging FS Link from each parallel piece. A pre-existing Link where the original was a predecessor is re-pointed onto the new post step. `wrapInWbs` optionally nests everything under one new child WbsNode."
     },
     "SplitActivity": {
       "summary": "Splits an Activity into N sequential sub-activities with a gap between them.",
-      "doc": "docs/schedule.md#schedule"
+      "doc": "docs/schedule.md#schedule",
+      "details": "Two different behaviors depending on whether the Activity is currently On Hold. On Hold: splits off the already-finished portion into a new \"Completed\" Activity at the suspendDate, leaving the original (still On Hold) as the remaining piece - `n`/`gap` are ignored on this branch. Not On Hold: the general version - `n` pieces chained FS end-to-end with a shared `gap` (Link lag) between each pair, sized by equal division of the remaining duration. Both branches copy Resource Assignments onto every new piece."
     },
     "New Calendar": {
       "summary": "Creates a new Calendar with a default Monday-Friday working-days pattern and no exception days.",
@@ -2771,7 +2780,8 @@
     },
     "Select Likely Spatio-Temporal Clashes": {
       "summary": "Finds Activity-linked polyline pairs whose paths and schedules both overlap, and selects them in the scene.",
-      "doc": "docs/schedule.md#schedule"
+      "doc": "docs/schedule.md#schedule",
+      "details": "One-shot, non-mutating. Sweeps every pair of Activity-linked Polylines whose Planned Start/Finish windows overlap, checking closest-point-between-segments distance split into a horizontal (XY) gap and a vertical (Z) gap, each against its own configurable clearance - a pair clashes only when close on both axes at once (so a road over a track on a bridge only needs vertical clearance, while two roads side by side need horizontal clearance). \"Likely\" because it's a heuristic proxy, not a certified clash check. Unlike every other report in this section, it DOES replace the 3D selection with every Polyline in any hit."
     },
     "Show Schedule Gantt": {
       "summary": "Switches the rollout side panel to the Schedule tab's Gantt chart.",
@@ -4379,167 +4389,208 @@
     },
     "Select Immediate Successors": {
       "summary": "Replaces the scene selection with every entity linked to the selected Activity's direct successors (one hop).",
-      "doc": "docs/other-menu-commands.md#%25"
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Replaces the ENTIRE current 3D-scene selection, across every category at once (not one named category), with every entity linked to the selected Activity's direct neighbors - one hop only, via any Link pointing directly FROM it, whatever the Link's type (FS/SS/FF/SF) or lag. Never includes the selected Activity's own linked entities, only its neighbors'. No-op if no Activity is selected."
     },
     "Select Immediate Predecessors": {
       "summary": "Replaces the scene selection with every entity linked to the selected Activity's direct predecessors (one hop).",
-      "doc": "docs/other-menu-commands.md#%25"
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Replaces the ENTIRE current 3D-scene selection, across every category at once (not one named category), with every entity linked to the selected Activity's direct neighbors - one hop only, via any Link pointing directly INTO it, whatever the Link's type (FS/SS/FF/SF) or lag. Never includes the selected Activity's own linked entities, only its neighbors'. No-op if no Activity is selected."
     },
     "Select All Successors": {
       "summary": "Replaces the scene selection with every entity linked to the selected Activity's transitive successors, however many hops deep.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "The full transitive closure of Select Immediate Successors - every Activity reachable by following any number of outgoing Links, however deep, safe on a cyclic network (stops revisiting an Activity already reached, rather than looping or erroring the way Compute Critical Path does)."
     },
     "Select All Predecessors": {
       "summary": "Replaces the scene selection with every entity linked to the selected Activity's transitive predecessors, however many hops deep.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "The full transitive closure of Select Immediate Predecessors - every Activity reachable by following any number of incoming Links, however deep, safe on a cyclic network (stops revisiting an Activity already reached, rather than looping or erroring the way Compute Critical Path does)."
     },
     "Filter Non-Critical From Selection": {
       "summary": "Narrows the current scene selection down to only the entities the most recent Compute Critical Path run found critical.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Narrows whatever's currently selected (any mix of categories at once) down to just the entities the most recent Compute Critical Path run found critical, dropping everything else - including anything with no Activity link at all. Only removes, never adds; a no-op on an empty selection."
     },
     "Select All Critical Groups": {
-      "summary": "Selects every groups linked to an Activity that the most recent Compute Critical Path run found critical (cached result only).",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Groups linked to an Activity that the most recent Compute Critical Path run found critical (cached result only).",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Critical is purely structural (no As-Of Date, no On Hold/Delayed exclusion), so an entity can be Critical AND Delayed/Completed/Not Started/In Progress/On Hold at once. Delayed/Completed/Not Started/In Progress/On Hold are otherwise mutually exclusive for a given entity as of the current As-Of Date."
     },
     "Select All Critical Faces": {
-      "summary": "Selects every faces linked to an Activity that the most recent Compute Critical Path run found critical (cached result only).",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Faces linked to an Activity that the most recent Compute Critical Path run found critical (cached result only).",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Critical is purely structural (no As-Of Date, no On Hold/Delayed exclusion), so an entity can be Critical AND Delayed/Completed/Not Started/In Progress/On Hold at once. Delayed/Completed/Not Started/In Progress/On Hold are otherwise mutually exclusive for a given entity as of the current As-Of Date."
     },
     "Select All Critical Polylines": {
-      "summary": "Selects every polylines linked to an Activity that the most recent Compute Critical Path run found critical (cached result only).",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Polylines linked to an Activity that the most recent Compute Critical Path run found critical (cached result only).",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Critical is purely structural (no As-Of Date, no On Hold/Delayed exclusion), so an entity can be Critical AND Delayed/Completed/Not Started/In Progress/On Hold at once. Delayed/Completed/Not Started/In Progress/On Hold are otherwise mutually exclusive for a given entity as of the current As-Of Date."
     },
     "Select All Critical Model1Ds": {
-      "summary": "Selects every model1ds linked to an Activity that the most recent Compute Critical Path run found critical (cached result only).",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Model1Ds linked to an Activity that the most recent Compute Critical Path run found critical (cached result only).",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Critical is purely structural (no As-Of Date, no On Hold/Delayed exclusion), so an entity can be Critical AND Delayed/Completed/Not Started/In Progress/On Hold at once. Delayed/Completed/Not Started/In Progress/On Hold are otherwise mutually exclusive for a given entity as of the current As-Of Date."
     },
     "Select All Critical Model2Ds": {
-      "summary": "Selects every model2ds linked to an Activity that the most recent Compute Critical Path run found critical (cached result only).",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Model2Ds linked to an Activity that the most recent Compute Critical Path run found critical (cached result only).",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Critical is purely structural (no As-Of Date, no On Hold/Delayed exclusion), so an entity can be Critical AND Delayed/Completed/Not Started/In Progress/On Hold at once. Delayed/Completed/Not Started/In Progress/On Hold are otherwise mutually exclusive for a given entity as of the current As-Of Date."
     },
     "Select All Critical Solids": {
-      "summary": "Selects every solids linked to an Activity that the most recent Compute Critical Path run found critical (cached result only).",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Solids linked to an Activity that the most recent Compute Critical Path run found critical (cached result only).",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Critical is purely structural (no As-Of Date, no On Hold/Delayed exclusion), so an entity can be Critical AND Delayed/Completed/Not Started/In Progress/On Hold at once. Delayed/Completed/Not Started/In Progress/On Hold are otherwise mutually exclusive for a given entity as of the current As-Of Date."
     },
     "Select All Delayed Groups": {
-      "summary": "Selects every groups linked to an Activity that is overdue as of the As-Of Date (not finished, past its Planned Finish) and not on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Groups linked to an Activity that is overdue as of the As-Of Date (not finished, past its Planned Finish) and not on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Once an Activity's Actual Finish is set, however late, it's never \"delayed\" again - only Completed applies from then on. Excludes anything On Hold."
     },
     "Select All Delayed Faces": {
-      "summary": "Selects every faces linked to an Activity that is overdue as of the As-Of Date (not finished, past its Planned Finish) and not on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Faces linked to an Activity that is overdue as of the As-Of Date (not finished, past its Planned Finish) and not on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Once an Activity's Actual Finish is set, however late, it's never \"delayed\" again - only Completed applies from then on. Excludes anything On Hold."
     },
     "Select All Delayed Polylines": {
-      "summary": "Selects every polylines linked to an Activity that is overdue as of the As-Of Date (not finished, past its Planned Finish) and not on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Polylines linked to an Activity that is overdue as of the As-Of Date (not finished, past its Planned Finish) and not on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Once an Activity's Actual Finish is set, however late, it's never \"delayed\" again - only Completed applies from then on. Excludes anything On Hold."
     },
     "Select All Delayed Model1Ds": {
-      "summary": "Selects every model1ds linked to an Activity that is overdue as of the As-Of Date (not finished, past its Planned Finish) and not on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Model1Ds linked to an Activity that is overdue as of the As-Of Date (not finished, past its Planned Finish) and not on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Once an Activity's Actual Finish is set, however late, it's never \"delayed\" again - only Completed applies from then on. Excludes anything On Hold."
     },
     "Select All Delayed Model2Ds": {
-      "summary": "Selects every model2ds linked to an Activity that is overdue as of the As-Of Date (not finished, past its Planned Finish) and not on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Model2Ds linked to an Activity that is overdue as of the As-Of Date (not finished, past its Planned Finish) and not on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Once an Activity's Actual Finish is set, however late, it's never \"delayed\" again - only Completed applies from then on. Excludes anything On Hold."
     },
     "Select All Delayed Solids": {
-      "summary": "Selects every solids linked to an Activity that is overdue as of the As-Of Date (not finished, past its Planned Finish) and not on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Solids linked to an Activity that is overdue as of the As-Of Date (not finished, past its Planned Finish) and not on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Once an Activity's Actual Finish is set, however late, it's never \"delayed\" again - only Completed applies from then on. Excludes anything On Hold."
     },
     "Select All Completed Groups": {
-      "summary": "Selects every groups linked to an Activity that is finished as of the As-Of Date and neither delayed nor on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Groups linked to an Activity that is finished as of the As-Of Date and neither delayed nor on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Excludes anything Delayed (an Activity with no Actual Finish would otherwise read \"completed\" the moment the As-Of Date reaches its Planned Finish) and anything On Hold."
     },
     "Select All Completed Faces": {
-      "summary": "Selects every faces linked to an Activity that is finished as of the As-Of Date and neither delayed nor on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Faces linked to an Activity that is finished as of the As-Of Date and neither delayed nor on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Excludes anything Delayed (an Activity with no Actual Finish would otherwise read \"completed\" the moment the As-Of Date reaches its Planned Finish) and anything On Hold."
     },
     "Select All Completed Polylines": {
-      "summary": "Selects every polylines linked to an Activity that is finished as of the As-Of Date and neither delayed nor on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Polylines linked to an Activity that is finished as of the As-Of Date and neither delayed nor on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Excludes anything Delayed (an Activity with no Actual Finish would otherwise read \"completed\" the moment the As-Of Date reaches its Planned Finish) and anything On Hold."
     },
     "Select All Completed Model1Ds": {
-      "summary": "Selects every model1ds linked to an Activity that is finished as of the As-Of Date and neither delayed nor on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Model1Ds linked to an Activity that is finished as of the As-Of Date and neither delayed nor on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Excludes anything Delayed (an Activity with no Actual Finish would otherwise read \"completed\" the moment the As-Of Date reaches its Planned Finish) and anything On Hold."
     },
     "Select All Completed Model2Ds": {
-      "summary": "Selects every model2ds linked to an Activity that is finished as of the As-Of Date and neither delayed nor on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Model2Ds linked to an Activity that is finished as of the As-Of Date and neither delayed nor on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Excludes anything Delayed (an Activity with no Actual Finish would otherwise read \"completed\" the moment the As-Of Date reaches its Planned Finish) and anything On Hold."
     },
     "Select All Completed Solids": {
-      "summary": "Selects every solids linked to an Activity that is finished as of the As-Of Date and neither delayed nor on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Solids linked to an Activity that is finished as of the As-Of Date and neither delayed nor on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Excludes anything Delayed (an Activity with no Actual Finish would otherwise read \"completed\" the moment the As-Of Date reaches its Planned Finish) and anything On Hold."
     },
     "Select All Not Started Groups": {
-      "summary": "Selects every groups linked to an Activity that hasn't started yet as of the As-Of Date and isn't on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Groups linked to an Activity that hasn't started yet as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Excludes anything On Hold - a paused Activity never counts as not started, regardless of its own dates."
     },
     "Select All Not Started Faces": {
-      "summary": "Selects every faces linked to an Activity that hasn't started yet as of the As-Of Date and isn't on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Faces linked to an Activity that hasn't started yet as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Excludes anything On Hold - a paused Activity never counts as not started, regardless of its own dates."
     },
     "Select All Not Started Polylines": {
-      "summary": "Selects every polylines linked to an Activity that hasn't started yet as of the As-Of Date and isn't on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Polylines linked to an Activity that hasn't started yet as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Excludes anything On Hold - a paused Activity never counts as not started, regardless of its own dates."
     },
     "Select All Not Started Model1Ds": {
-      "summary": "Selects every model1ds linked to an Activity that hasn't started yet as of the As-Of Date and isn't on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Model1Ds linked to an Activity that hasn't started yet as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Excludes anything On Hold - a paused Activity never counts as not started, regardless of its own dates."
     },
     "Select All Not Started Model2Ds": {
-      "summary": "Selects every model2ds linked to an Activity that hasn't started yet as of the As-Of Date and isn't on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Model2Ds linked to an Activity that hasn't started yet as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Excludes anything On Hold - a paused Activity never counts as not started, regardless of its own dates."
     },
     "Select All Not Started Solids": {
-      "summary": "Selects every solids linked to an Activity that hasn't started yet as of the As-Of Date and isn't on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Solids linked to an Activity that hasn't started yet as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. Excludes anything On Hold - a paused Activity never counts as not started, regardless of its own dates."
     },
     "Select All In Progress Groups": {
-      "summary": "Selects every groups linked to an Activity that has started but not finished as of the As-Of Date and isn't on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Groups linked to an Activity that has started but not finished as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. The third leg of the Completed/Not Started/In Progress three-way split of the As-Of Date against each Activity's effective Start/Finish. Excludes anything On Hold."
     },
     "Select All In Progress Faces": {
-      "summary": "Selects every faces linked to an Activity that has started but not finished as of the As-Of Date and isn't on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Faces linked to an Activity that has started but not finished as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. The third leg of the Completed/Not Started/In Progress three-way split of the As-Of Date against each Activity's effective Start/Finish. Excludes anything On Hold."
     },
     "Select All In Progress Polylines": {
-      "summary": "Selects every polylines linked to an Activity that has started but not finished as of the As-Of Date and isn't on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Polylines linked to an Activity that has started but not finished as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. The third leg of the Completed/Not Started/In Progress three-way split of the As-Of Date against each Activity's effective Start/Finish. Excludes anything On Hold."
     },
     "Select All In Progress Model1Ds": {
-      "summary": "Selects every model1ds linked to an Activity that has started but not finished as of the As-Of Date and isn't on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Model1Ds linked to an Activity that has started but not finished as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. The third leg of the Completed/Not Started/In Progress three-way split of the As-Of Date against each Activity's effective Start/Finish. Excludes anything On Hold."
     },
     "Select All In Progress Model2Ds": {
-      "summary": "Selects every model2ds linked to an Activity that has started but not finished as of the As-Of Date and isn't on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Model2Ds linked to an Activity that has started but not finished as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. The third leg of the Completed/Not Started/In Progress three-way split of the As-Of Date against each Activity's effective Start/Finish. Excludes anything On Hold."
     },
     "Select All In Progress Solids": {
-      "summary": "Selects every solids linked to an Activity that has started but not finished as of the As-Of Date and isn't on hold.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Solids linked to an Activity that has started but not finished as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link. The third leg of the Completed/Not Started/In Progress three-way split of the As-Of Date against each Activity's effective Start/Finish. Excludes anything On Hold."
     },
     "Select All On Hold Groups": {
-      "summary": "Selects every groups linked to an Activity that is currently on hold, or was on hold at an earlier As-Of Date scrubbed back to.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Groups linked to an Activity that is currently on hold, or was on hold at an earlier As-Of Date scrubbed back to.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link."
     },
     "Select All On Hold Faces": {
-      "summary": "Selects every faces linked to an Activity that is currently on hold, or was on hold at an earlier As-Of Date scrubbed back to.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Faces linked to an Activity that is currently on hold, or was on hold at an earlier As-Of Date scrubbed back to.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link."
     },
     "Select All On Hold Polylines": {
-      "summary": "Selects every polylines linked to an Activity that is currently on hold, or was on hold at an earlier As-Of Date scrubbed back to.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Polylines linked to an Activity that is currently on hold, or was on hold at an earlier As-Of Date scrubbed back to.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link."
     },
     "Select All On Hold Model1Ds": {
-      "summary": "Selects every model1ds linked to an Activity that is currently on hold, or was on hold at an earlier As-Of Date scrubbed back to.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Model1Ds linked to an Activity that is currently on hold, or was on hold at an earlier As-Of Date scrubbed back to.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link."
     },
     "Select All On Hold Model2Ds": {
-      "summary": "Selects every model2ds linked to an Activity that is currently on hold, or was on hold at an earlier As-Of Date scrubbed back to.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Model2Ds linked to an Activity that is currently on hold, or was on hold at an earlier As-Of Date scrubbed back to.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link."
     },
     "Select All On Hold Solids": {
-      "summary": "Selects every solids linked to an Activity that is currently on hold, or was on hold at an earlier As-Of Date scrubbed back to.",
-      "doc": "docs/other-menu-commands.md#%25"
+      "summary": "Selects all Solids linked to an Activity that is currently on hold, or was on hold at an earlier As-Of Date scrubbed back to.",
+      "doc": "docs/other-menu-commands.md#%25",
+      "details": "Part of the `%` tab's `Select All <Status> <Category>` family (Groups/Faces/Polylines/Model1Ds/Model2Ds/Solids). Shares one Group-link cascade: a Group link reaches every member of that category in its member range, except a member with its own more specific direct link (which always wins); the lower-indexed Group wins where two Groups' ranges overlap - except the Groups variant itself, judged only by its own direct link."
     },
     "PAN": {
       "summary": "Switches to a mouse-drag tool to pan the camera.",
@@ -5395,11 +5446,13 @@
     },
     "Attempt Revise Schedule From Candidate": {
       "summary": "Opens a file dialog to revise the schedule using a candidate schedule file.",
-      "doc": "docs/schedule.md#schedule"
+      "doc": "docs/schedule.md#schedule",
+      "details": "The only point in this feature that writes to the live schedule. Opens a file-picker for a candidate XML file (written earlier by `Attempt Write Reduce Duration/Overallocation Candidates...`) and applies it - each Activity is looked up by its stable persistentId, so it's safe even if Activities were created/purged meanwhile; a no-longer-found Activity is silently skipped. One undo step for the whole file. To apply from a script/command line instead, use `ATTEMPT.REVISE.SCHEDULE.FROM.CANDIDATE <path>`."
     },
     "ATTEMPT.REVISE.SCHEDULE.FROM.CANDIDATE": {
       "summary": "Revises the schedule from a candidate schedule file given as an argument.",
-      "doc": "docs/schedule.md#schedule"
+      "doc": "docs/schedule.md#schedule",
+      "details": "The only point in this feature that writes to the live schedule. Opens a file-picker for a candidate XML file (written earlier by `Attempt Write Reduce Duration/Overallocation Candidates...`) and applies it - each Activity is looked up by its stable persistentId, so it's safe even if Activities were created/purged meanwhile; a no-longer-found Activity is silently skipped. One undo step for the whole file. To apply from a script/command line instead, use `ATTEMPT.REVISE.SCHEDULE.FROM.CANDIDATE <path>`."
     },
     "Designed & developed by": {
       "summary": "Opens the link to the project's academic publication/credits page.",

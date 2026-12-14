@@ -61,6 +61,11 @@ def main():
     print(f"{len(covered)} / {len(live_names)} commands have a summary ({pct:.1f}%)")
     print(f"{len(missing)} commands have no entry yet (not a failure - see command/commands.json's own comment)")
 
+    with_details = sum(1 for name in covered if "details" in described[name])
+    details_pct = 100.0 * with_details / len(covered) if covered else 0.0
+    print(f"{with_details} / {len(covered)} described commands also have a \"details\" field "
+          f"({details_pct:.1f}%) - purely informational, seeded opportunistically, never a gate")
+
     if stale:
         print(f"\n{len(stale)} stale entr{'y' if len(stale) == 1 else 'ies'} in {COMMANDS_JSON} "
               "- these names no longer exist in source (renamed or removed):")
