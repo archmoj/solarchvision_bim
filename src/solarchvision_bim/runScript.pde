@@ -261,6 +261,7 @@ String ___executeScriptLine___ (String lineSTR) {
     case "ENLARGE3D": return  __ENLARGE3D__(parts);
     case "GETLENGTH": return  __GETLENGTH__(parts);
     case "LANDORBIT": return  __LANDORBIT__(parts);
+    case "PREFLIGHT": return  __PREFLIGHT__(parts);
     case "SETLATLON": return  __SETLATLON__(parts);
     case "GOTOGEOREF": return  __GOTOGEOREF__(parts);
     case "SETLONLAT": return  __SETLONLAT__(parts);
