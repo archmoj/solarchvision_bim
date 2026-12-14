@@ -2656,6 +2656,286 @@
     "WindRoses displayImage": {
       "description": "Toggle: show the rendered wind-rose image.",
       "doc": "docs/spinner-and-toggle-commands.md#wind-roses-and-wind-flow"
+    },
+    "Import P6 XML": {
+      "description": "Imports a Primavera P6 PMXML schedule (same as IMPORT.P6XML, from the menu).",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Export P6 XML": {
+      "description": "Exports the schedule as a Primavera P6 PMXML file (same as EXPORT.P6XML, from the menu).",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "New Root WBS": {
+      "description": "Creates a new, empty WBS node at the top level and selects it.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "New Child WBS": {
+      "description": "Creates a new WBS node nested under the currently selected WBS node and selects it.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "New Activity": {
+      "description": "Creates a new Activity, assigned to the currently selected WBS node if one is selected, and selects it.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Select Activity": {
+      "description": "Reselects a previously created Activity by its 0-based creation-order index.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Select WBS": {
+      "description": "Reselects a previously created WBS node by its 0-based creation-order index.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Reschedule": {
+      "description": "Re-derives and writes every non-deleted Activity's completion from the project-wide As-Of Date.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Sync Shading to Activities": {
+      "description": "Pushes each linked Activity's stored completion into the matching scene entity's Phase Ratio shading.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Sync Shading to As-Of Date": {
+      "description": "Previews each linked Activity's progress as of the current As-Of Date in the scene's Phase Ratio shading, without writing back to the Activity.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Put Activity On Hold": {
+      "description": "Puts the currently selected Activity on hold as of the current As-Of Date.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Resume Activity": {
+      "description": "Takes the currently selected Activity off hold and pushes its Planned Finish out by however long it was on hold.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Link Current Selection": {
+      "description": "Links every entity currently selected in the 3D scene to the currently selected Activity.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Auto Link And Activity From Selected Faces": {
+      "description": "Creates and links a new Activity from the currently selected faces.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Draft Schedule From Selected Faces": {
+      "description": "Drafts a schedule of Activities from the currently selected faces.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetProductionRate": {
+      "description": "Sets the Activities tab's face-based production rate (m2/day) used when drafting a schedule from faces.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetDraftScheduleSequential": {
+      "description": "Sets whether drafting a schedule from faces schedules them sequentially or in parallel.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Auto Link And Activity From Selected Polylines": {
+      "description": "Creates and links a new Activity from the currently selected polylines.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Draft Schedule From Selected Polylines": {
+      "description": "Drafts a schedule of Activities from the currently selected polylines.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetPolylineProductionRate": {
+      "description": "Sets the Activities tab's polyline-based production rate (m/day) used when drafting a schedule from polylines.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Attempt Write Reduce Duration Candidates From Selected WBS": {
+      "description": "Writes candidate changes that would reduce the duration of the Activities under the selected WBS node.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Attempt Write Reduce Overallocation Candidates From Selected WBS": {
+      "description": "Writes candidate changes that would reduce resource overallocation for the Activities under the selected WBS node.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "ParallelizeActivity": {
+      "description": "Splits an Activity into N parallel sub-activities sharing overlapping start/finish windows.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SplitActivity": {
+      "description": "Splits an Activity into N sequential sub-activities with a gap between them.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "New Calendar": {
+      "description": "Creates a new Calendar with a default Monday-Friday working-days pattern and no exception days.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Compute Critical Path": {
+      "description": "Computes each Activity's Early/Late Start/Finish, Total Float, and critical-path status (non-mutating).",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "New Resource": {
+      "description": "Creates a new Resource with a default max availability of 1 unit.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Check Resource Overallocation": {
+      "description": "Sweeps every Resource's assignments for days whose summed demand exceeds its max availability (non-mutating).",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Select Likely Spatio-Temporal Clashes": {
+      "description": "Finds Activity-linked polyline pairs whose paths and schedules both overlap, and selects them in the scene.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Show Schedule Gantt": {
+      "description": "Switches the rollout side panel to the Schedule tab's Gantt chart.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Show Schedule Activities": {
+      "description": "Switches the rollout side panel to the Schedule tab's Activities list.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Show Schedule Selected Activity": {
+      "description": "Switches the rollout side panel to the Schedule tab's Selected Activity panel.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Show Schedule Link Selection": {
+      "description": "Switches the rollout side panel to the Schedule tab's Link Selection panel.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Show Schedule Calendars": {
+      "description": "Switches the rollout side panel to the Schedule tab's Calendars sub-tab.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Show Schedule Critical Path": {
+      "description": "Switches the rollout side panel to the Schedule tab's Critical Path sub-tab.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Show Schedule Resources": {
+      "description": "Switches the rollout side panel to the Schedule tab's Resources sub-tab.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Show Schedule Clash Detection": {
+      "description": "Switches the rollout side panel to the Schedule tab's Clash Detection sub-tab.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Delete Activity": {
+      "description": "Tombstones (soft-deletes) the currently selected Activity and clears the selection.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Delete WBS": {
+      "description": "Removes the currently selected WBS node, promoting its children and Activities to its former parent.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Purge Deleted Activities": {
+      "description": "Permanently removes every tombstoned Activity and compacts the remaining indices.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetActivityName": {
+      "description": "Sets the currently selected Activity's name.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetWbsCode": {
+      "description": "Sets the currently selected WBS node's code.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetWbsName": {
+      "description": "Sets the currently selected WBS node's name.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetActivityStatus": {
+      "description": "Sets the currently selected Activity's status text.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetActivityCompletion": {
+      "description": "Sets the currently selected Activity's completion (0..1, clamped on write).",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetActivityPlannedStart": {
+      "description": "Sets (or clears) the currently selected Activity's Planned Start date.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetActivityPlannedFinish": {
+      "description": "Sets (or clears) the currently selected Activity's Planned Finish date.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetActivityActualStart": {
+      "description": "Sets (or clears) the currently selected Activity's Actual Start date.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetActivityActualFinish": {
+      "description": "Sets (or clears) the currently selected Activity's Actual Finish date.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetAsOfDate": {
+      "description": "Sets (or clears) the project-wide As-Of Date used by Reschedule and the schedule-status selection commands.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "ReparentWbs": {
+      "description": "Moves the currently selected WBS node under a new parent (root or another WBS node's index).",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "AddLink": {
+      "description": "Creates a Relationship (FS/SS/FF/SF, with lag) between the currently selected Activity and a target Activity.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "RemoveLink": {
+      "description": "Removes the Relationship at the given index.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "UnlinkObject": {
+      "description": "Removes an Activity link from one scene entity, by category and index.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetDefaultCalendar": {
+      "description": "Picks which Calendar is the project's own default (or clears it).",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetCalendarName": {
+      "description": "Sets a Calendar's name.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "ToggleCalendarWorkingDay": {
+      "description": "Flips whether a given weekday is a working day on a Calendar.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "AddCalendarExceptionDay": {
+      "description": "Adds a single non-working exception day (a holiday) on a Calendar.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "RemoveCalendarExceptionDay": {
+      "description": "Removes a single non-working exception day on a Calendar.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "GenerateSpringTideExceptionDays": {
+      "description": "Bulk-adds non-working exception days around every spring tide between two dates on a Calendar.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetActivityCalendar": {
+      "description": "Overrides which Calendar applies to the currently selected Activity (or clears the override).",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "AddCalendarSeason": {
+      "description": "Adds a manually-ranged recurring season blocking a day-of-year range on a Calendar every year.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "GenerateClimateSeason": {
+      "description": "Adds a recurring season whose blocked days are derived from real climate-data thresholds.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "RefineCalendarSeasonWithEnsembleForecast": {
+      "description": "Re-evaluates a climate-derived season's rule against loaded ensemble forecast data for its upcoming horizon.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "RemoveCalendarSeason": {
+      "description": "Removes a Calendar season (manual or climate-derived) by index.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetResourceName": {
+      "description": "Sets a Resource's name.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetResourceMaxAvailability": {
+      "description": "Sets how many units of a Resource are available on any given working day.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "AssignResource": {
+      "description": "Creates a ResourceAssignment between the currently selected Activity and a Resource, at a given unit count.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "RemoveResourceAssignment": {
+      "description": "Removes the ResourceAssignment at the given index.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "SetResourceAssignmentUnits": {
+      "description": "Changes the unit count on an existing ResourceAssignment.",
+      "doc": "docs/schedule.md#schedule"
     }
   }
 }
