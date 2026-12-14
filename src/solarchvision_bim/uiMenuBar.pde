@@ -63,7 +63,19 @@ class UI_menuBar {
 
     String summary = lookupCommandSummary(label);
     if (summary != null && !summary.equals("")) {
+      // UI_consoleBar.drawDirective() sets its own textSize (and
+      // textAlign/fill) for the hint line and never restores them -
+      // harmless for its usual callers, where it's the last thing drawn
+      // that frame, but this call happens mid-dropdown, with this row's
+      // own label (and every row after it in drawChildMenu()'s loop)
+      // still to draw. pushStyle()/popStyle() (the same save/restore
+      // idiom already used elsewhere - mouseClicked.pde, uiRollout.pde,
+      // drawViewport2DLayers.pde) saves this menu's current style before
+      // the call and restores it right after, so the console bar's own
+      // larger hint-line textSize can't leak into this or any later row.
+      pushStyle();
       UI_consoleBar.drawDirective(summary, false);
+      popStyle();
       this.hintCurrentlyShown = true;
     } else {
       this.clearMenuItemHintIfShown();
@@ -1457,19 +1469,22 @@ class UI_menuBar {
       boxX = cx + currentParentWidth - widthChildren;
     }
 
-    // Tracks whether any row's own hover check (inside drawChildRow(),
-    // below) fired this pass - if none did (mouse is over the dropdown's
-    // own border/background, or has moved off it since the last pass),
-    // any hint we were showing for a previously-hovered row is now
-    // stale, so clear it. drawChildRow() itself can't tell "no row was
-    // hovered" on its own - each call only knows about its own one row.
-    boolean anyRowHoveredThisPass = false;
+    // Tracks whether any row is the current selection this pass - by
+    // mouse hover OR keyboard navigation, since drawChildRow() now
+    // returns isSelectedRow (selected_child == j), not just isHovered -
+    // if none is (mouse is over the dropdown's own border/background
+    // with nothing keyboard-selected either, or the dropdown just
+    // opened with selected_child still at its initial 0, matching no
+    // real child row), any hint we were showing is now stale, so clear
+    // it. drawChildRow() itself can't tell "no row is selected" on its
+    // own - each call only knows about its own one row.
+    boolean anyRowSelectedThisPass = false;
     for (int j = 1; j < this.Items[i].length; j++) {
       if (drawChildRow(i, j, boxX, cy, cr, widthChildren)) {
-        anyRowHoveredThisPass = true;
+        anyRowSelectedThisPass = true;
       }
     }
-    if (!anyRowHoveredThisPass) {
+    if (!anyRowSelectedThisPass) {
       this.clearMenuItemHintIfShown();
       this.lastHoveredHintLabel = null;
     }
@@ -1493,9 +1508,9 @@ class UI_menuBar {
   // already stripped every divider out of this.Items, so there's no
   // divider case to handle here at all, and every row costs exactly the
   // same, uniform height.
-  // Returns whether this row is the one currently hovered - drawChildMenu()
-  // (above) uses that to know when NO row was hovered this pass, so it
-  // can clear a stale hint.
+  // Returns whether this row is the current selection (by mouse hover
+  // or keyboard navigation) - drawChildMenu() (above) uses that to know
+  // when NO row is selected this pass, so it can clear a stale hint.
   boolean drawChildRow(int i, int j, float cx, float cy, float cr, float widthChildren) {
     float rowTop = cy - cr + pixel_A + (j - 1) * pixel_A * CHILD_ROW_HEIGHT_FACTOR;
     float rowHeight = pixel_A * CHILD_ROW_HEIGHT_FACTOR;
@@ -1510,11 +1525,18 @@ class UI_menuBar {
 
     if (isHovered) {
       this.selected_child = j;
-      this.showMenuItemHint(label);
     }
 
-    // highlight the selected row whether it was selected by mouse or keyboard
-    if (this.selected_child == j) {
+    // highlight AND show the hint for the selected row, whether it was
+    // selected by mouse hover (just above) or by Up/Down/Left/Right
+    // keyboard navigation (moveSelection(), below, which sets
+    // selected_child directly while isHoverSuppressed() keeps isHovered
+    // false for every row) - selected_child is the one piece of state
+    // both paths actually share, so gating the hint on it (rather than
+    // only on isHovered, as before) covers both the same way.
+    boolean isSelectedRow = (this.selected_child == j);
+    if (isSelectedRow) {
+      this.showMenuItemHint(label);
       fill(HOVER_COLOR_R, HOVER_COLOR_G, HOVER_COLOR_B);
     } else {
       fill(0, 0, 63, 223);
@@ -1598,7 +1620,7 @@ class UI_menuBar {
       noStroke();
     }
 
-    return isHovered;
+    return isSelectedRow;
   }
 
   // ---------------------------------------------------------------------
