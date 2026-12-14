@@ -2602,11 +2602,11 @@
       "doc": "docs/spinner-and-toggle-commands.md#miscellaneous"
     },
     "Develop Layer Option": {
-      "summary": "(developer/debug option)",
+      "summary": "(developer/debug) selects which post-processed data layer (wind power, radiation on tracker/south/east/etc.) the developer tools act on.",
       "doc": "docs/spinner-and-toggle-commands.md#developerdebug"
     },
     "Develop Layer Interval": {
-      "summary": "(developer/debug option)",
+      "summary": "(developer/debug) sets the time-aggregation interval for that data layer: 0 = accumulative, 1 = daily, 2 = per-12h, 3 = per-6h.",
       "doc": "docs/spinner-and-toggle-commands.md#developerdebug"
     },
     "Creator Layer": {
@@ -5210,19 +5210,19 @@
       "doc": "docs/other-menu-commands.md#geometry-editing"
     },
     "Climate Archive Display All": {
-      "summary": "0 = hide, 1 = show, 2 = show with labels - all stations.",
+      "summary": "0 = hide, 1 = show, 2 = show with labels - all Climate Archive stations.",
       "doc": "docs/spinner-and-toggle-commands.md#weather-station-display"
     },
     "Climate Archive Display Near": {
-      "summary": "Toggle: highlight the nearest station on the map.",
+      "summary": "Toggle: highlight the nearest Climate Archive station on the map.",
       "doc": "docs/spinner-and-toggle-commands.md#weather-station-display"
     },
     "Ensemble Observation Display All": {
-      "summary": "0 = hide, 1 = show, 2 = show with labels - all stations.",
+      "summary": "0 = hide, 1 = show, 2 = show with labels - all Ensemble Observation stations.",
       "doc": "docs/spinner-and-toggle-commands.md#weather-station-display"
     },
     "Ensemble Observation Display Near": {
-      "summary": "Toggle: highlight the nearest station on the map.",
+      "summary": "Toggle: highlight the nearest Ensemble Observation station on the map.",
       "doc": "docs/spinner-and-toggle-commands.md#weather-station-display"
     },
     "AllPlanets3D Display": {
