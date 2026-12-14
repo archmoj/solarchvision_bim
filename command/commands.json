@@ -86,7 +86,7 @@
       "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
     },
     "Reassign Material": {
-      "description": "Writes a new material/seed value to the whole current selection immediately, the same effect as committing that field's spinner.",
+      "description": "Writes a new material index directly to every currently selected object of a single category.",
       "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
     },
     "End Day": {
@@ -2936,6 +2936,442 @@
     "SetResourceAssignmentUnits": {
       "description": "Changes the unit count on an existing ResourceAssignment.",
       "doc": "docs/schedule.md#schedule"
+    },
+    "Show Keyboard Map": {
+      "description": "Opens a full-screen, hover-only keyboard reference overlay listing every key binding.",
+      "doc": "docs/other-menu-commands.md#keyboard-map"
+    },
+    "Point": {
+      "description": "Switches to a click-to-create tool: click (and for some, drag) in the 3D viewport to place a new point.",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Polyline": {
+      "description": "Switches to a click-to-create tool: click (and for some, drag) in the 3D viewport to place a new polyline.",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Spline": {
+      "description": "Switches to a click-to-create tool: click (and for some, drag) in the 3D viewport to place a new spline.",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Arc": {
+      "description": "Switches to a click-to-create tool: click (and for some, drag) in the 3D viewport to place a new arc.",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Surface": {
+      "description": "Switches to a click-to-create tool: click (and for some, drag) in the 3D viewport to place a new surface.",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Plane": {
+      "description": "Switches to a click-to-create tool: click (and for some, drag) in the 3D viewport to place a new plane.",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Pyramid": {
+      "description": "Switches to a click-to-create tool: click (and for some, drag) in the 3D viewport to place a new pyramid.",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Polygon": {
+      "description": "Switches to a click-to-create tool: click (and for some, drag) in the 3D viewport to place a new polygon.",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Extrude": {
+      "description": "Switches to a click-to-create tool: click (and for some, drag) in the 3D viewport to place a new extrude.",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Solid": {
+      "description": "Switches to a click-to-create tool: click (and for some, drag) in the 3D viewport to place a new solid.",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Section": {
+      "description": "Switches to a click-to-create tool: click (and for some, drag) in the 3D viewport to place a new section.",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Camera": {
+      "description": "Switches to a click-to-create tool: click (and for some, drag) in the 3D viewport to place a new camera.",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Tetrahedron": {
+      "description": "Switches to a click-to-create tool: click (and for some, drag) in the 3D viewport to place a new tetrahedron.",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Dodecahedron": {
+      "description": "Switches to a click-to-create tool: click (and for some, drag) in the 3D viewport to place a new dodecahedron.",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Dome Surface": {
+      "description": "Switches to a click-to-create tool for the Dome Surface parametric surface (PARAMETRIC n=1).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Egg-Crate Surface": {
+      "description": "Switches to a click-to-create tool for the Egg-Crate Surface parametric surface (PARAMETRIC n=2).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Saddle Surface": {
+      "description": "Switches to a click-to-create tool for the Saddle Surface parametric surface (PARAMETRIC n=3).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Tetra Wave Surface": {
+      "description": "Switches to a click-to-create tool for the Tetra Wave Surface parametric surface (PARAMETRIC n=4).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Tetra Sphere": {
+      "description": "Switches to a click-to-create tool for the Tetra Sphere parametric surface (PARAMETRIC n=5).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Grid Sphere": {
+      "description": "Switches to a click-to-create tool for the Grid Sphere parametric surface (PARAMETRIC n=6).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Torus": {
+      "description": "Switches to a click-to-create tool for the Torus parametric surface (PARAMETRIC n=7).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Hyperbolic Disc": {
+      "description": "Switches to a click-to-create tool for the Hyperbolic Disc parametric surface (PARAMETRIC n=8).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Paraboloid Dome": {
+      "description": "Switches to a click-to-create tool for the Paraboloid Dome parametric surface (PARAMETRIC n=9).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Hyperboloid of Revolution": {
+      "description": "Switches to a click-to-create tool for the Hyperboloid of Revolution parametric surface (PARAMETRIC n=10).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Helicoid": {
+      "description": "Switches to a click-to-create tool for the Helicoid parametric surface (PARAMETRIC n=11).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Catenoid": {
+      "description": "Switches to a click-to-create tool for the Catenoid parametric surface (PARAMETRIC n=12).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Conoid": {
+      "description": "Switches to a click-to-create tool for the Conoid parametric surface (PARAMETRIC n=13).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Tractricoid": {
+      "description": "Switches to a click-to-create tool for the Tractricoid parametric surface (PARAMETRIC n=14).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Monkey Saddle": {
+      "description": "Switches to a click-to-create tool for the Monkey Saddle parametric surface (PARAMETRIC n=15).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Scherk's Surface": {
+      "description": "Switches to a click-to-create tool for the Scherk's Surface parametric surface (PARAMETRIC n=16).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Dini's Surface": {
+      "description": "Switches to a click-to-create tool for the Dini's Surface parametric surface (PARAMETRIC n=17).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Seashell": {
+      "description": "Switches to a click-to-create tool for the Seashell parametric surface (PARAMETRIC n=18).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Torus Knot": {
+      "description": "Switches to a click-to-create tool for the Torus Knot parametric surface (PARAMETRIC n=19).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Supertoroid": {
+      "description": "Switches to a click-to-create tool for the Supertoroid parametric surface (PARAMETRIC n=20).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Enneper Surface": {
+      "description": "Switches to a click-to-create tool for the Enneper Surface parametric surface (PARAMETRIC n=21).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Double Cone": {
+      "description": "Switches to a click-to-create tool for the Double Cone parametric surface (PARAMETRIC n=22).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Rounded Barrel": {
+      "description": "Switches to a click-to-create tool for the Rounded Barrel parametric surface (PARAMETRIC n=23).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Pinched Hourglass": {
+      "description": "Switches to a click-to-create tool for the Pinched Hourglass parametric surface (PARAMETRIC n=24).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Twisted Paraboloid": {
+      "description": "Switches to a click-to-create tool for the Twisted Paraboloid parametric surface (PARAMETRIC n=25).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Morphing Superellipse Volcano": {
+      "description": "Switches to a click-to-create tool for the Morphing Superellipse Volcano parametric surface (PARAMETRIC n=26).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Quartic Double Saddle": {
+      "description": "Switches to a click-to-create tool for the Quartic Double Saddle parametric surface (PARAMETRIC n=27).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Product-Sine Ripple": {
+      "description": "Switches to a click-to-create tool for the Product-Sine Ripple parametric surface (PARAMETRIC n=28).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Lissajous Pillow": {
+      "description": "Switches to a click-to-create tool for the Lissajous Pillow parametric surface (PARAMETRIC n=29).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Four-Spike Crater": {
+      "description": "Switches to a click-to-create tool for the Four-Spike Crater parametric surface (PARAMETRIC n=30).",
+      "doc": "docs/other-menu-commands.md#switch-to-a-click-to-create-tool"
+    },
+    "Pick Pivot": {
+      "description": "Reads a clicked object's pivot.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Assign Pivot": {
+      "description": "Applies the current default pivot to the selection.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Pick Layer": {
+      "description": "Reads a clicked object's layer.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Change Layer": {
+      "description": "Click-and-drag tool to interactively change the selection's layer.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Assign Layer": {
+      "description": "Applies the current default layer to the selection.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Pick Visibility": {
+      "description": "Reads a clicked object's visibility.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Change Visibility": {
+      "description": "Click-and-drag tool to interactively change the selection's visibility.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Assign Visibility": {
+      "description": "Applies the current default visibility to the selection.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Pick Weight": {
+      "description": "Reads a clicked object's weight.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Change Weight": {
+      "description": "Click-and-drag tool to interactively change the selection's weight.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Assign Weight": {
+      "description": "Applies the current default weight to the selection.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Pick Seed/Material": {
+      "description": "Reads a clicked object's seed/material.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Change Seed/Material": {
+      "description": "Click-and-drag tool to interactively change the selection's seed/material.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Assign Seed/Material": {
+      "description": "Applies the current default seed/material to the selection.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Pick tessellation": {
+      "description": "Reads a clicked object's tessellation.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Change tessellation": {
+      "description": "Click-and-drag tool to interactively change the selection's tessellation.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Assign tessellation": {
+      "description": "Applies the current default tessellation to the selection.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Pick Model1DsProps": {
+      "description": "Reads a clicked object's 1D-model properties.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Assign Model1DsProps": {
+      "description": "Applies the current default 1D-model properties to the selection.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Pick BranchRatio": {
+      "description": "Reads a clicked object's fractal-tree branch ratio.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Change BranchRatio": {
+      "description": "Click-and-drag tool to interactively change the selection's fractal-tree branch ratio.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Assign BranchRatio": {
+      "description": "Applies the current default fractal-tree branch ratio to the selection.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Pick BranchTilt": {
+      "description": "Reads a clicked object's fractal-tree branch tilt.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Change BranchTilt": {
+      "description": "Click-and-drag tool to interactively change the selection's fractal-tree branch tilt.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Assign BranchTilt": {
+      "description": "Applies the current default fractal-tree branch tilt to the selection.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Pick BranchTwist": {
+      "description": "Reads a clicked object's fractal-tree branch twist.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Change BranchTwist": {
+      "description": "Click-and-drag tool to interactively change the selection's fractal-tree branch twist.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Assign BranchTwist": {
+      "description": "Applies the current default fractal-tree branch twist to the selection.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Pick DegreeMax": {
+      "description": "Reads a clicked object's fractal-tree maximum branching degree.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Change DegreeMax": {
+      "description": "Click-and-drag tool to interactively change the selection's fractal-tree maximum branching degree.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Assign DegreeMax": {
+      "description": "Applies the current default fractal-tree maximum branching degree to the selection.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Pick LeafSize": {
+      "description": "Reads a clicked object's fractal-tree leaf size.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Change LeafSize": {
+      "description": "Click-and-drag tool to interactively change the selection's fractal-tree leaf size.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Assign LeafSize": {
+      "description": "Applies the current default fractal-tree leaf size to the selection.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Pick TreeBase": {
+      "description": "Reads a clicked object's fractal-tree trunk base radius.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Change TreeBase": {
+      "description": "Click-and-drag tool to interactively change the selection's fractal-tree trunk base radius.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Assign TreeBase": {
+      "description": "Applies the current default fractal-tree trunk base radius to the selection.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Pick TrunkSize": {
+      "description": "Reads a clicked object's fractal-tree trunk size.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Change TrunkSize": {
+      "description": "Click-and-drag tool to interactively change the selection's fractal-tree trunk size.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Assign TrunkSize": {
+      "description": "Applies the current default fractal-tree trunk size to the selection.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Pick Select": {
+      "description": "Switches the click-to-select tool to replace mode.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Pick Select+": {
+      "description": "Switches the click-to-select tool to add mode.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Pick Select-": {
+      "description": "Switches the click-to-select tool to subtract mode.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Reassign Tessellation": {
+      "description": "Writes a new tessellation level directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Layer": {
+      "description": "Writes a new layer directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Weight": {
+      "description": "Writes a new weight directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Phase Ratio": {
+      "description": "Writes a new phase ratio directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Type Index": {
+      "description": "Writes a new type index directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Degree Max": {
+      "description": "Writes a new maximum branching degree directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Seed": {
+      "description": "Writes a new random seed directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Trunk Size": {
+      "description": "Writes a new trunk size directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Leaf Size": {
+      "description": "Writes a new leaf size directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Branch Tilt": {
+      "description": "Writes a new branch tilt angle directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Branch Twist": {
+      "description": "Writes a new branch twist angle directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Branch Ratio": {
+      "description": "Writes a new branch-length ratio directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Tree Base": {
+      "description": "Writes a new trunk base radius directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Type": {
+      "description": "Writes a new type directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Zoom": {
+      "description": "Writes a new zoom directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Position Step": {
+      "description": "Writes a new position step directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Rotation Step": {
+      "description": "Writes a new rotation step directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Power X": {
+      "description": "Writes a new X-axis superellipsoid power directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Power Y": {
+      "description": "Writes a new Y-axis superellipsoid power directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Power Z": {
+      "description": "Writes a new Z-axis superellipsoid power directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "Reassign Resolution": {
+      "description": "Writes a new resolution directly to every currently selected object of a single category.",
+      "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
     }
   }
 }
