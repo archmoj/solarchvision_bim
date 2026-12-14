@@ -779,33 +779,51 @@ Display All Viewports
 # moving towards the world origin by accident rather than the
 # building: "nothing" clears Select3D's ENTIRE selection, not just
 # Model1Ds, so there was nothing left for Select3D's pivot to be by
-# the time that move ran. It also wasn't a reliable lever for this
-# shot's orthographic zoom in the first place - image coordinates
-# moved the wrong way, non-monotonically, as the move amount grew,
-# making -1.5 a value that merely happened to look right here rather
-# than one derived from anything.
+# the time that move ran.
 #
-# Fixed properly instead: select exactly the building's own Groups -
+# The proper fix is to select exactly the building's own Groups -
 # every Box/Cylinder created and "Select Groups"/"Select last"/
-# "Link Current Selection"-ed to an Activity above, lines 199+ - and
-# fit the current (unchanged "S.E.") camera to that selection.
-# "Select Groups All" does NOT pull in Activity 0's site lawn (the
-# very first Mesh4 above, linked to its Activity via a FACE selection,
-# never wrapped into a Group) or the decorative trees/people planted
-# below this point (Model1Ds, a different category entirely) - probed
-# directly via Preflight, its selected-vertex world bounds land
-# squarely on the building's own footprint and height, nothing wider.
-# "Zoom to Fit Selection" (viewport3D.pde) then solves this viewport's
-# own zoom field directly from that selection and the CURRENT eye
-# position/rotation - no camera move, no magic number, self-correcting
-# if the building's own geometry ever changes - leaving a touch more
-# margin than the old hand-tuned value but never clipping the building
-# whichever way its footprint happens to face the "S.E." camera.
-# "Select Model1Ds nothing" right after clears the Groups selection
-# again so the capture below shows the Phase-Ratio shading, not a
-# selection highlight on the building.
+# "Link Current Selection"-ed to an Activity above, lines 199+ -
+# which does NOT pull in Activity 0's site lawn (the very first Mesh4
+# above, linked to its Activity via a FACE selection, never wrapped
+# into a Group) or the decorative trees/people planted below this
+# point (Model2Ds, a different category entirely) - probed directly
+# via Preflight, its selected-vertex world bounds land squarely on
+# the building's own footprint and height, nothing wider.
+#
+# That selection isn't fit with "Zoom to Fit Selection"/"Dolly to Fit
+# Selection" here, though, because this shot stays in Perspective
+# (kept deliberately - see schedule_shading_from_activities.svs's own
+# comment for why "Orthographic" was forced elsewhere: those two fit
+# commands solve a single camera move/FOV change to satisfy every
+# selected corner's screen bounds at once, and on a shape whose
+# nearest corner sits at a steep off-axis angle to the eye, that solve
+# diverges - probed directly here too, swapping in "Zoom to Fit
+# Selection" reproduces the exact same giant-foreground-triangle
+# blowup documented there). Instead: "Look at Selection" just rotates
+# the camera onto the selection's pivot (no per-corner fit solve), then
+# a single "+MoveTowardsSelection" dolly closes the distance - checked
+# via Preflight across a range of amounts first, every selected
+# vertex's image position grows smoothly as the camera moves in, no
+# corner diverging off-screen - -1.75 is the amount where the building
+# just fills the pane with roughly this codebase's own 10% fit margin
+# (FIT_SELECTION_MARGIN, viewport3D.pde) to spare.
+#
+# The sun-path grid/path lines (Sun3D.displayGrid/displayPath, drawn
+# at Sky3D's own huge radius) are on by default and read as harmless
+# background clutter in Orthographic, but Perspective's vanishing
+# point drags their far ends across the sky right behind the building
+# here, so they're hidden for this capture only.
+#
+# "Select Model1Ds nothing" at the end clears the Groups selection so
+# the capture below shows the Phase-Ratio shading, not a selection
+# highlight on the building.
+Perspective
+Hide Sun Grid
+Hide Sun Path
 Select Groups All
-Zoom to Fit Selection
+Look at Selection
++MoveTowardsSelection -1.75
 Select Model1Ds nothing
 
 # The pane-layout switch and camera move above only actually redraw
