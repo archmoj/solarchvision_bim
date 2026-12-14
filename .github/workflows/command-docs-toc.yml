@@ -1,0 +1,59 @@
+name: command/README.md table of contents is up to date
+
+# command/README.md's own <!-- toc -->/<!-- tocstop --> block (and the
+# line counts in it) is generated, not hand-maintained - see
+# scripts/generate_command_docs_toc.py's own header comment for why.
+# This job re-runs that generator and fails if it produces a diff, so a
+# PR that adds/renames/removes a ##/### section in command/README.md or
+# any command/docs/*.md file (or just adds enough lines to one) can't
+# merge with a stale index - the exact kind of silent drift a
+# hand-maintained index is prone to, which is what the generator itself
+# exists to avoid.
+#
+# This only checks that the *existing* headers in command/docs/*.md are
+# correctly indexed - it says nothing about whether a newly-added
+# engine command (a new `case "..."` in runScript.pde/extraCommands.pde,
+# or a new putAction() in actions.pde) was ever written up as a doc
+# entry in the first place. That's a separate, harder check - see the
+# discussion in this repo's own history around this workflow's
+# introduction - and isn't what this job does.
+
+on:
+  push:
+    branches: '**'
+  pull_request:
+    branches: '**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-toc:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      # Pinned to match what's used locally (see scripts/
+      # generate_command_docs_toc.py's own header comment) - an
+      # unpinned install could silently change slug output from under
+      # this check.
+      - name: Install markdown-toc
+        run: npm install -g markdown-toc@1.2.0
+
+      - name: Regenerate the table of contents
+        run: python3 scripts/generate_command_docs_toc.py
+
+      - name: Fail if regenerating it changed anything
+        run: |
+          if ! git diff --exit-code -- command/README.md; then
+            echo "::error::command/README.md's table of contents is out of date with command/docs/*.md's actual headers." >&2
+            echo "Run 'python3 scripts/generate_command_docs_toc.py' locally, then commit the result." >&2
+            exit 1
+          fi
