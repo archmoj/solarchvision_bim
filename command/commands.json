@@ -4368,6 +4368,1046 @@
     "www.solarchvision.com": {
       "description": "Opens the solarchvision.com website link.",
       "doc": "docs/other-menu-commands.md#about"
+    },
+    "Set Baseline 1": {
+      "description": "Snapshots every non-deleted Activity's current Planned Start/Finish dates into baseline slot 1, project-wide.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Set Baseline 2": {
+      "description": "Snapshots every non-deleted Activity's current Planned Start/Finish dates into baseline slot 2, project-wide.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Select Immediate Successors": {
+      "description": "Replaces the scene selection with every entity linked to the selected Activity's direct successors (one hop).",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select Immediate Predecessors": {
+      "description": "Replaces the scene selection with every entity linked to the selected Activity's direct predecessors (one hop).",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Successors": {
+      "description": "Replaces the scene selection with every entity linked to the selected Activity's transitive successors, however many hops deep.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Predecessors": {
+      "description": "Replaces the scene selection with every entity linked to the selected Activity's transitive predecessors, however many hops deep.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Filter Non-Critical From Selection": {
+      "description": "Narrows the current scene selection down to only the entities the most recent Compute Critical Path run found critical.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Critical Groups": {
+      "description": "Selects every groups linked to an Activity that the most recent Compute Critical Path run found critical (cached result only).",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Critical Faces": {
+      "description": "Selects every faces linked to an Activity that the most recent Compute Critical Path run found critical (cached result only).",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Critical Polylines": {
+      "description": "Selects every polylines linked to an Activity that the most recent Compute Critical Path run found critical (cached result only).",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Critical Model1Ds": {
+      "description": "Selects every model1ds linked to an Activity that the most recent Compute Critical Path run found critical (cached result only).",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Critical Model2Ds": {
+      "description": "Selects every model2ds linked to an Activity that the most recent Compute Critical Path run found critical (cached result only).",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Critical Solids": {
+      "description": "Selects every solids linked to an Activity that the most recent Compute Critical Path run found critical (cached result only).",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Delayed Groups": {
+      "description": "Selects every groups linked to an Activity that is overdue as of the As-Of Date (not finished, past its Planned Finish) and not on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Delayed Faces": {
+      "description": "Selects every faces linked to an Activity that is overdue as of the As-Of Date (not finished, past its Planned Finish) and not on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Delayed Polylines": {
+      "description": "Selects every polylines linked to an Activity that is overdue as of the As-Of Date (not finished, past its Planned Finish) and not on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Delayed Model1Ds": {
+      "description": "Selects every model1ds linked to an Activity that is overdue as of the As-Of Date (not finished, past its Planned Finish) and not on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Delayed Model2Ds": {
+      "description": "Selects every model2ds linked to an Activity that is overdue as of the As-Of Date (not finished, past its Planned Finish) and not on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Delayed Solids": {
+      "description": "Selects every solids linked to an Activity that is overdue as of the As-Of Date (not finished, past its Planned Finish) and not on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Completed Groups": {
+      "description": "Selects every groups linked to an Activity that is finished as of the As-Of Date and neither delayed nor on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Completed Faces": {
+      "description": "Selects every faces linked to an Activity that is finished as of the As-Of Date and neither delayed nor on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Completed Polylines": {
+      "description": "Selects every polylines linked to an Activity that is finished as of the As-Of Date and neither delayed nor on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Completed Model1Ds": {
+      "description": "Selects every model1ds linked to an Activity that is finished as of the As-Of Date and neither delayed nor on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Completed Model2Ds": {
+      "description": "Selects every model2ds linked to an Activity that is finished as of the As-Of Date and neither delayed nor on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Completed Solids": {
+      "description": "Selects every solids linked to an Activity that is finished as of the As-Of Date and neither delayed nor on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Not Started Groups": {
+      "description": "Selects every groups linked to an Activity that hasn't started yet as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Not Started Faces": {
+      "description": "Selects every faces linked to an Activity that hasn't started yet as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Not Started Polylines": {
+      "description": "Selects every polylines linked to an Activity that hasn't started yet as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Not Started Model1Ds": {
+      "description": "Selects every model1ds linked to an Activity that hasn't started yet as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Not Started Model2Ds": {
+      "description": "Selects every model2ds linked to an Activity that hasn't started yet as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All Not Started Solids": {
+      "description": "Selects every solids linked to an Activity that hasn't started yet as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All In Progress Groups": {
+      "description": "Selects every groups linked to an Activity that has started but not finished as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All In Progress Faces": {
+      "description": "Selects every faces linked to an Activity that has started but not finished as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All In Progress Polylines": {
+      "description": "Selects every polylines linked to an Activity that has started but not finished as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All In Progress Model1Ds": {
+      "description": "Selects every model1ds linked to an Activity that has started but not finished as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All In Progress Model2Ds": {
+      "description": "Selects every model2ds linked to an Activity that has started but not finished as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All In Progress Solids": {
+      "description": "Selects every solids linked to an Activity that has started but not finished as of the As-Of Date and isn't on hold.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All On Hold Groups": {
+      "description": "Selects every groups linked to an Activity that is currently on hold, or was on hold at an earlier As-Of Date scrubbed back to.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All On Hold Faces": {
+      "description": "Selects every faces linked to an Activity that is currently on hold, or was on hold at an earlier As-Of Date scrubbed back to.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All On Hold Polylines": {
+      "description": "Selects every polylines linked to an Activity that is currently on hold, or was on hold at an earlier As-Of Date scrubbed back to.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All On Hold Model1Ds": {
+      "description": "Selects every model1ds linked to an Activity that is currently on hold, or was on hold at an earlier As-Of Date scrubbed back to.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All On Hold Model2Ds": {
+      "description": "Selects every model2ds linked to an Activity that is currently on hold, or was on hold at an earlier As-Of Date scrubbed back to.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "Select All On Hold Solids": {
+      "description": "Selects every solids linked to an Activity that is currently on hold, or was on hold at an earlier As-Of Date scrubbed back to.",
+      "doc": "docs/other-menu-commands.md#%25"
+    },
+    "PAN": {
+      "description": "Switches to a mouse-drag tool to pan the camera.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "PANX": {
+      "description": "Switches to a mouse-drag tool to pan the camera along X.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "PANY": {
+      "description": "Switches to a mouse-drag tool to pan the camera along Y.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "ORBIT": {
+      "description": "Switches to a mouse-drag tool to orbit the camera.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "ORBITXY": {
+      "description": "Switches to a mouse-drag tool to orbit the camera in XY.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "ORBITZ": {
+      "description": "Switches to a mouse-drag tool to orbit the camera around Z.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "LANDORBIT": {
+      "description": "Switches to a mouse-drag tool to orbit the camera around the terrain.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "TRUCKX": {
+      "description": "Switches to a mouse-drag tool to truck (slide) the camera along X.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "TRUCKY": {
+      "description": "Switches to a mouse-drag tool to truck (slide) the camera along Y.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "TRUCKZ": {
+      "description": "Switches to a mouse-drag tool to truck (slide) the camera along Z.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "CAMERAROLL": {
+      "description": "Switches to a mouse-drag tool to roll the camera.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "CAMERAROLLXY": {
+      "description": "Switches to a mouse-drag tool to roll the camera in XY.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "CAMERAROLLZ": {
+      "description": "Switches to a mouse-drag tool to roll the camera around Z.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "TARGETROLL": {
+      "description": "Switches to a mouse-drag tool to roll the camera's look-at target.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "TARGETROLLXY": {
+      "description": "Switches to a mouse-drag tool to roll the camera's look-at target in XY.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "TARGETROLLZ": {
+      "description": "Switches to a mouse-drag tool to roll the camera's look-at target around Z.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "DISTC": {
+      "description": "Switches to a mouse-drag tool to adjust camera distance.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "DISTP": {
+      "description": "Switches to a mouse-drag tool to adjust camera distance from mouse XY movement.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "DISTZ": {
+      "description": "Switches to a mouse-drag tool to adjust camera truck distance.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "ZOOM": {
+      "description": "Switches to a mouse-drag tool to zoom the camera.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "NORMALZOOM": {
+      "description": "Resets the camera zoom to its default.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "LOOKORG": {
+      "description": "Aims the camera at the world origin.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "LOOKDIR": {
+      "description": "Switches to a mouse-drag tool to aim the camera's look direction.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "LOOKSEL": {
+      "description": "Aims the camera at the current selection.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "SIZE3D": {
+      "description": "Frames the camera to fit the model.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "SIZEALL": {
+      "description": "Frames the camera to fit the whole scene.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "SIZESKY": {
+      "description": "Frames the camera to fit the sky dome.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "PIVOT": {
+      "description": "Sets the reference pivot's per-axis alignment (min/mid/max on X, Y, and/or Z) from keyword arguments.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "CAMERA": {
+      "description": "Creates a camera at given position/target/angle, or with no arguments switches to the camera creation tool.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "H_SHADE": {
+      "description": "Creates a horizontal shading device (sunshade) object.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "V_SHADE": {
+      "description": "Creates a vertical shading device (sunshade) object.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "Pan": {
+      "description": "Switches to a mouse-drag tool to pan the camera.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "PanX": {
+      "description": "Switches to a mouse-drag tool to pan the camera along X.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "PanY": {
+      "description": "Switches to a mouse-drag tool to pan the camera along Y.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Orbit": {
+      "description": "Switches to a mouse-drag tool to orbit the camera.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "OrbitXY": {
+      "description": "Switches to a mouse-drag tool to orbit the camera in XY.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "OrbitZ": {
+      "description": "Switches to a mouse-drag tool to orbit the camera around Z.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "TerrainOrbit": {
+      "description": "Switches to a mouse-drag tool to orbit the camera around the terrain.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "TruckX": {
+      "description": "Switches to a mouse-drag tool to truck (slide) the camera along X.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "TruckY": {
+      "description": "Switches to a mouse-drag tool to truck (slide) the camera along Y.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "TruckZ": {
+      "description": "Switches to a mouse-drag tool to truck (slide) the camera along Z.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "CameraRoll": {
+      "description": "Switches to a mouse-drag tool to roll the camera.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "CameraRollXY": {
+      "description": "Switches to a mouse-drag tool to roll the camera in XY.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "CameraRollZ": {
+      "description": "Switches to a mouse-drag tool to roll the camera around Z.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "TargetRoll": {
+      "description": "Switches to a mouse-drag tool to roll the camera's look-at target.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "TargetRollXY": {
+      "description": "Switches to a mouse-drag tool to roll the camera's look-at target in XY.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "TargetRollZ": {
+      "description": "Switches to a mouse-drag tool to roll the camera's look-at target around Z.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "DistZ": {
+      "description": "Switches to a mouse-drag tool to adjust camera truck distance.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "DistMouseXY": {
+      "description": "Switches to a mouse-drag tool to adjust camera distance from mouse XY movement.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "CameraDistance": {
+      "description": "Switches to a mouse-drag tool to adjust camera distance.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Zoom": {
+      "description": "Switches to a mouse-drag tool to zoom the camera.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Default Zoom": {
+      "description": "Resets the camera zoom to its default.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "New": {
+      "description": "Starts a new, empty project (menu-caption alias of NEW).",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Save": {
+      "description": "Saves the project (menu-caption alias of SAVE).",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Hold": {
+      "description": "Holds (snapshots) the current scene (menu-caption alias of HOLD).",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Fetch": {
+      "description": "Fetches the held scene (menu-caption alias of FETCH).",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Open": {
+      "description": "Opens a saved project (menu-caption alias of OPEN).",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Save As": {
+      "description": "Saves the project with a new name (menu-caption alias of SAVE.AS).",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Quit": {
+      "description": "Exits the software (menu-caption alias of QUIT).",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Import Commands": {
+      "description": "Imports a script file of commands, one per line (menu-caption alias of RUN.SCRIPT's import dialog).",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Import OBJ": {
+      "description": "Menu-caption alias of IMPORT.OBJ, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Import IFC": {
+      "description": "Menu-caption alias of IMPORT.IFC, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Import DAE": {
+      "description": "Menu-caption alias of IMPORT.DAE, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Import DXF": {
+      "description": "Menu-caption alias of IMPORT.DXF, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Import GLB": {
+      "description": "Menu-caption alias of IMPORT.GLB, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Import PLY": {
+      "description": "Menu-caption alias of IMPORT.PLY, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Import LAS": {
+      "description": "Menu-caption alias of IMPORT.LAS, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Import STL": {
+      "description": "Menu-caption alias of IMPORT.STL, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Import GeoJSON": {
+      "description": "Menu-caption alias of IMPORT.GEOJSON, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Import TopoJSON": {
+      "description": "Menu-caption alias of IMPORT.TOPOJSON, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Import KML": {
+      "description": "Menu-caption alias of IMPORT.KML, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Import CityGML": {
+      "description": "Menu-caption alias of IMPORT.CITYGML, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Import Shapefile": {
+      "description": "Menu-caption alias of IMPORT.SHAPEFILE, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Import SVG": {
+      "description": "Menu-caption alias of IMPORT.SVG, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Import gbXML": {
+      "description": "Menu-caption alias of IMPORT.GBXML, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Export 3D > OBJ": {
+      "description": "Menu-caption alias of EXPORT.OBJ, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Export 3D > OBJ (time-series)": {
+      "description": "Menu-caption alias of EXPORT.OBJ.TIMESERIES, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Export 3D > OBJ (date-series)": {
+      "description": "Menu-caption alias of EXPORT.OBJ.DATESERIES, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Export 3D > DXF": {
+      "description": "Menu-caption alias of EXPORT.DXF, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Export 3D > IFC": {
+      "description": "Menu-caption alias of EXPORT.IFC, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Export 3D > STL": {
+      "description": "Menu-caption alias of EXPORT.STL, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Export 3D > PLY": {
+      "description": "Menu-caption alias of EXPORT.PLY, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Export 3D > LAS": {
+      "description": "Menu-caption alias of EXPORT.LAS, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Export 3D > RAD": {
+      "description": "Menu-caption alias of EXPORT.RAD, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Export 3D > SCR": {
+      "description": "Menu-caption alias of EXPORT.SCR, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Export 3D > HTML": {
+      "description": "Exports the scene as a self-contained interactive HTML page.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Export 3D > GeoJSON": {
+      "description": "Menu-caption alias of EXPORT.GEOJSON, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Export 3D > KML": {
+      "description": "Menu-caption alias of EXPORT.KML, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Export 3D > CityGML": {
+      "description": "Menu-caption alias of EXPORT.CITYGML, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Export 3D > Shapefile": {
+      "description": "Menu-caption alias of EXPORT.SHAPEFILE, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Export 3D > TopoJSON": {
+      "description": "Menu-caption alias of EXPORT.TOPOJSON, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Export 3D > EPHEMERIS": {
+      "description": "Menu-caption alias of EXPORT.EPHEMERIS.UTC, with no path argument opening its native file dialog.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "Person": {
+      "description": "Switches to a click-to-create tool for the matching PERSON shape (menu-caption alias).",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "House1": {
+      "description": "Switches to a click-to-create tool for the matching HOUSE1 shape (menu-caption alias).",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "House2": {
+      "description": "Switches to a click-to-create tool for the matching HOUSE2 shape (menu-caption alias).",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "House3": {
+      "description": "Switches to a click-to-create tool for the matching HOUSE3 shape (menu-caption alias).",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "Box": {
+      "description": "Switches to a click-to-create tool for the matching BOX shape (menu-caption alias).",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "Icosahedron": {
+      "description": "Switches to a click-to-create tool for the matching ICOSAHEDRON shape (menu-caption alias).",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "Octahedron": {
+      "description": "Switches to a click-to-create tool for the matching OCTAHEDRON shape (menu-caption alias).",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "Sphere": {
+      "description": "Switches to a click-to-create tool for the matching SPHERE shape (menu-caption alias).",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "Cylinder": {
+      "description": "Switches to a click-to-create tool for the matching CYLINDER shape (menu-caption alias).",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "Cone": {
+      "description": "Switches to a click-to-create tool for the matching CONE shape (menu-caption alias).",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "Cushion": {
+      "description": "Switches to a click-to-create tool for the matching CUSHION shape (menu-caption alias).",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "Top": {
+      "description": "Switches the camera to the top orthographic view (menu-caption alias of TOP).",
+      "doc": "docs/core-commands.md#views"
+    },
+    "Front": {
+      "description": "Switches the camera to the front orthographic view (menu-caption alias of FRONT).",
+      "doc": "docs/core-commands.md#views"
+    },
+    "Left": {
+      "description": "Switches the camera to the left orthographic view (menu-caption alias of LEFT).",
+      "doc": "docs/core-commands.md#views"
+    },
+    "Back": {
+      "description": "Switches the camera to the back orthographic view (menu-caption alias of BACK).",
+      "doc": "docs/core-commands.md#views"
+    },
+    "Right": {
+      "description": "Switches the camera to the right orthographic view (menu-caption alias of RIGHT).",
+      "doc": "docs/core-commands.md#views"
+    },
+    "Bottom": {
+      "description": "Switches the camera to the bottom orthographic view (menu-caption alias of BOTTOM).",
+      "doc": "docs/core-commands.md#views"
+    },
+    "1D>GROUP": {
+      "description": "Switches the current selection from Model1Ds to the Groups they belong to. (command-line alias of the equivalent \">>\" menu command.)",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "2D>GROUP": {
+      "description": "Switches the current selection from Model2Ds to the Groups they belong to. (command-line alias of the equivalent \">>\" menu command.)",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "GROUP>1D": {
+      "description": "Switches the current selection from Groups to every Model1D they own. (command-line alias of the equivalent \">>\" menu command.)",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "GROUP>2D": {
+      "description": "Switches the current selection from Groups to every Model2D they own. (command-line alias of the equivalent \">>\" menu command.)",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "FACE>GROUP": {
+      "description": "Switches the current selection from Faces to the Groups they belong to. (command-line alias of the equivalent \">>\" menu command.)",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "GROUP>FACE": {
+      "description": "Switches the current selection from Groups to every Face they own. (command-line alias of the equivalent \">>\" menu command.)",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "GROUP>SOLID": {
+      "description": "Switches the current selection from Groups to every Solid they own. (command-line alias of the equivalent \">>\" menu command.)",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "SOLID>GROUP": {
+      "description": "Switches the current selection from Solids to the Groups they belong to. (command-line alias of the equivalent \">>\" menu command.)",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "GROUP>VERTEX": {
+      "description": "Switches the current selection from Groups to every Vertex they own. (command-line alias of the equivalent \">>\" menu command.)",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "VERTEX>GROUP": {
+      "description": "Switches the current selection from Vertices to the Groups they belong to. (command-line alias of the equivalent \">>\" menu command.)",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "GROUP>POLYLINE": {
+      "description": "Switches the current selection from Groups to every Polyline they own. (command-line alias of the equivalent \">>\" menu command.)",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "POLYLINE>GROUP": {
+      "description": "Switches the current selection from Polylines to the Groups they belong to. (command-line alias of the equivalent \">>\" menu command.)",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "FACE>VERTEX": {
+      "description": "Switches the current selection from Faces to their Vertices. (command-line alias of the equivalent \">>\" menu command.)",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "VERTEX>FACE": {
+      "description": "Switches the current selection from Vertices to the Faces they belong to. (command-line alias of the equivalent \">>\" menu command.)",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "POLYLINE>VERTEX": {
+      "description": "Switches the current selection from Polylines to their Vertices. (command-line alias of the equivalent \">>\" menu command.)",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "VERTEX>POLYLINE": {
+      "description": "Switches the current selection from Vertices to the Polylines they belong to. (command-line alias of the equivalent \">>\" menu command.)",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Face >> Section": {
+      "description": "Converts the selected Faces into a Section plane.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "TerrainGap >> Group": {
+      "description": "Converts a terrain gap into a regular Group.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "IMPORT": {
+      "description": "Dispatches to a sub-import handler (e.g. COMMANDS, P6 XML) based on its first argument.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "EXPORT.IFC": {
+      "description": "Exports the scene as an IFC file.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "PYRAMID": {
+      "description": "Creates a pyramid primitive, or with no arguments switches to the pyramid click-to-create tool.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "SOLID": {
+      "description": "Creates a solid primitive, or with no arguments switches to the solid click-to-create tool.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "TREE": {
+      "description": "Creates a fractal tree object (alias of TREE1).",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "Crown": {
+      "description": "Switches to the click-to-create tool for the Crown shape.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "Scale": {
+      "description": "Switches to a mouse-drag tool to scale the selection along all axes.",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "Model1DsProps": {
+      "description": "Switches to a tool for editing the selected Model1D's properties.",
+      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+    },
+    "Hour": {
+      "description": "Sets the hour angle used when creating a new horizontal/vertical shading device (H_SHADE/V_SHADE).",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "Modifier Inset Depth": {
+      "description": "Sets the inset depth used by the Inset Faces tool.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Inset Faces": {
+      "description": "Insets the selected Faces inward by the current Modifier Inset Depth.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Thicken Selected Faces": {
+      "description": "Thickens the selected Faces into solid slabs.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Merge Coplanar Faces": {
+      "description": "Merges adjoining coplanar Faces in the selection into single Faces.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Cap Holes": {
+      "description": "Fills open holes in the selected Faces with new Faces.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Creator Box Power X": {
+      "description": "Sets the default superellipsoid exponent along X for newly created Box objects.",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Box Power Y": {
+      "description": "Sets the default superellipsoid exponent along Y for newly created Box objects.",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Box Power Z": {
+      "description": "Sets the default superellipsoid exponent along Z for newly created Box objects.",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Cushion Power X": {
+      "description": "Sets the default superellipsoid exponent along X for newly created Cushion objects.",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Cushion Power Y": {
+      "description": "Sets the default superellipsoid exponent along Y for newly created Cushion objects.",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Cushion Power Z": {
+      "description": "Sets the default superellipsoid exponent along Z for newly created Cushion objects.",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Cylinder Power X": {
+      "description": "Sets the default superellipsoid exponent along X for newly created Cylinder objects.",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Cylinder Power Y": {
+      "description": "Sets the default superellipsoid exponent along Y for newly created Cylinder objects.",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Cylinder Power Z": {
+      "description": "Sets the default superellipsoid exponent along Z for newly created Cylinder objects.",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Octahedron Power X": {
+      "description": "Sets the default superellipsoid exponent along X for newly created Octahedron objects.",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Octahedron Power Y": {
+      "description": "Sets the default superellipsoid exponent along Y for newly created Octahedron objects.",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Octahedron Power Z": {
+      "description": "Sets the default superellipsoid exponent along Z for newly created Octahedron objects.",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Sphere Power X": {
+      "description": "Sets the default superellipsoid exponent along X for newly created Sphere objects.",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Sphere Power Y": {
+      "description": "Sets the default superellipsoid exponent along Y for newly created Sphere objects.",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Sphere Power Z": {
+      "description": "Sets the default superellipsoid exponent along Z for newly created Sphere objects.",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Square Tiling": {
+      "description": "Retiles the selected Faces using a square tiling pattern.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Hexagon Tiling": {
+      "description": "Retiles the selected Faces using a hexagon tiling pattern.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Equilateral Tiling": {
+      "description": "Retiles the selected Faces using a equilateral tiling pattern.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Cairo Tiling": {
+      "description": "Retiles the selected Faces using a cairo tiling pattern.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Rhombille Tiling": {
+      "description": "Retiles the selected Faces using a rhombille tiling pattern.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Rhombitrihexagon Tiling": {
+      "description": "Retiles the selected Faces using a rhombitrihexagon tiling pattern.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Trihexagon Tiling": {
+      "description": "Retiles the selected Faces using a trihexagon tiling pattern.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Truncated Hexagon Tiling": {
+      "description": "Retiles the selected Faces using a truncated hexagon tiling pattern.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Snub Square Tiling": {
+      "description": "Retiles the selected Faces using a snub square tiling pattern.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Truncated Square Tiling": {
+      "description": "Retiles the selected Faces using a truncated square tiling pattern.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Truncated Trihexagon Tiling": {
+      "description": "Retiles the selected Faces using a truncated trihexagon tiling pattern.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Climate Archive Display All": {
+      "description": "0 = hide, 1 = show, 2 = show with labels - all stations.",
+      "doc": "docs/spinner-and-toggle-commands.md#weather-station-display"
+    },
+    "Climate Archive Display Near": {
+      "description": "Toggle: highlight the nearest station on the map.",
+      "doc": "docs/spinner-and-toggle-commands.md#weather-station-display"
+    },
+    "Ensemble Observation Display All": {
+      "description": "0 = hide, 1 = show, 2 = show with labels - all stations.",
+      "doc": "docs/spinner-and-toggle-commands.md#weather-station-display"
+    },
+    "Ensemble Observation Display Near": {
+      "description": "Toggle: highlight the nearest station on the map.",
+      "doc": "docs/spinner-and-toggle-commands.md#weather-station-display"
+    },
+    "AllPlanets3D Display": {
+      "description": "Toggle: show all solar-system planets in the 3D sky.",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Sky3D Display Stars Texture": {
+      "description": "Toggle: show the star-field texture on the sky dome.",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Show/Hide Ensemble Observation Stations": {
+      "description": "Toggles whether all Ensemble Observation weather stations are shown on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Ensemble Observation Nearest": {
+      "description": "Toggles whether the nearest Ensemble Observation weather station is highlighted on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Climate Engineering Stations": {
+      "description": "Toggles whether all Climate Engineering weather stations are shown on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Climate Engineering Nearest": {
+      "description": "Toggles whether the nearest Climate Engineering weather station is highlighted on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Climate Archive Stations": {
+      "description": "Toggles whether all Climate Archive weather stations are shown on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Climate Archive Nearest": {
+      "description": "Toggles whether the nearest Climate Archive weather station is highlighted on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Climate Typical Year Stations": {
+      "description": "Toggles whether all Climate Typical Year weather stations are shown on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Climate Typical Year Nearest": {
+      "description": "Toggles whether the nearest Climate Typical Year weather station is highlighted on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide NAEFS Forecast Stations": {
+      "description": "Toggles whether all NAEFS Forecast weather stations are shown on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide NAEFS Forecast Nearest": {
+      "description": "Toggles whether the nearest NAEFS Forecast weather station is highlighted on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Ensemble Observation stations": {
+      "description": "Shows all Ensemble Observation weather stations on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Ensemble Observation stations": {
+      "description": "Hides all Ensemble Observation weather stations on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Ensemble Observation nearest": {
+      "description": "Highlights the nearest Ensemble Observation weather station on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Ensemble Observation nearest": {
+      "description": "Un-highlights the nearest Ensemble Observation weather station on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Climate Archive stations": {
+      "description": "Shows all Climate Archive weather stations on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Climate Archive stations": {
+      "description": "Hides all Climate Archive weather stations on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Climate Archive nearest": {
+      "description": "Highlights the nearest Climate Archive weather station on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Climate Archive nearest": {
+      "description": "Un-highlights the nearest Climate Archive weather station on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Climate Typical Year stations": {
+      "description": "Shows all Climate Typical Year weather stations on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Climate Typical Year stations": {
+      "description": "Hides all Climate Typical Year weather stations on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Climate Typical Year nearest": {
+      "description": "Highlights the nearest Climate Typical Year weather station on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Climate Typical Year nearest": {
+      "description": "Un-highlights the nearest Climate Typical Year weather station on the map.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Modifier Bounding Box": {
+      "description": "Toggles the modifier's bounding-box display.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Modifier Bounding Box": {
+      "description": "Shows the modifier's bounding box.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Modifier Bounding Box": {
+      "description": "Hides the modifier's bounding box.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Selected REF Pivot": {
+      "description": "Toggles the display of the selection's reference pivot.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Selected REF Pivot": {
+      "description": "Shows the selection's reference pivot.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Selected REF Pivot": {
+      "description": "Hides the selection's reference pivot.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Selected Faces": {
+      "description": "Toggles edge display on the selected Faces.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide All Faces": {
+      "description": "Hides every Face in the scene.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Selected Faces": {
+      "description": "Hides the selected Faces.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Mouse Guide": {
+      "description": "Shows the on-screen mouse guide overlay.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Enlarge 3D Viewport": {
+      "description": "Enlarges the 3D viewport (menu-caption alias of ENLARGE3D).",
+      "doc": "docs/core-commands.md#viewports"
+    },
+    "Enlarge Time Viewport": {
+      "description": "Enlarges the time-graph viewport.",
+      "doc": "docs/core-commands.md#viewports"
+    },
+    "Enlarge Map Viewport": {
+      "description": "Enlarges the map viewport.",
+      "doc": "docs/core-commands.md#viewports"
+    },
+    "Prebake Viewport": {
+      "description": "Pre-bakes (pre-renders) the active viewport.",
+      "doc": "docs/core-commands.md#viewports"
+    },
+    "Undo Station Change": {
+      "description": "Undoes the most recent location/station change.",
+      "doc": "docs/core-commands.md#undo-and-redo"
+    },
+    "Redo Station Change": {
+      "description": "Redoes the most recently undone location/station change.",
+      "doc": "docs/core-commands.md#undo-and-redo"
+    },
+    "Undo Viewport2D Change": {
+      "description": "Undoes the most recent 2D (time/map) viewport change.",
+      "doc": "docs/core-commands.md#undo-and-redo"
+    },
+    "Redo Viewport2D Change": {
+      "description": "Redoes the most recently undone 2D (time/map) viewport change.",
+      "doc": "docs/core-commands.md#undo-and-redo"
+    },
+    "Attempt Revise Schedule From Candidate": {
+      "description": "Opens a file dialog to revise the schedule using a candidate schedule file.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "ATTEMPT.REVISE.SCHEDULE.FROM.CANDIDATE": {
+      "description": "Revises the schedule from a candidate schedule file given as an argument.",
+      "doc": "docs/schedule.md#schedule"
+    },
+    "Designed & developed by": {
+      "description": "Opens the link to the project's academic publication/credits page.",
+      "doc": "docs/other-menu-commands.md#about"
+    },
+    "Exporter Extra Params": {
+      "description": "Sets extra key/value parameters attached to exported files.",
+      "doc": "docs/core-commands.md#extra-params"
     }
   }
 }
