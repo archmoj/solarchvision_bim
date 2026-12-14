@@ -520,6 +520,98 @@
     "PREBAKE.VIEWPORT": {
       "description": "Pre-bakes the viewport.",
       "doc": "docs/core-commands.md#shading-and-rendering"
+    },
+    "COPY": {
+      "description": "Copies the current selection, with optional repeat count and offset/rotation.",
+      "doc": "docs/core-commands.md#selection-and-editing"
+    },
+    "MOVE": {
+      "description": "Moves the current selection by a given offset.",
+      "doc": "docs/core-commands.md#selection-and-editing"
+    },
+    "ROTATE": {
+      "description": "Rotates the current selection.",
+      "doc": "docs/core-commands.md#selection-and-editing"
+    },
+    "ROTATEX": {
+      "description": "Rotates the current selection about the X axis.",
+      "doc": "docs/core-commands.md#selection-and-editing"
+    },
+    "ROTATEY": {
+      "description": "Rotates the current selection about the Y axis.",
+      "doc": "docs/core-commands.md#selection-and-editing"
+    },
+    "ROTATEZ": {
+      "description": "Rotates the current selection about the Z axis.",
+      "doc": "docs/core-commands.md#selection-and-editing"
+    },
+    "SCALE": {
+      "description": "Scales the current selection.",
+      "doc": "docs/core-commands.md#selection-and-editing"
+    },
+    "LEFTCLICK": {
+      "description": "Simulates a left click at a point in the 3D viewport (pick/assign/move/create follow as from a real click).",
+      "doc": "docs/core-commands.md#selection-and-editing"
+    },
+    "RIGHTCLICK": {
+      "description": "Simulates a right click at a point in the 3D viewport.",
+      "doc": "docs/core-commands.md#selection-and-editing"
+    },
+    "MAPRIGHTCLICK": {
+      "description": "Simulates a right click on the location map: repositions the station and runs the nearest-station lookup.",
+      "doc": "docs/core-commands.md#selection-and-editing"
+    },
+    "RECTSELECT": {
+      "description": "Selects everything inside a screen-space rectangle, against whichever category is currently active.",
+      "doc": "docs/core-commands.md#selection-and-editing"
+    },
+    "BOXSELECT": {
+      "description": "Selects everything inside a 3D axis-aligned box, the world-space counterpart to RectSelect.",
+      "doc": "docs/core-commands.md#selection-and-editing"
+    },
+    "GETLENGTH": {
+      "description": "Measures the distance between two world points for the active Get dX/dY/dZ/dXYZ/dXY tool.",
+      "doc": "docs/core-commands.md#selection-and-editing"
+    },
+    "EXTRAPARAMS.SET": {
+      "description": "Sets a named, JSON-valued \"extra params\" field (by dotted path) on the single selected object.",
+      "doc": "docs/core-commands.md#extra-params"
+    },
+    "EXTRAPARAMS.REMOVE": {
+      "description": "Removes a named \"extra params\" field (by dotted path) from the single selected object.",
+      "doc": "docs/core-commands.md#extra-params"
+    },
+    "Strip ExtraParams Selection": {
+      "description": "Blanks out every extra-params field on every currently selected object.",
+      "doc": "docs/core-commands.md#extra-params"
+    },
+    "Strip ExtraParams Scene": {
+      "description": "Blanks out every extra-params field on every object in the project, regardless of selection.",
+      "doc": "docs/core-commands.md#extra-params"
+    },
+    "Undo Scene3D Change": {
+      "description": "Undoes the last 3D scene geometry change.",
+      "doc": "docs/core-commands.md#undo-and-redo"
+    },
+    "Redo Scene3D Change": {
+      "description": "Redoes the last undone 3D scene geometry change.",
+      "doc": "docs/core-commands.md#undo-and-redo"
+    },
+    "Undo Viewport3D Change": {
+      "description": "Undoes the last 3D viewport change.",
+      "doc": "docs/core-commands.md#undo-and-redo"
+    },
+    "Redo Viewport3D Change": {
+      "description": "Redoes the last undone 3D viewport change.",
+      "doc": "docs/core-commands.md#undo-and-redo"
+    },
+    "Undo Schedule Change": {
+      "description": "Undoes the last Schedule-tab change (WBS/Activity/Link edit), independent of the 3D undo stack.",
+      "doc": "docs/core-commands.md#undo-and-redo"
+    },
+    "Redo Schedule Change": {
+      "description": "Redoes the last undone Schedule-tab change, independent of the 3D redo stack.",
+      "doc": "docs/core-commands.md#undo-and-redo"
     }
   }
 }
