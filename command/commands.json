@@ -284,6 +284,242 @@
     "SETLATLON": {
       "description": "Sets latitude then longitude at once (latitude-first argument order).",
       "doc": "docs/core-commands.md#location"
+    },
+    "BEGINNEWGROUP": {
+      "description": "Starts a new group at a given position, scale, and rotation.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "REANCHORGROUP": {
+      "description": "Re-anchors the selected geo-placed group to the site reference's current latitude/longitude.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "GOTOGEOREF": {
+      "description": "Jumps the site reference to a previously recorded latitude/longitude by id.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "PERSON": {
+      "description": "Creates a person figure.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "TREE2": {
+      "description": "Creates a 2D tree using vertical and horizontal cross-sections.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "TREE1": {
+      "description": "Creates a parametric fractal tree in 3D.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "BOX2P": {
+      "description": "Creates a box from two corner points.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "BOX": {
+      "description": "Creates a box from a center point, width, length, and height.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "HOUSE1": {
+      "description": "Creates a house-like structure with the roof folded in all directions.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "HOUSE2": {
+      "description": "Creates a house-like structure with the roof folded in one direction.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "HOUSE3": {
+      "description": "Creates a house-like structure with the roof folded in the second direction.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "CONE": {
+      "description": "Creates a cone, or an elliptical cone when width and depth differ.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "CYLINDER": {
+      "description": "Creates a cylinder, or an elliptical cylinder when width and depth differ.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "SPHERE": {
+      "description": "Creates a sphere.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "SUPERSPHERE": {
+      "description": "Creates a supersphere, deforming between a cube and a star-like shape.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "PARAMETRIC": {
+      "description": "Creates a parametric surface; the `n` argument selects which formula (dome, torus, seashell, and dozens more).",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "CUSHION": {
+      "description": "Creates a cushion-like object.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "OCTAHEDRON": {
+      "description": "Creates an octahedron.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "ICOSAHEDRON": {
+      "description": "Creates an icosahedron.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "TETRAHEDRON": {
+      "description": "Creates a regular tetrahedron.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "DODECAHEDRON": {
+      "description": "Creates a regular dodecahedron.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "POLYGONMESH": {
+      "description": "Creates an equilateral polygon mesh.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "POLYGONHYPER": {
+      "description": "Creates a hyperbolic surface based on an equilateral polygon.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "POLYGONEXTRUDE": {
+      "description": "Creates an extrusion from an equilateral polygon.",
+      "doc": "docs/core-commands.md#object-creation"
+    },
+    "MESH2": {
+      "description": "Creates a mesh using 2 points (corners).",
+      "doc": "docs/core-commands.md#mesh-creation"
+    },
+    "MESH3": {
+      "description": "Creates a mesh using 3 points (corners).",
+      "doc": "docs/core-commands.md#mesh-creation"
+    },
+    "MESH4": {
+      "description": "Creates a mesh using 4 points (corners).",
+      "doc": "docs/core-commands.md#mesh-creation"
+    },
+    "MESH5": {
+      "description": "Creates a mesh using 5 points (corners).",
+      "doc": "docs/core-commands.md#mesh-creation"
+    },
+    "MESH6": {
+      "description": "Creates a mesh using 6 points (corners).",
+      "doc": "docs/core-commands.md#mesh-creation"
+    },
+    "MESH": {
+      "description": "Creates a mesh with an unspecified number of points.",
+      "doc": "docs/core-commands.md#mesh-creation"
+    },
+    "POLYLINE": {
+      "description": "Creates a polyline through the given points, connected by straight segments.",
+      "doc": "docs/core-commands.md#polyline-arc-and-spline-creation"
+    },
+    "SPLINE": {
+      "description": "Creates a smooth Catmull-Rom spline passing exactly through the given points.",
+      "doc": "docs/core-commands.md#polyline-arc-and-spline-creation"
+    },
+    "ARC": {
+      "description": "Creates a circular arc, or a full circle with ang=360, sampled as straight segments.",
+      "doc": "docs/core-commands.md#polyline-arc-and-spline-creation"
+    },
+    "SECTION": {
+      "description": "Creates an analysis section: a flat cutting plane used for solar/solid-impact analysis, shadow baking, and sectional views.",
+      "doc": "docs/core-commands.md#section-creation"
+    },
+    "HOVER": {
+      "description": "Creates one or more hover points, replacing any that already exist.",
+      "doc": "docs/core-commands.md#hover-creation"
+    },
+    "CLEARHOVER": {
+      "description": "Clears all hover points.",
+      "doc": "docs/core-commands.md#hover-creation"
+    },
+    "ALLVIEWPORTS": {
+      "description": "Displays all viewports.",
+      "doc": "docs/core-commands.md#viewports"
+    },
+    "ENLARGE3D": {
+      "description": "Enlarges the 3D viewport.",
+      "doc": "docs/core-commands.md#viewports"
+    },
+    "TOP": {
+      "description": "Switches the camera to the top orthographic view.",
+      "doc": "docs/core-commands.md#views"
+    },
+    "FRONT": {
+      "description": "Switches the camera to the front orthographic view.",
+      "doc": "docs/core-commands.md#views"
+    },
+    "LEFT": {
+      "description": "Switches the camera to the left orthographic view.",
+      "doc": "docs/core-commands.md#views"
+    },
+    "RIGHT": {
+      "description": "Switches the camera to the right orthographic view.",
+      "doc": "docs/core-commands.md#views"
+    },
+    "BACK": {
+      "description": "Switches the camera to the back orthographic view.",
+      "doc": "docs/core-commands.md#views"
+    },
+    "BOTTOM": {
+      "description": "Switches the camera to the bottom orthographic view.",
+      "doc": "docs/core-commands.md#views"
+    },
+    "PERSPECTIVE": {
+      "description": "Switches the camera to perspective projection.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "ORTHOGRAPHIC": {
+      "description": "Switches the camera to orthographic projection.",
+      "doc": "docs/core-commands.md#camera-control"
+    },
+    "SHADE.WIRE": {
+      "description": "Switches to wireframe view.",
+      "doc": "docs/core-commands.md#shading-and-rendering"
+    },
+    "SHADE.WHITE": {
+      "description": "Switches to white shading.",
+      "doc": "docs/core-commands.md#shading-and-rendering"
+    },
+    "SHADE.MATERIALS": {
+      "description": "Switches to material shading.",
+      "doc": "docs/core-commands.md#shading-and-rendering"
+    },
+    "SHADE.GLOBAL": {
+      "description": "Shades by global solar values.",
+      "doc": "docs/core-commands.md#shading-and-rendering"
+    },
+    "SHADE.REAL": {
+      "description": "Shades by per-vertex solar values.",
+      "doc": "docs/core-commands.md#shading-and-rendering"
+    },
+    "SHADE.SOLID": {
+      "description": "Shades by solid parameter.",
+      "doc": "docs/core-commands.md#shading-and-rendering"
+    },
+    "SHADE.ELEVATION": {
+      "description": "Shades by elevation.",
+      "doc": "docs/core-commands.md#shading-and-rendering"
+    },
+    "SHADE.AREA": {
+      "description": "Shades by face area.",
+      "doc": "docs/core-commands.md#shading-and-rendering"
+    },
+    "SHADE.PHASERATIO": {
+      "description": "Shows the as-built, phase-ratio-shrunk polygon colored by phase ratio.",
+      "doc": "docs/core-commands.md#shading-and-rendering"
+    },
+    "SHADE.PHASERATIOOVERLAY": {
+      "description": "Colors the original, un-shrunk polygon by phase ratio (viewport-only).",
+      "doc": "docs/core-commands.md#shading-and-rendering"
+    },
+    "SHADE.VIEWPORT": {
+      "description": "Shades the viewport.",
+      "doc": "docs/core-commands.md#shading-and-rendering"
+    },
+    "UNSHADE.VIEWPORT": {
+      "description": "Turns off the shaded viewport preview.",
+      "doc": "docs/core-commands.md#shading-and-rendering"
+    },
+    "PREBAKE.VIEWPORT": {
+      "description": "Pre-bakes the viewport.",
+      "doc": "docs/core-commands.md#shading-and-rendering"
     }
   }
 }
