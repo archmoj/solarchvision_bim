@@ -3119,11 +3119,11 @@
     },
     "Pick Pivot": {
       "description": "Reads a clicked object's pivot.",
-      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
     },
     "Assign Pivot": {
       "description": "Applies the current default pivot to the selection.",
-      "doc": "docs/other-menu-commands.md#object-property-tools-pick--change--assign"
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
     },
     "Pick Layer": {
       "description": "Reads a clicked object's layer.",
@@ -3800,6 +3800,574 @@
     "Rewind Troposphere Time": {
       "description": "Steps the troposphere map's displayed hour backward.",
       "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Process Active Impact on Selected Sections": {
+      "description": "Computes active-surface solar impact on the currently selected sections.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Process Passive Impact on Selected Sections": {
+      "description": "Computes passive-surface solar impact on the currently selected sections.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Process Solid Impact on Selected Sections": {
+      "description": "Computes solid-impact analysis on the currently selected sections.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Wind Pattern (Active)": {
+      "description": "Shows the active-surface wind pattern impact view.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Wind Pattern (Passive)": {
+      "description": "Shows the passive-surface wind pattern impact view.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Skin Potential (Active)": {
+      "description": "Shows the active-surface skin potential impact view.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Skin Potential (Passive)": {
+      "description": "Shows the passive-surface skin potential impact view.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Pose Potential (Active)": {
+      "description": "Shows the active-surface pose potential impact view.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Pose Potential (Passive)": {
+      "description": "Shows the passive-surface pose potential impact view.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Hourly Sun (Active)": {
+      "description": "Shows the active-surface hourly sun impact view.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Hourly Sun (Passive)": {
+      "description": "Shows the passive-surface hourly sun impact view.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Sun Path (Active)": {
+      "description": "Shows the active-surface sun path impact view.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Sun Path (Passive)": {
+      "description": "Shows the passive-surface sun path impact view.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Active Shade": {
+      "description": "Shows the active-surface shade impact view.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Passive Shade": {
+      "description": "Shows the passive-surface shade impact view.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Run 3D Wind Model": {
+      "description": "Runs the 3D wind-flow model.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Prebake Selected Sections": {
+      "description": "Pre-bakes the currently selected analysis sections.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Toggle Impact Type": {
+      "description": "Switches between the impact-type variations shown on the active shading mode.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Next Impact Day": {
+      "description": "Advances the impact analysis to the next day.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Previous Impact Day": {
+      "description": "Steps the impact analysis back to the previous day.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Recalculate Solar Impact": {
+      "description": "Flags the Global/Vertex solar arrays for a rebuild.",
+      "doc": "docs/other-menu-commands.md#impact-analysis"
+    },
+    "Next Layer": {
+      "description": "Switches the analysis chart to the next data layer.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Previous Layer": {
+      "description": "Switches the analysis chart to the previous data layer.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Next Graph Index": {
+      "description": "Advances the analysis chart to the next graph index.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Previous Graph Index": {
+      "description": "Steps the analysis chart back to the previous graph index.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Next Plot Layout": {
+      "description": "Switches the analysis chart to the next plot layout.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Previous Plot Layout": {
+      "description": "Switches the analysis chart to the previous plot layout.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Schedule Plot Layout": {
+      "description": "Jumps the analysis chart straight to the schedule/calendar (Gantt) layout.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Next Sky Scenario": {
+      "description": "Switches to the next sky rendering scenario.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Previous Sky Scenario": {
+      "description": "Switches to the previous sky rendering scenario.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Toggle Impact Summary": {
+      "description": "Toggles the impact summary display on the analysis chart.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Zoom In Study": {
+      "description": "Zooms the study graph in by one fixed step (Ctrl+=).",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Zoom Out Study": {
+      "description": "Zooms the study graph out by one fixed step (Ctrl+-).",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Reset Study View": {
+      "description": "Resets the study graph's zoom and pan back to its default view.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Pan Study Up": {
+      "description": "Pans the study graph up by one fixed step.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Pan Study Down": {
+      "description": "Pans the study graph down by one fixed step.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Pan Study Left": {
+      "description": "Pans the study graph left by one fixed step.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Pan Study Right": {
+      "description": "Pans the study graph right by one fixed step.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Increase Vertical Scale": {
+      "description": "Increases the analysis chart's vertical scale.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Decrease Vertical Scale": {
+      "description": "Decreases the analysis chart's vertical scale.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Widen Join Window": {
+      "description": "Widens the analysis chart's day-merging join window.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Narrow Join Window": {
+      "description": "Narrows the analysis chart's day-merging join window.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Extend Date Range": {
+      "description": "Extends the analysis chart's plotted date range.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Shrink Date Range": {
+      "description": "Shrinks the analysis chart's plotted date range.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Toggle Raw Lines": {
+      "description": "Toggles the raw-data lines on the analysis chart.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Toggle Statistical Ranges": {
+      "description": "Toggles the sorted-value (statistical ranges) curve on the analysis chart.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Toggle Study Normal Lines": {
+      "description": "Toggles the summary-statistics lines on the analysis chart.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Toggle Probabilities": {
+      "description": "Toggles the probability curves on the analysis chart.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Increase Probability Height Step": {
+      "description": "Increases the probability distribution's bucket count.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Decrease Probability Height Step": {
+      "description": "Decreases the probability distribution's bucket count.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Increase Sum Interval": {
+      "description": "Increases the number of consecutive days grouped per analysis step.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Decrease Sum Interval": {
+      "description": "Decreases the number of consecutive days grouped per analysis step.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Shade Surface Wire": {
+      "description": "Switches to wireframe shading.",
+      "doc": "docs/other-menu-commands.md#shading"
+    },
+    "Shade Surface White": {
+      "description": "Switches to white shading.",
+      "doc": "docs/other-menu-commands.md#shading"
+    },
+    "Shade Surface Materials": {
+      "description": "Switches to material shading.",
+      "doc": "docs/other-menu-commands.md#shading"
+    },
+    "Shade Global Solar": {
+      "description": "Shades by global solar values.",
+      "doc": "docs/other-menu-commands.md#shading"
+    },
+    "Shade Vertex Solar": {
+      "description": "Shades by per-vertex solar values.",
+      "doc": "docs/other-menu-commands.md#shading"
+    },
+    "Shade Vertex Solid": {
+      "description": "Shades by solid parameter.",
+      "doc": "docs/other-menu-commands.md#shading"
+    },
+    "Shade Vertex Elevation": {
+      "description": "Shades by elevation.",
+      "doc": "docs/other-menu-commands.md#shading"
+    },
+    "Shade Face Area": {
+      "description": "Shades by face area.",
+      "doc": "docs/other-menu-commands.md#shading"
+    },
+    "Shade Face Phase Ratio": {
+      "description": "Shows the as-built, phase-ratio-shrunk polygon colored by phase ratio.",
+      "doc": "docs/other-menu-commands.md#shading"
+    },
+    "Shade Face Phase Ratio Overlay": {
+      "description": "Colors the original, un-shrunk polygon by phase ratio (viewport-only).",
+      "doc": "docs/other-menu-commands.md#shading"
+    },
+    "Shade Viewport": {
+      "description": "Shades the viewport.",
+      "doc": "docs/other-menu-commands.md#shading"
+    },
+    "Unshade Viewport": {
+      "description": "Turns off the shaded viewport preview.",
+      "doc": "docs/other-menu-commands.md#shading"
+    },
+    "Shade Next Hour": {
+      "description": "Advances the shaded analysis to the next hour.",
+      "doc": "docs/other-menu-commands.md#shading"
+    },
+    "Shade Previous Hour": {
+      "description": "Steps the shaded analysis back to the previous hour.",
+      "doc": "docs/other-menu-commands.md#shading"
+    },
+    "Shade Next Day": {
+      "description": "Advances the shaded analysis to the next day.",
+      "doc": "docs/other-menu-commands.md#shading"
+    },
+    "Shade Previous Day": {
+      "description": "Steps the shaded analysis back to the previous day.",
+      "doc": "docs/other-menu-commands.md#shading"
+    },
+    "Offset(above) Vertices": {
+      "description": "Offsets the selected vertices above, by Modifier Offset Amount.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Offset(below) Vertices": {
+      "description": "Offsets the selected vertices below, by Modifier Offset Amount.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Offset(expand) Vertices": {
+      "description": "Offsets the selected vertices outward (expand), by Modifier Offset Amount.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Offset(shrink) Vertices": {
+      "description": "Offsets the selected vertices inward (shrink), by Modifier Offset Amount.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Insert Corner Openings": {
+      "description": "Inserts a window/door opening at a corner of the selected face.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Insert Edge Openings": {
+      "description": "Inserts a window/door opening along an edge of the selected face.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Insert Parallel Openings": {
+      "description": "Inserts window/door openings parallel to the selected face's edge.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Insert Rotated Openings": {
+      "description": "Inserts rotated window/door openings into the selected face.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Passive Solar Inset": {
+      "description": "Shrinks a selected face inward and recedes it into the solid when its vertices read as solar-harmful on average.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Extrude Face Edges": {
+      "description": "Extrudes the edges of the selected faces.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Weld Objects Selected Vertices": {
+      "description": "Welds coincident vertices (within Modifier Weld Threshold) across selected objects.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Weld Scene Selected Vertices": {
+      "description": "Welds coincident vertices (within Modifier Weld Threshold) across the whole scene.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Separate Selected Vertices": {
+      "description": "Separates (un-welds) the selected vertices.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Reposition Selected Vertices": {
+      "description": "Repositions the selected vertices.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Flatten Selected Terrain Vertices": {
+      "description": "Flattens the selected terrain vertices to a common elevation.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Relax Selected Vertices": {
+      "description": "Pulls each selected vertex toward its neighbors' average position, by Modifier Relax Amount.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Skew Selected Vertices": {
+      "description": "Shears the selected vertices around the selection's bounding-box center, by the Modifier Skew values.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Twist Selected Vertices": {
+      "description": "Rotates the selected vertices around the selection's bounding-box center, by the Modifier Twist values.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Bend Selected Vertices": {
+      "description": "Circular-arc-bends the selected vertices around the selection's bounding-box center, by the Modifier Bend values.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Passive Solar Touch Selected Vertices": {
+      "description": "Steps each solar-harmful selected vertex inward by Modifier Passive Solar Touch Step, away from the sun.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Relax Selected Group": {
+      "description": "Expands the selected group to its vertices, then relaxes them.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Skew Selected Group": {
+      "description": "Expands the selected group to its vertices, then skews them.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Twist Selected Group": {
+      "description": "Expands the selected group to its vertices, then twists them.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Bend Selected Group": {
+      "description": "Expands the selected group to its vertices, then bends them.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Passive Solar Touch Selected Group": {
+      "description": "Expands the selected group to its vertices, then applies Passive Solar Touch to them.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Flip Normal": {
+      "description": "Flips the selected faces' normals.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Set-In Normal": {
+      "description": "Sets the selected faces' normals to point inward.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Set-Out Normal": {
+      "description": "Sets the selected faces' normals to point outward.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Auto-Normal Selected Faces": {
+      "description": "Automatically orients the selected faces' normals.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Auto Phase Ratio Selected Faces": {
+      "description": "Sets each selected face's Phase Ratio from its height, lowest = 1 (built first) to highest = 0.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Force Triangulate Selected Faces": {
+      "description": "Force-triangulates the selected faces.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Optimize Faces": {
+      "description": "Optimizes the selected faces' geometry.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Reverse Visibility of All Faces": {
+      "description": "Flips the visibility of every face at once.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Quad Tessellate": {
+      "description": "Tessellates the selected face into a quad grid, per Modifier Tessellate Rows/Columns.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Triangle Tessellate": {
+      "description": "Tessellates the selected face into a triangle grid, per Modifier Tessellate Rows/Columns.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Grid Tessellate": {
+      "description": "Tessellates the selected face into a grid, per Modifier Tessellate Rows/Columns.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Corrugate Selected Faces": {
+      "description": "Re-triangulates each selected quad with alternating diagonals and bumps vertices out along their normals, by Modifier Corrugate Bump Amount.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Faces >> Vertices": {
+      "description": "Switches the current selection from Faces to their Vertices.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Vertices >> Faces": {
+      "description": "Switches the current selection from Vertices to the Faces they belong to.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Polylines >> Vertices": {
+      "description": "Switches the current selection from Polylines to their Vertices.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Vertices >> Polylines": {
+      "description": "Switches the current selection from Vertices to the Polylines they belong to.",
+      "doc": "docs/other-menu-commands.md#geometry-editing"
+    },
+    "Clone Selection (Identical)": {
+      "description": "Clones the current selection as an identical copy.",
+      "doc": "docs/other-menu-commands.md#cloning-and-placement"
+    },
+    "Clone Selection (Variation)": {
+      "description": "Clones the current selection with a randomized variation.",
+      "doc": "docs/other-menu-commands.md#cloning-and-placement"
+    },
+    "Add People on Land": {
+      "description": "Places person figures scattered on the land surface.",
+      "doc": "docs/other-menu-commands.md#cloning-and-placement"
+    },
+    "Add 1D-Trees on Land": {
+      "description": "Places fractal 1D trees scattered on the land surface.",
+      "doc": "docs/other-menu-commands.md#cloning-and-placement"
+    },
+    "Add 2D-Trees on Land": {
+      "description": "Places 2D trees scattered on the land surface.",
+      "doc": "docs/other-menu-commands.md#cloning-and-placement"
+    },
+    "Drop on LandSurface": {
+      "description": "Drops the selection down onto the land surface.",
+      "doc": "docs/other-menu-commands.md#cloning-and-placement"
+    },
+    "Drop on ModelSurface (Up)": {
+      "description": "Drops the selection onto the nearest model surface below it, moving up to meet it.",
+      "doc": "docs/other-menu-commands.md#cloning-and-placement"
+    },
+    "Drop on ModelSurface (Down)": {
+      "description": "Drops the selection onto the nearest model surface above it, moving down to meet it.",
+      "doc": "docs/other-menu-commands.md#cloning-and-placement"
+    },
+    "1D-Tree": {
+      "description": "Shortcut to the fractal 1D-tree creation tool.",
+      "doc": "docs/other-menu-commands.md#cloning-and-placement"
+    },
+    "2D-Tree": {
+      "description": "Shortcut to the 2D-tree creation tool.",
+      "doc": "docs/other-menu-commands.md#cloning-and-placement"
+    },
+    "Save Current ReferenceBox": {
+      "description": "Saves the current reference box.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "Use Selection ReferenceBox": {
+      "description": "Sets the reference box to the current selection's bounds.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "Use Origin ReferenceBox": {
+      "description": "Sets the reference box to the world origin.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "Reset Saved ReferenceBox": {
+      "description": "Resets (clears) the saved reference box.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "Pivot": {
+      "description": "Switches to the pivot tool.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "PivotX:Center": {
+      "description": "Sets the pivot's X alignment to center.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "PivotX:Minimum": {
+      "description": "Sets the pivot's X alignment to the minimum side.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "PivotX:Maximum": {
+      "description": "Sets the pivot's X alignment to the maximum side.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "PivotY:Center": {
+      "description": "Sets the pivot's Y alignment to center.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "PivotY:Minimum": {
+      "description": "Sets the pivot's Y alignment to the minimum side.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "PivotY:Maximum": {
+      "description": "Sets the pivot's Y alignment to the maximum side.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "PivotZ:Center": {
+      "description": "Sets the pivot's Z alignment to center.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "PivotZ:Minimum": {
+      "description": "Sets the pivot's Z alignment to the minimum side.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "PivotZ:Maximum": {
+      "description": "Sets the pivot's Z alignment to the maximum side.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "Get FirstVertex": {
+      "description": "Reads the position of the first vertex of the selection.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "Get dX": {
+      "description": "Measures a distance along X between two clicked points, into the active Get tool's field.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "Get dY": {
+      "description": "Measures a distance along Y between two clicked points, into the active Get tool's field.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "Get dZ": {
+      "description": "Measures a distance along Z between two clicked points, into the active Get tool's field.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "Get dXY": {
+      "description": "Measures a distance in the XY plane between two clicked points, into the active Get tool's field.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "Get dXYZ": {
+      "description": "Measures a full 3D distance between two clicked points, into the active Get tool's field.",
+      "doc": "docs/other-menu-commands.md#reference-box-and-pivot"
+    },
+    "SOLARCHVISION-BIM6D": {
+      "description": "Opens the solarchvision_bim product page link.",
+      "doc": "docs/other-menu-commands.md#about"
+    },
+    "Mojtaba Samimi": {
+      "description": "Opens the author's link.",
+      "doc": "docs/other-menu-commands.md#about"
+    },
+    "www.solarchvision.com": {
+      "description": "Opens the solarchvision.com website link.",
+      "doc": "docs/other-menu-commands.md#about"
     }
   }
 }
