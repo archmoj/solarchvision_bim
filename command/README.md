@@ -65,6 +65,70 @@ This page has two parts:
    camera settings, palettes, latitude/longitude, and 245 more). Each
    takes a single value: `command_name value`.
 
+<!-- toc -->
+- [Core commands](#core-commands) - 1444 lines
+  - [File and session](#file-and-session) - 568 lines
+  - [Location](#location) - 32 lines
+  - [Selection and editing](#selection-and-editing) - 161 lines
+  - [Extra Params](#extra-params) - 45 lines
+  - [Object creation](#object-creation) - 414 lines
+  - [Mesh creation](#mesh-creation) - 16 lines
+  - [Polyline, Arc and Spline creation](#polyline-arc-and-spline-creation) - 68 lines
+  - [Section creation](#section-creation) - 36 lines
+  - [Hover creation](#hover-creation) - 27 lines
+  - [Viewports](#viewports) - 9 lines
+  - [Camera control](#camera-control) - 16 lines
+  - [Views](#views) - 7 lines
+  - [Shading and rendering](#shading-and-rendering) - 26 lines
+  - [Undo and redo](#undo-and-redo) - 17 lines
+- [Spinner and toggle value commands](#spinner-and-toggle-value-commands) - 420 lines
+  - [Date](#date) - 10 lines
+  - [Analysis window](#analysis-window) - 10 lines
+  - [Sampling and forecast sources](#sampling-and-forecast-sources) - 17 lines
+  - [Location](#location-1) - 7 lines
+  - [Weather-station display](#weather-station-display) - 15 lines
+  - [Camera](#camera) - 8 lines
+  - [Selection tools (3D-select)](#selection-tools-3d-select) - 34 lines
+  - [New-object defaults (3D-create)](#new-object-defaults-3d-create) - 70 lines
+  - [Modify tools (3D-modify)](#modify-tools-3d-modify) - 30 lines
+  - [Export defaults (3D-export)](#export-defaults-3d-export) - 13 lines
+  - [Land](#land) - 23 lines
+  - [Sky, sun, moon and atmosphere](#sky-sun-moon-and-atmosphere) - 30 lines
+  - [Shading colour palettes](#shading-colour-palettes) - 41 lines
+  - [Solid and solar impact analysis](#solid-and-solar-impact-analysis) - 39 lines
+  - [Wind roses and wind flow](#wind-roses-and-wind-flow) - 10 lines
+  - [Other Display toggles](#other-display--toggles) - 13 lines
+  - [Miscellaneous](#miscellaneous) - 12 lines
+  - [Developer/debug](#developerdebug) - 9 lines
+- [Other menu commands](#other-menu-commands) - 1627 lines
+  - [Open a menu-bar tab](#open-a-menu-bar-tab) - 16 lines
+  - [Keyboard map](#keyboard-map) - 12 lines
+  - [Switch to a click-to-create tool](#switch-to-a-click-to-create-tool) - 34 lines
+  - [Object-property tools (Pick / Change / Assign)](#object-property-tools-pick--change--assign) - 18 lines
+  - [Reassign (typed-value property edits)](#reassign-typed-value-property-edits) - 23 lines
+  - [Selection](#selection) - 16 lines
+  - [Groups](#groups) - 17 lines
+  - [Deleting](#deleting) - 8 lines
+  - [Schedule](#schedule) - 831 lines
+  - [%](#%25) - 200 lines
+  - [Show, hide and show/hide](#show-hide-and-showhide) - 29 lines
+  - [Camera and view navigation](#camera-and-view-navigation) - 49 lines
+  - [Drag-based view navigation](#drag-based-view-navigation) - 29 lines
+  - [Map navigation](#map-navigation) - 4 lines
+  - [Move / rotate / scale by axis](#move--rotate--scale-by-axis) - 22 lines
+  - [Mouse-wheel commands](#mouse-wheel-commands) - 55 lines
+  - [Screenshots and recording](#screenshots-and-recording) - 16 lines
+  - [Weather and climate data](#weather-and-climate-data) - 41 lines
+  - [Input and post-processed data layers](#input-and-post-processed-data-layers) - 12 lines
+  - [Impact analysis](#impact-analysis) - 18 lines
+  - [Analysis graph navigation](#analysis-graph-navigation) - 33 lines
+  - [Shading](#shading) - 19 lines
+  - [Geometry editing](#geometry-editing) - 97 lines
+  - [Cloning and placement](#cloning-and-placement) - 8 lines
+  - [Reference box and pivot](#reference-box-and-pivot) - 10 lines
+  - [About](#about) - 4 lines
+<!-- tocstop -->
+
 ------------------------------------------------------------------------
 
 ## Core commands
