@@ -567,7 +567,7 @@ Shortcuts may behave differently when a text field or the command bar has focus.
 
 | Shortcut | Action |
 | --- | --- |
-| `TAB` | Show or hide the command bar; advance to the next spinner edit when in progress |
+| `TAB` | Accept the ghost-text completion showing in the command bar, if any (see below); otherwise show or hide the command bar, or advance to the next spinner edit when in progress |
 | `ESC` | Cancel an in-progress spinner edit; otherwise close an open menu, cancel console input, cancel an open pick list, cancel viewport shading, or remove the most recently pinned hover point—whichever applies |
 | `Ctrl+Z` | Undo model change |
 | `Ctrl+Y` | Redo model change |
@@ -578,6 +578,8 @@ Shortcuts may behave differently when a text field or the command bar has focus.
 | `a` / `A` | Switch between **a**ctive and passive impact views in the 3D view |
 | `s` / `S` | Change the **s**ky scenario: all data, sunny, partly cloudy, or cloudy |
 | `d` / `D` | Change the impact-display **d**ay in the 3D view |
+
+Hovering a menu item—by mouse, or by moving the selection with the arrow keys once a menu is open, so keyboard-only navigation gets the same help a mouse does—shows a one-line description of what it does in the command bar's hint line, where one is available; hovering a toolbar icon appends the same description to its own green helper text. While typing in the command bar, a dimmed completion of the shortest matching command name appears after the cursor; press `TAB` to accept it, or keep typing to ignore it. Submitting a command name that isn't recognized suggests the closest registered one it could find, if any, as `Did you mean "..."?`.
 
 ### Camera and view navigation
 
