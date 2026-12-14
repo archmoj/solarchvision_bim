@@ -78,12 +78,12 @@ is before opening it:
    folded into that file.
 
 <!-- toc -->
-- [Core commands](docs/core-commands.md) - 1444 lines
-  - [File and session](docs/core-commands.md#file-and-session) - 568 lines
+- [Core commands](docs/core-commands.md) - 1236 lines
+  - [File and session](docs/core-commands.md#file-and-session) - 489 lines
   - [Location](docs/core-commands.md#location) - 32 lines
   - [Selection and editing](docs/core-commands.md#selection-and-editing) - 161 lines
   - [Extra Params](docs/core-commands.md#extra-params) - 45 lines
-  - [Object creation](docs/core-commands.md#object-creation) - 414 lines
+  - [Object creation](docs/core-commands.md#object-creation) - 285 lines
   - [Mesh creation](docs/core-commands.md#mesh-creation) - 16 lines
   - [Polyline, Arc and Spline creation](docs/core-commands.md#polyline-arc-and-spline-creation) - 68 lines
   - [Section creation](docs/core-commands.md#section-creation) - 36 lines
@@ -112,7 +112,7 @@ is before opening it:
   - [Other Display toggles](docs/spinner-and-toggle-commands.md#other-display--toggles) - 13 lines
   - [Miscellaneous](docs/spinner-and-toggle-commands.md#miscellaneous) - 12 lines
   - [Developer/debug](docs/spinner-and-toggle-commands.md#developerdebug) - 9 lines
-- [Other menu commands](docs/other-menu-commands.md) - 796 lines
+- [Other menu commands](docs/other-menu-commands.md) - 685 lines
   - [Open a menu-bar tab](docs/other-menu-commands.md#open-a-menu-bar-tab) - 16 lines
   - [Keyboard map](docs/other-menu-commands.md#keyboard-map) - 12 lines
   - [Switch to a click-to-create tool](docs/other-menu-commands.md#switch-to-a-click-to-create-tool) - 34 lines
@@ -121,7 +121,7 @@ is before opening it:
   - [Selection](docs/other-menu-commands.md#selection) - 16 lines
   - [Groups](docs/other-menu-commands.md#groups) - 17 lines
   - [Deleting](docs/other-menu-commands.md#deleting) - 8 lines
-  - [%](docs/other-menu-commands.md#%25) - 200 lines
+  - [%](docs/other-menu-commands.md#%25) - 89 lines
   - [Show, hide and show/hide](docs/other-menu-commands.md#show-hide-and-showhide) - 29 lines
   - [Camera and view navigation](docs/other-menu-commands.md#camera-and-view-navigation) - 49 lines
   - [Drag-based view navigation](docs/other-menu-commands.md#drag-based-view-navigation) - 29 lines
@@ -138,5 +138,5 @@ is before opening it:
   - [Cloning and placement](docs/other-menu-commands.md#cloning-and-placement) - 8 lines
   - [Reference box and pivot](docs/other-menu-commands.md#reference-box-and-pivot) - 10 lines
   - [About](docs/other-menu-commands.md#about) - 4 lines
-- [Schedule](docs/schedule.md) - 831 lines
+- [Schedule](docs/schedule.md) - 709 lines
 <!-- tocstop -->

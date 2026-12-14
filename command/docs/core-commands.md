@@ -83,38 +83,28 @@
     of a GeoJSON Feature's "properties"), and `<MultiGeometry>` recursively.
     A Placemark with no recognized geometry (a `<Model>`, `<NetworkLink>`,
     a `<Style>`-only entry, ...) is skipped, not an error
--   `IMPORT.CITYGML`: Imports a CityGML `.gml` file, also built directly
-    on top of `IMPORT.GEOJSON`'s own geometry handling, but with its own
-    **Import CityGML** options dialog (same two height/group-property
-    fields, plus one extra checkbox - see below). Every `<bldg:Building>`
-    (or `<bldg:BuildingPart>`, for the unusual case of one with no
-    enclosing Building) anywhere in the document is found and imported:
-    every `<gml:Polygon>` nested anywhere inside it - however deeply, and
-    regardless of which `Solid`/`CompositeSurface`/`MultiSurface`/
-    `boundedBy`/`_BoundarySurface` wrapping is used - is imported as one
-    flat n-gon Face (holes bridged the same way `IMPORT.GEOJSON`'s own
-    holes are). A Building with any real LOD1-4 solid or semantic-surface
-    geometry (`lod1Solid`...`lod4Solid`, `lod1MultiSurface`...
-    `lod4MultiSurface`, or `boundedBy`) imports every one of its own
-    Polygons directly, never extruded (that geometry is already real 3D);
-    only when a Building has NO such geometry, just a flat LOD0 footprint
-    (`lod0FootPrint`/`lod0RoofEdge`/a bare `lod0MultiSurface`), does the
-    same height-property extrusion option apply - and CityGML's own
+-   `IMPORT.CITYGML`: Imports a CityGML `.gml` file, built on top of
+    `IMPORT.GEOJSON`'s geometry handling, with its own **Import
+    CityGML** options dialog (same two height/group-property fields,
+    plus one extra checkbox - below). Every `<bldg:Building>` (or
+    `<bldg:BuildingPart>` with no enclosing Building) is found and
+    imported: every `<gml:Polygon>` nested anywhere inside it, however
+    wrapped (`Solid`/`CompositeSurface`/`MultiSurface`/`boundedBy`/
+    `_BoundarySurface`), becomes one flat n-gon Face (holes bridged as
+    in `IMPORT.GEOJSON`). A Building with real LOD1-4 solid/semantic
+    geometry imports its Polygons directly, never extruded (already
+    real 3D); only a Building with no such geometry - just a flat LOD0
+    footprint - gets the height-extrusion option, and CityGML's own
     `<bldg:measuredHeight>` is read into a ready-made `measuredHeight`
-    property for exactly this case, so typing that into the height-
-    property field extrudes every LOD0-only Building automatically. The
-    Building's own `gml:id` is likewise read into a `gmlId` property,
-    typeable into the group-property field for one group per building.
-    Unlike `IMPORT.GEOJSON`/`IMPORT.TOPOJSON`/`IMPORT.KML` (always
-    longitude/latitude per their own specs), CityGML coordinates default
-    to already-local-planar meters (offset/scaled directly, the same as
-    `IMPORT.DXF`/`IMPORT.OBJ`'s own planar coordinates) rather than being
-    projected - the **Import CityGML** options dialog's own extra
-    checkbox opts into the longitude/latitude projection instead, for the
-    less common geographic-CRS case. Every element/attribute is matched
-    by its own local name (the part after any `:`), not a hard-coded
-    prefix, since real-world CityGML files are free to declare their own
-    namespace prefixes
+    property for exactly that case. The Building's `gml:id` is read
+    into a `gmlId` property, usable in the group-property field for one
+    group per building. Unlike `IMPORT.GEOJSON`/`IMPORT.TOPOJSON`/
+    `IMPORT.KML` (always lon/lat), CityGML coordinates default to
+    already-local-planar meters (like `IMPORT.DXF`/`IMPORT.OBJ`) rather
+    than being projected - the options dialog's extra checkbox opts
+    into lon/lat projection for the less common geographic-CRS case.
+    Elements/attributes are matched by local name (after any `:`), not
+    a hard-coded namespace prefix
 -   `IMPORT.SHAPEFILE`: Imports an ESRI Shapefile `.shp` file, also built
     directly on top of `IMPORT.GEOJSON`'s own geometry handling, with its
     own **Import Shapefile** options dialog (same two height/group-property
@@ -148,62 +138,39 @@
     Shapefile** options dialog's own extra checkbox shows the detected
     setting and can be overridden before importing
 -   `IMPORT.SVG`: Imports an SVG `.svg` file. Unlike every GIS import
-    above, this is NOT built on `IMPORT.GEOJSON`'s own geometry handling -
-    SVG is a 2D vector-drawing format with no coordinate reference system
-    of its own, so there is no longitude/latitude projection and no
-    height/extrusion option at all; every shape imports flat, at Z = 0
-    before any cz/sz offset/scale. The file's own raw XML is walked
-    directly (the same `loadXML()`-based, no-external-library approach
-    `IMPORT.KML`/`IMPORT.CITYGML` already use for their own XML) rather
-    than using Processing's own built-in `loadShape()`/SVG loader, because
-    that built-in loader keeps a shape's own accumulated `<g transform>`
-    matrix in a field with no public getter - unreadable from outside
-    Processing's own core package, which would silently produce wrong,
-    untransformed geometry for the many real-world SVGs that wrap content
-    in a transform-bearing `<g>`. `<path>` `d` data is parsed by a small
-    hand-written tokenizer supporting the `M`/`L`/`H`/`V`/`C`/`S`/`Q`/`T`/
-    `Z` commands (cubic/quadratic Bezier curves tessellated at a fixed
-    sample count per segment, with the `S`/`T` smooth-curve commands'
-    own control-point reflection correctly applied); the elliptical arc
-    `A`/`a` command is not supported - encountering one stops that one
-    subpath where it is, keeping whatever was already read rather than
-    erroring. `<rect>`, `<circle>`, `<ellipse>`, `<line>`, `<polyline>`,
-    and `<polygon>` are each converted into the same shape a `<path>`
-    would produce (a `<rect>`'s own rounded corners, when present, are
-    not read - treated as a plain rectangle). Every `<g>`/`<svg>`/`<a>`
-    element is recursed into, composing its own `transform` attribute
-    (`translate`/`scale`/`rotate`/`skewX`/`skewY`/`matrix`, hand-parsed
-    and combined into a single 2D affine matrix) onto its descendants',
-    exactly mirroring nested-group equivalence per the SVG specification;
-    `<defs>`, `<symbol>`, `<clipPath>`, `<mask>`, and `<pattern>` are
-    template-only content and are never walked directly, the same way an
-    unreferenced DXF `BLOCK` is never acted on by `IMPORT.DXF`. A shape's
-    own `fill` (direct `fill` attribute, or a basic `fill:` entry inside
-    its own `style` attribute - no CSS stylesheet/class-selector support -
-    inherited down from the nearest ancestor that sets one, defaulting to
-    filled per the SVG specification's own default) decides whether it
-    imports as a flat n-gon Face or as an open/closed Polyline; `<line>`
-    is always imported as a Polyline regardless of its own fill, since the
-    specification itself gives `fill` no effect on a line. A filled
-    `<path>`'s first subpath is its own outer ring, and every subsequent
-    subpath is unconditionally treated as a hole and bridged into it -
-    the shape's own fill-rule (nonzero/evenodd) is never evaluated, the
-    same "ring order, not a winding-rule evaluation, decides hole-vs-
-    outer" convention every other GIS importer already uses for its own
-    rings. SVG's own downward-Y coordinate convention is always flipped
-    to this app's own north-up XY plane - unlike the shared axis-swap
-    checkbox `IMPORT.OBJ`/`IMPORT.STL`/`IMPORT.DXF`/`IMPORT.PLY`/
-    `IMPORT.DAE`/`IMPORT.GLB` already offer for a genuinely ambiguous
-    up-axis, this flip is unconditional, since SVG's own Y-down
-    convention is unambiguous and there is nothing to choose between. The
-    **Import SVG** options dialog has exactly one checkbox, off by
-    default: group/cycle material by each shape's own `id` attribute
-    (inherited from the nearest ancestor `<g>`'s own `id` when a shape
-    has none of its own), the SVG-native equivalent of `IMPORT.DXF`'s own
-    per-entity layer grouping - off by default, unlike DXF's own
-    unconditional layer grouping, since an arbitrary SVG file's own `id`
-    attributes are a far less reliable organizational signal than a DXF
-    layer
+    above, this is NOT built on `IMPORT.GEOJSON`'s geometry handling -
+    SVG has no coordinate reference system, so there's no lon/lat
+    projection or height/extrusion; every shape imports flat at Z=0
+    before any cz/sz offset/scale. `<path>` `d` data supports the
+    `M`/`L`/`H`/`V`/`C`/`S`/`Q`/`T`/`Z` commands (Bezier curves
+    tessellated at a fixed sample count, `S`/`T` control-point
+    reflection applied); elliptical arcs (`A`/`a`) are not supported -
+    one stops that subpath where it is rather than erroring.
+    `<rect>`/`<circle>`/`<ellipse>`/`<line>`/`<polyline>`/`<polygon>`
+    each convert to the equivalent `<path>` shape (a `<rect>`'s rounded
+    corners, if any, are ignored - treated as a plain rectangle).
+    `<g>`/`<svg>`/`<a>` are recursed into, composing each one's own
+    `transform` (`translate`/`scale`/`rotate`/`skewX`/`skewY`/`matrix`)
+    onto its descendants per the SVG nested-group spec; `<defs>`/
+    `<symbol>`/`<clipPath>`/`<mask>`/`<pattern>` are template-only and
+    never walked directly (the same way an unreferenced DXF `BLOCK`
+    isn't acted on). A shape's `fill` (attribute or inline `style:fill`,
+    no CSS stylesheet/class support, inherited down the ancestor chain,
+    defaulting to filled) decides Face-vs-Polyline; `<line>` always
+    imports as a Polyline regardless of `fill`. A filled `<path>`'s
+    first subpath is its outer ring, every later subpath is
+    unconditionally a hole bridged into it - fill-rule (nonzero/evenodd)
+    is never evaluated, same "ring order decides hole-vs-outer"
+    convention every other GIS importer here uses. SVG's downward-Y
+    convention is always flipped to this app's north-up XY plane
+    (unconditional, unlike the axis-swap checkbox other 3D importers
+    offer, since SVG's Y-down convention is unambiguous). The
+    **Import SVG** options dialog has one checkbox, off by default:
+    group/cycle material by each shape's own `id` (inherited from the
+    nearest ancestor `<g>` if the shape has none) - the SVG-native
+    equivalent of DXF's per-entity layer grouping, off by default since
+    an arbitrary SVG's `id` attributes are a less reliable grouping
+    signal than a DXF layer
 -   `EXPORT.OBJ.TIMESERIES`: Exports the scene in `.obj` format at
     different hours (multiple files)
 -   `EXPORT.OBJ.DATESERIES`: Exports the scene in `.obj` format at
@@ -214,44 +181,28 @@
 -   `EXPORT.RAD`: Exports the scene in Radiance `.rad` format
 -   `EXPORT.SCR`: Exports the scene in AutoCAD `.scr` format
 -   `EXPORT.DXF`: Exports the scene in DXF `.dxf` format, the write-side
-    counterpart to `IMPORT.DXF` - unlike the GIS-family exporters just
-    below, this is not built on `EXPORT.GEOJSON`'s own shared core: DXF
-    coordinates are written already-local-planar, exactly as stored,
-    with no reverse-projection step at all. Every visible Face with 3 or
-    4 corners becomes one 3DFACE entity (a 3-corner Face repeats its own
-    3rd point's coordinates as a 4th, the same real-world convention
-    `IMPORT.DXF` itself already prefers reading back as a true triangle);
-    a Face with more than 4 corners is written as one polyface-mesh
-    POLYLINE entity instead, since neither 3DFACE nor a polyface mesh's
-    own per-face VERTEX record can hold more than 4 corners either way -
-    its own point list is fan-triangulated from the first corner into
-    (corners-2) triangular face-definition records, so reimporting such
-    a Face back through `IMPORT.DXF` recovers that many separate
-    triangular Faces, not the original single polygon (this app keeps
-    no "these triangles were really one n-gon" link to reconstruct from,
-    the same one-way restraint `EXPORT.GEOJSON`'s own extruded-solid
-    note already documents). Every visible Polyline, any point count,
-    becomes one plain (non-polyface) 3D POLYLINE entity - closed
-    (group 70's own bit 1) only when `getClose()` says so; reimporting
-    any of this exporter's own Polylines back through `IMPORT.DXF`
-    needs that importer's own `dxfImportCurves` toggle on, the same as
-    reading anyone else's plain POLYLINE/LINE/LWPOLYLINE/CIRCLE/ARC
-    drafting geometry already does. Because `IMPORT.DXF`'s own grouping
-    mechanism reacts only to a change in an entity's own DXF layer name
-    (group code 8) - it has no separate per-entity "material"/color
-    channel it reads back the way a GeoJSON Feature's "properties" can
-    carry "material" and "layer" as two independent fields - this
-    exporter folds both of a Face's/Polyline's own material and layer
-    numbers into one composite layer name, `LAYER_<layer>_MAT_<material>`,
-    so that a change in EITHER one (not just layer alone) still starts a
-    new group/material cycle when the file is reimported with cycling
-    requested. No `TABLES`/`BLOCKS` section is written at all (`IMPORT.
-    DXF` needs neither, and real-world DXF readers already fall back to
-    default definitions for an undefined layer name) - just a minimal
-    `HEADER` section declaring `$ACADVER` `AC1009` (DXF's R12 dialect,
-    the plainest one, and already the implicit dialect every entity
-    type and group code here belongs to) followed directly by the
-    `ENTITIES` section
+    counterpart to `IMPORT.DXF` - not built on `EXPORT.GEOJSON`'s shared
+    core: DXF coordinates are written already-local-planar, exactly as
+    stored, no reverse-projection. A visible Face with 3-4 corners
+    becomes one 3DFACE entity (3-corner repeats its 3rd point as a 4th,
+    the same convention `IMPORT.DXF` prefers reading back as a true
+    triangle); a Face with >4 corners becomes a polyface-mesh POLYLINE
+    instead (neither format can hold more than 4 corners per face),
+    fan-triangulated from the first corner - reimporting recovers that
+    many separate triangular Faces, not the original n-gon (no "these
+    were one n-gon" link is kept, same one-way limit as
+    `EXPORT.GEOJSON`'s extruded-solid case). Every visible Polyline
+    becomes one plain 3D POLYLINE entity, closed only when `getClose()`
+    says so; reimporting needs `IMPORT.DXF`'s own `dxfImportCurves`
+    toggle on, same as any plain POLYLINE/LINE/LWPOLYLINE/CIRCLE/ARC.
+    Since `IMPORT.DXF`'s grouping only reacts to a DXF layer-name change
+    (group code 8, no separate material/color channel), this exporter
+    folds both material and layer into one composite layer name,
+    `LAYER_<layer>_MAT_<material>`, so either one changing still starts
+    a new group/material cycle on reimport. No `TABLES`/`BLOCKS` section
+    is written (readers fall back to default definitions for an
+    undefined layer) - just a minimal `HEADER` declaring `$ACADVER`
+    `AC1009` (DXF R12, the plainest dialect) followed by `ENTITIES`
 -   `EXPORT.STL`: Exports the scene in ASCII STL `.stl` format, the
     write-side counterpart to `IMPORT.STL`. STL's own "facet" is a pure
     triangle with no larger-polygon variant at all, so every visible
@@ -438,96 +389,66 @@
     `Folder_Export3D/<ProjectName>_schedule.xml`; no path argument
 -   `EXPORT.EPHEMERIS.UTC <startDate:yyyy-MM-dd> [endDate:yyyy-MM-dd]
     [stepMinutes] [latitude] [longitude]`: Exports a time series of
-    computed Sun/Moon apparent positions to an `<ephemeris>` XML file -
-    not scene geometry, unlike every other `EXPORT.*` command above.
-    Deliberately UTC-native throughout (unlike every other date/time
-    command in this app, which runs on the station's own simulated
-    local civil clock): `startDate`/`endDate` are UTC calendar dates
-    (`endDate` defaults to `startDate`; must not be before `startDate`),
-    and each sample's `HourAngleOrigin` is computed as
-    `UTC_hour + longitude/15` directly - exact local mean solar time
-    from the exact longitude, with no civil/political timezone involved
-    anywhere, for the station's own position or an explicit override
-    alike. `stepMinutes` defaults to `60` and must divide 60 evenly (1,
+    computed Sun/Moon/planet/star apparent positions to an
+    `<ephemeris>` XML file - not scene geometry, unlike every other
+    `EXPORT.*` command above. Deliberately UTC-native throughout
+    (unlike every other date/time command here, which runs on the
+    station's simulated local civil clock): dates are UTC calendar
+    dates (`endDate` defaults to `startDate`, must not precede it);
+    `HourAngleOrigin` is `UTC_hour + longitude/15` directly - exact
+    local mean solar time from the exact longitude, no civil timezone
+    involved. `stepMinutes` defaults to `60`, must divide 60 evenly (1,
     2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60) or be a whole multiple of it
-    (up to `1440`, once a day) - no fractional-minute steps.
-    `latitude`/`longitude` are optional and must both be given or both
-    omitted; omitted, they default to the station's own position.
-    Each `<sample>` carries `utc_hour` (`yyyyMMddHH`) and `utc_minute`,
-    then nested `sun_estimate`/`moon_estimate` blocks with
-    `declination`/`hour_angle`/`altitude`/`azimuth` (the Moon's also
-    adding `phase_angle`/`illuminated_fraction`) - every value written
-    in real-world signed-declination convention (positive north of the
-    celestial equator), corrected from the sign functions.pde's own
-    internal `SunPosition()`/`MoonPosition()` formulas happen to use for
-    that same intermediate quantity (harmless there - a private value
-    feeding straight into their own self-consistent x/y/z math - but
-    not the convention an external reader of a field literally named
-    "declination" would expect). `sun_estimate` also carries
-    `low_angle_glare` (`true`/`false`): the Sun is above the horizon
-    but below a 20-degree altitude threshold - a plausible low-sun
-    glare source through any west- or east-facing surface, regardless
-    of which way a given building actually faces, since this export
-    has no building-orientation input to narrow it further (cross-
-    check against `azimuth` in the same sample for a specific window).
-    Alongside the `<sample>` blocks, one
-    `<day>` block per calendar day in the range carries that day's
-    `dawn_astronomical`/`dawn_nautical`/`dawn_civil`/`sunrise`/
-    `sunset`/`dusk_civil`/`dusk_nautical`/`dusk_astronomical` as UTC
-    `yyyy-MM-ddTHH:mm` strings (sun altitude -18/-12/-6/0/0/-6/-12/-18
-    degrees respectively) - independent of `stepMinutes`, since these
-    are once-a-day events, not samples. Each `<day>` also carries
-    `darkness_hours`/`moonlit_hours`/`moonless_hours`: the astronomical-
-    night length (this day's `dusk_astronomical` to the *following*
-    day's `dawn_astronomical`) split into hours the Moon is above the
-    horizon during that night versus genuinely moonless, as decimal
-    hours. Each `<day>` also carries `glare_morning_start`/
-    `glare_morning_end`/`glare_evening_start`/`glare_evening_end` (UTC
-    `yyyy-MM-ddTHH:mm` strings bounding the two low-sun windows the
-    per-sample `low_angle_glare` flag traces out) and `glare_hours`,
-    their combined decimal-hour width. Each `<sample>` also carries one
-    `<mercury_estimate>`/`<venus_estimate>`/`<mars_estimate>`/
-    `<jupiter_estimate>`/`<saturn_estimate>`/`<uranus_estimate>`/
-    `<neptune_estimate>` block - all eight planets, each with
-    `right_ascension`/`declination`/`altitude`/`azimuth` (same
-    convention as `sun_estimate`/`moon_estimate`) plus `distance_au`
-    (geocentric distance, astronomical units) - computed via real
-    Keplerian orbital mechanics (not the Sun/Moon's simpler
-    declination+hour-angle model, since a planet's apparent position
-    also depends on Earth's own position on its orbit), using the
-    standard, widely-published low-precision method and orbital
-    elements from Paul Schlyter's "How to compute planetary positions"
-    (https://stjarnhimlen.se/comp/ppcomp.html), ~1 arcminute accuracy,
-    including that reference's own longitude perturbation corrections
-    for Jupiter, Saturn, and Uranus (Neptune needs none per that same
-    reference). Each `<sample>` also carries one `<polaris_estimate>`
-    block (the pole star, alpha Ursae Minoris) with
-    `right_ascension`/`declination`/`altitude`/`azimuth` (same
-    convention as above; no `distance_au` - not applicable to a star
-    at this export's precision) - its J2000.0 catalog position
-    precessed to the date (full rotation-based precession, not the
-    standard linearized rate shortcut, which is numerically unsound
-    this close to the celestial pole) and carried through the same
-    sidereal-time/hour-angle pipeline the planets above already use.
-    Five more bright naked-eye stars get the same treatment (ordinary,
-    non-near-pole precession, so no special-casing needed there):
-    `<sirius_estimate>`/`<vega_estimate>`/`<arcturus_estimate>`/
-    `<betelgeuse_estimate>`/`<rigel_estimate>`, each with the same
-    `right_ascension`/`declination`/`altitude`/`azimuth` shape as
-    `<polaris_estimate>`, from that same star's own J2000.0 catalog
-    position. Written to
-    `Folder_Export3D/ephemeris_<date>.xml` (or
-    `ephemeris_<startDate>_<endDate>.xml` for a multi-day range), or
-    `..._<lat>N|S_<lon>E|W.xml` when an explicit lat/lon override is
-    given (the station-default case needs no such suffix, and
-    `<ProjectName>` is deliberately left out entirely - unlike
-    `EXPORT.P6XML` above, `Folder_Export3D` is already project-and-run-
-    scoped by its own path, so repeating the project name in the
-    filename would be pure redundancy). With no arguments at all
-    (equivalently, the **Export 3D > EPHEMERIS** menu item), defaults to
-    today's UTC date, hourly, at the station's own position - the same
-    regardless of whether a climate file happens to be loaded, since
-    Climate data and Sun/Moon geometry are entirely unrelated subsystems
+    up to `1440`. `latitude`/`longitude` are optional, both-or-neither,
+    defaulting to the station's own position.
+
+    Per `<sample>` (one per `utc_hour`/`utc_minute`):
+    -   `sun_estimate`/`moon_estimate`: `declination`/`hour_angle`/
+        `altitude`/`azimuth` (Moon adds `phase_angle`/
+        `illuminated_fraction`); declination is corrected to real-world
+        sign convention (positive north of the celestial equator) -
+        opposite the sign `functions.pde`'s internal `SunPosition()`/
+        `MoonPosition()` use for their own self-consistent x/y/z math
+    -   `sun_estimate.low_angle_glare` (`true`/`false`): Sun above the
+        horizon but below 20° altitude - a plausible glare source
+        through any west/east-facing surface (building orientation
+        isn't known to this export; cross-check `azimuth`)
+    -   `<mercury_estimate>` through `<neptune_estimate>` (all seven
+        other planets): `right_ascension`/`declination`/`altitude`/
+        `azimuth`/`distance_au`, via real Keplerian orbital mechanics
+        (a planet's apparent position also depends on Earth's own
+        orbital position) using Paul Schlyter's standard low-precision
+        method (https://stjarnhimlen.se/comp/ppcomp.html, ~1 arcminute),
+        including its longitude-perturbation corrections for Jupiter/
+        Saturn/Uranus
+    -   `<polaris_estimate>` (alpha Ursae Minoris): same fields minus
+        `distance_au`, J2000.0 position precessed to the date with full
+        rotation-based precession (the linearized-rate shortcut is
+        unsound this close to the pole)
+    -   `<sirius_estimate>`/`<vega_estimate>`/`<arcturus_estimate>`/
+        `<betelgeuse_estimate>`/`<rigel_estimate>`: same shape as
+        `<polaris_estimate>`, ordinary (non-near-pole) precession
+
+    Per `<day>` (one per calendar day, independent of `stepMinutes`):
+    -   `dawn_astronomical`/`dawn_nautical`/`dawn_civil`/`sunrise`/
+        `sunset`/`dusk_civil`/`dusk_nautical`/`dusk_astronomical` (UTC
+        `yyyy-MM-ddTHH:mm`; sun altitude -18/-12/-6/0/0/-6/-12/-18°)
+    -   `darkness_hours`/`moonlit_hours`/`moonless_hours`: this day's
+        `dusk_astronomical` to the *following* day's `dawn_astronomical`,
+        split by whether the Moon is above the horizon, as decimal hours
+    -   `glare_morning_start`/`glare_morning_end`/`glare_evening_start`/
+        `glare_evening_end` (UTC timestamps bounding the two
+        `low_angle_glare` windows) and `glare_hours`, their combined
+        decimal-hour width
+
+    Written to `Folder_Export3D/ephemeris_<date>.xml` (or
+    `ephemeris_<startDate>_<endDate>.xml` for a multi-day range, or
+    `..._<lat>N|S_<lon>E|W.xml` with an explicit lat/lon override -
+    `<ProjectName>` is deliberately omitted since `Folder_Export3D` is
+    already project-and-run-scoped). With no arguments (equivalently,
+    **Export 3D > EPHEMERIS**), defaults to today's UTC date, hourly, at
+    the station's own position, regardless of any loaded climate file
+    (Climate data and Sun/Moon geometry are unrelated subsystems)
 -   `RUN.SCRIPT`: Executes a script file (commonly `.svs`) containing
     multiple commands, one per line - see the `=` section-divider note
     near the top of this page
@@ -981,189 +902,60 @@ Sphere m=? tes=? lyr=? x=? y=? z=? d=? deg=? r=?
 SuperSphere m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? px=? py=? pz=? deg=? r=?
 ```
 
--   `PARAMETRIC`: Creates a parametric surface. `n` selects which
-    parametric formula to use - quick reference (details, and why each
-    shape looks the way it does, in the prose below the table):
+-   `PARAMETRIC`: Creates a parametric surface. `n` selects the formula:
 
-    | `n` | Shape | Shape-specific inline param(s) (same key works as a one-off override here, or globally via the matching `Creator ...` command listed under [New-object defaults](spinner-and-toggle-commands.md#new-object-defaults-3d-create)) |
-    |---|---|---|
-    | 0 | Cushion (also its own dedicated `CUSHION` command) | - |
-    | 1 | Dome Surface | `domefreq` |
-    | 2 | Egg-Crate Surface | `eggamp` |
-    | 3 | Saddle Surface | - |
-    | 4 | Tetra Wave Surface | - |
-    | 5 | Tetra Sphere | - |
-    | 6 | Grid Sphere | - |
-    | 7 | Torus | `router`, `rinner` |
-    | 8 | Hyperbolic Disc | - |
-    | 9 | Paraboloid Dome | `hdome` |
-    | 10 | Hyperboloid of Revolution | `hhyp` |
-    | 11 | Helicoid | `turns` |
-    | 12 | Catenoid | `hcat` |
-    | 13 | Conoid | `conoidline`, `conoidarch` |
-    | 14 | Tractricoid (pseudosphere) | `tmax` |
-    | 15 | Monkey Saddle | `monkeycoef` |
-    | 16 | Scherk's Surface | `swidth` |
-    | 17 | Dini's Surface | `tmaxd`, `twist` |
-    | 18 | Seashell | `sturns`, `sgrowth`, `shs`, `souter`, `sinner` |
-    | 19 | Torus Knot | `tkp`, `tkq`, `tkouter`, `tkinner`, `tktube` |
-    | 20 | Supertoroid | `stouter`, `stinner`, `stvr`, `stur` |
-    | 21 | Enneper Surface | `enex` |
-    | 22 | Double Cone | - |
-    | 23 | Rounded Barrel | `barrelaxial`* |
-    | 24 | Pinched Hourglass | `hourglassaxial`* |
-    | 25 | Twisted Paraboloid | `twistaxial`*, `twistamt`*, `twistpow`* |
-    | 26 | Morphing Superellipse Volcano | `volcmin`*, `volcmax`* |
-    | 27 | Quartic Double Saddle | - |
-    | 28 | Product-Sine Ripple | `rippfreq`* |
-    | 29 | Lissajous Pillow | `pillowfreq`*, `pillowamp`* |
-    | 30 | Four-Spike Crater | `craterpow`* |
+    | `n` | Shape | Differentiator | Shape-specific param(s)* |
+    |---|---|---|---|
+    | 0 | Cushion (also its own `CUSHION` command) | | - |
+    | 1 | Dome Surface | | `domefreq` |
+    | 2 | Egg-Crate Surface | | `eggamp` |
+    | 3 | Saddle Surface | | - |
+    | 4 | Tetra Wave Surface | | - |
+    | 5 | Tetra Sphere | | - |
+    | 6 | Grid Sphere | | - |
+    | 7 | Torus | | `router`, `rinner` |
+    | 8 | Hyperbolic Disc | Saddle's hyperbolic paraboloid, swept over a circle instead of a square | - |
+    | 9 | Paraboloid Dome | Apex-centered dome over a circular footprint, rim at z=0 | `hdome` |
+    | 10 | Hyperboloid of Revolution | Shukhov/cooling-tower shell profile, full ring around a fixed-waist hyperbola | `hhyp` |
+    | 11 | Helicoid | Spiral ramp, two turns through its own height | `turns` |
+    | 12 | Catenoid | Soap-film-between-rings minimal surface; same ring layout as 10 with a catenary profile | `hcat` |
+    | 13 | Conoid | Ruled conoidal-roof shape between a ground rail (south) and a vertical half-circle (north) | `conoidline`, `conoidarch` |
+    | 14 | Tractricoid (pseudosphere) | Trumpet/horn of constant negative curvature, rim at z=0 flaring upward | `tmax` |
+    | 15 | Monkey Saddle | z = x³-3xy² - 3-valley/3-ridge generalization of the Saddle | `monkeycoef` |
+    | 16 | Scherk's Surface | z = ln(cos y/cos x) - classic 1834 minimal-surface tile | `swidth` |
+    | 17 | Dini's Surface | Tractricoid's profile wound into a helical twist, rim at z=0, descending | `tmaxd`, `twist` |
+    | 18 | Seashell | Torus's tube-around-a-ring, but the ring is a log-spiral closing to a point at the apex | `sturns`, `sgrowth`, `shs`, `souter`, `sinner` |
+    | 19 | Torus Knot | Solid tube (Frenet-framed) swept around a (p,q) torus-knot centerline | `tkp`, `tkq`, `tkouter`, `tkinner`, `tktube` |
+    | 20 | Supertoroid | Torus generalized with independent superellipse exponents on tube/ring profile | `stouter`, `stinner`, `stvr`, `stur` |
+    | 21 | Enneper Surface | Classic Enneper-Weierstrass minimal surface, self-intersecting ruffled square | `enex` |
+    | 22 | Double Cone | Two cones joined tip-to-tip, straight radial profile | - |
+    | 23 | Rounded Barrel | Radius shrinks smoothly from the waist outward along the axis | `barrelaxial`* |
+    | 24 | Pinched Hourglass | Same as 23 but inverted: radius smallest at the waist | `hourglassaxial`* |
+    | 25 | Twisted Paraboloid | Saddle whose rotation angle grows with position, swirling radial lines | `twistaxial`*, `twistamt`*, `twistpow`* |
+    | 26 | Morphing Superellipse Volcano | Ring roundness morphs round-to-square with height, crater-like | `volcmin`*, `volcmax`* |
+    | 27 | Quartic Double Saddle | z = (x²-y²)² - two saddle ridges crossing at the origin | - |
+    | 28 | Product-Sine Ripple | z = sin(xy·π)/2 - single diagonal ripple crest | `rippfreq`* |
+    | 29 | Lissajous Pillow | cos(xπ)/cos(yπ) difference-and-sum terms trace true Lissajous curves | `pillowfreq`*, `pillowamp`* |
+    | 30 | Four-Spike Crater | z = \|x\|ᵖ·\|y\|ᵖ - four symmetric corner spikes, flat crater floor | `craterpow`* |
 
-    \* one-off `Parametric ...=?` override only - unlike every
-    shape-specific param above it, this one has no matching
-    `Creator ...` global-default command yet, so there's no way to
-    change its own default for every future shape short of typing the
-    key on each `Parametric` line.
+    `u`/`v` (grid resolution) apply to every `n`. Params marked `*` are
+    one-off `Parametric ...=?` overrides only - there's no matching
+    global-default `Creator ...` command for them yet. Every other
+    param also has a matching `Creator <Shape> <Param>` command under
+    [New-object defaults](spinner-and-toggle-commands.md#new-object-defaults-3d-create)
+    to change its default for future shapes.
 
-    `u`/`v` (grid resolution) apply to every `n`, on top of whichever
-    shape-specific params above apply to the one you picked.
-
-    In detail, by shape: 1-6 are the Dome/Egg-Crate/Saddle/
-    Tetra Wave/Tetra Sphere/Grid Sphere surfaces; 7 is a Torus; 8 is
-    a Hyperbolic Disc - the same hyperbolic paraboloid as the Saddle
-    surface, swept over a circular footprint instead of a square one; 9
-    is a Paraboloid Dome - a dome shape (apex at the center, dipping 2
-    units down to a rim that sits at exactly z=0, so it lands on the
-    ground by default), over that same circular footprint; 10 is a
-    Hyperboloid of
-    Revolution - the Shukhov-tower/cooling-tower shell profile, a full
-    ring swept around a fixed-waist hyperbola; 11 is a Helicoid - a
-    spiral ramp winding two full turns through its own height; 12 is a
-    Catenoid - the soap-film-between-two-rings minimal surface, the same
-    full-ring layout as 10 but with a catenary profile instead of a
-    hyperbola; 13 is a Conoid - a true ruled surface, the classic
-    conoidal-shell-roof shape, between a flat straight rail on the
-    ground at the south side and a vertical half-circle standing on
-    the north side, touching the ground only at its own two endpoints;
-    14 is a Tractricoid (pseudosphere) - the revolution of a tractrix, a
-    trumpet/horn shape with constant negative curvature, the rim sitting
-    at exactly z=0 and flaring upward from there; 15 is a Monkey Saddle
-    (z = x^3 - 3xy^2) - the classic 3-valley/3-ridge generalization of the
-    Saddle surface's own 2-valley/2-ridge shape, over that same square
-    footprint; 16 is Scherk's Surface (z = ln(cos(y)/cos(x))) - a genuine
-    minimal surface, the classic single tile of Scherk's 1834 doubly-
-    periodic surface, flaring steeply upward near the edges of that same
-    square footprint; 17 is Dini's Surface - the 14 Tractricoid's own
-    pseudosphere profile wound into a helical twist as it revolves, the
-    same "surface of revolution turned into a spiral" idea as the
-    Helicoid is to a flat ramp, negated so the rim sits at z=0 and the
-    horn descends below it rather than flaring upward; 18 is a Seashell - a direct
-    generalization of the Torus's own tube-swept-around-a-ring
-    mechanism, except the ring is a logarithmic spiral that grows
-    outward instead of closing back on itself - both radii (and so the
-    tube itself) ramp down to 0 together at the spire, the same "closes
-    to a point" idea the Torus's own `rinner=0` gives its hole, bringing
-    the apex to an actual point rather than a small ring - with the
-    apex held near z=0 on top and the wide body whorl descending below
-    it, the same resting orientation (point up, body down) a real
-    shell sits in); 19 is a Torus Knot - a solid tube swept (with an
-    actual local Frenet-style frame, not just a flat radial/z offset)
-    around a (p, q) torus-knot centerline instead of the Torus's own
-    plain circle; 20 is a Supertoroid - the Torus's own formula
-    generalized with an independent superellipse ("signed power")
-    exponent on the tube's minor profile and the ring's major profile,
-    both defaulting to 1 (a plain circle), which reduces exactly back to
-    an ordinary Torus; 21 is an Enneper Surface - the classic
-    Enneper-Weierstrass minimal surface (the same zero-mean-curvature
-    family as Scherk's Surface, but a single self-intersecting ruffled
-    square rather than a periodic tile); 22 is a Double Cone - two
-    cones joined tip-to-tip at the origin, swept around the same full
-    ring as 10/12/14 above but with a straight (rather than
-    hyperbolic/catenary/tractrix) radial profile; 23 is a Rounded
-    Barrel - a full ring whose radius shrinks smoothly away from the
-    waist as it moves along the axis, like a barrel's own curved
-    staves; 24 is a Pinched Hourglass - the same axial-shrink idea as
-    23 but inverted, so the radius is smallest at the waist and grows
-    outward instead, like two barrels joined rim-to-rim; 25 is a
-    Twisted Paraboloid - a saddle paraboloid whose own in-plane
-    rotation angle grows with position, so straight radial lines
-    through the origin come out as swirled spirals instead; 26 is a
-    Morphing Superellipse Volcano - a ring whose own cross-sectional
-    roundness (a superellipse exponent) morphs continuously from round
-    to square-like as it rises, tracing out a crater-like profile; 27
-    is a Quartic Double Saddle (z = (x^2-y^2)^2) - two saddle ridges
-    crossing at the origin, zero along both diagonals and rising
-    toward the straight edges; 28 is a Product-Sine Ripple
-    (z = sin(x\*y\*pi)/2) - a flat plate with a single diagonal-running
-    ripple crest, since x\*y is constant along hyperbolas through the
-    origin rather than along a straight line the way 4's own u+v/u-v
-    terms are; 29 is a Lissajous Pillow - a rounded, pillow-like lobe
-    whose own cos(x\*pi)/cos(y\*pi) difference-and-sum terms trace out
-    true Lissajous curves in cross-section; 30 is a Four-Spike Crater
-    (z = |x|^p \* |y|^p) - a flat plate rising to four symmetric
-    spikes, one at each corner, with a flat crater floor along both
-    the x and y axes.
-    `u`/`v` set the surface's own grid resolution (segment counts along
-    each parametric direction) and apply to every `n`. The remaining
-    args are each read by only the one (or, for `hhyp`/`hcat` and
-    `tmax`/`tmaxd`, two independently-valued) shape(s) named: `hdome` is
-    Paraboloid Dome's own depth scale; `hhyp` is Hyperboloid of
-    Revolution's own height scale; `turns` is Helicoid's own turn count;
-    `hcat` is Catenoid's own height scale (kept independent of `hhyp`
-    even though both used to share one constant); `tmax` is
-    Tractricoid's own t-max; `swidth` is Scherk's Surface's own domain
-    half-width; `tmaxd` is Dini's Surface's own t-max (kept independent
-    of `tmax` the same way); `twist` is Dini's Surface's own twist
-    pitch; `sturns`/`sgrowth`/`shs` are Seashell's own turns, log-spiral
-    growth curvature, and height scale; `domefreq` is Dome Surface's own
-    cosine frequency; `eggamp` is Egg-Crate Surface's own bump
-    amplitude; `monkeycoef` is Monkey Saddle's own u\*v^2 coefficient;
-    `conoidline`/`conoidarch` are Conoid's own independent rail (south)
-    and arch (north) y-positions (kept independent of each other, rather
-    than one fixed symmetric pair); `router`/`rinner` are the Torus's own
-    outer (farthest-from-center) and inner (hole-edge) ring radii - the
-    major/tube radii are recovered from these as their average and half
-    their difference, clamped so outer always exceeds inner and inner
-    never goes negative (0 is a valid "horn torus", the hole closed to a
-    point); `souter`/`sinner` are Seashell's own counterparts, describing
-    the ring at the spiral's own outermost coil (the opening/body
-    whorl) - ramped down to 0 together at the innermost coil (the apex)
-    the same way the Torus's own radii describe one fixed ring;
-    `tkp`/`tkq` are Torus Knot's own main-axis/hole winding counts;
-    `tkouter`/`tkinner` are Torus Knot's own centerline-path outer/inner
-    radii (the path the solid tube is swept along, not the tube itself);
-    `tktube` is Torus Knot's own solid strand thickness, independent of
-    `tkouter`/`tkinner`; `stouter`/`stinner` are Supertoroid's own
-    outer/inner ring radii, the same role `router`/`rinner` play for the
-    Torus; `stvr`/`stur` are Supertoroid's own tube (minor) and ring
-    (major) superellipse roundness exponents, independent of each other;
-    `enex` is Enneper Surface's own parameter-domain extent, how far the
-    classic unbounded Enneper-Weierstrass parameters run before folding
-    into the surface's own self-intersecting ruffles; `barrelaxial` is
-    Rounded Barrel's own axial stretch; `hourglassaxial` is Pinched
-    Hourglass's own independent axial stretch (kept separate from
-    `barrelaxial` the same way `hhyp`/`hcat` and `tmax`/`tmaxd` are each
-    kept independent above); `twistaxial`/`twistamt`/`twistpow` are
-    Twisted Paraboloid's own axial stretch, degree coefficient and
-    twist power (`twistpow=2` reproduces the same surface's own
-    steeper swirl variant at the same corner); `volcmin`/`volcmax` are
-    Morphing Superellipse Volcano's own roundness range - the lower and
-    upper ends of the real parameter range its own superellipse
-    exponent morphs across, from roundest (tallest ring) to most
-    square-like (shortest ring); `rippfreq` is Product-Sine Ripple's
-    own ripple frequency, multiplying x\*y before the sine sees it;
-    `pillowfreq` is Lissajous Pillow's own lobe frequency, multiplying
-    x and y before every cosine sees them; `pillowamp` is that same
-    shape's own output amplitude, multiplying x and y (not z) again
-    after the cosine sum/difference terms are computed - needed because,
-    unlike every other param on this list, `pillowfreq` can't bring this
-    shape's own x/y down to size on its own (the cosine sum stays
-    bounded in [-2,2] at the shape's own center regardless of
-    `pillowfreq`); `craterpow` is Four-Spike
-    Crater's own spike exponent, the shared power |x| and |y| are each
-    raised to before multiplying (2 reproduces the plain x^2\*y^2
-    formula; lower values round the four corner spikes off, higher
-    values sharpen them)
+    Params that look alike but are kept independent on purpose (each
+    tunable without affecting its counterpart): `hhyp`/`hcat`,
+    `tmax`/`tmaxd`, `barrelaxial`/`hourglassaxial`. `router`/`rinner`
+    (Torus) and `stouter`/`stinner` (Supertoroid) are outer/inner ring
+    radii, not major/minor radii directly - 0 is a valid "horn torus"
+    (hole closed to a point). `tkouter`/`tkinner` describe the
+    knot-centerline path the tube is swept along; `tktube` is the
+    tube's own thickness, independent of those two. `pillowamp` exists
+    because `pillowfreq` alone can't scale Lissajous Pillow's output
+    down - the cosine sum stays bounded in [-2,2] regardless of
+    frequency.
 
 ```
 Parametric m=? tes=? lyr=? x=? y=? z=? dx=? dy=? dz=? n=? r=? u=? v=? hdome=? hhyp=? turns=? hcat=? tmax=? swidth=? tmaxd=? twist=? sturns=? sgrowth=? shs=? domefreq=? eggamp=? monkeycoef=? conoidline=? conoidarch=? router=? rinner=? souter=? sinner=? tkp=? tkq=? tkouter=? tkinner=? tktube=? stouter=? stinner=? stvr=? stur=? enex=? barrelaxial=? hourglassaxial=? twistaxial=? twistamt=? twistpow=? volcmin=? volcmax=? rippfreq=? pillowfreq=? craterpow=? pillowamp=?

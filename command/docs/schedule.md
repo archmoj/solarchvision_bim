@@ -252,214 +252,127 @@ click can't supply any extra target/text/number of its own:
     own Spinner just uses a wider range than the m²/day one, since
     roads/tracks can run to tens of kilometers
 -   `Attempt Write Reduce Duration Candidates From Selected WBS` /
-    `Attempt Revise Schedule From Candidate`: the first "Reduce X"
-    strategy (discussed when `Draft Schedule` was itself renamed from
-    `Auto Schedule` - this is the genuinely "Auto" one, that actually
-    searches for a better schedule rather than applying one fixed
-    formula). "Reduce", not "Minimize" - minimize implies driving
-    toward zero, which isn't a real possibility here.
-
+    `Attempt Revise Schedule From Candidate`: the "Reduce" (not
+    "Minimize" - zero isn't a real possibility) duration strategy.
     Unlike every `...From Selected Faces`/`...From Selected Polylines`
-    command above, this one operates on a selection of ACTIVITIES in
-    the schedule network itself - specifically, every Activity under
-    the currently selected WBS node's own subtree (its descendants
-    included), whether or not any of them is linked to a Face, a
-    Polyline, or nothing at all.
+    command above, this operates on every Activity under the selected
+    WBS node's own subtree (descendants included), linked to a Face/
+    Polyline or not.
 
-    `Attempt Write...` never touches the live project - it only ever
-    searches, then writes what it finds to disk, leaving the actual
-    decision to apply any of it for a separate, later, explicit step
-    (`Attempt Revise...` below). It tries re-timing the selected
-    Activities under a handful of different priority rules (Longest
-    Duration First, Shortest Duration First, Most Resource-Hungry
-    First, Earliest Currently Scheduled First) - each a different,
-    principled way to decide which Activity goes first whenever two
-    Activities with no Link between them compete for the same Resource
-    (`New Resource` above) - keeping every Link (precedence) and every
-    Activity's own existing duration fixed throughout. An Activity
-    outside the selected subtree that's linked to one inside it (by a
-    Link crossing the subtree's own boundary) is treated as a fixed
-    boundary: its own dates anchor the in-subtree Activity's own
-    earliest start where it's an external predecessor, but are never
-    themselves touched - and an external SUCCESSOR relationship isn't
-    checked by the search itself at all (safe only because nothing
-    reaches the live project until a person explicitly reviews and
-    applies a candidate - see `Attempt Revise...` below).
+    `Attempt Write...` never touches the live project - it only
+    searches and writes candidates to disk; applying one is a separate,
+    explicit step (`Attempt Revise...` below). It re-times the selected
+    Activities under 4 priority rules (Longest Duration First, Shortest
+    Duration First, Most Resource-Hungry First, Earliest Currently
+    Scheduled First - each deciding which Activity wins a Resource
+    conflict between unlinked Activities), keeping every Link and
+    duration fixed. An outside Activity linked across the subtree
+    boundary is a fixed anchor (its dates bound the in-subtree
+    Activity's earliest start as a predecessor; an external successor
+    relationship isn't checked at all - safe only because nothing
+    reaches the live project until explicitly reviewed and applied).
 
-    Every resulting candidate that doesn't actually finish earlier than
-    the subtree's own current schedule is discarded; what's left is
-    de-duplicated (several priority rules often agree when there's
-    little or no contention to resolve) and sorted earliest-finish
-    first. One XML file is written per surviving candidate into the
-    project's own folder, named
+    Non-improving candidates are discarded, the rest de-duplicated and
+    sorted earliest-finish-first, one XML file per survivor:
     `<ProjectName>_ReduceDuration_<WbsNodeName>_Rank<N>.xml` (Rank 1 =
-    earliest finish) - never into the project file itself. "Attempt",
-    on both these commands and no other command in this file: every
-    other `...From Selected X` command above only ever no-ops for a
-    reason entirely within the caller's own control (nothing selected,
-    a rate left at 0); a correctly-invoked `Attempt Write...` can still
-    come back with nothing (a message, not an error) because the
-    selected subtree genuinely has no Resource contention worth
-    resequencing or no recoverable schedule slack, and a correctly-
-    invoked `Attempt Revise...` can fail because the live schedule
-    drifted out from under a file written earlier - neither outcome
-    means the person did anything wrong, which is exactly what
-    "Attempt" is meant to signal.
+    earliest finish), written into the project's folder, never the
+    project file itself. "Attempt" (both these commands, no other in
+    this file): a correctly-invoked `Attempt Write...` can still return
+    nothing if the subtree has no Resource contention or recoverable
+    slack worth it, and `Attempt Revise...` can fail if the live
+    schedule drifted since the file was written - neither means the
+    person did anything wrong.
 
     `Attempt Revise Schedule From Candidate` opens a file-picker (same
-    open-style dialog `Open`/`Import gbXML` etc. above already use,
-    starting in the project's own folder) for one of those XML files,
-    then applies it - the one point in this whole feature that ever
-    writes to the live schedule. Each Activity it names is looked up by
-    its own stable `persistentId` (not by array index), so this stays
-    safe even if Activities were created or purged in the meantime; any
-    Activity no longer found (since deleted) is silently skipped, not
-    an error on its own - only reported if nothing in the file could be
-    applied at all. One undo step for the whole file, same granularity
-    `Draft Schedule From Selected Faces`'s own apply step already uses.
-    The caption itself stays bare/dialog-only, consistent with every
-    other file-picker caption's own convention (see this doc's own note
-    under "Core commands" on `Open`/`Save As`/`Import OBJ` etc.) - to
-    apply a candidate from a script or the command line, use the dotted
-    form instead, which takes the candidate file's path directly with
-    no dialog: `ATTEMPT.REVISE.SCHEDULE.FROM.CANDIDATE <path>`
+    dialog style as `Open`/`Import gbXML`, starting in the project
+    folder) for one of those XML files, then applies it - the only
+    point in this feature that writes to the live schedule. Each
+    Activity is looked up by its stable `persistentId`, so it's safe
+    even if Activities were created/purged meanwhile; an Activity no
+    longer found is silently skipped (only reported if nothing in the
+    file could be applied). One undo step for the whole file. To apply
+    from a script/command line instead, use the dotted form, which
+    takes the file path with no dialog:
+    `ATTEMPT.REVISE.SCHEDULE.FROM.CANDIDATE <path>`
 -   `Attempt Write Reduce Overallocation Candidates From Selected WBS`:
-    the second "Reduce X" strategy, sharing the exact same
-    `Attempt Revise Schedule From Candidate` apply step above rather
-    than a second one of its own - its own candidate files use the
-    identical XML schema, just a different root tag and score field, so
-    that one Revise step reads either kind without caring which wrote
-    it.
+    the second strategy, sharing the same `Attempt Revise Schedule From
+    Candidate` apply step above (identical XML schema, just a different
+    root tag/score field, so one Revise step reads either kind). Closes
+    a gap Reduce Duration leaves open: that search only levels Resource
+    demand AMONG the selected subtree's own Activities, so an outside
+    Activity sharing the same Resource can still leave (or worsen) a
+    conflict `Check Resource Overallocation` would flag. Runs the same
+    search (same 4 priority rules, same fixed Links/durations, same
+    WBS-subtree selection), except:
 
-    This exists to close a gap `Attempt Write Reduce Duration
-    Candidates...` deliberately leaves open: that command's own search
-    only ever levels Resource demand AMONG the selected WBS subtree's
-    own Activities - an outside Activity sharing the same Resource is
-    entirely out of its scope, so one of its candidates can still leave
-    (or even worsen) a real conflict `Check Resource Overallocation`
-    would flag. This command runs the same search (the same 4 priority
-    rules, the same fixed Links/durations, the same WBS-subtree
-    selection), except:
-
-      - its own placement step treats every Resource-sharing Activity
-        OUTSIDE the selected subtree as fixed, already-consumed
-        capacity (read from its own live dates, never moved), so the
-        search actively steers subtree Activities clear of outside work
-        wherever precedence still allows it to;
-      - and a candidate is scored by total project-wide overallocated
+      - every Resource-sharing Activity OUTSIDE the subtree is treated
+        as fixed, already-consumed capacity, steering subtree Activities
+        clear of outside work wherever precedence allows;
+      - a candidate is scored by total project-wide overallocated
         Resource-days (the same count `Check Resource Overallocation`
-        itself would report, with the subtree's own Activities swapped
-        to that candidate's dates and everything else left exactly
-        where it lives) - never by how early the subtree finishes. Only
-        a candidate that leaves STRICTLY FEWER overallocated
-        Resource-days than the subtree's own current schedule is kept;
-        a candidate that finishes earlier but resolves nothing is
-        exactly as useless here as a non-improving candidate is to
-        Reduce Duration.
+        would report), never by how early the subtree finishes - only a
+        candidate with STRICTLY FEWER overallocated Resource-days than
+        the current schedule is kept.
 
-    Files are named
-    `<ProjectName>_ReduceOverallocation_<WbsNodeName>_Rank<N>.xml` (Rank
-    1 = fewest overallocated Resource-days left) into the project's own
-    folder - never into the project file itself, and never touching the
-    live schedule until `Attempt Revise Schedule From Candidate` above
-    is explicitly run on one of them. Same "Attempt" reasoning as Reduce
-    Duration above: a correctly-invoked `Attempt Write...` can still
-    come back with nothing (a message, not an error) because the
-    selected subtree genuinely has no overallocation worth resequencing
-    away, or because resequencing it can't actually relieve any -
-    neither means the person did anything wrong
+    Files: `<ProjectName>_ReduceOverallocation_<WbsNodeName>_Rank<N>.xml`
+    (Rank 1 = fewest overallocated Resource-days), same folder/never-
+    live-until-Revise rules, same "Attempt" reasoning as above
 -   `ParallelizeActivity <n 2..16> <startPercent> <finishPercent> [wrapInWbs
-    true|false]`: turns the currently-selected Activity into a fork/join
-    - a pre step, `n` Activities that run in PARALLEL, and a post step
-    that merges them back together. (The Selected Activity tab's own
-    form for this labels `startPercent`/`finishPercent` as "Setup %"/
-    "Teardown %" instead, to avoid reading like the tab's own "Planned
-    Start"/"Planned Finish" date fields just above it - same parameters,
-    just a clearer name for the form than for this command line.)
-    `startPercent`/`finishPercent` are ADDED ON TOP of the original
-    Activity's own duration, not carved out of it: the pre step's
-    duration is `startPercent` of the original's
-    own duration, the post step's duration is `finishPercent` of it, and
-    the `n` parallel pieces keep the ORIGINAL's full, un-shrunk duration
-    as their own window - so the overall finish lands LATER than the
-    original Activity's own Planned Finish by `startPercent + finishPercent`
-    percent of its duration (real fork/join overhead, like CI setup/
-    teardown or render pre/post-passes, takes real additional wall-clock
-    rather than eating into the job's own budget). The ORIGINAL Activity
-    becomes the pre step in place (same index/`persistentId` - every
-    existing Link or linked scene object pointing at its own START stays
-    valid, untouched; only its Planned Finish moves, from
-    `startPercent` of its own duration past its own Planned Start); `n`
-    brand-new Activities each get an FS Link from the pre step (lag 0)
-    and default to spanning that full original duration (same start/
-    finish as each other - the post step's own converging Links, below,
-    already wait for whichever one actually finishes last, so there's no
-    need to pre-guess an uneven split); one more brand-new Activity
-    becomes the post step, with one converging FS Link from EACH of the
-    `n` parallel pieces (a true merge, not a chain). Any pre-existing
-    Link that treated the original Activity as a PREDECESSOR (i.e.
-    something else waited on its finish) is re-pointed onto the new post
-    step instead, since that's what now represents when the work is
-    truly finished; a pre-existing Link where the original was the
-    SUCCESSOR is left alone, since the pre step still starts exactly
-    where the original did. The original Activity's own Resource
-    Assignments are copied onto every new piece (`n` parallel pieces and
-    the post step) as a starting point to edit down - nothing can guess
-    how work actually splits across `n` unknown parallel branches.
-    `wrapInWbs` (default false) optionally creates one new WbsNode, as a
-    CHILD of whatever WbsNode the original Activity already belonged to
-    (one level deeper, not replacing its position), and reparents the
-    pre step plus every new piece under it. Refuses with an error if `n`
-    is outside 2..16, if `startPercent`/`finishPercent` are negative, or
-    if the selected Activity doesn't already have a positive Planned
-    Start/Finish range to split
+    true|false]`: turns the selected Activity into a fork/join - a pre
+    step, `n` Activities running in PARALLEL, and a post step merging
+    them back (the Selected Activity tab labels `startPercent`/
+    `finishPercent` "Setup %"/"Teardown %" - same parameters, a clearer
+    form label). These percentages are ADDED ON TOP of the original
+    duration, not carved out of it: pre/post steps get `startPercent`/
+    `finishPercent` of the original duration, the `n` parallel pieces
+    keep the original's full duration - so overall finish lands later
+    than the original's Planned Finish by `startPercent + finishPercent`
+    percent (real fork/join overhead takes real wall-clock, like CI
+    setup/teardown). The ORIGINAL Activity becomes the pre step in place
+    (same index/`persistentId` - anything linked to its START stays
+    valid; only Planned Finish moves); `n` new Activities each get an FS
+    Link from the pre step and default to the full original span; one
+    more new Activity becomes the post step, with a converging FS Link
+    from each of the `n` pieces. A pre-existing Link where the original
+    was a PREDECESSOR is re-pointed onto the new post step; one where it
+    was the SUCCESSOR is left alone (the pre step starts where the
+    original did). Resource Assignments are copied onto every new piece
+    as a starting point. `wrapInWbs` (default false) creates one new
+    child WbsNode under the original's own WbsNode and reparents the pre
+    step plus every new piece under it. Errors if `n` is outside 2..16,
+    `startPercent`/`finishPercent` are negative, or the Activity has no
+    positive Planned Start/Finish range to split
 -   `SplitActivity <n 2..16> <gap> [wrapInWbs true|false]`: one command,
-    two different behaviors depending on whether the currently-selected
-    Activity is On Hold (`Activities.isCurrentlyOnHold()`) - `n` and
-    `gap` are only ever used by the second of the two:
+    two behaviors depending on whether the selected Activity is On Hold
+    (`n`/`gap` are only used by the second):
 
-      - **On Hold**: splits off the historical, already-finished
-        portion into a new "Completed" Activity (spanning the original's
-        own Planned Start through its `suspendDate`, with its own
-        Actual Start/Finish set and Completion set to 100%), and leaves
-        the ORIGINAL Activity as the remaining piece - still On Hold,
-        its own `suspendDate`/`resumeDate` completely untouched, only
-        its own Planned Start moved forward to where the completed work
-        left off. `n`/`gap` are ignored entirely on this branch - there
-        is no manual input, the cut point is simply the Activity's own
-        `suspendDate`. The existing, unmodified `Resume Activity` is
-        exactly what later closes out the remaining piece and pushes
-        its own Planned Finish out by however long it sat held, same
-        as it always has. Refuses with an error if the Activity hadn't
-        actually started yet when it went on hold (nothing to split
-        off as "Completed").
-      - **Not On Hold**: the general-purpose version - `n` pieces
-        chained FS end-to-end, a single shared `gap` (Link lag) between
-        every consecutive pair, each piece sized by equal division of
-        the remaining duration (any rounding remainder absorbed into
-        the very last piece, so it still lands exactly on the
-        original's own Planned Finish). Refuses with an error if `n` is
-        outside 2..16, if `gap` is negative, if `gap` leaves no positive
-        duration for the pieces themselves, or if the selected Activity
-        doesn't already have a positive Planned Start/Finish range to
-        split.
+      - **On Hold**: splits off the historical, already-finished portion
+        into a new "Completed" Activity (original Planned Start through
+        its `suspendDate`, Actual Start/Finish set, Completion 100%),
+        leaving the ORIGINAL as the remaining piece - still On Hold,
+        `suspendDate`/`resumeDate` untouched, only Planned Start moved
+        to where the completed work left off. `n`/`gap` are ignored; the
+        cut point is just the `suspendDate`. The existing `Resume
+        Activity` still closes out the remaining piece as always.
+        Errors if the Activity hadn't started when it went on hold.
+      - **Not On Hold**: the general version - `n` pieces chained FS
+        end-to-end, a shared `gap` (Link lag) between each consecutive
+        pair, each piece sized by equal division of the remaining
+        duration (rounding remainder absorbed into the last piece, so it
+        still lands on the original's Planned Finish). Errors if `n` is
+        outside 2..16, `gap` is negative, `gap` leaves no positive piece
+        duration, or there's no positive Planned Start/Finish range.
 
-    Both branches keep one piece as the ORIGINAL Activity (same
-    index/`persistentId` - zero repointing for anything pointing at
-    whichever end stays with it) and spin off the rest as brand-new
-    Activities, same `scheduleParallelizeActivityForkJoin()` precedent
-    just above, just differing in WHICH end stays original: the earliest
-    piece when not On Hold, the remaining (latest) piece when On Hold.
-    Any pre-existing Link where the original Activity was the
-    PREDECESSOR is re-pointed onto the new LAST piece in the Not On
-    Hold branch (same reasoning as `ParallelizeActivity`'s own Post
-    repoint); the On Hold branch needs no repointing at all, since the
-    original's own Planned Finish never changes there. The original
-    Activity's own Resource Assignments are copied onto every new piece
-    in both branches; `wrapInWbs` (default false) optionally creates one
-    new WbsNode, as a child of whatever WbsNode the original Activity
-    already belonged to, and reparents every piece under it - same as
-    `ParallelizeActivity`.
+    Both branches keep one piece as the ORIGINAL Activity (zero
+    repointing for anything pointing at whichever end stays with it),
+    spinning off the rest as new Activities - the earliest piece stays
+    original when not On Hold, the latest piece when On Hold. A
+    pre-existing Link where the original was the PREDECESSOR is
+    re-pointed onto the new LAST piece in the Not On Hold branch (same
+    reasoning as `ParallelizeActivity`'s Post repoint); the On Hold
+    branch needs no repointing, since Planned Finish never changes
+    there. Resource Assignments are copied onto every new piece in both
+    branches; `wrapInWbs` works the same as `ParallelizeActivity`'s
 -   `New Calendar`: creates a new Calendar named "Calendar N" with a
     default Monday-Friday working-days pattern and no exception days.
     The very first Calendar created in a project also becomes the
@@ -508,82 +421,47 @@ click can't supply any extra target/text/number of its own:
     Calendar, or Resource edit of any kind - run this again any time to
     see current numbers
 -   `Select Likely Spatio-Temporal Clashes`: a one-shot, non-mutating
-    sweep over every pair of Polylines (roads/tracks, not faces or
-    other geometry) that are each linked to an Activity (the same
-    Extra Params `activityId` link described under `Sync Shading to
-    Activities` above), looking
-    for pairs whose physical paths come closer than their combined
-    clearance *while* their linked Activities' Planned Start/Finish
-    windows actually overlap. Two Polylines linked to the same Activity
-    are never compared against each other (one piece of work, not two
-    trades competing for space), and a pair whose Activities don't
-    overlap in time is skipped before any geometry math runs regardless
-    of how close the paths are. For each remaining pair, every
-    segment-to-segment distance between the two Polylines (by default,
-    their raw authored vertices - a `CURVE_SPLINE`/Arc Polyline is
-    tested on its straight control polygon, not its true curve, same
-    basis `Polylines.draw()`'s own OBJ export already treats as "real"
-    geometry; the Clash Detection sub-tab's own "Use Tessellated Curves
-    (Spline/Arc)" toggle switches a `CURVE_SPLINE`/Arc Polyline onto
-    its own true tessellated curve instead -
-    `Polylines.tessellatedVertices()`, with no weight-bulge applied -
-    more accurate right near a curved vertex, at the real extra cost of
-    testing many more, much shorter segments; off by default, and
-    deliberately scoped to `CURVE_SPLINE`/Arc only - a plain
-    `CURVE_STRAIGHT` Polyline's own separate weight-bulge, a related
-    but different mechanism, is left alone either way) is checked with
-    a closest-point-between-two-segments calculation (correct even for
-    skew segments that never exactly touch, unlike plain segment
-    intersection), and the single smallest
-    distance found across every segment pair is kept as that pair's
-    overall closest point pair - so multiple segment-pairs tying at a
-    shared/near-shared vertex still produce one report row, not
-    several. That single closest point pair's own gap is then split
-    into a horizontal (XY-plane) gap and a vertical (Z-axis) gap, each
-    checked against its own independently-configurable required
-    clearance - a pair clashes only when it is close on *both* axes at
-    once (not just one isotropic "sphere" distance), since a road
-    passing over or under a track on a bridge only needs a modest
-    vertical clearance (soffit to track) however tight their plan-view
-    gap is, while two roads running side by side at the same grade need
-    generous horizontal clearance (lane/shoulder width) however their
-    elevations line up - one scalar clearance can't represent both.
-    Required clearance for a pair, on each axis separately, is the sum
-    of each side's own *effective* clearance on that axis: a
-    per-Polyline override, settable like any other opaque Extra Params
-    value via the Extra Params panel's Bulk Edit/Assign Missing tabs
-    under the key `clashClearance` (horizontal) or
-    `clashVerticalClearance` (vertical), falling back to the
-    project-wide `Default Horizontal Clearance (m)` / `Default Vertical
-    Clearance (m)` fields on the Schedule tab's own Clash Detection
-    sub-tab (persisted project-wide, meters only - no unit toggle
-    exists) when no override is set. The report, from that same
-    sub-tab, lists every clashing pair's Polylines, linked Activities,
-    the overlapping date window, and both the horizontal and the
-    vertical gap versus their own required clearance, worst (most
-    severe on whichever axis is more violated) first. "Likely" in the
-    name is deliberate, not just evocative - the straight-
-    control-polygon approximation near a curved Polyline's own
-    vertices, and a pure closest-point horizontal/vertical clearance
-    check in general, is a heuristic proxy for real-world conflict, not
-    a certified clash check. Despite the name, this command DOES act on
-    the scene - unlike every other one-shot report in this section, it
-    replaces the current 3D selection with every Polyline that took
-    part in any hit found (deduplicated, so a Polyline clashing with
-    several others is only selected once), the exact same "replace the
-    whole selection" rule a Scene Explorer row click already follows;
-    a zero-hit run still replaces the selection, with nothing, rather
-    than leaving a stale prior selection on screen. It does not and
-    cannot select the linked Activities themselves the same way -
-    Activities aren't scene geometry, so they have no entry in the
-    Extra Params panel's own selectable categories and live in the
-    Schedule tab's own WBS tree instead. Otherwise never saved to the
-    project file and never changes any Polyline or Activity - it only
-    computes, selects, and displays. The result is cleared by
-    the next Schedule edit of any kind (Activity dates drive the time
-    window) or Scene3D edit of any kind (Polyline geometry, links, and
-    clearance overrides all live there) - run this again any time to
-    see current numbers
+    sweep over every pair of Polylines (roads/tracks, not faces) each
+    linked to an Activity (via `activityId`, see `Sync Shading to
+    Activities` above), looking for pairs whose paths come closer than
+    their combined clearance *while* their Activities' Planned
+    Start/Finish windows overlap. Polylines linked to the same Activity
+    are never compared against each other, and non-overlapping pairs
+    are skipped before any geometry math runs. For each remaining pair,
+    segment-to-segment distance is checked by closest-point-between-
+    two-segments (correct for skew segments); by default on the raw
+    authored vertices - the Clash Detection sub-tab's "Use Tessellated
+    Curves (Spline/Arc)" toggle switches `CURVE_SPLINE`/Arc Polylines
+    onto their true tessellated curve instead, more accurate near a
+    curved vertex at the cost of testing many more segments (off by
+    default; `CURVE_STRAIGHT`'s separate weight-bulge is unaffected
+    either way). The single smallest distance found is kept as that
+    pair's closest point (so ties at a shared vertex produce one report
+    row, not several), then split into a horizontal (XY) gap and a
+    vertical (Z) gap, each checked against its own clearance - a pair
+    clashes only when close on *both* axes at once, since a road over a
+    track on a bridge only needs vertical clearance however tight the
+    plan-view gap is, while two roads side by side need horizontal
+    clearance however their elevations line up. Required clearance per
+    axis is the sum of each side's effective clearance: a per-Polyline
+    override (`clashClearance`/`clashVerticalClearance` Extra Params
+    keys, Bulk Edit/Assign Missing), falling back to the project-wide
+    `Default Horizontal/Vertical Clearance (m)` fields on the Clash
+    Detection sub-tab when unset. The report lists every clashing
+    pair's Polylines, linked Activities, overlapping date window, and
+    both gaps versus required clearance, worst first. "Likely" is
+    deliberate: the straight-control-polygon approximation and a pure
+    closest-point check are a heuristic proxy, not a certified clash
+    check. Unlike every other one-shot report in this section, this
+    command DOES act on the scene - it replaces the current 3D
+    selection with every Polyline in any hit (deduplicated; a zero-hit
+    run still clears the selection). It can't select the linked
+    Activities themselves (not scene geometry, no Extra Params entry -
+    they live in the WBS tree). Never saved to the project file and
+    never changes any Polyline or Activity - only computes, selects,
+    and displays; cleared by the next Schedule or Scene3D edit (dates,
+    geometry, links, or clearance overrides) - run again for current
+    numbers
 
 The Schedule tab's own `Gantt` sub-tab (no menu item of its own - a pure
 view, nothing to trigger) draws every non-deleted Activity, grouped by

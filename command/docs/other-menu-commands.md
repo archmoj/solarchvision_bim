@@ -150,203 +150,92 @@ Solid); `Type Index`, `Degree Max`, `Seed`, `Trunk Size`, `Leaf Size`,
 
 ### %
 
-The `%` top-menu tab (`^%`, alt key `5` - it sits directly above `%`
-on the keyboard, since "%" itself has no letter of its own to draw a
-shortcut from; placed just after `Schedule`, just before `Guide`)
-holds the "Select All ..." family by schedule status, the
+The `%` top-menu tab (`^%`, alt key `5` - just after `Schedule`, before
+`Guide`) holds the "Select All ..." family by schedule status, the
 Successor/Predecessor select commands, and `Filter Non-Critical From
-Selection` - split out of `Schedule` above onto their own tab once
-that family had grown large enough on its own to be worth separating.
-Same rules as every command under `Schedule` above: works identically
-typed on the command line/in a script, and each is just a shared
-function call away from the rollout panel's own equivalent, so the
-menu, the command line, and the rollout panel can never drift apart.
+Selection` - split out of `Schedule` above once that family grew large
+enough to separate. Same rules as every command under `Schedule`:
+works identically on the command line/in a script, and shares its
+function with the rollout panel, so menu/command-line/rollout can
+never drift apart.
+
+Every `Select All <Status> <Category>` command below (Groups, Faces,
+Polylines, Model1Ds, Model2Ds, Solids) shares one Group-link cascade: a
+Group link reaches every member of that category in its member range,
+except a member with its own more specific direct link (which always
+wins), and the lower-indexed Group wins where two Groups' ranges
+overlap - except the `...Groups` variant itself, which is judged only
+by its own direct link, since a Group is never itself a member of
+another Group.
 
 -   `Select Immediate Successors`, `Select Immediate Predecessors`:
-    replace the ENTIRE current 3D-scene selection, across every category
-    at once (not one named category the way every `Select All X`
-    command below is), with every entity linked to one of the currently
-    selected Activity's own immediate neighbors - one hop only: any
-    Activity a Link (`AddLink`, under `Schedule` above) points to
-    directly FROM it (`Select Immediate Successors`) or directly INTO it
-    (`Select Immediate Predecessors`), whatever that Link's own type
-    (FS/SS/FF/SF) or lag. Neither command ever includes the currently
-    selected Activity's own linked entities, only its neighbors'. A
-    no-op (with a message, not an error) if no Activity is selected.
-    Same direct-link-wins/Group-cascade precedence every other selection
-    command here uses, and - like `Filter Non-Critical From Selection`
-    just below - never changes which category's tab the Extra Params
-    panel shows, since the result may span several categories at once
+    replace the ENTIRE current 3D-scene selection, across every
+    category at once, with every entity linked to one of the selected
+    Activity's immediate neighbors - one hop only: any Activity a Link
+    (`AddLink`, under `Schedule`) points directly FROM it (Successors)
+    or directly INTO it (Predecessors), whatever that Link's type
+    (FS/SS/FF/SF) or lag. Never includes the selected Activity's own
+    linked entities, only its neighbors'. No-op if no Activity is
+    selected. Like `Filter Non-Critical From Selection` below, never
+    changes which category tab the Extra Params panel shows, since the
+    result may span several categories at once
 -   `Select All Successors`, `Select All Predecessors`: the full
-    transitive closure of `Select Immediate Successors`/`Select
-    Immediate Predecessors` just above - every Activity reachable by
-    following any number of outgoing (`Select All Successors`) or
-    incoming (`Select All Predecessors`) Links, however many hops deep,
-    safe on a network with a cycle in it (it just stops revisiting an
-    Activity it's already reached, rather than looping forever or
-    reporting an error the way `Compute Critical Path` does for the same
-    network). Same one-hop-vs-transitive-closure split, same cycle
-    safety, same guard, same cross-category replace, same exclusion of
-    the currently selected Activity's own linked entities, same
-    cascade/Extra-Params behavior as just above
--   `Filter Non-Critical From Selection`: narrows whatever is currently
-    selected in the 3D scene - any mix of categories/entities at once,
-    the same cross-category selection `Link Current Selection` (under
-    `Schedule` above) acts on - down to just the entities the most
-    recent `Compute Critical Path` run (under `Schedule` above) found
-    critical, dropping everything else from the selection outright,
-    including anything with no Activity link at all. Named for what it
-    actually removes rather than what it keeps - "filter X from Y"
-    reads in English as removing X, and here it's the non-critical
-    entities that get removed while the critical ones stay, so naming
-    it that way avoids reading backwards. Same direct-link-wins/
-    Group-cascade precedence and the same cached-result-only reading as
-    `Select All Critical...` below - it selects nothing extra, it only
-    ever removes entities that were already selected. Unlike every
-    `Select All...` command, this touches every category the current
-    selection actually spans at once (not one named category), never
-    adds anything that wasn't already selected, and never changes which
-    category's tab the Extra Params panel shows - collapsing a
-    selection spanning several categories down to one would defeat the
-    point of narrowing it. A no-op, selecting nothing extra and
-    dropping nothing either, on a selection that's already empty
--   `Select All Critical Groups`, `Select All Critical Faces`,
-    `Select All Critical Polylines`, `Select All Critical Model1Ds`,
-    `Select All Critical Model2Ds`, `Select All Critical Solids`: selects
-    every entity linked to an Activity the most recent `Compute Critical
-    Path` run (under `Schedule` above) found critical (its own Total
-    Float <= 0) - this reads ONLY that cached result rather than running
-    the computation fresh itself, so it selects nothing on a project
-    where `Compute Critical Path` has never been run this session, or
-    where that run found a dependency cycle (reported there, not here).
-    It also never goes back and re-checks that cached result's own
-    Activity indices against the project's current state, so an
-    Activity created or purged since the last `Compute Critical Path`
-    run simply reads as not critical rather than risking a stale match.
-    Unlike `Select All Delayed...`/`Select All Completed...`/
-    `Select All Not Started...`/`Select All In Progress...` below, this one
-    takes no As-Of Date and excludes nothing for being On Hold or
-    Delayed - Critical is purely a property of the schedule's own
-    network structure, independent of "where are we right now", so an
-    entity can be selected by this AND by any of the other four at
-    once. The last five also pick up a Group's own link - the same
-    Group-link cascade `Sync Shading to Activities`/`Sync Shading to
-    As-Of Date` (under `Schedule` above) use, and every `Select All...`
-    command below shares too: a Group link reaches every member of that
-    category inside the Group's own member range, except a member that
-    carries its own, more specific, direct link - that member's own
-    link decides its inclusion outright, whatever the Group says. Where
-    two Groups' own ranges overlap on the same member, the lower-indexed
-    Group wins. `Select All Critical Groups` itself never cascades this
-    way - a Group is judged only by its own direct link, since (unlike a
-    Face/Polyline/Solid/Model1D/Model2D) it's never itself a member of
-    another Group
--   `Select All Delayed Groups`, `Select All Delayed Faces`,
-    `Select All Delayed Polylines`, `Select All Delayed Model1Ds`,
-    `Select All Delayed Model2Ds`, `Select All Delayed Solids`: selects
-    every entity linked to an Activity that's overdue against its own
-    current schedule as of the As-Of Date - not actually finished
-    (Actual Finish still unset), yet the As-Of Date has already reached
-    its own Planned Finish (or, for a "milestone" Activity, its own
-    effective Start). This is exactly the condition
-    `Select All Completed...` below would otherwise have silently
-    counted as finished; `Select All Delayed...` picks up precisely what
-    that exclusion drops. Once an Activity's own Actual Finish is set,
-    however late, it's never "delayed" again - only `Select All
-    Completed...` applies to it from then on. An Activity currently On
-    Hold is excluded here too, same On-Hold-wins rule
-    `Select All Completed...`/`Select All Not Started...`/
-    `Select All In Progress...` below already have -
-    a paused Activity reads as on hold, never also delayed, whatever its
-    own Planned Finish says. Selects nothing on a project where no
-    linked Activity is currently running late. Same Group-link cascade
-    (last five, see `Select All Critical...` above) and the same
-    cascade skip for `Select All Delayed Groups` itself as every other
-    `Select All...` command here
--   `Select All Completed Groups`, `Select All Completed Faces`,
-    `Select All Completed Polylines`, `Select All Completed Model1Ds`,
-    `Select All Completed Model2Ds`, `Select All Completed Solids`, and
-    `Select All Not Started Groups`, `Select All Not Started Faces`,
-    `Select All Not Started Polylines`, `Select All Not Started Model1Ds`,
-    `Select All Not Started Model2Ds`, `Select All Not Started Solids`:
-    two legs of a three-way split of the project's own current As-Of
-    Date against each linked Activity's own effective Start/Finish -
-    every `asOfDays` lands in exactly one of Completed/Not
-    Started/In Progress (see `Select All In Progress...` just below for
-    the third leg) once that Activity's own dates are solid enough to
-    compare against, and in none of the three otherwise (no
-    Actual/Planned Start, or no Planned Finish, set at all):
-    -   `Select All Completed...` selects every entity linked to an
-        Activity that's already finished as of the As-Of Date - its own
-        Actual Finish is set, or its own Planned Finish has already
-        passed (a "milestone" Activity, whose own Planned Finish is at
-        or before its own effective Start, counts as finished once its
-        own effective Start itself has passed) - but see the Delayed
-        exclusion above: an Activity nothing has actually confirmed
-        finished is excluded from this one specifically, however its
-        dates alone would otherwise read
-    -   `Select All Not Started...` selects every entity linked to an
-        Activity that hasn't started yet as of the As-Of Date - its own
-        effective Start (Actual Start if set, else Planned Start)
-        hasn't been reached
-    Same Group-link cascade as `Select All Critical...` above (last
-    five of each; a member's own direct link always wins over any
-    linking Group's; the lower-indexed Group wins where two Groups'
-    ranges overlap), and the same cascade skip for
-    `Select All Completed Groups`/`Select All Not Started Groups`
-    themselves, for the same reason - a Group is never itself a member
-    of another Group. Both of these, and `Select All In Progress...`
-    just below, additionally exclude anything whose linked Activity is
-    On Hold as of the As-Of Date (see `Select All On Hold...` below, or
-    `Put Activity On Hold` under `Schedule` above) - a paused Activity
-    never counts as completed, not started, or in progress for these
-    three, whatever its own Start/Finish dates alone would otherwise
-    say. `Select All Completed...` additionally excludes anything whose
-    linked Activity is Delayed as of the As-Of Date (see `Select All
-    Delayed...` above) - without that exclusion, an Activity with no
-    Actual Finish ever recorded would read as "completed" the moment
-    the As-Of Date reaches its own Planned Finish, purely because
-    nothing on record says otherwise; excluding Delayed keeps
-    "completed" meaning only actually-finished, or still genuinely on
-    schedule with nothing yet to suggest it's running late
--   `Select All In Progress Groups`, `Select All In Progress Faces`,
-    `Select All In Progress Polylines`, `Select All In Progress Model1Ds`,
-    `Select All In Progress Model2Ds`, `Select All In Progress Solids`:
-    the third leg of the same three-way split as `Select All
-    Completed...`/`Select All Not Started...` just above - replaces the
-    matching category's whole current 3D-scene selection outright with
-    every entity linked to an Activity that's "in progress" as of the
-    project's own current As-Of Date - started (its own Planned/Actual
-    Start has passed) but not yet finished (neither its own Actual
-    Finish nor its own Planned Finish has been reached). An Activity
-    with no Actual/Planned Start or no Planned Finish set at all is
-    never "in progress", whatever its own stored completion happens to
-    read. Each command selects nothing on a project with no
-    Activity-linked entities in that category, or where every linked
-    Activity turns out not to be in progress right now. Same Group-link
-    cascade as `Select All Critical...` above (last five; a member's
-    own direct link always wins over any linking Group's; the
-    lower-indexed Group wins where two Groups' own ranges overlap), and
-    the same cascade skip for `Select All In Progress Groups` itself,
-    for the same reason. Also excludes anything whose linked Activity
-    is On Hold as of the As-Of Date, the same exclusion `Select All
-    Completed...`/`Select All Not Started...` just above both have.
-    Deliberately kept adjacent to `Select All On Hold...` just below,
-    rather than sorted purely by urgency, so that reaching for in-
-    progress work also puts on-hold work in view - resuming a paused
-    Activity can matter as much as tracking one that's actively running
--   `Select All On Hold Groups`, `Select All On Hold Faces`,
-    `Select All On Hold Polylines`, `Select All On Hold Model1Ds`,
-    `Select All On Hold Model2Ds`, `Select All On Hold Solids`: selects
-    every entity linked to an Activity that's on hold as of the As-Of
-    Date - either actively on hold right now (`Put Activity On Hold`,
-    under `Schedule` above, with no `Resume Activity` since), or that
-    was on hold at some earlier As-Of Date scrubbed back to (the closed
-    interval between that hold and its own Resume). Selects nothing on
-    a project where nothing has ever been put on hold. Same Group-link
-    cascade (last five, see `Select All Critical...` above) and the
-    same cascade skip for `Select All On Hold Groups` itself as every
-    other `Select All...` command above
+    transitive closure of the Immediate pair above - every Activity
+    reachable by following any number of outgoing/incoming Links,
+    however deep, safe on a cyclic network (stops revisiting an
+    Activity already reached, rather than looping or erroring the way
+    `Compute Critical Path` does)
+-   `Filter Non-Critical From Selection`: narrows whatever's currently
+    selected (any mix of categories at once) down to just the entities
+    the most recent `Compute Critical Path` run found critical,
+    dropping everything else - including anything with no Activity
+    link. Named for what it removes, not what it keeps. Only removes,
+    never adds; never changes which category tab Extra Params shows. A
+    no-op on an empty selection
+-   `Select All Critical <Category>`: selects every entity linked to an
+    Activity the most recent `Compute Critical Path` run found critical
+    (Total Float <= 0) - reads only that cached result, so selects
+    nothing if the computation hasn't run this session, or found a
+    cycle (reported there, not here); doesn't re-check the cached
+    result's Activity indices, so an Activity created/purged since then
+    just reads as not critical. Unlike Delayed/Completed/Not
+    Started/In Progress below, takes no As-Of Date and excludes nothing
+    for On Hold/Delayed - Critical is purely structural, so an entity
+    can be selected by this AND one of the other four at once
+-   `Select All Delayed <Category>`: selects every entity linked to an
+    Activity overdue as of the As-Of Date - not finished (no Actual
+    Finish), yet the As-Of Date has reached its Planned Finish (or, for
+    a milestone, its effective Start). Exactly what `Select All
+    Completed...` would otherwise have silently counted as finished.
+    Once Actual Finish is set, however late, it's never delayed again.
+    Excludes anything On Hold (same rule as Completed/Not
+    Started/In Progress below)
+-   `Select All Completed <Category>` / `Select All Not Started
+    <Category>`: two legs of a three-way split of the As-Of Date
+    against each linked Activity's effective Start/Finish (the third
+    leg is In Progress, below) - every Activity lands in exactly one of
+    the three once its dates are solid enough to compare, none of the
+    three otherwise.
+    -   Completed: Actual Finish is set, or Planned Finish has passed
+        (a milestone counts as finished once its effective Start has
+        passed) - but excludes anything Delayed (above), since without
+        that exclusion an Activity with no Actual Finish would read
+        "completed" the moment the As-Of Date reaches Planned Finish
+    -   Not Started: effective Start (Actual if set, else Planned)
+        hasn't been reached yet
+    Both exclude anything On Hold as of the As-Of Date (same as In
+    Progress below) - a paused Activity never counts as completed, not
+    started, or in progress regardless of its own dates
+-   `Select All In Progress <Category>`: the third leg - started
+    (Planned/Actual Start passed) but not finished (neither Actual nor
+    Planned Finish reached). No Start or no Planned Finish at all means
+    never "in progress". Excludes anything On Hold, same as
+    Completed/Not Started above
+-   `Select All On Hold <Category>`: selects every entity linked to an
+    Activity on hold as of the As-Of Date - either actively on hold now
+    (`Put Activity On Hold`, under `Schedule`, with no `Resume Activity`
+    since), or that was on hold at an earlier As-Of Date scrubbed back
+    to (the closed interval between hold and resume)
 
 ### Show, hide and show/hide
 
