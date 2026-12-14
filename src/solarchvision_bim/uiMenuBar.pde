@@ -27,14 +27,6 @@ class UI_menuBar {
   // see showMenuItemHint()/clearMenuItemHintIfShown() below)
   // ---------------------------------------------------------------------
 
-  // The label last looked up, so repeated hover over the same unchanged
-  // row (many sub-pixel mouse moves) doesn't keep re-drawing/re-looking-
-  // up every frame. Reset to null (not just the shown flag below)
-  // whenever the hint is cleared, so hovering back onto that exact same
-  // row right afterward is treated as a fresh lookup, not skipped as
-  // "unchanged".
-  private String lastHoveredHintLabel = null;
-
   // True only while OUR hint - not some unrelated real command's own
   // directive line (runScript.pde's COMMAND_HEAD echo, or its own
   // no-args usage hint) - is the one currently drawn there, so leaving
@@ -58,11 +50,27 @@ class UI_menuBar {
   // ("3D-model 3", "Layout 2", ...) and composite/fragment strings were
   // never meant to resolve here.
   void showMenuItemHint (String label) {
-    if (label == null || label.equals(this.lastHoveredHintLabel)) return;
-    this.lastHoveredHintLabel = label;
+    if (label == null) return;
 
     String summary = lookupCommandSummary(label);
     if (summary != null && !summary.equals("")) {
+      // Re-drawn unconditionally every time this row is the selected one
+      // on a drawChildMenu() pass - deliberately NOT skipped just because
+      // label is unchanged from the previous call (an earlier version of
+      // this method cached that to avoid redundant redraws, and ended up
+      // with the hint disappearing again within a frame or two of first
+      // showing it). The reason: drawChildMenu() (below) starts every
+      // single redraw with image(pre_screen, 0, pixel_A), restoring the
+      // ENTIRE region below the menu bar - menu, viewport, AND the
+      // console bar alike, since pre_screen was captured as get(0,
+      // pixel_A, width, height - pixel_A) - back to how it looked the
+      // instant this dropdown first opened. That wipes any hint of ours
+      // right back out on every subsequent redraw of the SAME still-open
+      // dropdown (e.g. every further mouseMoved() event while hovering
+      // the same row, or every keyboard-nav step), whether or not the
+      // hovered label actually changed - so the redraw has to happen
+      // every time too, not just on the first landing on a row.
+      //
       // UI_consoleBar.drawDirective() sets its own textSize (and
       // textAlign/fill) for the hint line and never restores them -
       // harmless for its usual callers, where it's the last thing drawn
@@ -1486,7 +1494,6 @@ class UI_menuBar {
     }
     if (!anyRowSelectedThisPass) {
       this.clearMenuItemHintIfShown();
-      this.lastHoveredHintLabel = null;
     }
   }
 
@@ -1845,9 +1852,9 @@ class UI_menuBar {
     // back to whatever it looked like before this dropdown opened (the
     // snapshot is taken before any hint of ours could have been drawn),
     // so the pixels are already right - this just resets our own
-    // bookkeeping to match, so the next dropdown's first hover is
-    // treated as a fresh lookup rather than "unchanged" or "still shown".
-    this.lastHoveredHintLabel = null;
+    // bookkeeping to match ("no hint of ours is showing"), so a later,
+    // unrelated real command's own directive line isn't mistaken for a
+    // leftover hint of ours and wrongly cleared.
     this.hintCurrentlyShown = false;
 
     deselecting = true;
