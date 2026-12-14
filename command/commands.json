@@ -70,11 +70,11 @@
       "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
     },
     "Select All Groups": {
-      "description": "Selects every Group in the scene.",
+      "description": "Selects every group in the scene.",
       "doc": "docs/other-menu-commands.md#selection"
     },
     "Select Model1Ds": {
-      "description": "Selects every Model1D (polyline/section/curve-like object) in the scene.",
+      "description": "Switches the active selection category to Model1Ds.",
       "doc": "docs/other-menu-commands.md#selection"
     },
     "Hide Sun Grid": {
@@ -612,6 +612,910 @@
     "Redo Schedule Change": {
       "description": "Redoes the last undone Schedule-tab change, independent of the 3D redo stack.",
       "doc": "docs/core-commands.md#undo-and-redo"
+    },
+    "Select All": {
+      "description": "Selects every object in the scene.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select All Cameras": {
+      "description": "Selects every camera in the scene.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select All Faces": {
+      "description": "Selects every face in the scene.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select All Model1Ds": {
+      "description": "Selects every Model1D in the scene.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select All Model2Ds": {
+      "description": "Selects every Model2D in the scene.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select All Polylines": {
+      "description": "Selects every polyline in the scene.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select All Sections": {
+      "description": "Selects every section in the scene.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select All Solids": {
+      "description": "Selects every solid in the scene.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select All Vertices": {
+      "description": "Selects every vertex in the scene.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select All Terrain Vertices": {
+      "description": "Selects every terrain vertex in the scene.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select Camera": {
+      "description": "Switches the active selection category to cameras.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select Face": {
+      "description": "Switches the active selection category to faces.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select Group": {
+      "description": "Switches the active selection category to groups.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select TerrainVertex": {
+      "description": "Switches the active selection category to terrain vertices.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select Model2Ds": {
+      "description": "Switches the active selection category to Model2Ds.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select Polyline": {
+      "description": "Switches the active selection category to polylines.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select Section": {
+      "description": "Switches the active selection category to sections.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select Solid": {
+      "description": "Switches the active selection category to solids.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select Vertex": {
+      "description": "Switches the active selection category to vertices.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Deselect All": {
+      "description": "Clears the current selection.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Invert Selection": {
+      "description": "Inverts the current selection within its active category.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Isolate Selection": {
+      "description": "Hides everything except the current selection.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select Near Selected Vertices": {
+      "description": "Extends the selection to vertices near the currently selected ones.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Select Scene Isolated Vertices": {
+      "description": "Selects every vertex in the scene that belongs to no face, polyline, or solid.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Window Select": {
+      "description": "Draws a rectangle to replace the current selection.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Window Select+": {
+      "description": "Draws a rectangle to add to the current selection.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Window Select-": {
+      "description": "Draws a rectangle to subtract from the current selection.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Soft Selection": {
+      "description": "Enables falloff-based (proportional) selection.",
+      "doc": "docs/other-menu-commands.md#selection"
+    },
+    "Group Selection": {
+      "description": "Groups the current selection.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "Ungroup Selection": {
+      "description": "Ungroups the current selection.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "Attach Selection to Last Group": {
+      "description": "Attaches the current selection to the most recently created group.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "Dettach from Groups Selection": {
+      "description": "Detaches the current selection from whichever groups it belongs to.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "Begin New Group at Origin": {
+      "description": "Starts a new group positioned at the world origin.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "Begin New Group at Pivot": {
+      "description": "Starts a new group positioned at the current pivot.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "Faces >> Groups": {
+      "description": "Switches the current selection from Faces to the Groups they belong to.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "Groups >> Faces": {
+      "description": "Switches the current selection from Groups to every Face they own.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "Groups >> Model1Ds": {
+      "description": "Switches the current selection from Groups to every Model1D they own.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "Groups >> Model2Ds": {
+      "description": "Switches the current selection from Groups to every Model2D they own.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "Groups >> Polylines": {
+      "description": "Switches the current selection from Groups to every Polyline they own.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "Groups >> Solids": {
+      "description": "Switches the current selection from Groups to every Solid they own.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "Groups >> Vertices": {
+      "description": "Switches the current selection from Groups to every Vertex they own.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "Model1Ds >> Groups": {
+      "description": "Switches the current selection from Model1Ds to the Groups they belong to.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "Model2Ds >> Groups": {
+      "description": "Switches the current selection from Model2Ds to the Groups they belong to.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "Polylines >> Groups": {
+      "description": "Switches the current selection from Polylines to the Groups they belong to.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "Solids >> Groups": {
+      "description": "Switches the current selection from Solids to the Groups they belong to.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "Vertices >> Groups": {
+      "description": "Switches the current selection from Vertices to the Groups they belong to.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "TerrainMesh >> Group": {
+      "description": "Switches the current selection from the terrain mesh to the Group it belongs to.",
+      "doc": "docs/other-menu-commands.md#groups"
+    },
+    "Delete All": {
+      "description": "Deletes everything in the scene.",
+      "doc": "docs/other-menu-commands.md#deleting"
+    },
+    "Delete All Cameras": {
+      "description": "Deletes every camera in the scene.",
+      "doc": "docs/other-menu-commands.md#deleting"
+    },
+    "Delete All Faces": {
+      "description": "Deletes every face in the scene.",
+      "doc": "docs/other-menu-commands.md#deleting"
+    },
+    "Delete All Groups": {
+      "description": "Deletes every group in the scene.",
+      "doc": "docs/other-menu-commands.md#deleting"
+    },
+    "Delete All Model1Ds": {
+      "description": "Deletes every Model1D in the scene.",
+      "doc": "docs/other-menu-commands.md#deleting"
+    },
+    "Delete All Model2Ds": {
+      "description": "Deletes every Model2D in the scene.",
+      "doc": "docs/other-menu-commands.md#deleting"
+    },
+    "Delete All Polylines": {
+      "description": "Deletes every polyline in the scene.",
+      "doc": "docs/other-menu-commands.md#deleting"
+    },
+    "Delete All Sections": {
+      "description": "Deletes every section in the scene.",
+      "doc": "docs/other-menu-commands.md#deleting"
+    },
+    "Delete All Solids": {
+      "description": "Deletes every solid in the scene.",
+      "doc": "docs/other-menu-commands.md#deleting"
+    },
+    "Delete Selection": {
+      "description": "Deletes the current selection.",
+      "doc": "docs/other-menu-commands.md#deleting"
+    },
+    "Delete Selection Isolated Vertices": {
+      "description": "Deletes the vertices in the current selection that belong to no face, polyline, or solid.",
+      "doc": "docs/other-menu-commands.md#deleting"
+    },
+    "Delete Scene Empty Groups": {
+      "description": "Deletes every group in the scene that has no members.",
+      "doc": "docs/other-menu-commands.md#deleting"
+    },
+    "Delete Scene Isolated Vertices": {
+      "description": "Deletes every vertex in the scene that belongs to no face, polyline, or solid.",
+      "doc": "docs/other-menu-commands.md#deleting"
+    },
+    "Show Cameras": {
+      "description": "Makes cameras visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Cameras": {
+      "description": "Makes cameras invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Cameras": {
+      "description": "Toggles the visibility of cameras.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Climate Engineering nearest": {
+      "description": "Makes climate Engineering nearest visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Climate Engineering nearest": {
+      "description": "Makes climate Engineering nearest invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Climate Engineering stations": {
+      "description": "Makes climate Engineering stations visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Climate Engineering stations": {
+      "description": "Makes climate Engineering stations invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Earth Surface": {
+      "description": "Makes earth Surface visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Earth Surface": {
+      "description": "Makes earth Surface invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Earth Surface": {
+      "description": "Toggles the visibility of earth Surface.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Edges": {
+      "description": "Makes edges visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Edges": {
+      "description": "Makes edges invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Edges": {
+      "description": "Toggles the visibility of edges.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Faces": {
+      "description": "Makes faces visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Faces": {
+      "description": "Makes faces invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Faces": {
+      "description": "Toggles the visibility of faces.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Terrain Depth": {
+      "description": "Makes terrain Depth visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Terrain Depth": {
+      "description": "Makes terrain Depth invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Terrain Depth": {
+      "description": "Toggles the visibility of terrain Depth.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Terrain Mesh": {
+      "description": "Makes terrain Mesh visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Terrain Mesh": {
+      "description": "Makes terrain Mesh invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Terrain Mesh": {
+      "description": "Toggles the visibility of terrain Mesh.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Terrain Vertices": {
+      "description": "Makes terrain Vertices visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Terrain Vertices": {
+      "description": "Makes terrain Vertices invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Terrain Vertices": {
+      "description": "Toggles the visibility of terrain Vertices.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Terrain Texture": {
+      "description": "Makes terrain Texture visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Terrain Texture": {
+      "description": "Makes terrain Texture invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Terrain Texture": {
+      "description": "Toggles the visibility of terrain Texture.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Leaves": {
+      "description": "Makes leaves visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Leaves": {
+      "description": "Makes leaves invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Leaves": {
+      "description": "Toggles the visibility of leaves.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Model1Ds": {
+      "description": "Makes model1Ds visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Model1Ds": {
+      "description": "Makes model1Ds invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Model1Ds": {
+      "description": "Toggles the visibility of model1Ds.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Model2Ds": {
+      "description": "Makes model2Ds visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Model2Ds": {
+      "description": "Makes model2Ds invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Model2Ds": {
+      "description": "Toggles the visibility of model2Ds.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Moon Surface": {
+      "description": "Makes moon Surface visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Moon Surface": {
+      "description": "Makes moon Surface invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Moon Surface": {
+      "description": "Toggles the visibility of moon Surface.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show NAEFS Forecast nearest": {
+      "description": "Makes nAEFS Forecast nearest visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide NAEFS Forecast nearest": {
+      "description": "Makes nAEFS Forecast nearest invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show NAEFS Forecast stations": {
+      "description": "Makes nAEFS Forecast stations visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide NAEFS Forecast stations": {
+      "description": "Makes nAEFS Forecast stations invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Normals": {
+      "description": "Makes normals visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Normals": {
+      "description": "Makes normals invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Normals": {
+      "description": "Toggles the visibility of normals.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Planets": {
+      "description": "Makes planets visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Planets": {
+      "description": "Makes planets invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Planets": {
+      "description": "Toggles the visibility of planets.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Polylines": {
+      "description": "Makes polylines visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Polylines": {
+      "description": "Makes polylines invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Polylines": {
+      "description": "Toggles the visibility of polylines.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Sections": {
+      "description": "Makes sections visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Sections": {
+      "description": "Makes sections invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Sections": {
+      "description": "Toggles the visibility of sections.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Selected 1D Edges": {
+      "description": "Makes selected 1D Edges visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Selected 1D Edges": {
+      "description": "Makes selected 1D Edges invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Selected 1D Edges": {
+      "description": "Toggles the visibility of selected 1D Edges.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Selected 2D Edges": {
+      "description": "Makes selected 2D Edges visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Selected 2D Edges": {
+      "description": "Makes selected 2D Edges invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Selected 2D Edges": {
+      "description": "Toggles the visibility of selected 2D Edges.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Selected Cameras": {
+      "description": "Makes selected Cameras visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Selected Cameras": {
+      "description": "Makes selected Cameras invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Selected Cameras": {
+      "description": "Toggles the visibility of selected Cameras.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Selected Faces Edges": {
+      "description": "Makes selected Faces Edges visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Selected Faces Edges": {
+      "description": "Makes selected Faces Edges invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Selected Faces Vertex Count": {
+      "description": "Makes selected Faces Vertex Count visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Selected Faces Vertex Count": {
+      "description": "Makes selected Faces Vertex Count invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Selected Faces Vertex Count": {
+      "description": "Toggles the visibility of selected Faces Vertex Count.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Selected Group Box": {
+      "description": "Makes selected Group Box visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Selected Group Box": {
+      "description": "Makes selected Group Box invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Selected Group Box": {
+      "description": "Toggles the visibility of selected Group Box.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Selected Group Edges": {
+      "description": "Makes selected Group Edges visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Selected Group Edges": {
+      "description": "Makes selected Group Edges invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Selected Group Edges": {
+      "description": "Toggles the visibility of selected Group Edges.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Selected Group Pivot": {
+      "description": "Makes selected Group Pivot visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Selected Group Pivot": {
+      "description": "Makes selected Group Pivot invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Selected Group Pivot": {
+      "description": "Toggles the visibility of selected Group Pivot.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Selected Terrain Vertices": {
+      "description": "Makes selected Terrain Vertices visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Selected Terrain Vertices": {
+      "description": "Makes selected Terrain Vertices invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Selected Terrain Vertices": {
+      "description": "Toggles the visibility of selected Terrain Vertices.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Selected Polylines Vertices": {
+      "description": "Makes selected Polylines Vertices visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Selected Polylines Vertices": {
+      "description": "Makes selected Polylines Vertices invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Selected Polylines Vertices": {
+      "description": "Toggles the visibility of selected Polylines Vertices.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Selected Polylines Vertex Count": {
+      "description": "Makes selected Polylines Vertex Count visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Selected Polylines Vertex Count": {
+      "description": "Makes selected Polylines Vertex Count invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Selected Polylines Vertex Count": {
+      "description": "Toggles the visibility of selected Polylines Vertex Count.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Selected Sections": {
+      "description": "Makes selected Sections visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Selected Sections": {
+      "description": "Makes selected Sections invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Selected Sections": {
+      "description": "Toggles the visibility of selected Sections.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Selected Solids": {
+      "description": "Makes selected Solids visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Selected Solids": {
+      "description": "Makes selected Solids invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Selected Solids": {
+      "description": "Toggles the visibility of selected Solids.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Selected Vertices": {
+      "description": "Makes selected Vertices visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Selected Vertices": {
+      "description": "Makes selected Vertices invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Selected Vertices": {
+      "description": "Toggles the visibility of selected Vertices.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Sky": {
+      "description": "Makes sky visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Sky": {
+      "description": "Makes sky invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Sky": {
+      "description": "Toggles the visibility of sky.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Solar Section": {
+      "description": "Makes solar Section visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Solar Section": {
+      "description": "Makes solar Section invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Solar Section": {
+      "description": "Toggles the visibility of solar Section.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Solid Section": {
+      "description": "Makes solid Section visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Solid Section": {
+      "description": "Makes solid Section invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Solid Section": {
+      "description": "Toggles the visibility of solid Section.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Solids": {
+      "description": "Makes solids visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Solids": {
+      "description": "Makes solids invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Solids": {
+      "description": "Toggles the visibility of solids.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Sun Grid": {
+      "description": "Makes sun Grid visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Sun Grid": {
+      "description": "Toggles the visibility of sun Grid.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Sun Path": {
+      "description": "Makes sun Path visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Sun Path": {
+      "description": "Toggles the visibility of sun Path.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Sun Pattern": {
+      "description": "Makes sun Pattern visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Sun Pattern": {
+      "description": "Makes sun Pattern invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Sun Pattern": {
+      "description": "Toggles the visibility of sun Pattern.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Sun Surface": {
+      "description": "Makes sun Surface visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Sun Surface": {
+      "description": "Makes sun Surface invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Sun Surface": {
+      "description": "Toggles the visibility of sun Surface.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Troposphere": {
+      "description": "Makes troposphere visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Troposphere": {
+      "description": "Makes troposphere invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Troposphere": {
+      "description": "Toggles the visibility of troposphere.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Vertices": {
+      "description": "Makes vertices visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Vertices": {
+      "description": "Makes vertices invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Vertices": {
+      "description": "Toggles the visibility of vertices.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show Wind Flow": {
+      "description": "Makes wind Flow visible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Wind Flow": {
+      "description": "Makes wind Flow invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Show/Hide Wind Flow": {
+      "description": "Toggles the visibility of wind Flow.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Unhide All Faces": {
+      "description": "Makes every hidden face visible again.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Unhide Selected Faces": {
+      "description": "Makes every hidden face in the current selection visible again.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide All Polylines": {
+      "description": "Makes every polyline invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Unhide All Polylines": {
+      "description": "Makes every hidden polyline visible again.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Hide Selected Polylines": {
+      "description": "Makes every polyline in the current selection invisible.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Unhide Selected Polylines": {
+      "description": "Makes every hidden polyline in the current selection visible again.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "Reverse Visibility of All Polylines": {
+      "description": "Flips the visibility of every polyline at once.",
+      "doc": "docs/other-menu-commands.md#show-hide-and-showhide"
+    },
+    "3DModelSize": {
+      "description": "Frames the camera to fit the model.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "AllModelSize": {
+      "description": "Frames the camera to fit the whole scene.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "SkydomeSize": {
+      "description": "Frames the camera to fit the sky dome.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Camera >> Viewport": {
+      "description": "Copies a saved camera's view into the active viewport.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Viewport >> Camera": {
+      "description": "Saves the active viewport's view as a camera.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Camera View": {
+      "description": "Applies the last-selected camera's saved view to the active viewport.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Display All Viewports": {
+      "description": "Displays all viewports.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Next Camera": {
+      "description": "Cycles to the next camera.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Previous Camera": {
+      "description": "Cycles to the previous camera.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Zoom In": {
+      "description": "Adjusts the viewport's zoom/dolly inward.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Zoom Out": {
+      "description": "Adjusts the viewport's zoom/dolly outward.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Narrow Field of View": {
+      "description": "Narrows the camera's field of view angle.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Widen Field of View": {
+      "description": "Widens the camera's field of view angle.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Turn View Left": {
+      "description": "Rotates the viewport's own orientation to the left.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Turn View Right": {
+      "description": "Rotates the viewport's own orientation to the right.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Turn View Up": {
+      "description": "Rotates the viewport's own orientation upward.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Turn View Down": {
+      "description": "Rotates the viewport's own orientation downward.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Pan Left": {
+      "description": "Pans the viewport to the left.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Pan Right": {
+      "description": "Pans the viewport to the right.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Pan Forward": {
+      "description": "Pans the viewport forward.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Pan Backward": {
+      "description": "Pans the viewport backward.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Dolly Toward Selection": {
+      "description": "Moves the viewport a fixed step toward the current selection.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Dolly Away From Selection": {
+      "description": "Moves the viewport a fixed step away from the current selection.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Nudge Closer to Selection": {
+      "description": "A finer, mouse-wheel-style step of the viewport toward the current selection.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Nudge Away from Selection": {
+      "description": "A finer, mouse-wheel-style step of the viewport away from the current selection.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Orbit Up Around Selection": {
+      "description": "Orbits the camera upward around the current selection.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Orbit Down Around Selection": {
+      "description": "Orbits the camera downward around the current selection.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Orbit Left Around Selection": {
+      "description": "Orbits the camera left around the current selection.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Orbit Right Around Selection": {
+      "description": "Orbits the camera right around the current selection.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Look at Origin": {
+      "description": "Aims the camera at the world origin.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Look at Cursor": {
+      "description": "Aims the camera at the current cursor position.",
+      "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
     }
   }
 }
