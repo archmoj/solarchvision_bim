@@ -1516,6 +1516,1146 @@
     "Look at Cursor": {
       "description": "Aims the camera at the current cursor position.",
       "doc": "docs/other-menu-commands.md#camera-and-view-navigation"
+    },
+    "Day": {
+      "description": "Day of the month for the study date",
+      "doc": "docs/spinner-and-toggle-commands.md#date"
+    },
+    "Month": {
+      "description": "Month for the study date",
+      "doc": "docs/spinner-and-toggle-commands.md#date"
+    },
+    "Year": {
+      "description": "Year for the study date",
+      "doc": "docs/spinner-and-toggle-commands.md#date"
+    },
+    "Date": {
+      "description": "Study date expressed as days since the March equinox (an alternative to setting day/month/year separately)",
+      "doc": "docs/spinner-and-toggle-commands.md#date"
+    },
+    "Begin Day": {
+      "description": "Day-of-year offset used internally for solar/shadow calculations - normally kept in sync with Day/Month automatically, but can be nudged independently",
+      "doc": "docs/spinner-and-toggle-commands.md#date"
+    },
+    "Start Hour": {
+      "description": "First hour of the day included in the analysis",
+      "doc": "docs/spinner-and-toggle-commands.md#analysis-window"
+    },
+    "End Hour": {
+      "description": "Last hour of the day included in the analysis",
+      "doc": "docs/spinner-and-toggle-commands.md#analysis-window"
+    },
+    "Days Merged Count": {
+      "description": "Number of consecutive days grouped together per analysis step",
+      "doc": "docs/spinner-and-toggle-commands.md#analysis-window"
+    },
+    "Day Increment": {
+      "description": "Step size (in days) between plotted days",
+      "doc": "docs/spinner-and-toggle-commands.md#analysis-window"
+    },
+    "Sample Year Start": {
+      "description": "First year of the sampled climate-record range",
+      "doc": "docs/spinner-and-toggle-commands.md#sampling-and-forecast-sources"
+    },
+    "Sample Year End": {
+      "description": "Last year of the sampled climate-record range",
+      "doc": "docs/spinner-and-toggle-commands.md#sampling-and-forecast-sources"
+    },
+    "Sample Member Start": {
+      "description": "First ensemble-forecast member included in the sample",
+      "doc": "docs/spinner-and-toggle-commands.md#sampling-and-forecast-sources"
+    },
+    "Sample Member End": {
+      "description": "Last ensemble-forecast member included in the sample",
+      "doc": "docs/spinner-and-toggle-commands.md#sampling-and-forecast-sources"
+    },
+    "Sample Station Start": {
+      "description": "First observed-weather station included in the sample",
+      "doc": "docs/spinner-and-toggle-commands.md#sampling-and-forecast-sources"
+    },
+    "Sample Station End": {
+      "description": "Last observed-weather station included in the sample",
+      "doc": "docs/spinner-and-toggle-commands.md#sampling-and-forecast-sources"
+    },
+    "Climate Based Solar Forecast": {
+      "description": "0 = off, 1 = use climate data for the solar forecast",
+      "doc": "docs/spinner-and-toggle-commands.md#sampling-and-forecast-sources"
+    },
+    "Climate Based Weather Forecast": {
+      "description": "0 = linear, 1 = average, 2 = sky-based air-temperature/humidity forecast",
+      "doc": "docs/spinner-and-toggle-commands.md#sampling-and-forecast-sources"
+    },
+    "Temporal Filter Setting": {
+      "description": "0 = hourly, 1 = daily data filtering",
+      "doc": "docs/spinner-and-toggle-commands.md#sampling-and-forecast-sources"
+    },
+    "Ensemble Observation Max Days": {
+      "description": "Maximum number of days considered for forecast/observed data",
+      "doc": "docs/spinner-and-toggle-commands.md#sampling-and-forecast-sources"
+    },
+    "Location Latitude": {
+      "description": "Project location's latitude (also updates the selected weather station)",
+      "doc": "docs/spinner-and-toggle-commands.md#location"
+    },
+    "Location Longitude": {
+      "description": "Project location's longitude (also updates the selected weather station)",
+      "doc": "docs/spinner-and-toggle-commands.md#location"
+    },
+    "Climate Typical Year Display Near": {
+      "description": "Toggle: highlight the nearest EPW/TMY station on the map",
+      "doc": "docs/spinner-and-toggle-commands.md#weather-station-display"
+    },
+    "Climate Engineering Display Near": {
+      "description": "Toggle: highlight the nearest Climate Engineering station on the map",
+      "doc": "docs/spinner-and-toggle-commands.md#weather-station-display"
+    },
+    "NAEFS Forecast Display Near": {
+      "description": "Toggle: highlight the nearest NAEFS Forecast point on the map",
+      "doc": "docs/spinner-and-toggle-commands.md#weather-station-display"
+    },
+    "Climate Typical Year Display All": {
+      "description": "0 = hide, 1 = show, 2 = show with labels - all EPW/TMY stations",
+      "doc": "docs/spinner-and-toggle-commands.md#weather-station-display"
+    },
+    "Climate Engineering Display All": {
+      "description": "0 = hide, 1 = show, 2 = show with labels - all Climate Engineering stations",
+      "doc": "docs/spinner-and-toggle-commands.md#weather-station-display"
+    },
+    "NAEFS Forecast Display All": {
+      "description": "0 = hide, 1 = show, 2 = show with labels - all NAEFS Forecast points",
+      "doc": "docs/spinner-and-toggle-commands.md#weather-station-display"
+    },
+    "Current Camera Index": {
+      "description": "Index of the active saved camera/viewport",
+      "doc": "docs/spinner-and-toggle-commands.md#camera"
+    },
+    "Camera Clip Near": {
+      "description": "Near clipping distance for the active camera",
+      "doc": "docs/spinner-and-toggle-commands.md#camera"
+    },
+    "Camera Clip Far": {
+      "description": "Far clipping distance for the active camera",
+      "doc": "docs/spinner-and-toggle-commands.md#camera"
+    },
+    "Pivot Alignment X": {
+      "description": "Selection's X alignment: -1 = min side, 0 = center, 1 = max side",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Pivot Alignment Y": {
+      "description": "Selection's Y alignment: -1 = min side, 0 = center, 1 = max side",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Pivot Alignment Z": {
+      "description": "Selection's Z alignment: -1 = min side, 0 = center, 1 = max side",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Position Selection": {
+      "description": "Move the selection along the current move axis by this offset (relative to its previous value, like dragging the spinner)",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Position Vector Index": {
+      "description": "Move axis used by 3D-select.position: 0 = X, 1 = Y, 2 = Z, 3 = all",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Rotation Selection": {
+      "description": "Rotate the selection about the current rotate axis by this angle in degrees (relative to its previous value)",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Rotation Vector Index": {
+      "description": "Rotate axis used by 3D-select.rotation: 0 = X, 1 = Y, 2 = Z",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Scale Selection": {
+      "description": "Scale the selection about the current scale axis (relative to its previous value; each unit change doubles/halves the size)",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Scale Vector Index": {
+      "description": "Scale axis used by 3D-select.scale: 0 = X, 1 = Y, 2 = Z, 3 = all",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Soft Selection Falloff Power": {
+      "description": "Falloff power of soft (proportional) selection",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Soft Selection Falloff Radius": {
+      "description": "Radius of influence of soft (proportional) selection",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Pivot Display Reference": {
+      "description": "Toggle: show the reference pivot point",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Group Display Pivot": {
+      "description": "Toggle: show the selected group's pivot point",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Group Display Box": {
+      "description": "Toggle: draw the selected group's bounding box",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Group Display Edges": {
+      "description": "Toggle: draw the selected group's edges",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Face Display Edges": {
+      "description": "Toggle: draw edges of selected faces",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Face Display Vertex Selection": {
+      "description": "Toggle: label selected faces with their vertex count",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Vertex Display Markers": {
+      "description": "Toggle: draw selected vertices",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Polyline Display Vertices": {
+      "description": "Toggle: draw vertices of selected polylines",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Polyline Display Vertex Selection": {
+      "description": "Toggle: label selected polylines with their vertex count",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Solid Display Edges": {
+      "description": "Toggle: draw edges of selected solids",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Section Display Edges": {
+      "description": "Toggle: draw edges of selected sections",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Camera Display Frustum": {
+      "description": "Toggle: draw camera outlines for the selection",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Model1DDisplay Bounds": {
+      "description": "Toggle: draw edges of selected 1D models (trees, poles, etc.)",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Model2DDisplay Bounds": {
+      "description": "Toggle: draw edges of selected 2D models",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Terrain Display Vertices": {
+      "description": "Toggle: draw selected land points",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Create3D Display Edges": {
+      "description": "Toggle: draw edges while creating new geometry",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Create3D Display Vertices": {
+      "description": "Toggle: draw vertices while creating new geometry",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Create3D Display Normals": {
+      "description": "Toggle: draw normals while creating new geometry",
+      "doc": "docs/spinner-and-toggle-commands.md#selection-tools-3d-select"
+    },
+    "Creator Weight": {
+      "description": "Default weight/thickness assigned to new 1D model segments",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Create3D Display Tessellation": {
+      "description": "Extra subdivision applied to material-0 faces only - see Object creation above - for smoother shading/export and more solar sample points per face",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Snap Mode Index": {
+      "description": "Toggle: snap new objects to the land surface/grid while placing them",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Orientation": {
+      "description": "Default orientation angle (degrees) for new objects",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Volume": {
+      "description": "Default target volume for new objects that size themselves by volume",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Height": {
+      "description": "Default height for new objects (a negative value randomizes it)",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Length": {
+      "description": "Default length for new objects (a negative value randomizes it)",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Width": {
+      "description": "Default width for new objects (a negative value randomizes it)",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Cone Degree": {
+      "description": "Default number of sides for new cones",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Cylinder Degree": {
+      "description": "Default number of sides for new cylinders",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Sphere Degree": {
+      "description": "Default subdivision level for new spheres",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Polygon Degree": {
+      "description": "Default number of sides for new polygon-based objects",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Uniform Superellipsoid Power": {
+      "description": "Default exponent applied to all three axes of new superellipsoid-style objects (cushions, superspheres, ...)",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Superellipsoid Power X": {
+      "description": "Default X-axis exponent for new superellipsoid-style objects",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Superellipsoid Power Y": {
+      "description": "Default Y-axis exponent for new superellipsoid-style objects",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Superellipsoid Power Z": {
+      "description": "Default Z-axis exponent for new superellipsoid-style objects",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Model1D Type Index": {
+      "description": "Default sub-type for the current creation tool",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Parametric Type Index": {
+      "description": "Default parametric-object variant (1-30, 7 is Torus, 18 is Seashell, 19 is Torus Knot, 20 is Supertoroid, 21 is Enneper Surface, 22 is Double Cone, 23 is Rounded Barrel, 24 is Pinched Hourglass, 25 is Twisted Paraboloid, 26 is Morphing Superellipse Volcano, 27 is Quartic Double Saddle, 28 is Product-Sine Ripple, 29 is Lissajous Pillow, 30 is Four-Spike Crater) used by the Parametric creation tools",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Parametric Steps U": {
+      "description": "Default u-direction grid resolution (segment count), shared across every parametric-object variant",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Parametric Steps V": {
+      "description": "Default v-direction grid resolution (segment count), shared across every parametric-object variant",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Torus Outer Radius": {
+      "description": "Default ring outer (farthest-from-center) radius for new Torus parametric objects - replaces the old minor:major tube ratio",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Torus Inner Radius": {
+      "description": "Default ring inner (hole-edge) radius for new Torus parametric objects - 0 is a valid \"horn torus\" (hole closed to a point)",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Paraboloid Dome Depth Scale": {
+      "description": "Default apex-to-rim depth scale for new Paraboloid Dome parametric objects",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Hyperboloid Height Scale": {
+      "description": "Default height scale for new Hyperboloid of Revolution parametric objects",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Helicoid Turns": {
+      "description": "Default number of full turns for new Helicoid parametric objects",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Catenoid Height Scale": {
+      "description": "Default height scale for new Catenoid parametric objects (independent of Creator Hyperboloid Height Scale)",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Tractricoid T Max": {
+      "description": "Default t-max for new Tractricoid parametric objects",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Scherk Half Width": {
+      "description": "Default domain half-width for new Scherk's Surface parametric objects",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Dini T Max": {
+      "description": "Default t-max for new Dini's Surface parametric objects (independent of Creator Tractricoid T Max)",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Dini Twist Pitch": {
+      "description": "Default twist pitch for new Dini's Surface parametric objects",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Seashell Turns": {
+      "description": "Default spiral turn count for new Seashell parametric objects",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Seashell Growth": {
+      "description": "Default log-spiral growth curvature for new Seashell parametric objects - no longer tied to final size (see the outer/inner radius pair below), purely how convex the ramp from the pointed apex up to the full-size opening is",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Seashell Height Scale": {
+      "description": "Default height scale for new Seashell parametric objects, scaled by the same 0 (apex) .. 1 (opening) ramp as the radii below",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Seashell Outer Radius": {
+      "description": "Default ring outer (farthest-from-center) radius at the spiral's own outermost coil (the opening) for new Seashell parametric objects - ramps down to 0 at the apex; replaces the old tube:centerline ratio",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Seashell Inner Radius": {
+      "description": "Default ring inner (hole-edge) radius at the outermost coil for new Seashell parametric objects - ramps down to 0 at the apex together with Creator Seashell Outer Radius",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Dome Frequency": {
+      "description": "Default cosine frequency for new Dome Surface parametric objects",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Egg Crate Amplitude": {
+      "description": "Default bump/dip height amplitude for new Egg-Crate Surface parametric objects",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Monkey Saddle Coefficient": {
+      "description": "Default u\\*v^2 term coefficient for new Monkey Saddle parametric objects",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Conoid Line Y": {
+      "description": "Default straight rail y-position for new Conoid parametric objects (independent of Creator Conoid Arch Y)",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Conoid Arch Y": {
+      "description": "Default vertical arch y-position for new Conoid parametric objects (independent of Creator Conoid Line Y)",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Torus Knot P": {
+      "description": "Default main-axis (toroidal) winding count for new Torus Knot parametric objects - (p, q)=(2, 3) is the classic trefoil knot",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Torus Knot Q": {
+      "description": "Default hole (poloidal) winding count for new Torus Knot parametric objects",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Torus Knot Outer Radius": {
+      "description": "Default centerline-path outer (farthest-from-center) radius for new Torus Knot parametric objects - same role as Creator Torus Outer Radius, applied to the knot's own path rather than the rendered tube",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Torus Knot Inner Radius": {
+      "description": "Default centerline-path inner (closest-to-center) radius for new Torus Knot parametric objects",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Torus Knot Tube Radius": {
+      "description": "Default solid strand thickness for new Torus Knot parametric objects, independent of the path's own outer/inner radius pair",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Supertoroid Outer Radius": {
+      "description": "Default ring outer (farthest-from-center) radius for new Supertoroid parametric objects - same role as Creator Torus Outer Radius",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Supertoroid Inner Radius": {
+      "description": "Default ring inner (hole-edge) radius for new Supertoroid parametric objects - same role as Creator Torus Inner Radius",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Supertoroid Tube Roundness": {
+      "description": "Default superellipse roundness exponent for the tube (minor) cross-section of new Supertoroid parametric objects - 1 is a plain circle (ordinary Torus), below 1 squares the tube off, above 1 pinches it toward a 4-pointed star",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Supertoroid Ring Roundness": {
+      "description": "Default superellipse roundness exponent for the ring (major) footprint of new Supertoroid parametric objects, independent of Creator Supertoroid Tube Roundness",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Enneper Extent": {
+      "description": "Default parameter-domain extent for new Enneper Surface parametric objects - how far the classic unbounded Enneper-Weierstrass parameters run before folding into the surface's own self-intersecting ruffles",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Person Type Index": {
+      "description": "Default person model variant used when adding people",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Plant Type Index": {
+      "description": "Default tree/plant model variant used when adding 1D-trees",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Model1D Seed": {
+      "description": "Default random seed for new fractal trees/materials (-1 = random each time)",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Model1D Branch Ratio": {
+      "description": "Default branch-length ratio for new fractal trees",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Model1D Branch Tilt": {
+      "description": "Default branch tilt angle (degrees) for new fractal trees",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Model1D Branch Twist": {
+      "description": "Default branch twist angle (degrees) for new fractal trees",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Model1D Degree Max": {
+      "description": "Default maximum branching degree for new fractal trees",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Model1D Leaf Size": {
+      "description": "Default leaf size for new fractal trees",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Model1D Tree Base": {
+      "description": "Default trunk base radius for new fractal trees",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Model1D Trunk Size": {
+      "description": "Default trunk size for new fractal trees",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Closed": {
+      "description": "Default open/closed state (0/1) for new extruded/mesh geometry",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Modifier Offset Amount": {
+      "description": "Distance used by the vertex-offset tools (above/below/expand/shrink)",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Opening Area": {
+      "description": "Target area for newly inserted openings (windows/doors)",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Opening Depth": {
+      "description": "Depth (inset/outset) of newly inserted openings",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Opening Deviation": {
+      "description": "Allowed random deviation applied to inserted openings",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Tessellate Rows": {
+      "description": "Number of rows used by the row/column tessellation tool",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Tessellate Columns": {
+      "description": "Number of columns used by the row/column tessellation tool",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Corrugate Bump Amount": {
+      "description": "How far `Corrugate Selected Faces` bumps each non-hub vertex out along its own averaged normal, as a fraction of that vertex's own local quad size (not a world-unit offset, so it stays sane at any model scale)",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Tile Edge Size": {
+      "description": "Shared edge length used by the Square/Hexagon/Equilateral Tiling tools",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Tile Rotation": {
+      "description": "Rotation (degrees), on top of the default alignment to the face's own first edge, used by every Tiling tool",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Tile Star Spike Angle": {
+      "description": "Shape-relative star-notch angle (degrees above each tile shape's own self-intersection floor) used by every Tiling tool; 0 (the default) disables the star transform, a positive value stars each tile with spikes at its own corners and notches pulled in near each edge's midpoint, a negative value flips that - spikes at each edge's own midpoint, notches pulled in at the tile's own corners - with the same magnitude giving the same sharpness either way",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Weld Threshold": {
+      "description": "Maximum distance between vertices for the weld tools to merge them",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Relax Amount": {
+      "description": "How strongly `Relax Selected Vertices` pulls each vertex toward its neighbors' average position (0 = no change, 1 = fully snaps)",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Skew XY": {
+      "description": "Shear factor for `Skew Selected Vertices`: offsets X per 1m of Y from the selection's bounding-box center",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Skew XZ": {
+      "description": "Shear factor for `Skew Selected Vertices`: offsets X per 1m of Z from the selection's bounding-box center",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Skew YZ": {
+      "description": "Shear factor for `Skew Selected Vertices`: offsets Y per 1m of Z from the selection's bounding-box center",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Twist X": {
+      "description": "Rotation (degrees) around X per 1m of X offset from the selection's bounding-box center, used by `Twist Selected Vertices`",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Twist Y": {
+      "description": "Rotation (degrees) around Y per 1m of Y offset from the selection's bounding-box center, used by `Twist Selected Vertices`",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Twist Z": {
+      "description": "Rotation (degrees) around Z per 1m of Z offset from the selection's bounding-box center, used by `Twist Selected Vertices`",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Bend XY": {
+      "description": "Circular-arc bend (degrees per meter) in X driven by Y offset from the selection's bounding-box center, used by `Bend Selected Vertices`",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Bend XZ": {
+      "description": "Circular-arc bend (degrees per meter) in X driven by Z offset from the selection's bounding-box center, used by `Bend Selected Vertices`",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Bend YZ": {
+      "description": "Circular-arc bend (degrees per meter) in Y driven by Z offset from the selection's bounding-box center, used by `Bend Selected Vertices`",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Passive Solar Touch Step": {
+      "description": "Distance (meters) a harmful vertex is pulled in, opposite its own averaged face normal, per run of `Passive Solar Touch Selected Vertices`",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Passive Solar Touch Angle": {
+      "description": "A vertex whose surrounding faces' normals diverge by more than this (not coplanar enough) is treated as an edge/corner and left untouched by `Passive Solar Touch Selected Vertices`",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Passive Solar Inset Depth": {
+      "description": "In-plane distance (meters) `Passive Solar Inset` shrinks a harmful face inward from every edge - its own value, separate from `Modifier Inset Depth`",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Modifier Passive Solar Inset Step": {
+      "description": "Distance (meters) `Passive Solar Inset` additionally recedes the new inner face, opposite the face's own normal, into the solid",
+      "doc": "docs/spinner-and-toggle-commands.md#modify-tools-3d-modify"
+    },
+    "Exporter Scale": {
+      "description": "Uniform scale factor applied to exported geometry",
+      "doc": "docs/spinner-and-toggle-commands.md#export-defaults-3d-export"
+    },
+    "Exporter Double Sided": {
+      "description": "Toggle: include back-facing faces when exporting",
+      "doc": "docs/spinner-and-toggle-commands.md#export-defaults-3d-export"
+    },
+    "Exporter Yaxis Up": {
+      "description": "Toggle: swap the Z and Y axes on export (for tools that use Y-up)",
+      "doc": "docs/spinner-and-toggle-commands.md#export-defaults-3d-export"
+    },
+    "Exporter Maintain Polygons": {
+      "description": "Toggle: export polylines as connected poly-to-poly geometry",
+      "doc": "docs/spinner-and-toggle-commands.md#export-defaults-3d-export"
+    },
+    "Exporter Material Library": {
+      "description": "Toggle: write a companion material-library file on export",
+      "doc": "docs/spinner-and-toggle-commands.md#export-defaults-3d-export"
+    },
+    "Exporter ColorScale Resolution": {
+      "description": "Number of colour steps used when exporting palette-based (impact/solar) shading",
+      "doc": "docs/spinner-and-toggle-commands.md#export-defaults-3d-export"
+    },
+    "Exporter Precision Vertex": {
+      "description": "Number of decimal places kept for exported vertex coordinates",
+      "doc": "docs/spinner-and-toggle-commands.md#export-defaults-3d-export"
+    },
+    "Exporter Precision Vertex Texture": {
+      "description": "Number of decimal places kept for exported texture coordinates",
+      "doc": "docs/spinner-and-toggle-commands.md#export-defaults-3d-export"
+    },
+    "Terrain Display Surface": {
+      "description": "Toggle: show the land surface",
+      "doc": "docs/spinner-and-toggle-commands.md#land"
+    },
+    "Terrain Display Texture": {
+      "description": "Toggle: show the land texture (aerial imagery)",
+      "doc": "docs/spinner-and-toggle-commands.md#land"
+    },
+    "Terrain Display Points": {
+      "description": "Toggle: show land survey points",
+      "doc": "docs/spinner-and-toggle-commands.md#land"
+    },
+    "Terrain Display Depth": {
+      "description": "Toggle: shade the land by elevation/depth",
+      "doc": "docs/spinner-and-toggle-commands.md#land"
+    },
+    "Terrain Load Mesh": {
+      "description": "Toggle: (re)load the land mesh from its topography source",
+      "doc": "docs/spinner-and-toggle-commands.md#land"
+    },
+    "Terrain Load Textures": {
+      "description": "Toggle: (re)load the land texture images",
+      "doc": "docs/spinner-and-toggle-commands.md#land"
+    },
+    "Terrain Skip Start": {
+      "description": "First row/column of the land grid to skip (for coarser previews)",
+      "doc": "docs/spinner-and-toggle-commands.md#land"
+    },
+    "Terrain Skip End": {
+      "description": "Last row/column of the land grid to skip",
+      "doc": "docs/spinner-and-toggle-commands.md#land"
+    },
+    "Terrain ColorScale Index": {
+      "description": "Colour-scale index used for land elevation shading",
+      "doc": "docs/spinner-and-toggle-commands.md#land"
+    },
+    "Terrain ColorScale Direction": {
+      "description": "Colour-scale direction (-2..2) for land elevation shading",
+      "doc": "docs/spinner-and-toggle-commands.md#land"
+    },
+    "Terrain ColorScale Factor": {
+      "description": "Colour-scale multiplier for land elevation shading",
+      "doc": "docs/spinner-and-toggle-commands.md#land"
+    },
+    "Faces Area ColorScale Index": {
+      "description": "Colour-scale index for face-area shading",
+      "doc": "docs/spinner-and-toggle-commands.md#land"
+    },
+    "Faces Area ColorScale Direction": {
+      "description": "Colour-scale direction for face-area shading",
+      "doc": "docs/spinner-and-toggle-commands.md#land"
+    },
+    "Faces Area ColorScale Factor": {
+      "description": "Colour-scale multiplier for face-area shading",
+      "doc": "docs/spinner-and-toggle-commands.md#land"
+    },
+    "Faces Phase Ratio ColorScale Index": {
+      "description": "Colour-scale index for face-phase-ratio shading",
+      "doc": "docs/spinner-and-toggle-commands.md#land"
+    },
+    "Faces Phase Ratio ColorScale Direction": {
+      "description": "Colour-scale direction for face-phase-ratio shading",
+      "doc": "docs/spinner-and-toggle-commands.md#land"
+    },
+    "Faces Phase Ratio ColorScale Factor": {
+      "description": "Colour-scale multiplier for face-phase-ratio shading",
+      "doc": "docs/spinner-and-toggle-commands.md#land"
+    },
+    "Sky Scenario Setting": {
+      "description": "1-4: sky rendering mode (clear/overcast/etc.)",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Sky3D Radius": {
+      "description": "Radius of the sky dome",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Sky3D Display Surface": {
+      "description": "Toggle: show the sky dome surface",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Sun3D Display Surface": {
+      "description": "Toggle: show the sun disc",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Sun3D Display Texture": {
+      "description": "Toggle: show the sun texture",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Sun3D Display Path": {
+      "description": "Toggle: show the sun's daily path",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Sun3D Display Pattern": {
+      "description": "Toggle: show the sun's annual pattern (analemma)",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Moon3D Display Surface": {
+      "description": "Toggle: show the moon",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Moon3D Display Texture": {
+      "description": "Toggle: show the moon texture",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Tropo3D Display Surface": {
+      "description": "Toggle: show the troposphere layer",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Tropo3D Display Texture": {
+      "description": "Toggle: show the troposphere texture",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Earth3D Display Surface": {
+      "description": "Toggle: show the Earth globe surface",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Earth3D Display Texture": {
+      "description": "Toggle: show the Earth globe texture",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Earth3D Level Of Detail": {
+      "description": "Level of detail (tile resolution) used for the Earth globe texture",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Celestial Magnification": {
+      "description": "Visual size multiplier for the sun/moon/planets",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Study Active ColorScale Index": {
+      "description": "Colour-scale index for active-surface impact shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Study Active ColorScale Direction": {
+      "description": "Colour-scale direction for active-surface impact shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Study Active ColorScale Factor": {
+      "description": "Colour-scale multiplier for active-surface impact shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Study Passive ColorScale Index": {
+      "description": "Colour-scale index for passive-surface impact shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Study Passive ColorScale Direction": {
+      "description": "Colour-scale direction for passive-surface impact shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Study Passive ColorScale Factor": {
+      "description": "Colour-scale multiplier for passive-surface impact shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Statistical Ranges ColorScale Index": {
+      "description": "Colour-scale index for sorted-value shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Statistical Ranges ColorScale Direction": {
+      "description": "Colour-scale direction for sorted-value shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Statistical Ranges ColorScale Factor": {
+      "description": "Colour-scale multiplier for sorted-value shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Probabilities ColorScale Index": {
+      "description": "Colour-scale index for probability shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Probabilities ColorScale Direction": {
+      "description": "Colour-scale direction for probability shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Probabilities ColorScale Factor": {
+      "description": "Colour-scale multiplier for probability shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Faces Active ColorScale Index": {
+      "description": "Colour-scale index for face shading, active side",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Faces Active ColorScale Direction": {
+      "description": "Colour-scale direction for face shading, active side",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Faces Active ColorScale Factor": {
+      "description": "Colour-scale multiplier for face shading, active side",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Faces Passive ColorScale Index": {
+      "description": "Colour-scale index for face shading, passive side",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Faces Passive ColorScale Direction": {
+      "description": "Colour-scale direction for face shading, passive side",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Faces Passive ColorScale Factor": {
+      "description": "Colour-scale multiplier for face shading, passive side",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Solids ColorScale Index": {
+      "description": "Colour-scale index for solid shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Solids ColorScale Direction": {
+      "description": "Colour-scale direction for solid shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Solids ColorScale Factor": {
+      "description": "Colour-scale multiplier for solid shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Sky3D Active ColorScale Index": {
+      "description": "Colour-scale index for the sky dome, active-side shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Sky3D Active ColorScale Direction": {
+      "description": "Colour-scale direction for the sky dome, active-side shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Sky3D Active ColorScale Factor": {
+      "description": "Colour-scale multiplier for the sky dome, active-side shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Sky3D Passive ColorScale Index": {
+      "description": "Colour-scale index for the sky dome, passive-side shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Sky3D Passive ColorScale Direction": {
+      "description": "Colour-scale direction for the sky dome, passive-side shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Sky3D Passive ColorScale Factor": {
+      "description": "Colour-scale multiplier for the sky dome, passive-side shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Sun3D Active ColorScale Index": {
+      "description": "Colour-scale index for the sun path, active-side shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Sun3D Active ColorScale Direction": {
+      "description": "Colour-scale direction for the sun path, active-side shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Sun3D Active ColorScale Factor": {
+      "description": "Colour-scale multiplier for the sun path, active-side shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Sun3D Passive ColorScale Index": {
+      "description": "Colour-scale index for the sun path, passive-side shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Sun3D Passive ColorScale Direction": {
+      "description": "Colour-scale direction for the sun path, passive-side shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Sun3D Passive ColorScale Factor": {
+      "description": "Colour-scale multiplier for the sun path, passive-side shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "WindFlows ColorScale Index": {
+      "description": "Colour-scale index for wind-flow shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "WindFlows ColorScale Direction": {
+      "description": "Colour-scale direction for wind-flow shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "WindFlows ColorScale Factor": {
+      "description": "Colour-scale multiplier for wind-flow shading",
+      "doc": "docs/spinner-and-toggle-commands.md#shading-colour-palettes"
+    },
+    "Current Data Source": {
+      "description": "Which loaded data source the impact analysis is computed from",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Impact Layer Index": {
+      "description": "Which impact statistic is shown: minimum, median, or maximum",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Impact Display Day": {
+      "description": "Which day (within the plotted range) is currently shown",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "SolidImpacts sectionType": {
+      "description": "Whether a solid-impact analysis section is active",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "SolarImpacts sectionType": {
+      "description": "Whether a solar-impact analysis section is active",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Solid Impacts Grade": {
+      "description": "Ground slope/grade used for solid-impact analysis",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Solid Impacts Power": {
+      "description": "Exponent applied when weighting solid-impact results",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Solid Impacts Process Sub Divisions": {
+      "description": "Number of subdivisions used when processing solid impacts",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Solid Impacts Position Step": {
+      "description": "Step size used when stepping through impact-analysis positions",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Solid Impacts RotX": {
+      "description": "Rotation of the current impact-analysis section",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Solid Impacts SizeX": {
+      "description": "Width (along local X) of the current impact-analysis section",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Solid Impacts SizeY": {
+      "description": "Height (along local Y) of the current impact-analysis section",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Solid Impacts X": {
+      "description": "X offset of the current impact-analysis section",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Solid Impacts Y": {
+      "description": "Y offset of the current impact-analysis section",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Solid Impacts Z": {
+      "description": "Z offset (elevation) of the current impact-analysis section",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Solid Impacts Wind Speed": {
+      "description": "Wind speed (m/s) used for wind-impact analysis",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Solid Impacts Wind Direction": {
+      "description": "Wind direction (degrees) used for wind-impact analysis",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Solid Impacts Display Lines": {
+      "description": "Toggle: show solid-impact analysis lines",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Probability Width Interval": {
+      "description": "Bucket size (hours) used when computing probability distributions",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Probability Height Interval": {
+      "description": "Number of buckets used when computing probability distributions",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Show Raw Lines": {
+      "description": "Toggle: include raw data in the plotted graph",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Show Probabilities": {
+      "description": "Toggle: include probability curves in the plotted graph",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Show Statistical Ranges": {
+      "description": "Toggle: include the sorted-value curve in the plotted graph",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Show Statistics": {
+      "description": "Toggle: include summary statistics in the plotted graph",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Raw Lines Exporter": {
+      "description": "Toggle: also export the raw data as an ASCII text file",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Probabilities Exporter": {
+      "description": "Toggle: also export the probability data as an ASCII text file",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Normal Lines Exporter": {
+      "description": "Toggle: also export the summary statistics as an ASCII text file",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Record Solar Analysis in JPG": {
+      "description": "Toggle: save each solar-analysis frame as a JPG",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Record Solid Impact in JPG": {
+      "description": "Toggle: save each solid-impact frame as a JPG",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Record Solid Impact In PDF": {
+      "description": "Toggle: save each solid-impact frame as a PDF",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Plot Layout Index": {
+      "description": "Layout preset used for the multi-panel diagram view (-3: project schedule/Gantt plot; -2/-1: YC-book-style annual cycle diagram; 0-8: weather/impact layouts)",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "Wind Roses Plane Size": {
+      "description": "Display scale of the wind-rose diagram",
+      "doc": "docs/spinner-and-toggle-commands.md#wind-roses-and-wind-flow"
+    },
+    "Wind Roses Image Resolution": {
+      "description": "Pixel resolution used when rendering the wind-rose image",
+      "doc": "docs/spinner-and-toggle-commands.md#wind-roses-and-wind-flow"
+    },
+    "Opacity Percentage": {
+      "description": "Opacity scale used when drawing the wind-rose diagram",
+      "doc": "docs/spinner-and-toggle-commands.md#wind-roses-and-wind-flow"
+    },
+    "WindFlows Display All": {
+      "description": "Toggle: show all wind-flow lines",
+      "doc": "docs/spinner-and-toggle-commands.md#wind-roses-and-wind-flow"
+    },
+    "Faces Display All": {
+      "description": "Toggle: show all faces",
+      "doc": "docs/spinner-and-toggle-commands.md#other-display--toggles"
+    },
+    "Solids Display All": {
+      "description": "Toggle: show all solids",
+      "doc": "docs/spinner-and-toggle-commands.md#other-display--toggles"
+    },
+    "Model1Ds Display All": {
+      "description": "Toggle: show all 1D models (trees, poles, etc.)",
+      "doc": "docs/spinner-and-toggle-commands.md#other-display--toggles"
+    },
+    "Model1Ds Display Leaves": {
+      "description": "Toggle: show leaves on 1D tree models",
+      "doc": "docs/spinner-and-toggle-commands.md#other-display--toggles"
+    },
+    "Model2Ds Display All": {
+      "description": "Toggle: show all 2D models",
+      "doc": "docs/spinner-and-toggle-commands.md#other-display--toggles"
+    },
+    "Polylines Display All": {
+      "description": "Toggle: show all polylines",
+      "doc": "docs/spinner-and-toggle-commands.md#other-display--toggles"
+    },
+    "Sections Display All": {
+      "description": "Toggle: show all sections",
+      "doc": "docs/spinner-and-toggle-commands.md#other-display--toggles"
+    },
+    "Cameras Display All": {
+      "description": "Toggle: show all saved cameras",
+      "doc": "docs/spinner-and-toggle-commands.md#other-display--toggles"
+    },
+    "World Scale": {
+      "description": "Overall display scale applied to placed objects",
+      "doc": "docs/spinner-and-toggle-commands.md#miscellaneous"
+    },
+    "Face To Section Lift": {
+      "description": "How far a face-converted section is lifted off its source face's plane",
+      "doc": "docs/spinner-and-toggle-commands.md#miscellaneous"
+    },
+    "Interpolation Weight": {
+      "description": "Weight applied when interpolating between data points",
+      "doc": "docs/spinner-and-toggle-commands.md#miscellaneous"
+    },
+    "Develop Layer Angle Inclination": {
+      "description": "Inclination angle (degrees) used for solid-impact analysis",
+      "doc": "docs/spinner-and-toggle-commands.md#miscellaneous"
+    },
+    "Develop Layer Angle Orientation": {
+      "description": "Orientation angle (degrees) used for solid-impact analysis",
+      "doc": "docs/spinner-and-toggle-commands.md#miscellaneous"
+    },
+    "Vertical Unit Scale": {
+      "description": "Selected solid's impact-analysis scale factor",
+      "doc": "docs/spinner-and-toggle-commands.md#miscellaneous"
+    },
+    "Add To Last Group": {
+      "description": "Toggle: add newly created objects to the most recently used group",
+      "doc": "docs/spinner-and-toggle-commands.md#miscellaneous"
+    },
+    "Develop Layer Option": {
+      "description": "(developer/debug option)",
+      "doc": "docs/spinner-and-toggle-commands.md#developerdebug"
+    },
+    "Develop Layer Interval": {
+      "description": "(developer/debug option)",
+      "doc": "docs/spinner-and-toggle-commands.md#developerdebug"
+    },
+    "Creator Layer": {
+      "description": "Default layer assigned to new objects.",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Material": {
+      "description": "Default material index for new objects (-1 = none).",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Visibility": {
+      "description": "Default visibility (-1/0/1) assigned to new faces.",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Creator Tessellation": {
+      "description": "Default tessellation level applied to new faces.",
+      "doc": "docs/spinner-and-toggle-commands.md#new-object-defaults-3d-create"
+    },
+    "Terrain displayTessellation": {
+      "description": "Tessellation-display mode for the land surface.",
+      "doc": "docs/spinner-and-toggle-commands.md#land"
+    },
+    "Sky3D displayTessellation": {
+      "description": "Tessellation-display mode for the sky dome.",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Sun3D Fit In Sky Dome": {
+      "description": "Toggle: scale the sun path/pattern to fit inside the sky dome.",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "Moon3D Fit In Sky Dome": {
+      "description": "Toggle: scale the moon to fit inside the sky dome.",
+      "doc": "docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere"
+    },
+    "SolidImpacts displayPoints": {
+      "description": "Toggle: show solid-impact analysis points.",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "SolidImpacts displayImage": {
+      "description": "Toggle: show the rendered solid-impact image.",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "SolarImpacts displayImage": {
+      "description": "Toggle: show the rendered solar-impact image.",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
+    "WindRoses displayImage": {
+      "description": "Toggle: show the rendered wind-rose image.",
+      "doc": "docs/spinner-and-toggle-commands.md#wind-roses-and-wind-flow"
     }
   }
 }
