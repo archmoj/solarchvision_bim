@@ -772,24 +772,41 @@ Display All Viewports
 # the ENLARGE3D capture just above was, so the building (unchanged
 # camera distance from the "S.E." rotation earlier) reads much
 # smaller here too - same world-space camera position, fewer screen
-# pixels to show it in. "+MoveTowardsSelection -1.5" (move_3DViewport_
-# towards_Selection(), viewport3D.pde: newDistance = pow(2, 0.5*-1.5)
-# ~= 0.35 * oldDistance) moves the camera most of the way towards
-# Select3D's pivot - still whatever was last selected (the Activity-7
-# tree placements, "Select All Model1Ds" above), close enough to the
-# building for this purpose - bringing the building right up close in
-# this smaller pane. ("Select All Groups" first, to re-centre the
-# pivot on the whole building, was tried here and rejected: its
-# bounding box also pulls in Activity 0's full-site lawn, pushing the
-# pivot down near grade instead of the building's middle, and a move
-# sized for that off-centre pivot drove the camera into the ground/
-# water instead of towards the building. A single "-2" (0.5x) call,
-# or two chained "-1" calls to the same effect, was also tried and
-# rejected: using this same tree-placement pivot, it clips the camera
-# partway into the building/ground instead of framing it whole; -1.5
-# is the closer value found to still keep the whole building in
-# frame.)
-+MoveTowardsSelection -1.5
+# pixels to show it in. This used to be patched with a flat
+# "+MoveTowardsSelection -1.5" - a magic-number camera move that, on
+# inspection (Preflight probing plus a direct read of
+# Select Model1Ds nothing above, extraCommands.pde), turned out to be
+# moving towards the world origin by accident rather than the
+# building: "nothing" clears Select3D's ENTIRE selection, not just
+# Model1Ds, so there was nothing left for Select3D's pivot to be by
+# the time that move ran. It also wasn't a reliable lever for this
+# shot's orthographic zoom in the first place - image coordinates
+# moved the wrong way, non-monotonically, as the move amount grew,
+# making -1.5 a value that merely happened to look right here rather
+# than one derived from anything.
+#
+# Fixed properly instead: select exactly the building's own Groups -
+# every Box/Cylinder created and "Select Groups"/"Select last"/
+# "Link Current Selection"-ed to an Activity above, lines 199+ - and
+# fit the current (unchanged "S.E.") camera to that selection.
+# "Select Groups All" does NOT pull in Activity 0's site lawn (the
+# very first Mesh4 above, linked to its Activity via a FACE selection,
+# never wrapped into a Group) or the decorative trees/people planted
+# below this point (Model1Ds, a different category entirely) - probed
+# directly via Preflight, its selected-vertex world bounds land
+# squarely on the building's own footprint and height, nothing wider.
+# "Zoom to Fit Selection" (viewport3D.pde) then solves this viewport's
+# own zoom field directly from that selection and the CURRENT eye
+# position/rotation - no camera move, no magic number, self-correcting
+# if the building's own geometry ever changes - leaving a touch more
+# margin than the old hand-tuned value but never clipping the building
+# whichever way its footprint happens to face the "S.E." camera.
+# "Select Model1Ds nothing" right after clears the Groups selection
+# again so the capture below shows the Phase-Ratio shading, not a
+# selection highlight on the building.
+Select Groups All
+Zoom to Fit Selection
+Select Model1Ds nothing
 
 # The pane-layout switch and camera move above only actually redraw
 # on their own next frame - a divider here, same reasoning as every
