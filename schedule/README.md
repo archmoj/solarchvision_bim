@@ -12,8 +12,8 @@ construction, and operation lifecycle, rather than handing it off
 between separate tools at each stage.
 
 That's the point of this document: not an exhaustive command list (see
-the [command reference](../command/README.md)'s own "Schedule" section
-for every command and option in full), but the handful of places where
+the [command reference](../command/docs/schedule.md) for every command
+and option in full), but the handful of places where
 bringing these layers into one model actually buys you something new.
 
 ## The base model
