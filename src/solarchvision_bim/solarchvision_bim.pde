@@ -89,6 +89,7 @@ void setup () {
   STUDY = new STUDY();
 
   update_input_folders();
+  loadCommandDescriptions();
 
   draw_frame_icon();
 

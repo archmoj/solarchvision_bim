@@ -71,6 +71,71 @@ String Folder_Trees;
 
 String Folder_Import;
 
+String Folder_Command;
+// Parsed "commands" object of command/commands.json, keyed by each
+// command's exact registered name (see that file's own "$comment").
+// Null whenever the file is missing, unreadable, or malformed - every
+// caller (today, just uiMenuBar.pde's drawChildRow()/showMenuItemHint(),
+// for its optional hover hint) must tolerate that and show nothing, the
+// same as a command that was never seeded with a "summary" to begin
+// with. Loaded once at startup; this is read-only reference data, never
+// written back, so there's nothing to reload later the way a project's
+// own folders are.
+JSONObject commandDescriptions;
+
+// Same BaseFolder-relative lookup update_input_folders() uses for
+// Folder_Input just below - command/ sits at the same level as input/
+// (both siblings of src/), so the already-resolved BaseFolder already
+// gets both right, in a source checkout and in a packaged dist/ build
+// alike (locateBaseFolder()'s own walk-up just finds "input" higher up
+// in a packaged build, carrying command/ along with it since they're
+// siblings).
+void loadCommandDescriptions () {
+  Folder_Command = BaseFolder + "/command";
+
+  // Same try/catch as importGeojson.pde's own loadJSONObject() call -
+  // loadJSONObject() returns null for a missing/unreadable file, but
+  // throws straight out of its own parser for a syntax error instead,
+  // so only the try/catch covers every bad-input case consistently.
+  JSONObject root = null;
+  try {
+    root = loadJSONObject(Folder_Command + "/commands.json");
+  }
+  catch (Exception e) {
+    root = null;
+  }
+
+  commandDescriptions = null;
+  if (root != null) {
+    try {
+      commandDescriptions = root.getJSONObject("commands");
+    }
+    catch (Exception e) {
+      commandDescriptions = null;
+    }
+  }
+}
+
+// Returns the one-line "summary" for a registered command name (exact
+// case - commands.json's keys are case-sensitive, matching
+// scripts/extract_command_names.py's own output), or null if
+// commandDescriptions didn't load, the name isn't in it, or that entry
+// has no "summary". Never throws - callers (today, just the menu hover
+// hint) are already expected to show nothing for the many labels that
+// were never meant to resolve here (dynamically-numbered buttons like
+// "3D-model 3"/"Layout 2", or a composite label built from fragments).
+String lookupCommandSummary (String registeredName) {
+  if (commandDescriptions == null || registeredName == null) return null;
+  try {
+    if (!commandDescriptions.hasKey(registeredName)) return null;
+    JSONObject entry = commandDescriptions.getJSONObject(registeredName);
+    return entry.hasKey("summary") ? entry.getString("summary") : null;
+  }
+  catch (Exception e) {
+    return null;
+  }
+}
+
 void update_input_folders () {
   Folder_Input = BaseFolder + "/input";
 

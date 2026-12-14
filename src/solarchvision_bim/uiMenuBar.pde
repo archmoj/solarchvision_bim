@@ -22,6 +22,68 @@ class UI_menuBar {
   boolean altHeld = false;
 
   // ---------------------------------------------------------------------
+  // Hover hint (optional one-line commands.json summary shown in the
+  // console bar's own hint line while hovering an open dropdown's row -
+  // see showMenuItemHint()/clearMenuItemHintIfShown() below)
+  // ---------------------------------------------------------------------
+
+  // The label last looked up, so repeated hover over the same unchanged
+  // row (many sub-pixel mouse moves) doesn't keep re-drawing/re-looking-
+  // up every frame. Reset to null (not just the shown flag below)
+  // whenever the hint is cleared, so hovering back onto that exact same
+  // row right afterward is treated as a fresh lookup, not skipped as
+  // "unchanged".
+  private String lastHoveredHintLabel = null;
+
+  // True only while OUR hint - not some unrelated real command's own
+  // directive line (runScript.pde's COMMAND_HEAD echo, or its own
+  // no-args usage hint) - is the one currently drawn there, so leaving
+  // hover/closing the dropdown only ever clears a hint we put up
+  // ourselves, never clobbers a real command's line that happened to
+  // already be showing when hover began.
+  private boolean hintCurrentlyShown = false;
+
+  // Called from drawChildRow() whenever the mouse is over that exact
+  // row. Looks up label's own commands.json summary (lookupCommandSummary(),
+  // updateFolders.pde) and shows it in the console bar's hint-colored
+  // directive line (UI_consoleBar.drawDirective(txt, false) - the same
+  // red "hint" bucket runScript.pde's own no-args usage hint uses, not
+  // the blue "command ran" one), same as a plain drawDirective() call
+  // elsewhere - no .revise() here: draw_UI_layers() always draws
+  // UI_menuBar before UI_consoleBar within one frame, so calling
+  // UI_consoleBar.revise() here would just have UI_consoleBar.draw()
+  // immediately repaint over (erase) the hint this same frame.
+  // Per the user's own call: silent (no fallback text) for the many
+  // labels with no matching entry - dynamically-numbered buttons
+  // ("3D-model 3", "Layout 2", ...) and composite/fragment strings were
+  // never meant to resolve here.
+  void showMenuItemHint (String label) {
+    if (label == null || label.equals(this.lastHoveredHintLabel)) return;
+    this.lastHoveredHintLabel = label;
+
+    String summary = lookupCommandSummary(label);
+    if (summary != null && !summary.equals("")) {
+      UI_consoleBar.drawDirective(summary, false);
+      this.hintCurrentlyShown = true;
+    } else {
+      this.clearMenuItemHintIfShown();
+    }
+  }
+
+  // Blanks the console bar's hint line (UI_consoleBar.drawEmptyDirective(),
+  // the same call solarchvision_bim.pde's own startup clear uses) - but
+  // only if hintCurrentlyShown says it's actually our own hint showing,
+  // never a real command's own directive line. Called whenever hover
+  // leaves every row of an open dropdown (drawChildMenu(), below) and
+  // whenever the dropdown closes entirely (deselect(), below).
+  void clearMenuItemHintIfShown () {
+    if (this.hintCurrentlyShown) {
+      UI_consoleBar.drawEmptyDirective();
+      this.hintCurrentlyShown = false;
+    }
+  }
+
+  // ---------------------------------------------------------------------
   // Layout constants
   // ---------------------------------------------------------------------
 
@@ -1395,8 +1457,21 @@ class UI_menuBar {
       boxX = cx + currentParentWidth - widthChildren;
     }
 
+    // Tracks whether any row's own hover check (inside drawChildRow(),
+    // below) fired this pass - if none did (mouse is over the dropdown's
+    // own border/background, or has moved off it since the last pass),
+    // any hint we were showing for a previously-hovered row is now
+    // stale, so clear it. drawChildRow() itself can't tell "no row was
+    // hovered" on its own - each call only knows about its own one row.
+    boolean anyRowHoveredThisPass = false;
     for (int j = 1; j < this.Items[i].length; j++) {
-      drawChildRow(i, j, boxX, cy, cr, widthChildren);
+      if (drawChildRow(i, j, boxX, cy, cr, widthChildren)) {
+        anyRowHoveredThisPass = true;
+      }
+    }
+    if (!anyRowHoveredThisPass) {
+      this.clearMenuItemHintIfShown();
+      this.lastHoveredHintLabel = null;
     }
   }
 
@@ -1418,7 +1493,10 @@ class UI_menuBar {
   // already stripped every divider out of this.Items, so there's no
   // divider case to handle here at all, and every row costs exactly the
   // same, uniform height.
-  void drawChildRow(int i, int j, float cx, float cy, float cr, float widthChildren) {
+  // Returns whether this row is the one currently hovered - drawChildMenu()
+  // (above) uses that to know when NO row was hovered this pass, so it
+  // can clear a stale hint.
+  boolean drawChildRow(int i, int j, float cx, float cy, float cr, float widthChildren) {
     float rowTop = cy - cr + pixel_A + (j - 1) * pixel_A * CHILD_ROW_HEIGHT_FACTOR;
     float rowHeight = pixel_A * CHILD_ROW_HEIGHT_FACTOR;
 
@@ -1432,6 +1510,7 @@ class UI_menuBar {
 
     if (isHovered) {
       this.selected_child = j;
+      this.showMenuItemHint(label);
     }
 
     // highlight the selected row whether it was selected by mouse or keyboard
@@ -1518,6 +1597,8 @@ class UI_menuBar {
       strokeWeight(0);
       noStroke();
     }
+
+    return isHovered;
   }
 
   // ---------------------------------------------------------------------
@@ -1736,6 +1817,16 @@ class UI_menuBar {
     this.selected_child = 0;
     this.keyboardNavigated = false;
     this.revise();
+
+    // Not a call to clearMenuItemHintIfShown(): the image(pre_screen, ...)
+    // restore just above already repaints the console bar's own region
+    // back to whatever it looked like before this dropdown opened (the
+    // snapshot is taken before any hint of ours could have been drawn),
+    // so the pixels are already right - this just resets our own
+    // bookkeeping to match, so the next dropdown's first hover is
+    // treated as a fresh lookup rather than "unchanged" or "still shown".
+    this.lastHoveredHintLabel = null;
+    this.hintCurrentlyShown = false;
 
     deselecting = true;
     this.draw();
