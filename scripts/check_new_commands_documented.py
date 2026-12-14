@@ -5,11 +5,11 @@ command/commands.json yet.
 This is the forward-looking half of the coverage policy (the other
 half is scripts/check_command_coverage.py, which only ever fails on
 drift, never on incompleteness). command/commands.json currently
-describes a small fraction of the ~1,355 commands that exist today -
-backfilling that is a separate, ongoing job - but a command added
+describes most, but not all, of the ~1,355 commands that exist today -
+backfilling the rest is a separate, ongoing job - but a command added
 *after* this check started running has no such excuse: whoever adds
 it is right there in the same PR, in the best position anyone will
-ever be to write its one-line description. The point isn't retroactive
+ever be to write its one-line summary. The point isn't retroactive
 completeness; it's not making the backlog bigger.
 
 How "added since <base>" is found: scripts/extract_command_names.py's
@@ -18,7 +18,7 @@ once against <base>'s own copy of each source file, fetched with
 `git show <base>:path` rather than checking out a second worktree.
 Newly added means present at HEAD and absent at <base> - a rename
 shows up as one addition and one removal, which is intentionally
-treated as "new" here: the old name's description (if any) doesn't
+treated as "new" here: the old name's summary (if any) doesn't
 carry over automatically, since the command's own name is part of
 what commands.json records.
 
@@ -106,7 +106,7 @@ def main():
             kind = head_live[name]["kind"]
             loc = head_live[name]["locations"][0]
             print(f"  - {name!r} ({kind}, {loc})")
-        print("\nConsider adding a one-line description for each to command/commands.json "
+        print("\nConsider adding a one-line summary for each to command/commands.json "
               "while you're already the one who knows what it does.")
     else:
         print("All of them already have a command/commands.json entry.")

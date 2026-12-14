@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Report how much of the live command surface command/commands.json
 covers, and fail only on drift - a described command that no longer
-exists in source (renamed or removed, and the description just never
+exists in source (renamed or removed, and the summary just never
 got updated or deleted).
 
 This is deliberately NOT a completeness gate: command/commands.json is
 seeded incrementally (see its own "$comment" field), so most commands
 having no entry yet is the expected, current state, not a bug. A
-missing description is reported for visibility, never failed on. A
+missing summary is reported for visibility, never failed on. A
 *stale* one - a key in command/commands.json that scripts/
 extract_command_names.py can no longer find in source at all - is
 failed on, the same "regenerate and diff, fail only on mismatch" shape
@@ -58,7 +58,7 @@ def main():
 
     pct = 100.0 * len(covered) / len(live_names) if live_names else 0.0
 
-    print(f"{len(covered)} / {len(live_names)} commands have a description ({pct:.1f}%)")
+    print(f"{len(covered)} / {len(live_names)} commands have a summary ({pct:.1f}%)")
     print(f"{len(missing)} commands have no entry yet (not a failure - see command/commands.json's own comment)")
 
     if stale:

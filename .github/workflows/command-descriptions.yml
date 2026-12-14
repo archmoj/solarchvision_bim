@@ -1,6 +1,6 @@
 name: command/commands.json coverage and drift
 
-# command/commands.json holds one-line descriptions for a subset of the
+# command/commands.json holds one-line summaries for a subset of the
 # ~1,355 commands actually registered in source (see scripts/
 # extract_command_names.py's own header comment for how that number is
 # found, and why it's bigger than a naive grep over actions.pde alone
@@ -9,7 +9,7 @@ name: command/commands.json coverage and drift
 # never fails for incompleteness. It fails only when an entry in
 # command/commands.json names a command that scripts/
 # extract_command_names.py can no longer find in source at all: that's
-# unambiguous drift (a rename or removal the description was never
+# unambiguous drift (a rename or removal the summary was never
 # updated for), not a documentation gap.
 #
 # The coverage percentage is still worth seeing on every run even when
@@ -19,7 +19,7 @@ name: command/commands.json coverage and drift
 # diffs the live command list against this push's/PR's base commit and
 # flags any newly-added command with no command/commands.json entry.
 # This is the forward-looking half of the policy - it's what actually
-# stops the backlog from growing, without demanding the existing ~1,330
+# stops the backlog from growing, without demanding the remaining
 # undescribed commands get backfilled first. It's informational only
 # (not --strict) for now; see that script's own header comment for why
 # this isn't a hard gate yet.
@@ -63,7 +63,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$exit_code"
 
-      - name: Report any newly-added commands with no description yet
+      - name: Report any newly-added commands with no summary yet
         if: always()
         env:
           # PR: diff against the PR's base commit. Plain push: diff
