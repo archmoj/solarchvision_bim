@@ -8,6 +8,82 @@ class UI_consoleBar {
   int editCursor = 0;
   String editText = "";
 
+  // Ghost-text completion (optional): the REMAINDER of the shortest
+  // registered command name (updateFolders.pde's commandDescriptions -
+  // same source the menu/toolbar hover hints already use) that starts
+  // with editText, case-insensitively - i.e. what would need to be
+  // appended to editText to complete it, not the full name. Null/empty
+  // whenever there's nothing to suggest. Recomputed by
+  // computeGhostSuggestion() at the end of every dispatchEditKey() call,
+  // so it's always in step with the current editText/editCursor by the
+  // time draw() or a Tab press next looks at it - never cleared
+  // separately on exiting typing mode, because both draw() (gated on
+  // typeUserCommand==1) and acceptGhostSuggestionIfAny() (checks
+  // typeUserCommand itself) already refuse to show or accept a stale
+  // value while idle.
+  String ghostSuggestionRemainder = null;
+
+  // Recomputes ghostSuggestionRemainder for the current editText/
+  // editCursor. Only suggests completing the word being typed from the
+  // very start of the line - this app's commands are always typed as
+  // the first token, and only while the cursor sits at the very end of
+  // what's been typed (mid-line ghost text - as if the "rest" still
+  // followed contiguously after an edit elsewhere in the line - would
+  // misrepresent what Tab is about to insert). Picks the SHORTEST
+  // matching registered name (the user's own call for breaking a tie
+  // like ROTATE vs. ROTATEX/ROTATEY/ROTATEZ) that is strictly longer
+  // than editText - an exact full match needs no suggestion. Silent
+  // (null) if commandDescriptions never loaded, same policy as every
+  // other commandDescriptions lookup in this codebase.
+  void computeGhostSuggestion () {
+    this.ghostSuggestionRemainder = null;
+
+    if (commandDescriptions == null) return;
+    if (this.editText.equals("")) return;
+    if (this.editCursor != this.editText.length()) return;
+
+    String typedLower = this.editText.toLowerCase();
+    String bestMatch = null;
+
+    for (Object keyObj : commandDescriptions.keys()) {
+      String candidate = keyObj.toString();
+      if (
+        (candidate.length() > typedLower.length()) &&
+        candidate.toLowerCase().startsWith(typedLower) &&
+        ((bestMatch == null) || (candidate.length() < bestMatch.length()))
+      ) {
+        bestMatch = candidate;
+      }
+    }
+
+    if (bestMatch != null) {
+      this.ghostSuggestionRemainder = bestMatch.substring(this.editText.length());
+    }
+  }
+
+  // Accepts the current ghost suggestion, if there is one, into
+  // editText - called from solarchvision_bim.pde's own Tab handling,
+  // BEFORE its existing "toggle typeUserCommand" behavior, so Tab only
+  // takes over for completion while there's actually something to
+  // complete; every other Tab press (opening/closing the command bar
+  // when nothing's suggested) is untouched. Returns false (nothing
+  // accepted - caller falls through to its own existing behavior)
+  // whenever typing isn't even active (typeUserCommand != 1, checked
+  // here rather than by clearing ghostSuggestionRemainder on every exit
+  // path, of which there are several - extraCommands.pde, mouseClicked.pde,
+  // and solarchvision_bim.pde's own Esc handling) or there's nothing to
+  // accept.
+  boolean acceptGhostSuggestionIfAny () {
+    if (typeUserCommand != 1) return false;
+    if (this.ghostSuggestionRemainder == null || this.ghostSuggestionRemainder.equals("")) return false;
+
+    this.editText += this.ghostSuggestionRemainder;
+    this.editCursor = this.editText.length();
+    this.ghostSuggestionRemainder = null;
+    this.revise();
+    return true;
+  }
+
   ArrayList<String> allCommands = new ArrayList<String>(Arrays.asList("Command Input:", ""));
 
   void emptyCommands() {
@@ -107,6 +183,21 @@ class UI_consoleBar {
                 offset += textWidth(txt_2); // measure previous text
                 fill(255);
                 text(txt_3, offset + x, y);
+              }
+              else if (
+                (n == this.allCommands.size() - 1) &&
+                (this.ghostSuggestionRemainder != null) &&
+                !this.ghostSuggestionRemainder.equals("")
+              ) {
+                // Ghost-text completion (computeGhostSuggestion(), above) -
+                // only ever reaches here when txt_3 is empty, i.e. the
+                // cursor sits at the very end of what's typed, same
+                // condition computeGhostSuggestion() itself requires -
+                // dimmed so it reads as a suggestion, not already-typed
+                // text.
+                offset += textWidth(txt_2); // measure previous text
+                fill(160);
+                text(this.ghostSuggestionRemainder, offset + x, y);
               }
             }
           }
@@ -357,6 +448,7 @@ class UI_consoleBar {
       }
     }
 
+    this.computeGhostSuggestion();
     this.revise();
   }
 

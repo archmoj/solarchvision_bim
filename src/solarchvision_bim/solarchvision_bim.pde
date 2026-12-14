@@ -514,8 +514,17 @@ void keyPressed (KeyEvent e) {
 
             case TAB:
               if ((e.isShiftDown() != true) && !UI_rollout.isEditingSpinner()) {
-                typeUserCommand = (typeUserCommand + 1) % 2;
-                UI_consoleBar.revise();
+                // Ghost-text completion (uiConsoleBar.pde's
+                // computeGhostSuggestion()/acceptGhostSuggestionIfAny())
+                // gets first claim on Tab: if there's an active
+                // suggestion to accept, do that and stop there -
+                // otherwise fall through to this case's own original
+                // behavior (toggle whether the command bar is shown at
+                // all), completely unchanged.
+                if (!UI_consoleBar.acceptGhostSuggestionIfAny()) {
+                  typeUserCommand = (typeUserCommand + 1) % 2;
+                  UI_consoleBar.revise();
+                }
               }
               break;
           }
