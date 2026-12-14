@@ -1,6 +1,5 @@
 {
   "$comment": "One-line descriptions for a subset of the command surface listed in command/docs/*.md, keyed by the exact registered name (case-sensitive, matching scripts/extract_command_names.py's own output). This is seeded incrementally, not meant to be complete yet - see scripts/check_command_coverage.py's own header comment for the policy (coverage gaps are fine; a 'stale' entry naming a command that no longer exists is not). A command-kind entry (SELECT, DELETE, ...) dispatches a whole family of sub-arguments through one switch-case, so its description covers the family, not one specific invocation; an action-kind entry is a single fixed-name menu action or spinner/toggle command. Commands live under the top-level \"commands\" key, not at the top level, so this comment (and any other future metadata key) is never mistaken for a command name by the coverage checker.",
-
   "commands": {
     "PREFLIGHT": {
       "description": "Reports, as JSON, what a pure camera-movement command would do to the current selection's screen-space vertices, then restores the camera exactly - for diagnosing/tuning a camera move numerically before committing to a real render.",
@@ -93,6 +92,198 @@
     "End Day": {
       "description": "Number of days included in the impact plot (1 to 365).",
       "doc": "docs/spinner-and-toggle-commands.md#analysis-window"
+    },
+    "NEW": {
+      "description": "Starts a new, empty project.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "OPEN": {
+      "description": "Opens a previously saved project.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "HOLD": {
+      "description": "Holds (snapshots) the current scene state for later Fetch.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "FETCH": {
+      "description": "Restores the scene state previously saved with Hold.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "IMPORT.OBJ": {
+      "description": "Imports geometry from a Wavefront .obj file.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "IMPORT.GBXML": {
+      "description": "Imports building geometry from a gbXML (.xml) file.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "IMPORT.IFC": {
+      "description": "Imports building geometry from an IFC (.ifc) file.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "IMPORT.DAE": {
+      "description": "Imports geometry from a COLLADA (.dae) file.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "IMPORT.DXF": {
+      "description": "Imports drafting geometry from an AutoCAD DXF (.dxf) file.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "IMPORT.GLB": {
+      "description": "Imports geometry from a binary glTF (.glb) file.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "IMPORT.PLY": {
+      "description": "Imports a mesh from a Stanford PLY (.ply) file.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "IMPORT.LAS": {
+      "description": "Imports a LAS point cloud, meshed into a surface by default.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "IMPORT.STL": {
+      "description": "Imports a triangle mesh from an STL (.stl) file.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "IMPORT.GEOJSON": {
+      "description": "Imports GeoJSON features, projected into the project's local site coordinates.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "IMPORT.TOPOJSON": {
+      "description": "Imports TopoJSON features, decoded into the same geometry GeoJSON import handles.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "IMPORT.KML": {
+      "description": "Imports Placemark geometry from a plain (unzipped) KML file.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "IMPORT.CITYGML": {
+      "description": "Imports building geometry from a CityGML (.gml) file.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "IMPORT.SHAPEFILE": {
+      "description": "Imports an ESRI Shapefile (.shp), with its sibling .dbf and .prj read automatically.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "IMPORT.SVG": {
+      "description": "Imports flat 2D shapes from an SVG (.svg) file.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "IMPORT.P6XML": {
+      "description": "Imports a Primavera P6 Project Export XML (PMXML) schedule: WBS, activities, and relationships.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "EXPORT.OBJ": {
+      "description": "Exports the scene in Wavefront .obj format.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "EXPORT.OBJ.TIMESERIES": {
+      "description": "Exports the scene to multiple .obj files, one per hour, across a time series.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "EXPORT.OBJ.DATESERIES": {
+      "description": "Exports the scene to multiple .obj files, one per day, across a date series.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "EXPORT.LAS": {
+      "description": "Exports every point in the scene as a LAS point cloud (geometry only).",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "EXPORT.RAD": {
+      "description": "Exports the scene in Radiance .rad format.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "EXPORT.SCR": {
+      "description": "Exports the scene as an AutoCAD .scr script.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "EXPORT.DXF": {
+      "description": "Exports the scene in AutoCAD DXF (.dxf) format.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "EXPORT.STL": {
+      "description": "Exports the scene as an ASCII STL (.stl) file, triangulating any larger faces.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "EXPORT.PLY": {
+      "description": "Exports the scene as an ASCII Stanford PLY (.ply) file with a shared vertex table.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "EXPORT.GEOJSON": {
+      "description": "Exports visible faces and polylines as GeoJSON Polygon/LineString features.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "EXPORT.KML": {
+      "description": "Exports visible faces and polylines as KML Placemarks.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "EXPORT.CITYGML": {
+      "description": "Exports every visible face as its own CityGML building.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "EXPORT.SHAPEFILE": {
+      "description": "Exports visible faces and polylines as an ESRI Shapefile (.shp) with companion files.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "EXPORT.TOPOJSON": {
+      "description": "Exports visible faces and polylines as TopoJSON geometry objects.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "EXPORT.P6XML": {
+      "description": "Exports the WBS hierarchy, activities, and relationships as a Primavera P6 PMXML file.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "EXPORT.EPHEMERIS.UTC": {
+      "description": "Exports a UTC time series of computed Sun, Moon, planet, and star positions to an ephemeris XML file.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "RUN.STAMP": {
+      "description": "Overrides RunStamp, the timestamp folded into session folder names, with a given value.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "RUN.NOW": {
+      "description": "Overrides the simulated \"current\" date/time used by time-dependent checks.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "REC.PNG": {
+      "description": "Records a screenshot of the current frame in .png format.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "REC.JPG": {
+      "description": "Records a screenshot of the current frame in .jpg format.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "REC.TIF": {
+      "description": "Records a screenshot of the current frame in .tif format.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "REC.BMP": {
+      "description": "Records a screenshot of the current frame in .bmp format.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "EXIT": {
+      "description": "Exits the command console.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "QUIT": {
+      "description": "Exits the software.",
+      "doc": "docs/core-commands.md#file-and-session"
+    },
+    "SETLAT": {
+      "description": "Sets the project location's latitude and moves the selected weather station there.",
+      "doc": "docs/core-commands.md#location"
+    },
+    "SETLON": {
+      "description": "Sets the project location's longitude and moves the selected weather station there.",
+      "doc": "docs/core-commands.md#location"
+    },
+    "SETLONLAT": {
+      "description": "Sets longitude then latitude at once (longitude-first argument order).",
+      "doc": "docs/core-commands.md#location"
+    },
+    "SETLATLON": {
+      "description": "Sets latitude then longitude at once (latitude-first argument order).",
+      "doc": "docs/core-commands.md#location"
     }
   }
 }
