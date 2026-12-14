@@ -3372,6 +3372,434 @@
     "Reassign Resolution": {
       "description": "Writes a new resolution directly to every currently selected object of a single category.",
       "doc": "docs/other-menu-commands.md#reassign-typed-value-property-edits"
+    },
+    "+PANVIEW": {
+      "description": "Pans the viewport by a drag delta (dx, dy), fired continuously during a mouse drag.",
+      "doc": "docs/other-menu-commands.md#drag-based-view-navigation"
+    },
+    "+PANVIEWX": {
+      "description": "Pans the viewport horizontally by a drag delta, fired continuously during a mouse drag.",
+      "doc": "docs/other-menu-commands.md#drag-based-view-navigation"
+    },
+    "+PANVIEWY": {
+      "description": "Pans the viewport vertically by a drag delta, fired continuously during a mouse drag.",
+      "doc": "docs/other-menu-commands.md#drag-based-view-navigation"
+    },
+    "+TURNTARGET": {
+      "description": "Turns the camera target by a drag delta (dx, dy), fired continuously during a mouse drag.",
+      "doc": "docs/other-menu-commands.md#drag-based-view-navigation"
+    },
+    "+TURNTARGETZ": {
+      "description": "Turns the camera target around Z by a drag delta, fired continuously during a mouse drag.",
+      "doc": "docs/other-menu-commands.md#drag-based-view-navigation"
+    },
+    "+TURNTARGETX": {
+      "description": "Turns the camera target around X by a drag delta, fired continuously during a mouse drag.",
+      "doc": "docs/other-menu-commands.md#drag-based-view-navigation"
+    },
+    "+ORBITSELECTIONXY": {
+      "description": "Orbits the camera around the selection in XY by a drag delta, fired continuously during a mouse drag.",
+      "doc": "docs/other-menu-commands.md#drag-based-view-navigation"
+    },
+    "+ORBITSELECTIONZ": {
+      "description": "Orbits the camera around the selection in Z by a drag delta, fired continuously during a mouse drag.",
+      "doc": "docs/other-menu-commands.md#drag-based-view-navigation"
+    },
+    "+ORBITSELECTION": {
+      "description": "Orbits the camera around the selection by a drag delta (dx, dy), fired continuously during a mouse drag.",
+      "doc": "docs/other-menu-commands.md#drag-based-view-navigation"
+    },
+    "+ORBITLAND": {
+      "description": "Orbits the camera around the land by a drag delta, fired continuously during a mouse drag.",
+      "doc": "docs/other-menu-commands.md#drag-based-view-navigation"
+    },
+    "+TURNVIEW": {
+      "description": "Turns the viewport by a drag delta (dx, dy), fired continuously during a mouse drag.",
+      "doc": "docs/other-menu-commands.md#drag-based-view-navigation"
+    },
+    "+TURNVIEWX": {
+      "description": "Turns the viewport around X by a drag delta, fired continuously during a mouse drag.",
+      "doc": "docs/other-menu-commands.md#drag-based-view-navigation"
+    },
+    "+TURNVIEWZ": {
+      "description": "Turns the viewport around Z by a drag delta, fired continuously during a mouse drag.",
+      "doc": "docs/other-menu-commands.md#drag-based-view-navigation"
+    },
+    "Map Zoom In": {
+      "description": "Steps the location map's zoom level in.",
+      "doc": "docs/other-menu-commands.md#map-navigation"
+    },
+    "Map Zoom Out": {
+      "description": "Steps the location map's zoom level out.",
+      "doc": "docs/other-menu-commands.md#map-navigation"
+    },
+    "Move": {
+      "description": "Switches to a mouse-drag tool to move the selection along all axes.",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "MoveX": {
+      "description": "Switches to a mouse-drag tool to move the selection along X.",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "MoveY": {
+      "description": "Switches to a mouse-drag tool to move the selection along Y.",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "MoveZ": {
+      "description": "Switches to a mouse-drag tool to move the selection along Z.",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "Rotate": {
+      "description": "Switches to a mouse-drag tool to rotate the selection.",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "RotateX": {
+      "description": "Switches to a mouse-drag tool to rotate the selection around X.",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "RotateY": {
+      "description": "Switches to a mouse-drag tool to rotate the selection around Y.",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "RotateZ": {
+      "description": "Switches to a mouse-drag tool to rotate the selection around Z.",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "ScaleX": {
+      "description": "Switches to a mouse-drag tool to scale the selection along X.",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "ScaleY": {
+      "description": "Switches to a mouse-drag tool to scale the selection along Y.",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "ScaleZ": {
+      "description": "Switches to a mouse-drag tool to scale the selection along Z.",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "Power": {
+      "description": "Switches to a mouse-drag tool to adjust the selection's superellipsoid power exponent on all axes.",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "PowerX": {
+      "description": "Switches to a mouse-drag tool to adjust the selection's superellipsoid power exponent along X.",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "PowerY": {
+      "description": "Switches to a mouse-drag tool to adjust the selection's superellipsoid power exponent along Y.",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "PowerZ": {
+      "description": "Switches to a mouse-drag tool to adjust the selection's superellipsoid power exponent along Z.",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "Skew": {
+      "description": "Switches to the Deform panel's Skew tool (XY/XZ/YZ shear fields together).",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "Twist": {
+      "description": "Switches to the Deform panel's Twist tool (X/Y/Z fields together).",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "Bend": {
+      "description": "Switches to the Deform panel's Bend tool (XY/XZ/YZ fields together).",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "Increase Tool Parameter": {
+      "description": "Nudges the selection forward via whichever tool (Rotate/Scale/Move/Skew/Twist/Bend/Edit) is active.",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "Decrease Tool Parameter": {
+      "description": "Nudges the selection backward via whichever tool (Rotate/Scale/Move/Skew/Twist/Bend/Edit) is active.",
+      "doc": "docs/other-menu-commands.md#move--rotate--scale-by-axis"
+    },
+    "+HOURS": {
+      "description": "Shifts the analysis window's hour range, one wheel notch at a time.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+DAYS": {
+      "description": "Shifts the analysis window's day range, one wheel notch at a time.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+SCENARIO": {
+      "description": "Shifts whichever sample range (climate-engineering year, archive year, ensemble member/station) matches the current data source, one wheel notch at a time.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+MAPZOOM": {
+      "description": "Steps the location map's zoom level, one wheel notch at a time.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+ROTATESELECTION": {
+      "description": "Rotates the selection around a given pivot, one wheel notch at a time.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+SCALESELECTION": {
+      "description": "Scales the selection around a given pivot, one wheel notch at a time.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+EDITSELECTION": {
+      "description": "Adjusts a face/model/camera/solid/section/group property on the selection, depending on the active tool and category.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+ZOOM": {
+      "description": "Dollies (perspective) or scales (orthographic) the viewport, one wheel notch at a time.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+ELEVATION": {
+      "description": "Adjusts the viewport's field-of-view angle, one wheel notch at a time.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+SCALEOBJECTS": {
+      "description": "Scales the model, one wheel notch at a time.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+SCALESKYDOME": {
+      "description": "Scales the sky dome, one wheel notch at a time.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+SCALEALLMODEL": {
+      "description": "Scales the model and sky dome together, one wheel notch at a time.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+TARGETROLLXYZ": {
+      "description": "Rotates the camera target around whichever axis (X or Z) is currently selected, one wheel notch at a time.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+CAMERAROLLXYZ": {
+      "description": "Rotates the camera around whichever axis (X or Z) is currently selected, one wheel notch at a time.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+MOVETOWARDSMOUSE": {
+      "description": "Dollies the viewport toward the mouse position, one wheel notch at a time.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+POSITIONX": {
+      "description": "Pans the viewport along X, one wheel notch at a time.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+POSITIONY": {
+      "description": "Pans the viewport along Y, one wheel notch at a time.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+ROTATIONX": {
+      "description": "Rotates the viewport directly around X, one wheel notch at a time.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+ROTATIONZ": {
+      "description": "Rotates the viewport directly around Z, one wheel notch at a time.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+STUDYZOOM": {
+      "description": "Zooms the study graph in or out, clamped to [0.1, 20] and saved with the project.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "+STUDYPAN": {
+      "description": "Pans the study graph by a screen-pixel delta, saved with the project.",
+      "doc": "docs/other-menu-commands.md#mouse-wheel-commands"
+    },
+    "Screenshot": {
+      "description": "Captures a screenshot of the current frame.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Click Screenshot": {
+      "description": "Captures a screenshot on the next click.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Drag Screenshot": {
+      "description": "Captures a screenshot of a dragged region.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Record Screenshot": {
+      "description": "Starts recording a sequence of screenshots.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Record Time Graph": {
+      "description": "Starts recording the time graph.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Record Map Graph": {
+      "description": "Starts recording the map graph.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Record Solid Graph": {
+      "description": "Starts recording the solid-impact graph.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Stop Recording": {
+      "description": "Stops the current recording.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Save JPG 3D Graph": {
+      "description": "Saves the 3D viewport as a JPG image.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Save JPG 3D Graph (Full-Period)": {
+      "description": "Saves the 3D viewport as a JPG image across the full analysis period.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Save JPG Time Graph": {
+      "description": "Saves the time graph as a JPG image.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Save JPG Map Graph": {
+      "description": "Saves the map graph as a JPG image.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Save PNG 3D Graph": {
+      "description": "Saves the 3D viewport as a lossless PNG image.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Save PNG 3D Graph (Full-Period)": {
+      "description": "Saves the 3D viewport as a lossless PNG image across the full analysis period.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Save PNG Time Graph": {
+      "description": "Saves the time graph as a lossless PNG image.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Save PNG Map Graph": {
+      "description": "Saves the map graph as a lossless PNG image.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Save TIFF 3D Graph": {
+      "description": "Saves the 3D viewport as a TIFF image.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Save TIFF 3D Graph (Full-Period)": {
+      "description": "Saves the 3D viewport as a TIFF image across the full analysis period.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Save TIFF Time Graph": {
+      "description": "Saves the time graph as a TIFF image.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Save TIFF Map Graph": {
+      "description": "Saves the map graph as a TIFF image.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Save BMP 3D Graph": {
+      "description": "Saves the 3D viewport as a BMP image.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Save BMP 3D Graph (Full-Period)": {
+      "description": "Saves the 3D viewport as a BMP image across the full analysis period.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Save BMP Time Graph": {
+      "description": "Saves the time graph as a BMP image.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Save BMP Map Graph": {
+      "description": "Saves the map graph as a BMP image.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Save PDF Time Graph": {
+      "description": "Saves the time graph as a PDF.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Save PDF Map Graph": {
+      "description": "Saves the map graph as a PDF.",
+      "doc": "docs/other-menu-commands.md#screenshots-and-recording"
+    },
+    "Download Climate Typical Year": {
+      "description": "Downloads TMY/CWEC climate-typical-year station data.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Download NAEFS Forecast": {
+      "description": "Downloads NAEFS ensemble forecast data.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Download Ensemble Observation": {
+      "description": "Downloads ensemble observation (SWOB) station data.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Download Climate Archive": {
+      "description": "Downloads Climate Archive (CLMREC) station data.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Download Terrain Mesh": {
+      "description": "Downloads the land terrain mesh.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Download Terrain Texture": {
+      "description": "Downloads the land terrain texture (aerial imagery).",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Update Climate Typical Year": {
+      "description": "Refreshes the loaded TMY/CWEC climate-typical-year station data.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Update Climate Engineering": {
+      "description": "Refreshes the loaded CWEEDS climate-engineering station data.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Update NAEFS Forecast": {
+      "description": "Refreshes the loaded NAEFS ensemble forecast data.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Update Ensemble Observation": {
+      "description": "Refreshes the loaded ensemble observation (SWOB) station data.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Update Climate Archive": {
+      "description": "Refreshes the loaded Climate Archive (CLMREC) station data.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Update Station": {
+      "description": "Refreshes the currently selected weather station's data.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "SetClimateEngineeringFilename": {
+      "description": "Picks a specific CWEEDS station file by exact filename, for scripted use before Update/Use Climate Engineering.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "SetClimateTypicalYearFilename": {
+      "description": "Picks a specific TMY/CWEC station file by exact filename, for scripted use before Update/Use Climate Typical Year.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Load Terrain Mesh": {
+      "description": "Loads the land terrain mesh from its topography source.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Load Terrain Texture": {
+      "description": "Loads the land terrain texture images.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Load Troposphere": {
+      "description": "Loads the troposphere map tile for the simulated date.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Use Climate Typical Year": {
+      "description": "Switches the current study's data source to TMY/CWEC climate-typical-year data.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Use Climate Engineering": {
+      "description": "Switches the current study's data source to CWEEDS climate-engineering data.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Use Climate Archive": {
+      "description": "Switches the current study's data source to Climate Archive (CLMREC) data.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Use Ensemble Observation": {
+      "description": "Switches the current study's data source to ensemble observation (SWOB) data.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Use NAEFS Forecast": {
+      "description": "Switches the current study's data source to NAEFS ensemble forecast data.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Use Collection of Forecasts": {
+      "description": "Merges a grib2_solarchvision forecast export file (HRDPS/HRRR/RDPS/REPS/GDPS/GEPS/GFS/RRFS/IFS) into the current study.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Advance Troposphere Time": {
+      "description": "Steps the troposphere map's displayed hour forward.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
+    "Rewind Troposphere Time": {
+      "description": "Steps the troposphere map's displayed hour backward.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
     }
   }
 }
