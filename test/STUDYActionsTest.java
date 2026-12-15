@@ -133,28 +133,42 @@ class STUDYActionsTest {
     assertEquals(-3, app.STUDY.plotLayoutIndex);
   }
 
-  // The full cycle is -3..8 (12 values: setupPlot_schedule()'s own -3,
-  // setupPlot_cycles()'s own -2/-1, plus setupPlot_0() through
-  // setupPlot_8()) - walking "Next Plot
-  // Layout" 11 times from any starting point should visit every one of
-  // those 11 values exactly once and land back where it started, with
+  // Same regression shape again, one step further down, for
+  // plotLayoutIndex==-4 (the schedule-ONLY, full-viewport2D-space
+  // layout) - the new bottom end of the range since that layout was
+  // added.
+  @Test
+  void keyCtrlPageDown_fromNegativeThree_reachesNegativeFourInsteadOfWrappingPastIt () {
+    app.STUDY.plotLayoutIndex = -3;
+
+    String hint = app.runScriptLine("Previous Plot Layout");
+
+    assertNotEquals(app.UnrecognizedCommand, hint);
+    assertEquals(-4, app.STUDY.plotLayoutIndex);
+  }
+
+  // The full cycle is -4..8 (13 values: setupPlot_schedule_full()'s own
+  // -4, setupPlot_schedule()'s own -3, setupPlot_cycles()'s own -2/-1,
+  // plus setupPlot_0() through setupPlot_8()) - walking "Next Plot
+  // Layout" 12 times from any starting point should visit every one of
+  // those 13 values exactly once and land back where it started, with
   // no value skipped (the exact failure mode the bug above had for 8)
   // and no value repeated (which PLOT_SETUP_MODE_COUNT being too LARGE
   // would cause instead, landing on some index with no setupPlot_N()
   // branch at all).
   @Test
-  void keyCtrlPageUp_twelveTimes_visitsEveryLayoutFromNegativeThreeToEightExactlyOnce () {
-    app.STUDY.plotLayoutIndex = -3;
+  void keyCtrlPageUp_thirteenTimes_visitsEveryLayoutFromNegativeFourToEightExactlyOnce () {
+    app.STUDY.plotLayoutIndex = -4;
 
     java.util.TreeSet<Integer> visited = new java.util.TreeSet<>();
-    for (int i = 0; i < 12; i++) {
+    for (int i = 0; i < 13; i++) {
       visited.add(app.STUDY.plotLayoutIndex);
       app.runScriptLine("Next Plot Layout");
     }
 
-    assertEquals(-3, app.STUDY.plotLayoutIndex, "12 steps should be a full cycle back to the start");
-    assertEquals(12, visited.size(), "every one of the 12 layouts should be visited exactly once");
-    for (int expected = -3; expected <= 8; expected++) {
+    assertEquals(-4, app.STUDY.plotLayoutIndex, "13 steps should be a full cycle back to the start");
+    assertEquals(13, visited.size(), "every one of the 13 layouts should be visited exactly once");
+    for (int expected = -4; expected <= 8; expected++) {
       assertTrue(visited.contains(expected), "layout " + expected + " should be reachable by cycling");
     }
   }

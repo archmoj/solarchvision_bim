@@ -3212,18 +3212,19 @@ void build_allActions() {
     requestStudyRedraw();
   });
 
-  // -3 is the base offset (viewport2D.pde's own PLOT_SETUP_MODE_COUNT
-  // comment has the full -3..8 range this wraps across - bumped from
-  // -2 when plotLayoutIndex==-3 (the schedule/calendar layout) was
-  // added, mirroring the exact fix PLOT_SETUP_MODE_COUNT itself needed
-  // when setupPlot_8() was added and this base offset was left at -2).
+  // -4 is the base offset (viewport2D.pde's own PLOT_SETUP_MODE_COUNT
+  // comment has the full -4..8 range this wraps across - bumped from
+  // -3 when plotLayoutIndex==-4 (the schedule-only, full-viewport2D-
+  // space layout) was added, mirroring the exact fix PLOT_SETUP_MODE_COUNT
+  // itself needed when plotLayoutIndex==-3 was added and this base
+  // offset was left at -2).
   putAction("Next Plot Layout", () -> {
-    STUDY.plotLayoutIndex = -3 + (3 + STUDY.plotLayoutIndex + 1) % STUDY.PLOT_SETUP_MODE_COUNT;
+    STUDY.plotLayoutIndex = -4 + (4 + STUDY.plotLayoutIndex + 1) % STUDY.PLOT_SETUP_MODE_COUNT;
     requestStudyRedraw();
   });
 
   putAction("Previous Plot Layout", () -> {
-    STUDY.plotLayoutIndex = -3 + (3 + STUDY.plotLayoutIndex - 1 + STUDY.PLOT_SETUP_MODE_COUNT) % STUDY.PLOT_SETUP_MODE_COUNT;
+    STUDY.plotLayoutIndex = -4 + (4 + STUDY.plotLayoutIndex - 1 + STUDY.PLOT_SETUP_MODE_COUNT) % STUDY.PLOT_SETUP_MODE_COUNT;
     requestStudyRedraw();
   });
 
@@ -3235,6 +3236,18 @@ void build_allActions() {
   // need, spelled out as one direct action instead.
   putAction("Schedule & Climate/Weather Plots", () -> {
     STUDY.plotLayoutIndex = -3;
+    requestStudyRedraw();
+  });
+
+  // Jumps straight to plotLayoutIndex == -4 (the schedule-ONLY layout,
+  // setupPlot_schedule_full()/plotGantt(), viewport2D.pde) - same
+  // one-step convenience as "Schedule & Climate/Weather Plots" just
+  // above, for the sibling layout that drops the global-impact and
+  // hourly panels entirely and hands plotGantt() this pane's whole
+  // space instead, so a long WBS/Activity list isn't squeezed down to
+  // the much smaller budget plotLayoutIndex==-3 leaves it.
+  putAction("Full-Space Schedule Plot", () -> {
+    STUDY.plotLayoutIndex = -4;
     requestStudyRedraw();
   });
 

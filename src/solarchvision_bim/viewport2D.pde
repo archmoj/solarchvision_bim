@@ -383,21 +383,24 @@ class STUDY {
   final static int PLOT_IMPACTS_MODE_COUNT = 10;
 
   // Number of plotLayoutIndex modes cycled by Ctrl+PageUp/PageDown -
-  // the full -3..8 range (setupPlot_schedule()'s own -3, setupPlot_cycles()'s
-  // own -2/-1, plus setupPlot_0() through setupPlot_8() below), 12
-  // values in total. The Next/Previous Plot Layout actions (actions.pde)
-  // derive their own modulo wrap from this same constant AND its own
-  // "-3"/"3" base-offset literals there - both have to move together
-  // whenever the bottom of the range moves (this was a real bug once
-  // already: PLOT_SETUP_MODE_COUNT was left at 10 when setupPlot_8()
-  // was added, silently excluding plotLayoutIndex==8 from cycling
-  // entirely - 8 was still reachable by setting plotLayoutIndex
-  // directly (a saved project's own XML, or a test) and via the
-  // Impact-mode buttons' own setimpactGraphIndex()-driven paths, just
-  // never by cycling; fixed by bumping this to 11, before
-  // plotLayoutIndex==-3 was added here and this was bumped again, to
-  // 12, alongside actions.pde's own base-offset change).
-  final static int PLOT_SETUP_MODE_COUNT = 12;
+  // the full -4..8 range (setupPlot_schedule_full()'s own -4,
+  // setupPlot_schedule()'s own -3, setupPlot_cycles()'s own -2/-1, plus
+  // setupPlot_0() through setupPlot_8() below), 13 values in total. The
+  // Next/Previous Plot Layout actions (actions.pde) derive their own
+  // modulo wrap from this same constant AND its own "-4"/"4"
+  // base-offset literals there - both have to move together whenever
+  // the bottom of the range moves (this was a real bug once already:
+  // PLOT_SETUP_MODE_COUNT was left at 10 when setupPlot_8() was added,
+  // silently excluding plotLayoutIndex==8 from cycling entirely - 8 was
+  // still reachable by setting plotLayoutIndex directly (a saved
+  // project's own XML, or a test) and via the Impact-mode buttons' own
+  // setimpactGraphIndex()-driven paths, just never by cycling; fixed by
+  // bumping this to 11, before plotLayoutIndex==-3 was added here and
+  // this was bumped again, to 12, alongside actions.pde's own
+  // base-offset change; then to 13, alongside that same base-offset
+  // change again, when plotLayoutIndex==-4 - the schedule-only, full-
+  // viewport2D-space layout - was added).
+  final static int PLOT_SETUP_MODE_COUNT = 13;
 
   final static int PAGE_UP_KEYCODE = 16;
   final static int PAGE_DOWN_KEYCODE = 11;
@@ -1843,6 +1846,10 @@ class STUDY {
 
 
   void setupPlot () {
+    if (this.plotLayoutIndex == -4) {
+      setupPlot_schedule_full();
+    }
+
     if (this.plotLayoutIndex == -3) {
       setupPlot_schedule();
     }
@@ -2158,6 +2165,91 @@ class STUDY {
       float ganttBudgetH = (hourlyY - hourlyMargin) - ganttY;
       this.plotGantt(ganttX, ganttY, ganttPlotW, ganttBudgetH);
       this.plotHourly(0, hourlyY, sx_Plot, sy_Plot);
+    }
+
+    TIME.beginDay = keep_TIME_beginDay;
+    this.dayIncrement = keep_dayIncrement;
+    this.daysMergedCount = keep_daysMergedCount;
+    this.startDay = keep_startDay;
+    this.endDay = keep_endDay;
+    this.horizontalUnitScale = keep_horizontalUnitScale;
+  }
+
+  // plotLayoutIndex == -4 : the schedule-ONLY layout - exactly
+  // setupPlot_schedule()'s own calendar/date-window override (the same
+  // ganttDateRangeDays()-derived TIME.beginDay/dayIncrement/
+  // daysMergedCount/startDay/endDay/horizontalUnitScale swap, restored
+  // the same way afterward - duplicated rather than shared, same as
+  // setupPlot_cycles()'s own independent keep/restore block just above,
+  // so this layout stays self-contained like every other setupPlot_N()
+  // here), but handing plotGantt() this pane's own FULL canonical
+  // extent - the same -450..450 (enlarged) / -150..150 (default)
+  // bounds setupPlot_0()'s/setupPlot_1()'s own anchors already treat as
+  // this pane's whole usable span - rather than setupPlot_schedule()'s
+  // own narrower, Gantt-specific offsets (-240/-280), which were tuned
+  // to leave room for the global-impact panel above and the hourly
+  // panel below that THIS layout drops entirely.
+  //
+  // Requested: a dedicated layout for when the WBS/Activity list itself
+  // has enough rows that plotLayoutIndex==-3's own, much smaller Gantt
+  // budget compresses them past legibility (plotGantt()'s own
+  // plotH>0 branch, this file, shrinks every row/bar/label together to
+  // fit whatever budget it's given, down to a small nonzero floor
+  // purely to keep that division sane - not a legibility target). This
+  // layout has nothing else on the pane competing for room, so the
+  // budget handed to plotGantt() here is roughly 3x (enlarged) /
+  // slightly wider (default) than plotLayoutIndex==-3's own, letting
+  // rows stay at their natural, uncompressed size for far longer before
+  // that same graceful-shrink kicks in at all.
+  void setupPlot_schedule_full () {
+    int keep_TIME_beginDay = TIME.beginDay;
+    float keep_dayIncrement = this.dayIncrement;
+    int keep_daysMergedCount = this.daysMergedCount;
+    int keep_startDay = this.startDay;
+    int keep_endDay = this.endDay;
+    float keep_horizontalUnitScale = this.horizontalUnitScale;
+
+    float[] scheduleRange = ganttDateRangeDays();
+    if (scheduleRange != null) {
+      int dayFirst = (int) floor(scheduleRange[0]);
+      int dayLast = max(dayFirst, (int) ceil(scheduleRange[1]) - 1);
+
+      int[] firstYmd = new int[3];
+      allActivities.ymdFromDays(dayFirst, firstYmd);
+      TIME.beginDay = TIME.convert2Date(firstYmd[1], firstYmd[2]);
+      boolean usingClimate = (currentDataSource == dataID_climateEngineering
+        || currentDataSource == dataID_climateArchive
+        || currentDataSource == dataID_climateTypicalYear);
+      this.daysMergedCount = usingClimate ? max(keep_daysMergedCount, 1) : 1;
+      this.dayIncrement = usingClimate ? this.daysMergedCount : 1;
+      this.startDay = 0;
+      int realDaySpan = max(dayLast - dayFirst, 0);
+      this.endDay = usingClimate ? max(ceil(realDaySpan / this.dayIncrement), 1) : realDaySpan;
+      this.horizontalUnitScale = 18.0 / float(max(this.endDay - this.startDay, 1));
+    }
+
+    // Same labelW/axis-matching derivation setupPlot_schedule() itself
+    // uses (that function's own header comment explains why plotGantt()'s
+    // box width can't just match sx_Plot directly).
+    float sx_Plot = 100.0 * this.horizontalUnitScale * this.view_S;
+    float totalSpan = (this.endDay - this.startDay) * sx_Plot;
+    float ganttPlotW = totalSpan / 0.72;
+    float ganttX = -0.28 * ganttPlotW;
+
+    if (viewLayout == 2) {
+      // Enlarged view's own full, canonical pane extent (-450..450,
+      // setupPlot_0()'s/setupPlot_1()'s own anchors) - nothing else
+      // drawn on this pane for this layout, so the whole 900*view_S
+      // span is this board's budget alone.
+      float ganttY = -450 * this.view_S;
+      this.plotGantt(ganttX, ganttY, ganttPlotW, 900 * this.view_S);
+    } else {
+      // Default/narrow view's own full, canonical pane extent
+      // (-150..150, same anchors setupPlot_0()'s own non-enlarged
+      // branch uses for its single impact panel) - again the whole
+      // 300*view_S span, uncontested.
+      float ganttY = -150 * this.view_S;
+      this.plotGantt(ganttX, ganttY, ganttPlotW, 300 * this.view_S);
     }
 
     TIME.beginDay = keep_TIME_beginDay;

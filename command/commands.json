@@ -3923,6 +3923,10 @@
       "summary": "Jumps the analysis chart straight to the schedule/calendar (Gantt) layout.",
       "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
     },
+    "Full-Space Schedule Plot": {
+      "summary": "Jumps the analysis chart straight to the schedule-only layout, giving the Gantt/WBS board the whole pane.",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
     "Next Sky Scenario": {
       "summary": "Switches to the next sky rendering scenario.",
       "doc": "docs/other-menu-commands.md#analysis-graph-navigation"

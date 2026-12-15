@@ -392,7 +392,7 @@ class UI_menuBar {
       "Enlarge Map Viewport",
       "Enlarge Time Viewport",
       ___divider___,
-      // plotLayoutIndex's full valid range is actually -3..8
+      // plotLayoutIndex's full valid range is actually -4..8
       // (viewport2D.pde's own PLOT_SETUP_MODE_COUNT comment), not -2..8
       // - this list was never extended when plotLayoutIndex==-3 (the
       // schedule/calendar layout) was added, so that layout, though
@@ -402,8 +402,11 @@ class UI_menuBar {
       // to match, by design: see that action's own comment), was
       // reachable only from the command line/scripts or by cycling
       // (Next/Previous Plot Layout), never by clicking anything in
-      // this menu.
+      // this menu. plotLayoutIndex==-4 (the schedule-ONLY, full-
+      // viewport2D-space layout, "Full-Space Schedule Plot") was added
+      // here from the start, alongside its own action.
       "Schedule & Climate/Weather Plots",
+      "Full-Space Schedule Plot",
       "Direct Solar Energy Along Sun-Path Cycles",
       "Direct Solar Effects Along Sun-Path Cycles",
       "Default Hourly and Daily Climate/Weather Plots",

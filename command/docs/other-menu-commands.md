@@ -525,6 +525,11 @@ triggering a computation:
     schedule/calendar layout (plotLayoutIndex -3) from wherever the
     analysis graph currently is, rather than stepping there one layout
     at a time
+-   `Full-Space Schedule Plot`: jumps straight to the schedule-ONLY
+    layout (plotLayoutIndex -4) - the Gantt/WBS board alone, given this
+    pane's whole space rather than sharing it with the global-impact
+    and hourly panels plotLayoutIndex -3 also draws, so a long
+    WBS/Activity list isn't compressed down to a much smaller budget
 -   `Direct Solar Energy Along Sun-Path Cycles`, `Direct Solar Effects
     Along Sun-Path Cycles`: the annual active/passive solar cycle
     diagram, YC-book-style (plotLayoutIndex -2/-1)
