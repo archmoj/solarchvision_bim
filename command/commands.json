@@ -5533,6 +5533,50 @@
     },
     "^Guide": {
       "summary": "The Guide menu opens the on-screen keyboard map and mouse guide overlays."
+    },
+    "Wind power": {
+      "summary": "Switches the current data layer to wind-power density, computed from loaded wind-speed data (0.5\u00d71.23\u00d7(speed/3.6)\u00b3, in W/m\u00b2).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Radiation on solar tracker": {
+      "summary": "Switches the current data layer to solar radiation on a sun-tracking surface, computed from loaded direct/diffuse radiation data and the sun's position at each hour (in W/m\u00b2).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Radiation on surface with inclination": {
+      "summary": "Switches the current data layer to solar radiation on a surface at the inclination and orientation set elsewhere in the UI, rather than a fixed compass direction (in W/m\u00b2).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Radiation on South surface": {
+      "summary": "Switches the current data layer to solar radiation on a vertical surface facing South (in W/m\u00b2).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Radiation on East surface": {
+      "summary": "Switches the current data layer to solar radiation on a vertical surface facing East (in W/m\u00b2).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Radiation on North surface": {
+      "summary": "Switches the current data layer to solar radiation on a vertical surface facing North (in W/m\u00b2).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Radiation on West surface": {
+      "summary": "Switches the current data layer to solar radiation on a vertical surface facing West (in W/m\u00b2).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Radiation on S.E. surface": {
+      "summary": "Switches the current data layer to solar radiation on a vertical surface facing South-East (in W/m\u00b2).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Radiation on N.E. surface": {
+      "summary": "Switches the current data layer to solar radiation on a vertical surface facing North-East (in W/m\u00b2).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Radiation on N.W. surface": {
+      "summary": "Switches the current data layer to solar radiation on a vertical surface facing North-West (in W/m\u00b2).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Radiation on S.W. surface": {
+      "summary": "Switches the current data layer to solar radiation on a vertical surface facing South-West (in W/m\u00b2).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
     }
   }
 }

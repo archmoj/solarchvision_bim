@@ -443,28 +443,98 @@ String[] menuItems;
 void build_allActions() {
   allActions = new HashMap<String, Action>();
 
+  // Only the real, per-project data layers (i < allLayers.length) are
+  // registered through this loop - their names come from whatever the
+  // current project has loaded (UI_menuBar.populateLayerMenu()'s
+  // allLayers[i].descriptions[Language_EN]), so there's no fixed list
+  // to write out literally here.
   menuItems = UI_menuBar.populateLayerMenu();
-  for (int i = 0; i < menuItems.length; i++) {
+  for (int i = 0; i < allLayers.length; i++) {
     String item = menuItems[i];
-    if (item.equals(___divider___)) continue;
-
-    if (i < allLayers.length) {
-      putAction(item, () -> {
-        int id = Arrays.asList(menuItems).indexOf(item);
-        changeCurrentLayerTo(id - 1);
-        developLayerId = currentLayerId;
-        STUDY.revise();
-      });
-     } else {
-      putAction(item, () -> {
-        int id = Arrays.asList(menuItems).indexOf(item);
-        developLayerOption = id - allLayers.length - 1; // -1 for the divider
-        postProcess_developDATA(currentDataSource);
-        changeCurrentLayerTo(LAYER_developed.id);
-        STUDY.revise();
-      });
-    }
+    putAction(item, () -> {
+      int id = Arrays.asList(menuItems).indexOf(item);
+      changeCurrentLayerTo(id - 1);
+      developLayerId = currentLayerId;
+      STUDY.revise();
+    });
   }
+
+  // The 11 "developed layer" options, by contrast, are fixed - the same
+  // 11 literal names populateLayerMenu() lists after the divider for
+  // display/navigation in the dropdown (and command/commands.json
+  // documents under "Input and post-processed data layers"). So,
+  // unlike the per-project loop above, each is registered individually
+  // here as its own literal putAction(...) call - the same shape as any
+  // other menu action - using its named DEV_* constant directly instead
+  // of recomputing an index into menuItems. This also means
+  // scripts/extract_command_names.py's existing putAction(...) pattern
+  // picks all 11 up with no extractor change needed.
+  putAction("Wind power", () -> {
+    developLayerOption = DEV_WindPower;
+    postProcess_developDATA(currentDataSource);
+    changeCurrentLayerTo(LAYER_developed.id);
+    STUDY.revise();
+  });
+  putAction("Radiation on solar tracker", () -> {
+    developLayerOption = DEV_RadiationOnTracker;
+    postProcess_developDATA(currentDataSource);
+    changeCurrentLayerTo(LAYER_developed.id);
+    STUDY.revise();
+  });
+  putAction("Radiation on surface with inclination", () -> {
+    developLayerOption = DEV_RadiationOnSurface;
+    postProcess_developDATA(currentDataSource);
+    changeCurrentLayerTo(LAYER_developed.id);
+    STUDY.revise();
+  });
+  putAction("Radiation on South surface", () -> {
+    developLayerOption = DEV_RadiationOnSouth;
+    postProcess_developDATA(currentDataSource);
+    changeCurrentLayerTo(LAYER_developed.id);
+    STUDY.revise();
+  });
+  putAction("Radiation on East surface", () -> {
+    developLayerOption = DEV_RadiationOnEast;
+    postProcess_developDATA(currentDataSource);
+    changeCurrentLayerTo(LAYER_developed.id);
+    STUDY.revise();
+  });
+  putAction("Radiation on North surface", () -> {
+    developLayerOption = DEV_RadiationOnNorth;
+    postProcess_developDATA(currentDataSource);
+    changeCurrentLayerTo(LAYER_developed.id);
+    STUDY.revise();
+  });
+  putAction("Radiation on West surface", () -> {
+    developLayerOption = DEV_RadiationOnWest;
+    postProcess_developDATA(currentDataSource);
+    changeCurrentLayerTo(LAYER_developed.id);
+    STUDY.revise();
+  });
+  putAction("Radiation on S.E. surface", () -> {
+    developLayerOption = DEV_RadiationOnSE;
+    postProcess_developDATA(currentDataSource);
+    changeCurrentLayerTo(LAYER_developed.id);
+    STUDY.revise();
+  });
+  putAction("Radiation on N.E. surface", () -> {
+    developLayerOption = DEV_RadiationOnNE;
+    postProcess_developDATA(currentDataSource);
+    changeCurrentLayerTo(LAYER_developed.id);
+    STUDY.revise();
+  });
+  putAction("Radiation on N.W. surface", () -> {
+    developLayerOption = DEV_RadiationOnNW;
+    postProcess_developDATA(currentDataSource);
+    changeCurrentLayerTo(LAYER_developed.id);
+    STUDY.revise();
+  });
+  putAction("Radiation on S.W. surface", () -> {
+    developLayerOption = DEV_RadiationOnSW;
+    postProcess_developDATA(currentDataSource);
+    changeCurrentLayerTo(LAYER_developed.id);
+    STUDY.revise();
+  });
 
   // "^<Parent>" opens that top-level menu's dropdown, the same way
   // clicking its tab would (UI_menuBar.openParentMenu(), uiMenuBar.pde).

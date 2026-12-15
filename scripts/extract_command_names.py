@@ -43,10 +43,17 @@ command/docs/*.md):
 Known blind spot - NOT covered, and not chased here because it isn't a
 fixed name in source at all, so no source-parsing approach can
 enumerate it without executing the UI-building code itself:
-  - Per-layer menu actions (`putAction(item, ...)` in actions.pde's
-    build_allActions(), where `item` comes from
-    UI_menuBar.populateLayerMenu()) - these depend on which data
-    layers are actually loaded, so they aren't a fixed command set.
+  - Per-project data-layer actions (actions.pde's build_allActions(),
+    the loop over `i < allLayers.length`, registering whatever
+    UI_menuBar.populateLayerMenu() returns for `allLayers[i].
+    descriptions[Language_EN]`) - these depend on which data layers the
+    current project actually has loaded, so they aren't a fixed command
+    set. The 11 *fixed* "developed layer" options that
+    populateLayerMenu() lists alongside these (after the divider -
+    "Wind power", "Radiation on solar tracker", and the rest) are NOT
+    part of this blind spot: build_allActions() registers each of them
+    through its own literal `putAction("NAME", ...)` call, so pattern 2
+    above already finds them with no special-casing needed.
 
 Usage:
     python3 scripts/extract_command_names.py            # summary + counts
