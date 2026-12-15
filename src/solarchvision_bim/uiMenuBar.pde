@@ -1479,13 +1479,9 @@ class UI_menuBar {
 
     // Tracks whether any row is the current selection this pass - by
     // mouse hover OR keyboard navigation, since drawChildRow() now
-    // returns isSelectedRow (selected_child == j), not just isHovered -
-    // if none is (mouse is over the dropdown's own border/background
-    // with nothing keyboard-selected either, or the dropdown just
-    // opened with selected_child still at its initial 0, matching no
-    // real child row), any hint we were showing is now stale, so clear
-    // it. drawChildRow() itself can't tell "no row is selected" on its
-    // own - each call only knows about its own one row.
+    // returns isSelectedRow (selected_child == j), not just isHovered.
+    // drawChildRow() itself can't tell "no row is selected" on its own -
+    // each call only knows about its own one row.
     boolean anyRowSelectedThisPass = false;
     for (int j = 1; j < this.Items[i].length; j++) {
       if (drawChildRow(i, j, boxX, cy, cr, widthChildren)) {
@@ -1493,7 +1489,24 @@ class UI_menuBar {
       }
     }
     if (!anyRowSelectedThisPass) {
-      this.clearMenuItemHintIfShown();
+      // selected_child == 0 - "the parent tab itself", a legitimate,
+      // named state (see clampChild()'s own comment), reached by
+      // hovering the tab strip itself (drawParentTab(), above), by
+      // Alt+<letter> or a "^<Parent>" command freshly opening this menu
+      // (openParentMenu()), or by pressing Up from the first real child
+      // row (stepChild()) - show this parent's own "^<Parent>" hint
+      // here instead of clearing, the same lookupCommandSummary()
+      // mechanism child rows use (commands.json's "^File"/"^Edit"/...
+      // entries), falling back to clearMenuItemHintIfShown() itself if
+      // that's unmapped too. Deliberately NOT done from drawParentTab():
+      // by the time it runs for this frame, selected_child still holds
+      // whatever this same draw() call's PREVIOUS pass left it at,
+      // since drawChildMenu() - right here, called immediately
+      // afterward within the very same pass - is what actually
+      // recomputes it for this frame; anything drawParentTab() drew
+      // from stale state would just be overwritten moments later by
+      // this method anyway.
+      this.showMenuItemHint("^" + this.Items[i][0]);
     }
   }
 

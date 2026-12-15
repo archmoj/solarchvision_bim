@@ -27,19 +27,26 @@ command/docs/*.md):
   5. A small number of direct `putValueAction("NAME", ...)` literal
      calls in valueModifier.pde (e.g. "Select Activity", "Select WBS")
      that don't go through the String-variable indirection above.
+  6. "^<Parent>" menu-tab-opening commands (actions.pde's
+     build_allActions(): `putAction("^" + parentName, ...)` in a loop
+     over UI_menuBar.Items) - parentName itself is never a literal at
+     that call site, but every parent tab's own name IS a fixed literal
+     one level up: uiMenuBar.pde's own `static final String PARENT_...
+     = "...";` constants, which buildMenuItems() uses as every Items[i][0]
+     without exception (confirmed by reading it directly - no parent
+     tab is ever named by a bare string literal instead of one of these
+     constants). So the live "^<Parent>" set IS fully resolvable by
+     reading those literals directly, with no need to run
+     buildMenuItems() or any other UI-building code - unlike the
+     genuinely dynamic blind spot just below.
 
-Known blind spots - NOT covered, and not chased here because they
-aren't fixed names in source at all, so no source-parsing approach can
-enumerate them without executing the UI-building code itself:
+Known blind spot - NOT covered, and not chased here because it isn't a
+fixed name in source at all, so no source-parsing approach can
+enumerate it without executing the UI-building code itself:
   - Per-layer menu actions (`putAction(item, ...)` in actions.pde's
     build_allActions(), where `item` comes from
     UI_menuBar.populateLayerMenu()) - these depend on which data
     layers are actually loaded, so they aren't a fixed command set.
-  - "^<Parent>" menu-tab-opening commands (one per top-level menu tab,
-    built from UI_menuBar.Items) - a small, stable set in practice,
-    but resolving it needs the menu-building code itself, not a regex
-    over literals. Revisit if these ever need their own help text;
-    they're not very "help"-worthy (same as clicking the tab).
 
 Usage:
     python3 scripts/extract_command_names.py            # summary + counts
@@ -112,6 +119,18 @@ def extract(read_file=_read_from_disk):
         add(name, "action", "valueModifier.pde", ln)
     for name, ln in find_with_lines(vm_text, r'putValueAction(?:Double)?\("([^"]+)"'):
         add(name, "action", "valueModifier.pde", ln)
+
+    # "^<Parent>" (pattern 6, module docstring): one per top-level menu
+    # tab, named after uiMenuBar.pde's own PARENT_... literal constants -
+    # the actual putAction("^" + parentName, ...) call in actions.pde
+    # can't be found this way (parentName there is a loop variable, not
+    # a literal), so this reads the constants it ultimately comes from
+    # instead, one directory over from every other pattern above.
+    menubar_text = read_file("uiMenuBar.pde")
+    for value, ln in find_with_lines(
+        menubar_text, r'static final String PARENT_\w+\s*=\s*"([^"]+)"'
+    ):
+        add("^" + value, "action", "uiMenuBar.pde", ln)
 
     return entries
 
