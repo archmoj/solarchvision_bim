@@ -35,6 +35,21 @@ from extract_command_names import extract  # noqa: E402
 
 COMMANDS_JSON = REPO / "command" / "commands.json"
 
+# Not a real command: actions.pde's own "^<Parent>" menu-tab-opening
+# loop (build_allActions(): putAction("^" + parentName, ...)) runs
+# parentName through string concatenation, which extract_command_names.py's
+# pattern 2 (a plain regex over putAction("...") literals) can't resolve
+# past the "^" itself - the 24 real "^About", "^File", ... names are each
+# already captured correctly via that script's own pattern 6 (reading
+# uiMenuBar.pde's PARENT_... constants directly), so this bare "^" is
+# pure noise from the same line being matched twice, not a 25th parent
+# tab. Deliberately kept as a loop rather than inlined into 24 literal
+# putAction(...) calls: the loop iterates UI_menuBar.Items itself, so a
+# parent menu added, removed, or renamed in buildMenuItems() updates its
+# "^Name" action automatically - inlining would trade that self-sync
+# away for a second, hand-maintained list that could silently go stale.
+KNOWN_NON_COMMAND_ARTIFACTS = {"^"}
+
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -50,7 +65,7 @@ def main():
     described = data["commands"]
 
     described_names = set(described.keys())
-    live_names = set(live.keys())
+    live_names = set(live.keys()) - KNOWN_NON_COMMAND_ARTIFACTS
 
     covered = described_names & live_names
     missing = live_names - described_names   # fine - this is the incremental backlog
