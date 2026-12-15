@@ -4,13 +4,16 @@ command/commands.json yet.
 
 This is the forward-looking half of the coverage policy (the other
 half is scripts/check_command_coverage.py, which only ever fails on
-drift, never on incompleteness). command/commands.json currently
-describes most, but not all, of the ~1,355 commands that exist today -
-backfilling the rest is a separate, ongoing job - but a command added
-*after* this check started running has no such excuse: whoever adds
-it is right there in the same PR, in the best position anyone will
-ever be to write its one-line summary. The point isn't retroactive
-completeness; it's not making the backlog bigger.
+drift, never on incompleteness - --fail-under is the exception, used
+in CI now that coverage has actually reached 100%). command/commands.json
+used to describe most, but not all, of the command surface - backfilling
+was a separate, ongoing job - but that backlog is gone now: every
+command extract_command_names.py can find has a summary. A command
+added *after* this check started running (or after the backlog was
+cleared) has no excuse for skipping that step: whoever adds it is
+right there in the same PR, in the best position anyone will ever be
+to write its one-line summary. The point isn't retroactive
+completeness anymore; it's keeping the backlog from ever reopening.
 
 How "added since <base>" is found: scripts/extract_command_names.py's
 same parsing, run twice - once against the working tree (HEAD) and
@@ -27,9 +30,13 @@ Usage:
     python3 scripts/check_new_commands_documented.py --base <ref> --strict
 
 Exit code is always 0 unless --strict is given and there's at least
-one undocumented new command - see this repo's own CI workflow
-(.github/workflows/command-descriptions.yml) for why --strict isn't
-the default yet.
+one undocumented new command. --strict is the default CI now runs with
+(.github/workflows/command-descriptions.yml) - now that coverage has
+reached 100%, there's no backlog left to excuse a silent miss, so a
+new command with no summary fails the build instead of only being
+reported. --strict stays an opt-in flag here rather than this script's
+own hardcoded default so it can still be run informationally (no
+--strict) outside CI, e.g. locally on a WIP branch.
 """
 import argparse
 import json

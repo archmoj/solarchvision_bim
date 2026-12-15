@@ -1,28 +1,24 @@
 name: command/commands.json coverage and drift
 
-# command/commands.json holds one-line summaries for a subset of the
-# ~1,355 commands actually registered in source (see scripts/
-# extract_command_names.py's own header comment for how that number is
-# found, and why it's bigger than a naive grep over actions.pde alone
-# would suggest). It's seeded incrementally on purpose - see
-# scripts/check_command_coverage.py's own header comment - so this job
-# never fails for incompleteness. It fails only when an entry in
-# command/commands.json names a command that scripts/
-# extract_command_names.py can no longer find in source at all: that's
-# unambiguous drift (a rename or removal the summary was never
-# updated for), not a documentation gap.
+# command/commands.json holds one-line summaries for the command
+# surface actually registered in source (see scripts/
+# extract_command_names.py's own header comment for how that's found).
+# Coverage reached 100% in this repo's history, so this job now pins
+# that down as a floor: scripts/check_command_coverage.py is run with
+# --fail-under 100, so a command losing its summary (not just a
+# renamed/removed one still sitting stale in commands.json - that was
+# always a hard failure) fails the build too.
 #
-# The coverage percentage is still worth seeing on every run even when
-# it doesn't fail anything, so it's written to the job summary.
+# The coverage percentage is still worth seeing on every run, so it's
+# written to the job summary regardless of pass/fail.
 #
 # A second check runs alongside it: scripts/check_new_commands_documented.py
 # diffs the live command list against this push's/PR's base commit and
 # flags any newly-added command with no command/commands.json entry.
-# This is the forward-looking half of the policy - it's what actually
-# stops the backlog from growing, without demanding the remaining
-# undescribed commands get backfilled first. It's informational only
-# (not --strict) for now; see that script's own header comment for why
-# this isn't a hard gate yet.
+# This is the forward-looking half of the policy, run with --strict:
+# with no backlog left to excuse a miss, a new command with no summary
+# fails the build the same way the coverage floor above does, rather
+# than only being reported.
 
 on:
   push:
@@ -51,9 +47,9 @@ jobs:
         with:
           python-version: '3.x'
 
-      - name: Report coverage and fail only on stale entries
+      - name: Report coverage and fail on stale entries or any gap (100% floor)
         run: |
-          python3 scripts/check_command_coverage.py | tee coverage_report.txt
+          python3 scripts/check_command_coverage.py --fail-under 100 | tee coverage_report.txt
           exit_code=${PIPESTATUS[0]}
           {
             echo "### command/commands.json coverage"
@@ -63,7 +59,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$exit_code"
 
-      - name: Report any newly-added commands with no summary yet
+      - name: Fail on any newly-added command with no summary yet
         if: always()
         env:
           # PR: diff against the PR's base commit. Plain push: diff
@@ -72,10 +68,12 @@ jobs:
           # that, and any other ref it can't resolve, as "skip").
           BASE_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
-          python3 scripts/check_new_commands_documented.py --base "$BASE_REF" | tee new_commands_report.txt
+          python3 scripts/check_new_commands_documented.py --base "$BASE_REF" --strict | tee new_commands_report.txt
+          exit_code=${PIPESTATUS[0]}
           {
             echo "### Newly-added commands"
             echo '```'
             cat new_commands_report.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          exit "$exit_code"
