@@ -14,8 +14,8 @@ geometry command that silently changes its output, etc).
   - **retries are per test**: if `primitives` fails, only `primitives` is
     retried — the tests that already succeeded aren't re-run.
   - **generation is sharded across parallel containers** via
-    `SHARD_INDEX`/`SHARD_TOTAL`, so e.g. 3 containers each render a third
-    of the tests instead of one container rendering all of them in
+    `SHARD_INDEX`/`SHARD_TOTAL`, so e.g. 8 containers each render an
+    eighth of the tests instead of one container rendering all of them in
     sequence. See "Running in parallel" below.
 - **`compare_pixels.py`** — pixel-diffs `test/image/actual/<name>.png`
   against `test/image/baseline/<name>.png` and writes a red-highlighted
@@ -130,7 +130,7 @@ tests where `index % SHARD_TOTAL == SHARD_INDEX`. Both must be set together;
 leave them unset (the default) to run every test in one process.
 
 `.github/workflows/image-tests.yml` uses this to spread generation across
-`SHARD_TOTAL` (currently 3) parallel containers.
+`SHARD_TOTAL` (currently 8) parallel containers.
 
 - **`generate-images`** — a matrix job, one run per `shard` in
   `[0, 1, ..., SHARD_TOTAL - 1]`. Each sets `SHARD_INDEX` to its own shard
@@ -149,9 +149,9 @@ To try this locally instead of via CI, run each shard into its own
 directory and merge them by hand:
 
 ```sh
-for shard in 0 1 2; do
+for shard in 0 1 2 3 4 5 6 7; do
   rm -rf test/image/actual
-  SHARD_INDEX=$shard SHARD_TOTAL=3 \
+  SHARD_INDEX=$shard SHARD_TOTAL=8 \
     xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" \
     python3 test/image/make_baseline.py
   mkdir -p /tmp/shard-$shard && cp test/image/actual/*.png /tmp/shard-$shard/

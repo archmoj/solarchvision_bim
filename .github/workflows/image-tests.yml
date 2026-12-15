@@ -17,7 +17,7 @@ env:
   # (rather than repeated in the matrix list below) since SHARD_TOTAL must
   # match the matrix length - see the "shard" section of
   # test/image/README.md if this ever needs to change.
-  SHARD_TOTAL: 3
+  SHARD_TOTAL: 8
 
 jobs:
   # Generation is the flaky half of this pipeline (one JVM/GL/Xvfb startup
@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     # ubuntu-latest, not pinned to an older image: Processing 4.3.4's
     # bundled JOGL used to segfault on ubuntu-24.04's Mesa (an ABI
     # mismatch - actions/runner-images#11517 has the same class of
@@ -295,7 +295,7 @@ jobs:
       # SHARD_INDEX/SHARD_TOTAL explicitly set here (0 of 1 - i.e. every
       # test, no striping), same as the last time this job called
       # make_baseline.py: the workflow-level env block above sets
-      # SHARD_TOTAL: 3 for generate-images' own sharding, which every job
+      # SHARD_TOTAL: 8 for generate-images' own sharding, which every job
       # in this file inherits unless overridden. Dropped when this step
       # was briefly make_baseline.sh (which never reads either var at
       # all), and needed again now that it's make_baseline.py once more.
