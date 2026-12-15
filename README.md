@@ -784,10 +784,11 @@ The implementation also handles missing or filtered data at the hourly level. A 
 
 ### The full set of analysis layouts
 
-The images above are a few of the Case Bar's layout options; the full picker (`Plot Layout Index`, numbered `-3` through `8`, also reachable from the Setup menu as individually named actions) has 12 presets in total. Each rearranges the same underlying analysis graph around a different question—energy vs. effect, one data layer vs. several, one sky scenario vs. all four—without changing which statistic or ensemble member is behind the numbers.
+The images above are a few of the Case Bar's layout options; the full picker (`Plot Layout Index`, numbered `-4` through `8`, also reachable from the Setup menu as individually named actions) has 13 presets in total. Each rearranges the same underlying analysis graph around a different question—energy vs. effect, one data layer vs. several, one sky scenario vs. all four—without changing which statistic or ensemble member is behind the numbers.
 
 | # | Name | What it shows |
 |---|------|----------------|
+| `-4` | Full-Space Schedule Plot | The project Gantt/WBS board alone, given this whole pane rather than sharing it with any weather plot—useful once the WBS has enough steps that `-3`'s smaller budget starts compressing rows. |
 | `-3` | Schedule & Climate/Weather Plots | Jumps straight to the project schedule/Gantt layout from wherever the analysis graph currently is. |
 | `-2` / `-1` | Direct Solar Energy / Effects Along Sun-Path Cycles | The annual active/passive solar-cycle diagram, YC-book style, across both half-years. |
 | `0` | Default Hourly and Daily Climate/Weather Plots | One impact diagram plus an hourly plot of whichever data layer is currently selected. |
@@ -829,7 +830,7 @@ The images above are a few of the Case Bar's layout options; the full picker (`P
 </tr>
 </table>
 
-<p align="center"><sub>Layouts <code>-2</code>, <code>-1</code>, <code>2</code>, and <code>4</code> are pictured earlier above; <code>-3</code> (the project schedule) swaps the whole panel for a Gantt chart instead and isn't pictured here (<code>command/test/studies.svs</code>).</sub></p>
+<p align="center"><sub>Layouts <code>-2</code>, <code>-1</code>, <code>2</code>, and <code>4</code> are pictured earlier above; <code>-3</code> and <code>-4</code> (the project schedule, combined or Gantt-only) swap the whole panel for a Gantt chart instead and aren't pictured here (<code>command/test/studies.svs</code>).</sub></p>
 
 ### Leaning Low, Well-tempered, and Leaning High: scenarios unique to SOLARCHVISION
 
