@@ -782,6 +782,55 @@ Minimum and Maximum use the single real member closest to the corresponding extr
 
 The implementation also handles missing or filtered data at the hourly level. A sample contributes only when the required values are defined and it passes the applicable member filter. If a sample cannot contribute for a particular hour, its weight is not reassigned to another sample. If no selected sample has usable data, the result remains undefined rather than silently treating missing data as zero.
 
+### The full set of analysis layouts
+
+The images above are a few of the Case Bar's layout options; the full picker (`Plot Layout Index`, numbered `-3` through `8`, also reachable from the Setup menu as individually named actions) has 12 presets in total. Each rearranges the same underlying analysis graph around a different question—energy vs. effect, one data layer vs. several, one sky scenario vs. all four—without changing which statistic or ensemble member is behind the numbers.
+
+| # | Name | What it shows |
+|---|------|----------------|
+| `-3` | Schedule & Climate/Weather Plots | Jumps straight to the project schedule/Gantt layout from wherever the analysis graph currently is. |
+| `-2` / `-1` | Direct Solar Energy / Effects Along Sun-Path Cycles | The annual active/passive solar-cycle diagram, YC-book style, across both half-years. |
+| `0` | Default Hourly and Daily Climate/Weather Plots | One impact diagram plus an hourly plot of whichever data layer is currently selected. |
+| `1` / `2` | Solar Energy- / Effects-Based Hourly and Daily Climate/Weather Plots | Direct radiation and cloud cover, or direct effect and dry-bulb temperature. |
+| `3` | Wind-Based Hourly and Daily Climate/Weather Plots | Wind-impact diagrams plus hourly dry-bulb temperature and wind speed. |
+| `4` | Probabilistic Hourly and Daily Temperature Plots | Dry-bulb temperature, one statistical-ranges/normal-lines view and one raw-data/probabilities view. |
+| `5` / `6` | Scenario-Based Hourly Climate/Weather Temperature / Wind Speed Patterns | The same data layer (temperature or wind speed), plotted once per sky scenario across all four. |
+| `7` | Various Hourly Climate/Weather Element Patterns | Pressure, wind speed, relative humidity, and dry-bulb temperature. |
+| `8` | Hourly and Daily Direct and Diffuse Solar Patterns | Global passive impact and sun-path diagrams, plus hourly direct and diffuse horizontal radiation. |
+
+<table align="center">
+<tr>
+<td width="33%">
+  <img src="test/image/baseline/study-pose-potential-passive-median.png" width="100%" alt="The default layout: one impact diagram plus an hourly plot of the currently selected data layer, median scenario">
+  <p align="center"><sub>The default layout (<code>study-pose-potential-passive-median</code>).</sub></p>
+</td>
+<td width="33%">
+  <img src="test/image/baseline/study-layout3-median.png" width="100%" alt="Wind-impact diagrams plus hourly dry-bulb temperature and wind speed graphs, median scenario">
+  <p align="center"><sub>Wind-based layout (<code>study-layout3-median</code>).</sub></p>
+</td>
+<td width="33%">
+  <img src="test/image/baseline/study-layout5-median.png" width="100%" alt="Hourly dry-bulb temperature plotted once for each of the four sky scenarios, median scenario">
+  <p align="center"><sub>Temperature across all four sky scenarios (<code>study-layout5-median</code>).</sub></p>
+</td>
+</tr>
+<tr>
+<td width="33%">
+  <img src="test/image/baseline/study-layout6-median.png" width="100%" alt="Hourly wind speed plotted once for each of the four sky scenarios, median scenario">
+  <p align="center"><sub>Wind speed across all four sky scenarios (<code>study-layout6-median</code>).</sub></p>
+</td>
+<td width="33%">
+  <img src="test/image/baseline/study-layout7-median.png" width="100%" alt="Pressure, wind speed, relative humidity, and dry-bulb temperature plotted together, median scenario">
+  <p align="center"><sub>Pressure, wind, humidity, and temperature together (<code>study-layout7-median</code>).</sub></p>
+</td>
+<td width="33%">
+  <img src="test/image/baseline/study-layout8-median.png" width="100%" alt="A global passive-impact diagram and sun-path diagram, plus hourly direct and diffuse horizontal radiation graphs, median scenario">
+  <p align="center"><sub>Solar overview: impact, sun-path, and direct/diffuse radiation (<code>study-layout8-median</code>).</sub></p>
+</td>
+</tr>
+</table>
+
+<p align="center"><sub>Layouts <code>-2</code>, <code>-1</code>, <code>2</code>, and <code>4</code> are pictured earlier above; <code>-3</code> (the project schedule) swaps the whole panel for a Gantt chart instead and isn't pictured here (<code>command/test/studies.svs</code>).</sub></p>
+
 ### Leaning Low, Well-tempered, and Leaning High: scenarios unique to SOLARCHVISION
 
 These three options are **not percentiles**. They are rank-weighted means—statistical estimators that use every defined value in the sorted distribution, with a weight determined by its rank:
