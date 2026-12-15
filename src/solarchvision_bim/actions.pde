@@ -4469,16 +4469,89 @@ void build_allActions() {
     STUDY.revise();
   });
 
-  for (int n = 1; n <= 11; n++) {
-    final int modelIndex = n;
-    putAction("3D-model " + nf(modelIndex, 0), () -> {
-      deleteAll();
-      Create3D.add_DefaultModel(modelIndex);
-      allSolidImpacts.calculate_ImpactOnSections();
-      UI_rollout.revise();
-      WIN3D.revise();
-    });
-  }
+  // The 11 default 3D-model presets used to be registered via a loop
+  // over "3D-model " + n, same pattern as the old "Layout " + n loop
+  // above - each is now its own individual literal-string registration
+  // with a name describing what Create3D.add_DefaultModel(n) actually
+  // builds, so extract_command_names.py's pattern 2 (a literal name in
+  // quotes) picks them up with no special-casing.
+  putAction("Single Sphere Test Model", () -> {
+    deleteAll();
+    Create3D.add_DefaultModel(1);
+    allSolidImpacts.calculate_ImpactOnSections();
+    UI_rollout.revise();
+    WIN3D.revise();
+  });
+  putAction("Simple Hip-Roof Box House", () -> {
+    deleteAll();
+    Create3D.add_DefaultModel(2);
+    allSolidImpacts.calculate_ImpactOnSections();
+    UI_rollout.revise();
+    WIN3D.revise();
+  });
+  putAction("Tiered Box Building", () -> {
+    deleteAll();
+    Create3D.add_DefaultModel(3);
+    allSolidImpacts.calculate_ImpactOnSections();
+    UI_rollout.revise();
+    WIN3D.revise();
+  });
+  putAction("House with Slopes on East and West Sides", () -> {
+    deleteAll();
+    Create3D.add_DefaultModel(4);
+    allSolidImpacts.calculate_ImpactOnSections();
+    UI_rollout.revise();
+    WIN3D.revise();
+  });
+  putAction("House with Slopes on North and South Sides", () -> {
+    deleteAll();
+    Create3D.add_DefaultModel(5);
+    allSolidImpacts.calculate_ImpactOnSections();
+    UI_rollout.revise();
+    WIN3D.revise();
+  });
+  putAction("House with Flanking Domes", () -> {
+    deleteAll();
+    Create3D.add_DefaultModel(6);
+    allSolidImpacts.calculate_ImpactOnSections();
+    UI_rollout.revise();
+    WIN3D.revise();
+  });
+  putAction("Three Solid Domes of Varying Size", () -> {
+    deleteAll();
+    Create3D.add_DefaultModel(7);
+    allSolidImpacts.calculate_ImpactOnSections();
+    UI_rollout.revise();
+    WIN3D.revise();
+  });
+  putAction("Parametric Surface Model", () -> {
+    deleteAll();
+    Create3D.add_DefaultModel(8);
+    allSolidImpacts.calculate_ImpactOnSections();
+    UI_rollout.revise();
+    WIN3D.revise();
+  });
+  putAction("Polygon Hyperboloid Model", () -> {
+    deleteAll();
+    Create3D.add_DefaultModel(9);
+    allSolidImpacts.calculate_ImpactOnSections();
+    UI_rollout.revise();
+    WIN3D.revise();
+  });
+  putAction("YC Book Building Complex", () -> {
+    deleteAll();
+    Create3D.add_DefaultModel(10);
+    allSolidImpacts.calculate_ImpactOnSections();
+    UI_rollout.revise();
+    WIN3D.revise();
+  });
+  putAction("One Horizontal Section", () -> {
+    deleteAll();
+    Create3D.add_DefaultModel(11);
+    allSolidImpacts.calculate_ImpactOnSections();
+    UI_rollout.revise();
+    WIN3D.revise();
+  });
 
   UI_rollout.registerSpinnerActions();
   UI_rollout.registerReassignActions();

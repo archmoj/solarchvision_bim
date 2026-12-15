@@ -5693,6 +5693,50 @@
     "Hourly and Daily Direct and Diffuse Solar Patterns": {
       "summary": "Switches the analysis chart to a solar-overview layout - global passive-impact and sun-path diagrams plus hourly direct and diffuse horizontal radiation (plotLayoutIndex 8).",
       "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Single Sphere Test Model": {
+      "summary": "Replaces the scene with the simplest default 3D model: a flat ground mesh and a single sphere/dome sitting on it.",
+      "doc": "docs/other-menu-commands.md#default-3d-model-scene-presets"
+    },
+    "Simple Hip-Roof Box House": {
+      "summary": "Replaces the scene with a default 3D model built from plain boxes: a central cube with four angled boxes around it forming a hip-style roof.",
+      "doc": "docs/other-menu-commands.md#default-3d-model-scene-presets"
+    },
+    "Tiered Box Building": {
+      "summary": "Replaces the scene with a default 3D model built from a central cube flanked by two symmetric stacks of shrinking boxes, forming a stepped, tiered massing.",
+      "doc": "docs/other-menu-commands.md#default-3d-model-scene-presets"
+    },
+    "House with Slopes on East and West Sides": {
+      "summary": "Replaces the scene with the default House3 model (12x12x12, h=6) - geometrically identical to \"House with Slopes on North and South Sides\" but rotated 90 degrees, so its two sloped roof faces run along the east and west sides instead.",
+      "doc": "docs/other-menu-commands.md#default-3d-model-scene-presets"
+    },
+    "House with Slopes on North and South Sides": {
+      "summary": "Replaces the scene with the default House2 model (12x12x12, h=6) - its two sloped roof faces run along the north and south sides, with full-height gable-end walls on east and west.",
+      "doc": "docs/other-menu-commands.md#default-3d-model-scene-presets"
+    },
+    "House with Flanking Domes": {
+      "summary": "Replaces the scene with a default 3D model combining a House2 building with a sphere/dome placed on either side of it.",
+      "doc": "docs/other-menu-commands.md#default-3d-model-scene-presets"
+    },
+    "Three Solid Domes of Varying Size": {
+      "summary": "Replaces the scene with a default 3D model made of three solid spheres of decreasing radius, scattered across the ground at three different spots.",
+      "doc": "docs/other-menu-commands.md#default-3d-model-scene-presets"
+    },
+    "Parametric Surface Model": {
+      "summary": "Replaces the scene with a default 3D model consisting of a single large parametric surface shape on a ground mesh.",
+      "doc": "docs/other-menu-commands.md#default-3d-model-scene-presets"
+    },
+    "Polygon Hyperboloid Model": {
+      "summary": "Replaces the scene with a default 3D model consisting of a single hyperboloid-roof polygon shape (PolygonHyper) on a ground mesh.",
+      "doc": "docs/other-menu-commands.md#default-3d-model-scene-presets"
+    },
+    "YC Book Building Complex": {
+      "summary": "Replaces the scene with the most elaborate default 3D model: a large, multi-wing building massing built from roughly three dozen boxes at varying heights, as used in the YC book.",
+      "doc": "docs/other-menu-commands.md#default-3d-model-scene-presets"
+    },
+    "One Horizontal Section": {
+      "summary": "Replaces the scene with the emptiest default 3D model: a single bare horizontal Section primitive, with no building or solid on it.",
+      "doc": "docs/other-menu-commands.md#default-3d-model-scene-presets"
     }
   }
 }

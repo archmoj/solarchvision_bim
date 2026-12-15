@@ -571,6 +571,41 @@ triggering a computation:
 -   `Increase Probability Height Step`, `Decrease Probability Height Step`
 -   `Increase Sum Interval`, `Decrease Sum Interval`
 
+### Default 3D-model scene presets
+
+The Setup menu's 11 built-in default 3D-model presets (`Create3D.add_DefaultModel()`),
+each of which clears the scene and replaces it with a specific
+test/demo geometry:
+
+-   `Single Sphere Test Model`: a ground mesh plus a single sphere/dome
+-   `Simple Hip-Roof Box House`: a central cube with four angled boxes
+    around it forming a hip-style roof
+-   `Tiered Box Building`: a central cube flanked by two symmetric
+    stacks of shrinking boxes, forming a stepped, tiered massing
+-   `House with Slopes on East and West Sides`: the default `House3`
+    model (`dx=dy=dz=12, h=6`) - geometrically identical to
+    `House with Slopes on North and South Sides` but rotated 90
+    degrees, so its two sloped roof faces run along the east and west
+    sides instead
+-   `House with Slopes on North and South Sides`: the default `House2`
+    model (`dx=dy=dz=12, h=6`) - its two sloped roof faces run along
+    the north and south sides, with full-height gable-end walls on
+    east and west
+-   `House with Flanking Domes`: a `House2` building with a
+    sphere/dome placed on either side of it
+-   `Three Solid Domes of Varying Size`: three solid spheres of
+    decreasing radius, scattered across the ground at three different
+    spots
+-   `Parametric Surface Model`: a single large parametric surface
+    shape on a ground mesh
+-   `Polygon Hyperboloid Model`: a single hyperboloid-roof polygon
+    shape (`PolygonHyper`) on a ground mesh
+-   `YC Book Building Complex`: the most elaborate preset - a large,
+    multi-wing building massing built from roughly three dozen boxes
+    at varying heights, as used in the YC book
+-   `One Horizontal Section`: the emptiest preset - a single bare
+    horizontal `Section` primitive, with no building or solid on it
+
 ### Shading
 
 -   `Shade Surface Wire`, `Shade Surface Base`, `Shade Surface White`,

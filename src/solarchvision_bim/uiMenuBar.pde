@@ -46,9 +46,12 @@ class UI_menuBar {
   // UI_consoleBar.revise() here would just have UI_consoleBar.draw()
   // immediately repaint over (erase) the hint this same frame.
   // Per the user's own call: silent (no fallback text) for the many
-  // labels with no matching entry - dynamically-numbered buttons
-  // ("3D-model 3", "Layout 2", ...) and composite/fragment strings were
-  // never meant to resolve here.
+  // labels with no matching entry - composite/fragment strings such as
+  // ___divider___ were never meant to resolve here. (The "Layout N"/
+  // "3D-model N" dynamically-numbered buttons used to be this kind of
+  // unresolvable label too, until both were converted to individual
+  // literal putAction(...) calls with their own commands.json entries -
+  // see actions.pde.)
   void showMenuItemHint (String label) {
     if (label == null) return;
 
@@ -413,17 +416,17 @@ class UI_menuBar {
       "Various Hourly Climate/Weather Element Patterns",
       "Hourly and Daily Direct and Diffuse Solar Patterns",
       ___divider___,
-      "3D-model 1",
-      "3D-model 2",
-      "3D-model 3",
-      "3D-model 4",
-      "3D-model 5",
-      "3D-model 6",
-      "3D-model 7",
-      "3D-model 8",
-      "3D-model 9",
-      "3D-model 10",
-      "3D-model 11"
+      "Single Sphere Test Model",
+      "Simple Hip-Roof Box House",
+      "Tiered Box Building",
+      "House with Slopes on East and West Sides",
+      "House with Slopes on North and South Sides",
+      "House with Flanking Domes",
+      "Three Solid Domes of Varying Size",
+      "Parametric Surface Model",
+      "Polygon Hyperboloid Model",
+      "YC Book Building Complex",
+      "One Horizontal Section"
     },
     {
       PARENT_LAYER

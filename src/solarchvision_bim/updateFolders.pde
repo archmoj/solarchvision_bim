@@ -121,9 +121,11 @@ void loadCommandDescriptions () {
 // that entry has no "summary". Never throws - callers (the menu hover
 // hint, the toolbar's resolveToolbarCommandName()) are already expected
 // to show nothing for the many names that were never meant to resolve
-// here (dynamically-numbered buttons like "3D-model 3"/"Layout 2", a
-// composite label built from fragments, or resolveToolbarCommandName()
-// returning null outright).
+// here (a composite label built from fragments such as ___divider___,
+// or resolveToolbarCommandName() returning null outright - the old
+// dynamically-numbered "3D-model N"/"Layout N" buttons used to be in
+// this category too, before both were converted to individual literal
+// putAction(...) calls with their own commands.json entries).
 //
 // Tries the name exactly as given first - commands.json's keys are
 // normally case-sensitive, matching scripts/extract_command_names.py's
