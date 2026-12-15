@@ -112,16 +112,52 @@ jobs:
       # Short retention: this is an intermediate artifact consumed by
       # compare-pixels below within the same workflow run, not something
       # anyone needs to keep around or download directly.
+      #
+      # if: !cancelled() (not the implicit default, which would skip this
+      # step outright whenever the step above exits non-zero): a shard
+      # fails make_baseline.py's own exit code whenever even one of its
+      # tests never got a usable screenshot after every retry (see
+      # make_one()'s loop in make_baseline.py), but every *other* test in
+      # that same shard already wrote its PNG to test/image/actual/ before
+      # that happened - exactly the partial progress "retries are per
+      # test" (this file's own comment, above) is there to preserve.
+      # Skipping the upload here would throw all of that away over one
+      # unrelated flake, not just the one that actually failed.
+      #
+      # if-no-files-found downgraded from error to warn for the same
+      # reason: the one genuinely-empty case (this shard's very first
+      # test failed, before anything reached test/image/actual/) is
+      # exactly a shard-level failure this job already reports on its own
+      # (make_baseline.py's own nonzero exit) - erroring a second time
+      # here would just be a redundant, more confusing failure for the
+      # same underlying cause. compare-pixels' own final step below is
+      # what actually gates the workflow on "did every shard succeed",
+      # not this upload step.
       - name: Upload this shard's images
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: actual-images-${{ matrix.shard }}
           path: test/image/actual
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 1
 
   compare-pixels:
     needs: generate-images
+    # Plain `needs: generate-images` alone defaults to if: success(), which
+    # requires *every* matrix leg of generate-images to have succeeded -
+    # fail-fast: false up there only stops the other shards from being
+    # cancelled, it doesn't make the job report success when one shard
+    # fails. Without this override, a single failing shard would skip this
+    # whole job, so the other (possibly 7 of 8) shards' successfully-
+    # generated images never even get compared - no diffs, no new-baseline
+    # candidates, nothing to act on. !cancelled() runs this regardless of
+    # generate-images' outcome (but not if the run itself was cancelled);
+    # the final step below is what still fails the workflow overall when
+    # generate-images wasn't fully successful, after the comparison above
+    # has had a chance to surface whatever useful signal it can from
+    # whichever images did make it through.
+    if: ${{ !cancelled() }}
     # No Processing/GL/Xvfb here at all - pure Python image diffing.
     runs-on: ubuntu-latest
     steps:
@@ -171,6 +207,18 @@ jobs:
             test/image/diff
           if-no-files-found: warn
           retention-days: 3
+
+      # The steps above only ever see whichever shards actually uploaded
+      # something, so a pixel-diff pass up there means "everything that
+      # rendered matches its baseline" - it says nothing about whichever
+      # shard(s) never rendered at all. That has to be gated separately,
+      # here, after the comparison has already had its chance to produce
+      # diffs/new-baseline candidates for whatever did make it through.
+      - name: Fail if any shard didn't fully succeed
+        if: ${{ always() && needs.generate-images.result != 'success' }}
+        run: |
+          echo "::error::generate-images did not fully succeed (result: ${{ needs.generate-images.result }}) - at least one shard failed to render all of its tests. The comparison above only covers whichever images did get uploaded; see that shard's own job log for which test(s) never produced a screenshot."
+          exit 1
 
   # Confirms the same command/test/*.svs scripts actually render on
   # Windows too, using the Mesa3D software-OpenGL setup proven in
