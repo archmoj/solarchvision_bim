@@ -1547,8 +1547,40 @@ class UI_menuBar {
       boxX = cx + currentParentWidth - widthChildren;
     }
 
-    // Tracks whether any row is the current selection this pass - by
-    // mouse hover OR keyboard navigation, since drawChildRow() now
+    // Pass 1: resolve which single row (if any) the mouse is over,
+    // entirely before anything is drawn, and update this.selected_child
+    // at most once - the exact same two-pass fix as draw()'s own
+    // parent-tab loop (see its own comment there for the full
+    // explanation), applied here for the identical reason: the old
+    // single-pass version updated this.selected_child AND rendered each
+    // row's highlight in the very same loop iteration (inside
+    // drawChildRow(), below), so a row EARLIER in iteration order than
+    // the newly-hovered row could render its own highlight using the
+    // previous frame's still-not-yet-overwritten this.selected_child
+    // value, immediately before the newly-hovered row (later in
+    // iteration order) overwrote it and drew its own highlight too -
+    // both visible in the same frame. Moving the mouse downward (into a
+    // LATER row) hit this every time; moving upward never did, for the
+    // same ordering reason the parent-tab bug was left-to-right-only.
+    if (!isHoverSuppressed()) {
+      for (int j = 1; j < this.Items[i].length; j++) {
+        boolean isHovered = isInside(
+          UI_X_moved, UI_Y_moved,
+          boxX, ceil(cy - cr + j * pixel_A * CHILD_ROW_HEIGHT_FACTOR) + 1,
+          boxX + widthChildren, floor(cy + cr + j * pixel_A * CHILD_ROW_HEIGHT_FACTOR) - 1
+        );
+        if (isHovered) {
+          this.selected_child = j;
+        }
+      }
+    }
+
+    // Pass 2: pure rendering, now that this.selected_child is settled
+    // for the whole frame - drawChildRow()'s own highlight check reads
+    // that one, final value, so at most one row is ever drawn as
+    // selected per frame, regardless of which direction the mouse just
+    // moved. Tracks whether any row is the current selection this pass -
+    // by mouse hover OR keyboard navigation, since drawChildRow() still
     // returns isSelectedRow (selected_child == j), not just isHovered.
     // drawChildRow() itself can't tell "no row is selected" on its own -
     // each call only knows about its own one row.
@@ -1598,6 +1630,12 @@ class UI_menuBar {
   // already stripped every divider out of this.Items, so there's no
   // divider case to handle here at all, and every row costs exactly the
   // same, uniform height.
+  //
+  // Purely rendering - hit-testing and this.selected_child's own update
+  // happen once, up front, in drawChildMenu()'s own first pass above,
+  // for the same reason drawParentTab() no longer hit-tests itself
+  // either (see draw()'s own comment on that).
+  //
   // Returns whether this row is the current selection (by mouse hover
   // or keyboard navigation) - drawChildMenu() (above) uses that to know
   // when NO row is selected this pass, so it can clear a stale hint.
@@ -1606,16 +1644,6 @@ class UI_menuBar {
     float rowHeight = pixel_A * CHILD_ROW_HEIGHT_FACTOR;
 
     String label = this.Items[i][j];
-
-    boolean isHovered = !isHoverSuppressed() && isInside(
-      UI_X_moved, UI_Y_moved,
-      cx, ceil(cy - cr + j * pixel_A * CHILD_ROW_HEIGHT_FACTOR) + 1,
-      cx + widthChildren, floor(cy + cr + j * pixel_A * CHILD_ROW_HEIGHT_FACTOR) - 1
-    );
-
-    if (isHovered) {
-      this.selected_child = j;
-    }
 
     // highlight AND show the hint for the selected row, whether it was
     // selected by mouse hover (just above) or by Up/Down/Left/Right
