@@ -394,12 +394,13 @@ class UI_menuBar {
       // - this list was never extended when plotLayoutIndex==-3 (the
       // schedule/calendar layout) was added, so that layout, though
       // fully implemented and already a documented, working action
-      // (actions.pde's "Schedule Plot Layout", not a numbered
-      // "Layout -3" - there's no putAction("Layout -3", ...) to match,
-      // by design: see that action's own comment), was reachable only
-      // from the command line/scripts or by cycling (Next/Previous
-      // Plot Layout), never by clicking anything in this menu.
-      "Schedule Plot Layout",
+      // (actions.pde's "Schedule & Climate/Weather Plots", not a
+      // numbered "Layout -3" - there's no putAction("Layout -3", ...)
+      // to match, by design: see that action's own comment), was
+      // reachable only from the command line/scripts or by cycling
+      // (Next/Previous Plot Layout), never by clicking anything in
+      // this menu.
+      "Schedule & Climate/Weather Plots",
       "Layout -2",
       "Layout -1",
       "Layout 0",

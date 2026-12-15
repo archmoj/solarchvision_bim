@@ -3233,7 +3233,7 @@ void build_allActions() {
   // "Previous Plot Layout" steps from the default (0 -> -1 -> -2 -> -3)
   // - the exact sequence every script exercising this layout used to
   // need, spelled out as one direct action instead.
-  putAction("Schedule Plot Layout", () -> {
+  putAction("Schedule & Climate/Weather Plots", () -> {
     STUDY.plotLayoutIndex = -3;
     requestStudyRedraw();
   });

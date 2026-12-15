@@ -271,12 +271,12 @@ Shade Face Phase Ratio Overlay
 # per-frame log, not visible from script text alone).
 =======
 
-# "Schedule Plot Layout" (actions.pde) switches the main 2D plot board
+# "Schedule & Climate/Weather Plots" (actions.pde) switches the main 2D plot board
 # itself over to a full schedule/Gantt view, still in its own regular
 # quarter-pane framing (not enlarged) - see the main schedule README's
 # own "A standalone Gantt board, alongside the 3D/map/weather
 # viewports" section for the feature this exercises.
-Schedule Plot Layout
+Schedule & Climate/Weather Plots
 
 =======
 

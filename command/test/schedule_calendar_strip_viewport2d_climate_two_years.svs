@@ -534,11 +534,11 @@ Sync Shading to Activities
 # schedule_gantt.svs's own comment explains in full.
 =======
 
-# "Schedule Plot Layout" (actions.pde) jumps plotLayoutIndex straight to
+# "Schedule & Climate/Weather Plots" (actions.pde) jumps plotLayoutIndex straight to
 # -3 - the new schedule/calendar layout this script exercises - in one
 # step, rather than the three "Previous Plot Layout" steps from
 # plotLayoutIndex's own default of 0 this used to take.
-Schedule Plot Layout
+Schedule & Climate/Weather Plots
 
 # A frame for the layout switch to actually redraw before capturing it
 # (requestStudyRedraw(), same as every other STUDY redraw in this
@@ -634,7 +634,7 @@ REC.png schedule_calendar_strip_viewport2d_climate_two_years_3d4d
 # UI_setTo_Viewport(0)) rather than the enlarged-3D-only framing just
 # above, so the calendar-strip Gantt (still on plotLayoutIndex==-3, a
 # plot-layout setting entirely separate from viewLayout/viewport
-# framing, so it's still showing from "Schedule Plot Layout" way above)
+# framing, so it's still showing from "Schedule & Climate/Weather Plots" way above)
 # and the linked building (still Phase-Ratio-shaded - WIN3D.shadingMode
 # is its own persistent flag, untouched by a viewport-layout switch)
 # are both visible in the same frame, the building in relation to the

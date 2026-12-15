@@ -521,9 +521,10 @@ triggering a computation:
 -   `Next Layer`, `Previous Layer`
 -   `Next Graph Index`, `Previous Graph Index`
 -   `Next Plot Layout`, `Previous Plot Layout`
--   `Schedule Plot Layout`: jumps straight to the schedule/calendar
-    layout (plotLayoutIndex -3) from wherever the analysis graph
-    currently is, rather than stepping there one layout at a time
+-   `Schedule & Climate/Weather Plots`: jumps straight to the
+    schedule/calendar layout (plotLayoutIndex -3) from wherever the
+    analysis graph currently is, rather than stepping there one layout
+    at a time
 -   `Next Sky Scenario`, `Previous Sky Scenario`
 -   `Toggle Impact Summary`
 -   `Zoom In Study`, `Zoom Out Study`: `Ctrl+=`/`Ctrl+-` - same

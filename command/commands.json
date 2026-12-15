@@ -3919,7 +3919,7 @@
       "summary": "Switches the analysis chart to the previous plot layout.",
       "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
     },
-    "Schedule Plot Layout": {
+    "Schedule & Climate/Weather Plots": {
       "summary": "Jumps the analysis chart straight to the schedule/calendar (Gantt) layout.",
       "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
     },

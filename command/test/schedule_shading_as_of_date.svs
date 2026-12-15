@@ -182,10 +182,10 @@ Shade Face Phase Ratio Overlay
 # header comment on chaining several layout switches explains in full.
 =======
 
-# "Schedule Plot Layout" switches the main 2D plot board itself over to
+# "Schedule & Climate/Weather Plots" switches the main 2D plot board itself over to
 # a full schedule/Gantt view, still in its own regular quarter-pane
 # framing (not enlarged).
-Schedule Plot Layout
+Schedule & Climate/Weather Plots
 
 =======
 
