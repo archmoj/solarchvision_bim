@@ -5463,76 +5463,76 @@
       "doc": "docs/core-commands.md#extra-params"
     },
     "^About": {
-      "summary": "Opens the About menu: app name, credits, and the project website link."
+      "summary": "The About menu shows the app's name, credits, and the project website link."
     },
     "^File": {
-      "summary": "Opens the File menu: new/open/save the project, import from many GIS/BIM/mesh formats, export to as many, and quit."
+      "summary": "The File menu creates, opens, and saves the project, imports from many GIS/BIM/mesh formats, exports to as many, and quits the app."
     },
     "^Edit": {
-      "summary": "Opens the Edit menu: separate undo/redo for the 3D scene, 3D viewport, station, and 2D viewport, plus cloning the current selection."
+      "summary": "The Edit menu provides separate undo/redo for the 3D scene, 3D viewport, station, and 2D viewport, plus cloning the current selection."
     },
     "^Location": {
-      "summary": "Opens the Location menu: switch or update the project's weather/climate data source, load or download terrain data, and toggle station markers."
+      "summary": "The Location menu switches or updates the project's weather/climate data source, loads or downloads terrain data, and toggles station markers."
     },
     "^Setup": {
-      "summary": "Opens the Setup menu: viewport layout presets and the built-in default 3D-model scene presets."
+      "summary": "The Setup menu offers viewport layout presets and the built-in default 3D-model scene presets."
     },
     "^Layer": {
-      "summary": "Opens the Layer menu: toggles visibility of whichever data layers the current project has loaded (rebuilt live from the project itself, not a fixed list)."
+      "summary": "The Layer menu toggles visibility of whichever data layers the current project has loaded (rebuilt live from the project itself, not a fixed list)."
     },
     "^Analysis": {
-      "summary": "Opens the Analysis menu: prebaking, skin/pose potential, hourly sun, sun path, wind pattern, and schedule-impact simulations."
+      "summary": "The Analysis menu runs prebaking, skin/pose potential, hourly sun, sun path, wind pattern, and schedule-impact simulations."
     },
     "^Shade": {
-      "summary": "Opens the Shade menu: 3D-view shading modes - wireframe, materials, solar/elevation gradients, and face phase ratio."
+      "summary": "The Shade menu switches the 3D view's shading mode - wireframe, materials, solar/elevation gradients, or face phase ratio."
     },
     "^View": {
-      "summary": "Opens the View menu: standard camera views (Top/Front/.../N.W.) and the full set of camera-navigation commands (pan, zoom, orbit, roll, truck, and more)."
+      "summary": "The View menu provides standard camera views (Top/Front/.../N.W.) and the full set of camera-navigation commands (pan, zoom, orbit, roll, truck, and more)."
     },
     "^Visibility": {
-      "summary": "Opens the Visibility menu: toggles what's shown in the 3D scene - terrain, geometry types, sky/celestial elements, sections, and wind flow."
+      "summary": "The Visibility menu toggles what's shown in the 3D scene - terrain, geometry types, sky/celestial elements, sections, and wind flow."
     },
     "^Create": {
-      "summary": "Opens the Create menu: basic 3D primitives, curves, trees/people, and the three built-in default-house presets."
+      "summary": "The Create menu adds basic 3D primitives, curves, trees/people, and the three built-in default-house presets."
     },
     "^F(x,y)": {
-      "summary": "Opens the F(x,y) menu: parametric-surface formulas - dome, torus, seashell, and dozens more."
+      "summary": "The F(x,y) menu creates parametric surfaces - dome, torus, seashell, and dozens more."
     },
     "^Select": {
-      "summary": "Opens the Select menu: pick/window selection tools and select-all-by-type commands."
+      "summary": "The Select menu provides pick/window selection tools and select-all-by-type commands."
     },
     "^Selection": {
-      "summary": "Opens the Selection menu: toggles what's shown about the current selection (vertex counts, pivots, edges) and groups/ungroups it."
+      "summary": "The Selection menu toggles what's shown about the current selection (vertex counts, pivots, edges) and groups/ungroups it."
     },
     "^Convert": {
-      "summary": "Opens the Convert menu: converts between object types - Groups, Faces, Vertices, Model1Ds, Model2Ds, Solids, Polylines, Viewport/Camera, Face/Section, Terrain/Group."
+      "summary": "The Convert menu converts between object types - Groups, Faces, Vertices, Model1Ds, Model2Ds, Solids, Polylines, Viewport/Camera, Face/Section, Terrain/Group."
     },
     "^Make": {
-      "summary": "Opens the Make menu: tessellation, tiling patterns, opening/inset tools, and extrude/thicken."
+      "summary": "The Make menu provides tessellation, tiling patterns, opening/inset tools, and extrude/thicken."
     },
     "^Modify": {
-      "summary": "Opens the Modify menu: vertex and group editing - offset, weld, relax, skew, twist, bend - plus face-level optimize/normal/triangulate/merge."
+      "summary": "The Modify menu edits vertices and groups - offset, weld, relax, skew, twist, bend - plus face-level optimize/normal/triangulate/merge."
     },
     "^Match": {
-      "summary": "Opens the Match menu: reference-box pivoting, pick/assign property tools, drop-onto-surface, and get-distance tools."
+      "summary": "The Match menu provides reference-box pivoting, pick/assign property tools, drop-onto-surface, and get-distance tools."
     },
     "^Transform": {
-      "summary": "Opens the Transform menu: move/rotate/scale/skew/twist/bend/power the selection, flip normals, and the per-axis \"Change ...\" property family."
+      "summary": "The Transform menu moves/rotates/scales/skews/twists/bends/powers the selection, flips normals, and holds the per-axis \"Change ...\" property family."
     },
     "^Delete": {
-      "summary": "Opens the Delete menu: deletes the selection or everything of a given type, and strips ExtraParams metadata."
+      "summary": "The Delete menu deletes the selection or everything of a given type, and strips ExtraParams metadata."
     },
     "^Capture": {
-      "summary": "Opens the Capture menu: screenshots, recordings, and saving time/map/3D graphs as images or PDF."
+      "summary": "The Capture menu takes screenshots and recordings, and saves time/map/3D graphs as images or PDF."
     },
     "^Schedule": {
-      "summary": "Opens the Schedule menu: the WBS/Activity/Calendar/Resource construction-schedule model - import/export, linking, drafting, critical path, and baselines."
+      "summary": "The Schedule menu holds the WBS/Activity/Calendar/Resource construction-schedule model - import/export, linking, drafting, critical path, and baselines."
     },
     "^%": {
-      "summary": "Opens the \"%\" menu: the select-by-schedule-status family split out of Schedule - successors/predecessors and select-all by Critical, Delayed, Completed, Not Started, In Progress, or On Hold."
+      "summary": "The \"%\" menu holds the select-by-schedule-status family split out of Schedule - successors/predecessors and select-all by Critical, Delayed, Completed, Not Started, In Progress, or On Hold."
     },
     "^Guide": {
-      "summary": "Opens the Guide menu: the on-screen keyboard map and mouse guide overlays."
+      "summary": "The Guide menu opens the on-screen keyboard map and mouse guide overlays."
     }
   }
 }
