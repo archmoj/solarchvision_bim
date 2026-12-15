@@ -5577,6 +5577,78 @@
     "Radiation on S.W. surface": {
       "summary": "Switches the current data layer to solar radiation on a vertical surface facing South-West (in W/m\u00b2).",
       "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Ceiling Height": {
+      "summary": "Switches the current data layer to ceiling height - the lowest cloud layer covering more than half the sky - from the project's loaded weather data (in m).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Total Cloud Cover": {
+      "summary": "Switches the current data layer to total cloud cover, from the project's loaded weather data (in tenths of sky covered).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Surface Wind Direction": {
+      "summary": "Switches the current data layer to surface wind direction, from the project's loaded weather data (in degrees).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Surface Wind Speed": {
+      "summary": "Switches the current data layer to surface wind speed, from the project's loaded weather data (in km/h).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Mean Sea Level Pressure": {
+      "summary": "Switches the current data layer to atmospheric pressure reduced to mean sea level, from the project's loaded weather data (in hPa).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Surface Air Temperature": {
+      "summary": "Switches the current data layer to surface (dry-bulb) air temperature, from the project's loaded weather data (in \u00b0C).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Surface Relative Humidity": {
+      "summary": "Switches the current data layer to surface relative humidity, from the project's loaded weather data (in %).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Direct Normal Radiation": {
+      "summary": "Switches the current data layer to direct solar radiation on a plane normal to the sun, from the project's loaded weather data (in W/m\u00b2).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Diffuse Horizontal Radiation": {
+      "summary": "Switches the current data layer to diffuse solar radiation on a horizontal plane, from the project's loaded weather data (in W/m\u00b2).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Global Horizontal Radiation": {
+      "summary": "Switches the current data layer to total (direct + diffuse) solar radiation on a horizontal plane, from the project's loaded weather data (in W/m\u00b2).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Direct Normal Effect": {
+      "summary": "Switches the current data layer to a derived passive-solar heating metric - (18\u00b0C minus air temperature) \u00d7 direct normal radiation - higher when it's both cold and sunny (in W\u00b0C/m\u00b2).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Diffuse Normal Effect": {
+      "summary": "Switches the current data layer to the same (18\u00b0C minus air temperature) weighting applied to diffuse horizontal radiation instead of direct (in W\u00b0C/m\u00b2).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Surface Accumulated Precipitation": {
+      "summary": "Switches the current data layer to accumulated precipitation at the surface, from the project's loaded weather data (in mm).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Surface Accumulated Rain": {
+      "summary": "Switches the current data layer to accumulated rain at the surface, from the project's loaded weather data (in mm).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Surface Accumulated Snow": {
+      "summary": "Switches the current data layer to accumulated snow (water equivalent) at the surface, from the project's loaded weather data (in mm).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Surface Accumulated Freezing Rain": {
+      "summary": "Switches the current data layer to accumulated freezing rain at the surface, from the project's loaded weather data (in mm).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Surface Accumulated Ice Pellets": {
+      "summary": "Switches the current data layer to accumulated ice pellets at the surface, from the project's loaded weather data (in mm).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Surface Visibility": {
+      "summary": "Switches the current data layer to horizontal visibility at the surface, from the project's loaded weather data (in m).",
+      "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
     }
   }
 }

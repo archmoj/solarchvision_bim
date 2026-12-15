@@ -37,23 +37,22 @@ command/docs/*.md):
      tab is ever named by a bare string literal instead of one of these
      constants). So the live "^<Parent>" set IS fully resolvable by
      reading those literals directly, with no need to run
-     buildMenuItems() or any other UI-building code - unlike the
-     genuinely dynamic blind spot just below.
+     buildMenuItems() or any other UI-building code.
 
-Known blind spot - NOT covered, and not chased here because it isn't a
-fixed name in source at all, so no source-parsing approach can
-enumerate it without executing the UI-building code itself:
-  - Per-project data-layer actions (actions.pde's build_allActions(),
-    the loop over `i < allLayers.length`, registering whatever
-    UI_menuBar.populateLayerMenu() returns for `allLayers[i].
-    descriptions[Language_EN]`) - these depend on which data layers the
-    current project actually has loaded, so they aren't a fixed command
-    set. The 11 *fixed* "developed layer" options that
-    populateLayerMenu() lists alongside these (after the divider -
-    "Wind power", "Radiation on solar tracker", and the rest) are NOT
-    part of this blind spot: build_allActions() registers each of them
-    through its own literal `putAction("NAME", ...)` call, so pattern 2
-    above already finds them with no special-casing needed.
+No known blind spot remains. The Layer menu's own contents (both the
+18 real weather-data layers - layers.pde's allLayers[] - and the 11
+"developed layer" options - "Wind power", "Radiation on solar
+tracker", and the rest) were long assumed to be a genuine, unfixable
+blind spot: UI_menuBar.populateLayerMenu() builds them through a loop
+rather than a literal call site, and only the loaded weather DATA
+varies per project, never suggesting that. Reading layers.pde directly
+confirms allLayers[] is a plain hardcoded array, declared once and
+never reassigned anywhere - so, unlike a true per-project blind spot,
+every one of these 29 names (18 + 11) IS a fixed, compile-time literal.
+actions.pde's build_allActions() registers each individually through
+its own literal `putAction("NAME", ...)` call (pattern 2 above), rather
+than by looping over populateLayerMenu()'s return value, so no special
+extractor case is needed for any of them.
 
 Usage:
     python3 scripts/extract_command_names.py            # summary + counts

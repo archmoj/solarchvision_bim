@@ -443,30 +443,122 @@ String[] menuItems;
 void build_allActions() {
   allActions = new HashMap<String, Action>();
 
-  // Only the real, per-project data layers (i < allLayers.length) are
-  // registered through this loop - their names come from whatever the
-  // current project has loaded (UI_menuBar.populateLayerMenu()'s
-  // allLayers[i].descriptions[Language_EN]), so there's no fixed list
-  // to write out literally here.
+  // populateLayerMenu() still has to run - it builds the Layer
+  // dropdown's own display list and caches it onto UI_menuBar.Items -
+  // but every name in that list turns out to be a fixed, compile-time
+  // literal, not something read from a project at runtime (layers.pde's
+  // allLayers[] is a plain hardcoded array, never reassigned anywhere;
+  // only the loaded weather data's own VALUES vary per project, never
+  // the 18 layer NAMES themselves) - so, like the 11 "developed layer"
+  // options just below, each is registered individually here as its own
+  // literal putAction(...) call instead of being looped over out of
+  // menuItems' contents.
   menuItems = UI_menuBar.populateLayerMenu();
-  for (int i = 0; i < allLayers.length; i++) {
-    String item = menuItems[i];
-    putAction(item, () -> {
-      int id = Arrays.asList(menuItems).indexOf(item);
-      changeCurrentLayerTo(id - 1);
-      developLayerId = currentLayerId;
-      STUDY.revise();
-    });
-  }
 
-  // The 11 "developed layer" options, by contrast, are fixed - the same
-  // 11 literal names populateLayerMenu() lists after the divider for
+  // The 18 real weather-data layers (layers.pde's allLayers[], every
+  // entry except the LAYER_developed placeholder handled by the
+  // "developed layer" options below). Each LAYER's own .id (assigned
+  // once, in declaration order, by its constructor) is exactly the
+  // index changeCurrentLayerTo() expects.
+  putAction("Ceiling Height", () -> {
+    changeCurrentLayerTo(LAYER_ceilingsky.id);
+    developLayerId = currentLayerId;
+    STUDY.revise();
+  });
+  putAction("Total Cloud Cover", () -> {
+    changeCurrentLayerTo(LAYER_cloudcover.id);
+    developLayerId = currentLayerId;
+    STUDY.revise();
+  });
+  putAction("Surface Wind Direction", () -> {
+    changeCurrentLayerTo(LAYER_winddir.id);
+    developLayerId = currentLayerId;
+    STUDY.revise();
+  });
+  putAction("Surface Wind Speed", () -> {
+    changeCurrentLayerTo(LAYER_windspd.id);
+    developLayerId = currentLayerId;
+    STUDY.revise();
+  });
+  putAction("Mean Sea Level Pressure", () -> {
+    changeCurrentLayerTo(LAYER_pressure.id);
+    developLayerId = currentLayerId;
+    STUDY.revise();
+  });
+  putAction("Surface Air Temperature", () -> {
+    changeCurrentLayerTo(LAYER_drybulb.id);
+    developLayerId = currentLayerId;
+    STUDY.revise();
+  });
+  putAction("Surface Relative Humidity", () -> {
+    changeCurrentLayerTo(LAYER_relhum.id);
+    developLayerId = currentLayerId;
+    STUDY.revise();
+  });
+  putAction("Direct Normal Radiation", () -> {
+    changeCurrentLayerTo(LAYER_dirnorrad.id);
+    developLayerId = currentLayerId;
+    STUDY.revise();
+  });
+  putAction("Diffuse Horizontal Radiation", () -> {
+    changeCurrentLayerTo(LAYER_difhorrad.id);
+    developLayerId = currentLayerId;
+    STUDY.revise();
+  });
+  putAction("Global Horizontal Radiation", () -> {
+    changeCurrentLayerTo(LAYER_glohorrad.id);
+    developLayerId = currentLayerId;
+    STUDY.revise();
+  });
+  putAction("Direct Normal Effect", () -> {
+    changeCurrentLayerTo(LAYER_direffect.id);
+    developLayerId = currentLayerId;
+    STUDY.revise();
+  });
+  putAction("Diffuse Normal Effect", () -> {
+    changeCurrentLayerTo(LAYER_difeffect.id);
+    developLayerId = currentLayerId;
+    STUDY.revise();
+  });
+  putAction("Surface Accumulated Precipitation", () -> {
+    changeCurrentLayerTo(LAYER_precipitation.id);
+    developLayerId = currentLayerId;
+    STUDY.revise();
+  });
+  putAction("Surface Accumulated Rain", () -> {
+    changeCurrentLayerTo(LAYER_rainaccum.id);
+    developLayerId = currentLayerId;
+    STUDY.revise();
+  });
+  putAction("Surface Accumulated Snow", () -> {
+    changeCurrentLayerTo(LAYER_snowaccum.id);
+    developLayerId = currentLayerId;
+    STUDY.revise();
+  });
+  putAction("Surface Accumulated Freezing Rain", () -> {
+    changeCurrentLayerTo(LAYER_freezingrainaccum.id);
+    developLayerId = currentLayerId;
+    STUDY.revise();
+  });
+  putAction("Surface Accumulated Ice Pellets", () -> {
+    changeCurrentLayerTo(LAYER_icepelletsaccum.id);
+    developLayerId = currentLayerId;
+    STUDY.revise();
+  });
+  putAction("Surface Visibility", () -> {
+    changeCurrentLayerTo(LAYER_visibility.id);
+    developLayerId = currentLayerId;
+    STUDY.revise();
+  });
+
+  // The 11 "developed layer" options, likewise fixed - the same 11
+  // literal names populateLayerMenu() lists after the divider for
   // display/navigation in the dropdown (and command/commands.json
-  // documents under "Input and post-processed data layers"). So,
-  // unlike the per-project loop above, each is registered individually
-  // here as its own literal putAction(...) call - the same shape as any
-  // other menu action - using its named DEV_* constant directly instead
-  // of recomputing an index into menuItems. This also means
+  // documents under "Input and post-processed data layers"). Each is
+  // registered individually here as its own literal putAction(...) call
+  // - the same shape as any other menu action - using its named DEV_*
+  // constant directly instead of recomputing an index into menuItems.
+  // This also means
   // scripts/extract_command_names.py's existing putAction(...) pattern
   // picks all 11 up with no extractor change needed.
   putAction("Wind power", () -> {
