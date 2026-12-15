@@ -1391,20 +1391,65 @@ class UI_menuBar {
     X_control = 0; //0.25 * MessageSize;
     Y_control = 0.5 * pixel_A;
 
+    float cy = Y_control;
+    float cr = 0.5 * pixel_A;
+
+    // Pass 1: lay out every tab's (cx, width) and resolve which ONE (if
+    // any) the mouse is currently over - entirely before anything is
+    // drawn, and without touching this.selected_parent yet.
+    //
+    // This two-pass split exists specifically to fix a one-frame "two
+    // tabs both look selected" bug: the old single-pass version updated
+    // this.selected_parent AND rendered each tab's highlight in the very
+    // same loop iteration (inside drawParentTab(), below), so a tab
+    // EARLIER in iteration order than the newly-hovered tab could render
+    // its OWN highlight using the previous frame's still-not-yet-
+    // overwritten this.selected_parent value, immediately before the
+    // newly-hovered tab (later in iteration order) overwrote it and drew
+    // its own highlight too - both visible in the same frame. Moving the
+    // mouse from a lower-index tab to a higher-index one (left to right
+    // along the bar, e.g. "Location" -> "Setup") hit this every time:
+    // the old tab's read happened before the new tab's write. Moving
+    // right to left never did, since the new (now lower-index) tab's
+    // write happened before the old (higher-index) tab's read, in that
+    // same iteration order - exactly the left-to-right-only asymmetry
+    // this was reported as.
+    float[] cxOf = new float[this.Items.length];
+    float[] widthOf = new float[this.Items.length];
+    int hovered = -1;
     float cx = X_control;
-    currentParentWidth = 0;
     for (int i = 0; i < this.Items.length; i++) {
       textSize(PARENT_TEXT_SIZE_FACTOR * MessageSize);
-      cx += currentParentWidth;
-      currentParentWidth = textWidth(this.Items[i][0]) + 2 * padParentWidth;
+      float w = textWidth(this.Items[i][0]) + 2 * padParentWidth;
+      cxOf[i] = cx;
+      widthOf[i] = w;
+      if (!this.deselecting && !isHoverSuppressed() && isInside(mouseX, mouseY, cx, cy - cr, cx + w, cy + cr)) {
+        hovered = i;
+      }
+      cx += w;
+    }
 
-      float cy = Y_control;
-      float cr = 0.5 * pixel_A;
+    if (hovered != -1) {
+      if (this.selected_parent == -1) {
+        pre_screen = get(0, pixel_A, width, height - pixel_A);
+        //println("Screen GET!");
+      }
+      this.selected_parent = hovered;
+      this.selected_child = 0;
+    }
 
-      drawParentTab(i, cx, cy, cr);
+    // Pass 2: pure rendering, now that this.selected_parent is settled
+    // for the whole frame - every tab's own highlight check (inside
+    // drawParentTab(), below) reads that one, final value, so at most
+    // one tab's highlight (and at most one dropdown) is ever drawn per
+    // frame, regardless of which direction the mouse just moved.
+    for (int i = 0; i < this.Items.length; i++) {
+      currentParentWidth = widthOf[i];
+
+      drawParentTab(i, cxOf[i], cy, cr);
 
       if (this.selected_parent == i) {
-        drawChildMenu(i, cx, cy, cr);
+        drawChildMenu(i, cxOf[i], cy, cr);
       }
     }
 
@@ -1412,18 +1457,10 @@ class UI_menuBar {
     Y_clicked = -1;
   }
 
-  // Draws a single top-level tab (e.g. "File", "Edit", ...) and updates
-  // selection state when the mouse is hovering over it.
+  // Draws a single top-level tab (e.g. "File", "Edit", ...) - purely
+  // rendering: hit-testing and this.selected_parent/selected_child
+  // updates happen once, up front, in draw()'s own first pass above.
   void drawParentTab(int i, float cx, float cy, float cr) {
-    if (!this.deselecting && !isHoverSuppressed() && isInside(mouseX, mouseY, cx, cy - cr, cx + currentParentWidth, cy + cr)) {
-      if (this.selected_parent == -1) {
-        pre_screen = get(0, pixel_A, width, height - pixel_A);
-        //println("Screen GET!");
-      }
-      this.selected_parent = i;
-      this.selected_child = 0;
-    }
-
     textAlign(LEFT, CENTER);
 
     if (this.selected_parent == i) {
