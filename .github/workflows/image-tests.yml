@@ -347,8 +347,33 @@ jobs:
       # in this file inherits unless overridden. Dropped when this step
       # was briefly make_baseline.sh (which never reads either var at
       # all), and needed again now that it's make_baseline.py once more.
+      #
+      # timeout-minutes raised from 15 - the Linux job's own per-shard
+      # step (just above in this file) has a comment establishing
+      # "~30s per test, mostly JVM startup/compilation, not the render"
+      # as this suite's own baseline cost. This job runs every .svs test
+      # file (SHARD_TOTAL: 1 above - no striping, unlike that sharded
+      # job), currently 29 of them: 29 * 30s ~= 14.5 minutes already,
+      # before a single retry or a slower-than-usual runner - the old 15
+      # minutes here was never "real headroom" the way the Linux step's
+      # own comment describes its own budget, it was already consuming
+      # nearly the whole cap just on the expected-case math, with zero
+      # margin for normal variance. That's exactly what this step hit:
+      # one more REC.png capture (studies.svs's own Plot Layout Index 3
+      # block - a single extra render inside a JVM process already
+      # running, not a new 30s-startup file) was enough to tip an
+      # already-near-the-edge budget over, surfacing as a raw
+      # KeyboardInterrupt traceback mid-communicate() (GitHub Actions'
+      # own step timeout firing, not make_baseline.py's own clean
+      # "timed out after Xs (PER_TEST_TIMEOUT=...)" message - that one
+      # only ever fires per-file, never for the whole step). 25 minutes
+      # restores the same kind of real, multiple-times-over headroom
+      # the Linux job's own step already enjoys relative to its own
+      # expected-case cost, rather than re-tuning this to the bare
+      # current total again (which would just repeat the same trap the
+      # next time any .svs file gains one more capture).
       - name: Generate test images (make_baseline.py)
-        timeout-minutes: 15
+        timeout-minutes: 25
         env:
           SHARD_INDEX: '0'
           SHARD_TOTAL: '1'
