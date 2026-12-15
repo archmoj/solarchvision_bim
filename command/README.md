@@ -112,7 +112,7 @@ is before opening it:
   - [Other Display toggles](docs/spinner-and-toggle-commands.md#other-display--toggles) - 13 lines
   - [Miscellaneous](docs/spinner-and-toggle-commands.md#miscellaneous) - 12 lines
   - [Developer/debug](docs/spinner-and-toggle-commands.md#developerdebug) - 9 lines
-- [Other menu commands](docs/other-menu-commands.md) - 746 lines
+- [Other menu commands](docs/other-menu-commands.md) - 751 lines
   - [Open a menu-bar tab](docs/other-menu-commands.md#open-a-menu-bar-tab) - 16 lines
   - [Keyboard map](docs/other-menu-commands.md#keyboard-map) - 12 lines
   - [Switch to a click-to-create tool](docs/other-menu-commands.md#switch-to-a-click-to-create-tool) - 34 lines
@@ -132,7 +132,7 @@ is before opening it:
   - [Weather and climate data](docs/other-menu-commands.md#weather-and-climate-data) - 41 lines
   - [Input and post-processed data layers](docs/other-menu-commands.md#input-and-post-processed-data-layers) - 13 lines
   - [Impact analysis](docs/other-menu-commands.md#impact-analysis) - 18 lines
-  - [Analysis graph navigation](docs/other-menu-commands.md#analysis-graph-navigation) - 58 lines
+  - [Analysis graph navigation](docs/other-menu-commands.md#analysis-graph-navigation) - 63 lines
   - [Default 3D-model scene presets](docs/other-menu-commands.md#default-3d-model-scene-presets) - 35 lines
   - [Shading](docs/other-menu-commands.md#shading) - 19 lines
   - [Geometry editing](docs/other-menu-commands.md#geometry-editing) - 97 lines
