@@ -96,9 +96,24 @@ class UI_menuBar {
   // never a real command's own directive line. Called whenever hover
   // leaves every row of an open dropdown (drawChildMenu(), below) and
   // whenever the dropdown closes entirely (deselect(), below).
+  //
+  // drawEmptyDirective(), like drawDirective() itself, sets textSize
+  // (via drawDirective("", true)) and never restores it - same leak as
+  // the one pushStyle()/popStyle() guards against above, just reached
+  // from the no-summary branch instead of the summary-found one. Any
+  // row with no commands.json entry at all (every dynamic, per-project
+  // data-layer name - "Ceiling Height" and the like, never a fixed
+  // string in source - unlike the 11 "developed layer" options just
+  // added) hits exactly this path on every hover, so without its own
+  // pushStyle()/popStyle() here too, textSize leaked and compounded
+  // (1.15x per hit) into every row drawn afterward, in that frame and
+  // every one after - the reported "textSize suddenly increased for
+  // all Layers" after hovering "Ceiling Height" then "Wind power".
   void clearMenuItemHintIfShown () {
     if (this.hintCurrentlyShown) {
+      pushStyle();
       UI_consoleBar.drawEmptyDirective();
+      popStyle();
       this.hintCurrentlyShown = false;
     }
   }
