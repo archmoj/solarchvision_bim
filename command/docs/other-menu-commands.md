@@ -525,6 +525,30 @@ triggering a computation:
     schedule/calendar layout (plotLayoutIndex -3) from wherever the
     analysis graph currently is, rather than stepping there one layout
     at a time
+-   `Direct Solar Energy Along Sun-Path Cycles`, `Direct Solar Effects
+    Along Sun-Path Cycles`: the annual active/passive solar cycle
+    diagram, YC-book-style (plotLayoutIndex -2/-1)
+-   `Default Hourly and Daily Climate/Weather Plots`: one impact
+    diagram plus an hourly plot of whichever layer is currently
+    selected (plotLayoutIndex 0)
+-   `Solar Energy-Based Hourly and Daily Climate/Weather Plots`,
+    `Solar Effects-Based Hourly and Daily Climate/Weather Plots`: direct
+    radiation and cloud cover, or direct effect and dry-bulb
+    temperature (plotLayoutIndex 1/2)
+-   `Wind-Based Hourly and Daily Climate/Weather Plots`: wind impact
+    plus hourly dry-bulb temperature and wind speed (plotLayoutIndex 3)
+-   `Probabilistic Hourly and Daily Temperature Plots`: dry-bulb
+    temperature, one statistical-ranges/normal-lines view and one
+    raw-data/probabilities view (plotLayoutIndex 4)
+-   `Scenario-Based Hourly Climate/Weather Temperature Patterns`,
+    `Scenario-Based Hourly Climate/Weather Wind Speed Patterns`: the
+    same layer (temperature or wind speed) across all four sky
+    scenarios (plotLayoutIndex 5/6)
+-   `Various Hourly Climate/Weather Element Patterns`: pressure, wind
+    speed, relative humidity, and dry-bulb temperature (plotLayoutIndex 7)
+-   `Hourly and Daily Direct and Diffuse Solar Patterns`: global
+    passive impact and sun-path diagrams, plus hourly direct and
+    diffuse horizontal radiation (plotLayoutIndex 8)
 -   `Next Sky Scenario`, `Previous Sky Scenario`
 -   `Toggle Impact Summary`
 -   `Zoom In Study`, `Zoom Out Study`: `Ctrl+=`/`Ctrl+-` - same

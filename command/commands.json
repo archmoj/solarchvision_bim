@@ -5649,6 +5649,50 @@
     "Surface Visibility": {
       "summary": "Switches the current data layer to horizontal visibility at the surface, from the project's loaded weather data (in m).",
       "doc": "docs/other-menu-commands.md#input-and-post-processed-data-layers"
+    },
+    "Direct Solar Energy Along Sun-Path Cycles": {
+      "summary": "Switches the analysis chart to the annual active (direct solar energy) sun-path-cycle diagram, YC-book-style (plotLayoutIndex -2).",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Direct Solar Effects Along Sun-Path Cycles": {
+      "summary": "Switches the analysis chart to the annual passive (direct solar effect) sun-path-cycle diagram, YC-book-style (plotLayoutIndex -1).",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Default Hourly and Daily Climate/Weather Plots": {
+      "summary": "Switches the analysis chart to its default layout: one impact diagram plus an hourly plot of whichever layer is currently selected (plotLayoutIndex 0).",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Solar Energy-Based Hourly and Daily Climate/Weather Plots": {
+      "summary": "Switches the analysis chart to an active-impact (energy) layout - urban/global impact diagrams plus hourly direct radiation and cloud cover (plotLayoutIndex 1).",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Solar Effects-Based Hourly and Daily Climate/Weather Plots": {
+      "summary": "Switches the analysis chart to a passive-impact (effect) layout - urban/global impact diagrams plus hourly direct effect and dry-bulb temperature (plotLayoutIndex 2).",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Wind-Based Hourly and Daily Climate/Weather Plots": {
+      "summary": "Switches the analysis chart to a wind-focused layout - wind impact diagrams plus hourly dry-bulb temperature and wind speed (plotLayoutIndex 3).",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Probabilistic Hourly and Daily Temperature Plots": {
+      "summary": "Switches the analysis chart to a dry-bulb-temperature layout - a global passive-impact diagram plus one statistical-ranges/normal-lines hourly plot and one raw-data/probabilities hourly plot (plotLayoutIndex 4).",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Scenario-Based Hourly Climate/Weather Temperature Patterns": {
+      "summary": "Switches the analysis chart to dry-bulb temperature plotted once per sky scenario, across all four scenarios (plotLayoutIndex 5).",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Scenario-Based Hourly Climate/Weather Wind Speed Patterns": {
+      "summary": "Switches the analysis chart to wind speed plotted once per sky scenario, across all four scenarios (plotLayoutIndex 6).",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Various Hourly Climate/Weather Element Patterns": {
+      "summary": "Switches the analysis chart to hourly pressure and wind speed, then relative humidity and dry-bulb temperature (plotLayoutIndex 7).",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
+    "Hourly and Daily Direct and Diffuse Solar Patterns": {
+      "summary": "Switches the analysis chart to a solar-overview layout - global passive-impact and sun-path diagrams plus hourly direct and diffuse horizontal radiation (plotLayoutIndex 8).",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
     }
   }
 }

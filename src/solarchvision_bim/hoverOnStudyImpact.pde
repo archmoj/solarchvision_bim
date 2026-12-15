@@ -315,7 +315,8 @@ void place_STUDY_hover (int xMouse, int yMouse) {
   // Same reasoning as showingSkinPotential/showingPosePotential just
   // above, and the same fix: Hourly Sun and Sun Path have exactly the
   // same exposure those two do, via setupPlot_cycles() (plotLayoutIndex
-  // -2/-1, the "Layout -2"/"Layout -1" menu actions) and the WIND_PASSIVE/
+  // -2/-1, the "Direct Solar Energy/Effects Along Sun-Path Cycles" menu
+  // actions) and the WIND_PASSIVE/
   // SUNPATH_PASSIVE combined-layout branches elsewhere in viewport2D.pde - all
   // of which temporarily flip this.impactGraphIndex to draw a second
   // graph within the same pass, then restore it before returning. By the

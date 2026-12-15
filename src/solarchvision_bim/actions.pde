@@ -4412,13 +4412,62 @@ void build_allActions() {
   putAction("Hide Selected 1D Edges",               () -> {Select3D.model1DDisplayBounds = false; view_changed();});
   putAction("Hide Modifier Bounding Box",           () -> {Select3D.modifierDisplayBoundingBox = false; view_changed();});
 
-  for (int n = -2; n <= 8; n++) {
-    final int layoutIndex = n;
-    putAction("Layout " + nf(layoutIndex, 0), () -> {
-      STUDY.plotLayoutIndex = layoutIndex;
-      STUDY.revise();
-    });
-  }
+  // The 11 numbered "Layout N" plot layouts (plotLayoutIndex -2..8,
+  // viewport2D.pde's own setupPlot_N()/setupPlot_cycles()) were
+  // previously registered by this same loop, concatenating "Layout " +
+  // the index - a literal name nowhere in source, so invisible to
+  // scripts/extract_command_names.py's putAction(...) pattern (the
+  // "Layout " prefix was one of check_command_coverage.py's three
+  // known, accepted "missing" artifacts). Given real, descriptive
+  // names instead (matching what each layout actually plots - see each
+  // setupPlot_N()'s own header comment), each is registered
+  // individually here as its own literal putAction(...) call, same as
+  // every other named menu action, so pattern 2 now finds all 11 with
+  // no special-casing needed.
+  putAction("Direct Solar Energy Along Sun-Path Cycles", () -> {
+    STUDY.plotLayoutIndex = -2;
+    STUDY.revise();
+  });
+  putAction("Direct Solar Effects Along Sun-Path Cycles", () -> {
+    STUDY.plotLayoutIndex = -1;
+    STUDY.revise();
+  });
+  putAction("Default Hourly and Daily Climate/Weather Plots", () -> {
+    STUDY.plotLayoutIndex = 0;
+    STUDY.revise();
+  });
+  putAction("Solar Energy-Based Hourly and Daily Climate/Weather Plots", () -> {
+    STUDY.plotLayoutIndex = 1;
+    STUDY.revise();
+  });
+  putAction("Solar Effects-Based Hourly and Daily Climate/Weather Plots", () -> {
+    STUDY.plotLayoutIndex = 2;
+    STUDY.revise();
+  });
+  putAction("Wind-Based Hourly and Daily Climate/Weather Plots", () -> {
+    STUDY.plotLayoutIndex = 3;
+    STUDY.revise();
+  });
+  putAction("Probabilistic Hourly and Daily Temperature Plots", () -> {
+    STUDY.plotLayoutIndex = 4;
+    STUDY.revise();
+  });
+  putAction("Scenario-Based Hourly Climate/Weather Temperature Patterns", () -> {
+    STUDY.plotLayoutIndex = 5;
+    STUDY.revise();
+  });
+  putAction("Scenario-Based Hourly Climate/Weather Wind Speed Patterns", () -> {
+    STUDY.plotLayoutIndex = 6;
+    STUDY.revise();
+  });
+  putAction("Various Hourly Climate/Weather Element Patterns", () -> {
+    STUDY.plotLayoutIndex = 7;
+    STUDY.revise();
+  });
+  putAction("Hourly and Daily Direct and Diffuse Solar Patterns", () -> {
+    STUDY.plotLayoutIndex = 8;
+    STUDY.revise();
+  });
 
   for (int n = 1; n <= 11; n++) {
     final int modelIndex = n;
