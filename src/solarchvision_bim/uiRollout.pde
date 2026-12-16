@@ -59,6 +59,19 @@ class UI_rollout {
   // there's nowhere else this needs setting.
   boolean editIsText = false;
 
+  // Set by _Spinner() when the mouse rests on a spinner whose caption
+  // has a help description in valueModifierHelp (valueModifierHelp.pde)
+  // - see _Spinner's own "Help tooltip on hover" comment. Drawn once, as
+  // an overlay, at the very end of draw() (drawSpinnerHelpTooltip(),
+  // called from this same method's own tail) so it always paints on top
+  // of every panel/spinner this pass already drew, instead of being
+  // immediately covered by whatever's drawn next in the same pass. Reset
+  // to null at the very top of draw() (see its own comment there), so a
+  // tooltip never lingers once the mouse has moved off every spinner.
+  String pendingTooltipText = null;
+  float pendingTooltipX = 0;
+  float pendingTooltipY = 0;
+
   // Captions of every spinner drawn on the current page, in on-screen
   // order, rebuilt each drawView() pass. Used by Tab / Shift+Tab to know
   // which spinner comes next/previous.
@@ -652,6 +665,7 @@ class UI_rollout {
     this.editStateChanged = false;
     this.spinnerOrderThisPass.clear();
     this.textEditJustCommitted = false;
+    this.pendingTooltipText = null; // re-armed by _Spinner() below, each pass, only while the mouse is actually hovering one
 
     stroke(255);
     fill(255);
@@ -1393,6 +1407,14 @@ class UI_rollout {
 
     if (this.editStateChanged) {
       this.draw();
+    } else {
+      // Only when NOT about to recurse: the recursive this.draw() call
+      // above resets and re-populates pendingTooltipText itself (see
+      // draw()'s own top and _Spinner's "Help tooltip on hover"), and
+      // reaches this same tail on ITS OWN pass once editStateChanged is
+      // false again - drawing here too, unconditionally, would just
+      // draw the same box twice on top of itself in that case.
+      this.drawSpinnerHelpTooltip();
     }
   }
 
@@ -2065,6 +2087,29 @@ class UI_rollout {
     }
     // -------------------------------------------------------------------
 
+    // --- Help tooltip on hover ------------------------------------------
+    // valueModifierHelp (valueModifierHelp.pde) is keyed by this exact
+    // spinner's own caption - the same string that identifies this
+    // command when it's registered (valueModifier.pde's created == 0
+    // branch). Checked against the real mouse position (mouseX/mouseY),
+    // not X_clicked/Y_clicked - those track a not-yet-consumed click,
+    // reset to -1 once handled just above, and wouldn't reflect the
+    // mouse merely resting over the control. Covers the same combined
+    // gray-area+bar-area bounds as the edit-click check above, since the
+    // whole control (caption label included) is one spinner either way.
+    // valueModifierHelp can be null for the first few frames, before
+    // build_valueModifierHelp() runs (drawInitialFrames.pde) - checked
+    // defensively rather than assuming draw() is never reached before it.
+    if (!this.editActive && valueModifierHelp != null && valueModifierHelp.containsKey(caption) && (
+      isInside(mouseX, mouseY, x - w1 - w2 - o, y - (h / 2) - o, x - w1, y + (h / 2) + o) ||
+      isInside(mouseX, mouseY, x - w1,          y - (h / 2), x,          y + (h / 2))
+    )) {
+      this.pendingTooltipText = valueModifierHelp.get(caption);
+      this.pendingTooltipX = mouseX;
+      this.pendingTooltipY = mouseY;
+    }
+    // -------------------------------------------------------------------
+
     strokeWeight(0);
     stroke(0);
     fill(0);
@@ -2193,6 +2238,69 @@ class UI_rollout {
     }
 
     return new_value;
+  }
+
+  // Draws valueModifier.pde's help text (valueModifierHelp.pde) for
+  // whichever spinner the mouse was hovering during THIS draw() pass, if
+  // any - see _Spinner's own "Help tooltip on hover" comment, which sets
+  // pendingTooltipText/X/Y. Called once, from draw()'s own tail, so it
+  // always paints on top of every panel/spinner this pass already drew.
+  // A no-op (the common case - most of the time nothing is hovered)
+  // whenever pendingTooltipText is null.
+  void drawSpinnerHelpTooltip () {
+    if (this.pendingTooltipText == null) return;
+
+    float textSizePx = 11 * this.view_S;
+    float maxWidth = 220 * this.view_S;
+    float pad = 4 * this.view_S;
+
+    textSize(textSizePx);
+    textAlign(LEFT, TOP);
+
+    // Simple word-wrap - not wrapTextLines()'s character-level split
+    // further up this file, which exists for a live text-edit box where
+    // breaking mid-word is fine. This is read-only prose, so breaking
+    // between whole words instead reads far better.
+    String[] words = this.pendingTooltipText.split(" ");
+    ArrayList<String> lines = new ArrayList<String>();
+    String current = "";
+    for (String word : words) {
+      String candidate = current.length() == 0 ? word : (current + " " + word);
+      if (textWidth(candidate) > maxWidth && current.length() > 0) {
+        lines.add(current);
+        current = word;
+      } else {
+        current = candidate;
+      }
+    }
+    if (current.length() > 0) lines.add(current);
+
+    float lineHeight = textSizePx * 1.25;
+    float boxWidth = 0;
+    for (String line : lines) boxWidth = max(boxWidth, textWidth(line));
+    boxWidth += 2 * pad;
+    float boxHeight = lines.size() * lineHeight + 2 * pad;
+
+    float bx = this.pendingTooltipX + 14 * this.view_S;
+    float by = this.pendingTooltipY + 14 * this.view_S;
+
+    // Keep the box fully on screen rather than letting it run off the
+    // right/bottom edge - same reasoning as every other screen-space
+    // overlay in this file, just applied to a box anchored at the live
+    // mouse position instead of a fixed control.
+    if (bx + boxWidth > width) bx = width - boxWidth;
+    if (by + boxHeight > height) by = this.pendingTooltipY - 14 * this.view_S - boxHeight;
+
+    strokeWeight(1);
+    stroke(0);
+    fill(255, 255, 224); // pale yellow - the usual tooltip color, distinct from every other panel/control's own white/gray
+    rect(bx, by, boxWidth, boxHeight);
+
+    strokeWeight(0);
+    fill(0);
+    for (int i = 0; i < lines.size(); i++) {
+      text(lines.get(i), bx + pad, by + pad + i * lineHeight);
+    }
   }
 
   // ===================================================================

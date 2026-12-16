@@ -187,6 +187,7 @@ boolean draw_initial_frames () {
     stroke(255); fill(255); text("build_allActions", MESSAGE.cX + 0.5 * MESSAGE.dX, MESSAGE.cY + 0.5 * MESSAGE.dY);
   } else if (frameCount == 22) {
     build_allActions();
+    build_valueModifierHelp();
 
     stroke(0); fill(0); rect(MESSAGE.cX, MESSAGE.cY, MESSAGE.dX, MESSAGE.dY);
 
