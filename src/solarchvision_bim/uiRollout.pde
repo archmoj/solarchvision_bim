@@ -59,18 +59,28 @@ class UI_rollout {
   // there's nowhere else this needs setting.
   boolean editIsText = false;
 
-  // Set by _Spinner() when the mouse rests on a spinner whose caption
-  // has a help description in valueModifierHelp (valueModifierHelp.pde)
-  // - see _Spinner's own "Help tooltip on hover" comment. Drawn once, as
-  // an overlay, at the very end of draw() (drawSpinnerHelpTooltip(),
-  // called from this same method's own tail) so it always paints on top
-  // of every panel/spinner this pass already drew, instead of being
-  // immediately covered by whatever's drawn next in the same pass. Reset
-  // to null at the very top of draw() (see its own comment there), so a
-  // tooltip never lingers once the mouse has moved off every spinner.
-  String pendingTooltipText = null;
-  float pendingTooltipX = 0;
-  float pendingTooltipY = 0;
+  // Set by _Spinner() when the mouse rests on, or the user is actively
+  // editing (click or Tab/Shift+Tab), a spinner whose caption has a help
+  // description in valueModifierHelp (valueModifierHelp.pde) - see
+  // _Spinner's own "Help text on hover/edit" comment. Consumed once, at
+  // the very end of draw() (showOrClearSpinnerHelpHint(), called from
+  // this same method's own tail), which either shows it in the console
+  // bar's hint line or - if nothing matched this pass - blanks it, but
+  // only if WE were the one showing it (see rolloutHintCurrentlyShown,
+  // just below - same ownership rule uiMenuBar.pde's own
+  // hintCurrentlyShown/clearMenuItemHintIfShown() already uses, so this
+  // never clobbers an unrelated hint or a real command's own directive
+  // line). Reset to null at the very top of draw() (see its own comment
+  // there), so a hint never lingers once nothing matches any spinner.
+  String pendingSpinnerHintText = null;
+
+  // True only while OUR hint - not some unrelated real command's own
+  // directive line, or a menu-item hint - is the one currently shown in
+  // the console bar's hint line. Mirrors uiMenuBar.pde's own
+  // hintCurrentlyShown exactly, and for the same reason: so clearing a
+  // hint once the mouse/edit focus moves off every spinner only ever
+  // clears a hint we put up ourselves.
+  boolean rolloutHintCurrentlyShown = false;
 
   // Captions of every spinner drawn on the current page, in on-screen
   // order, rebuilt each drawView() pass. Used by Tab / Shift+Tab to know
@@ -665,7 +675,7 @@ class UI_rollout {
     this.editStateChanged = false;
     this.spinnerOrderThisPass.clear();
     this.textEditJustCommitted = false;
-    this.pendingTooltipText = null; // re-armed by _Spinner() below, each pass, only while the mouse is actually hovering one
+    this.pendingSpinnerHintText = null; // re-armed by _Spinner() below, each pass, while a spinner is hovered or being edited
 
     stroke(255);
     fill(255);
@@ -1409,12 +1419,12 @@ class UI_rollout {
       this.draw();
     } else {
       // Only when NOT about to recurse: the recursive this.draw() call
-      // above resets and re-populates pendingTooltipText itself (see
-      // draw()'s own top and _Spinner's "Help tooltip on hover"), and
+      // above resets and re-populates pendingSpinnerHintText itself (see
+      // draw()'s own top and _Spinner's "Help text on hover/edit"), and
       // reaches this same tail on ITS OWN pass once editStateChanged is
-      // false again - drawing here too, unconditionally, would just
-      // draw the same box twice on top of itself in that case.
-      this.drawSpinnerHelpTooltip();
+      // false again - calling this here too, unconditionally, would just
+      // redraw (or re-clear) the same console-bar line twice in that case.
+      this.showOrClearSpinnerHelpHint();
     }
   }
 
@@ -2087,26 +2097,37 @@ class UI_rollout {
     }
     // -------------------------------------------------------------------
 
-    // --- Help tooltip on hover ------------------------------------------
+    // --- Help text on hover/edit -----------------------------------------
     // valueModifierHelp (valueModifierHelp.pde) is keyed by this exact
     // spinner's own caption - the same string that identifies this
     // command when it's registered (valueModifier.pde's created == 0
-    // branch). Checked against the real mouse position (mouseX/mouseY),
-    // not X_clicked/Y_clicked - those track a not-yet-consumed click,
-    // reset to -1 once handled just above, and wouldn't reflect the
-    // mouse merely resting over the control. Covers the same combined
-    // gray-area+bar-area bounds as the edit-click check above, since the
-    // whole control (caption label included) is one spinner either way.
+    // branch). Shown in two cases:
+    //   - editingThis: this spinner is the one currently being edited,
+    //     whether that started by clicking it (just above) or by
+    //     Tab/Shift+Tab focusing it (editPendingCaption, higher up this
+    //     same method) - both routes set editingThis the same way, so
+    //     checking it alone covers either. Not gated on mouse position at
+    //     all, since Tab/Shift+Tab never moves the mouse.
+    //   - otherwise, a plain hover: checked against the real mouse
+    //     position (mouseX/mouseY), not X_clicked/Y_clicked - those track
+    //     a not-yet-consumed click, reset to -1 once handled just above,
+    //     and wouldn't reflect the mouse merely resting over the
+    //     control. Covers the same combined gray-area+bar-area bounds as
+    //     the edit-click check above, since the whole control (caption
+    //     label included) is one spinner either way. Suppressed while a
+    //     DIFFERENT spinner is being edited (!this.editActive), same as
+    //     before - only one "what is this" conversation at a time.
     // valueModifierHelp can be null for the first few frames, before
     // build_valueModifierHelp() runs (drawInitialFrames.pde) - checked
     // defensively rather than assuming draw() is never reached before it.
-    if (!this.editActive && valueModifierHelp != null && valueModifierHelp.containsKey(caption) && (
-      isInside(mouseX, mouseY, x - w1 - w2 - o, y - (h / 2) - o, x - w1, y + (h / 2) + o) ||
-      isInside(mouseX, mouseY, x - w1,          y - (h / 2), x,          y + (h / 2))
+    if (valueModifierHelp != null && valueModifierHelp.containsKey(caption) && (
+      editingThis ||
+      (!this.editActive && (
+        isInside(mouseX, mouseY, x - w1 - w2 - o, y - (h / 2) - o, x - w1, y + (h / 2) + o) ||
+        isInside(mouseX, mouseY, x - w1,          y - (h / 2), x,          y + (h / 2))
+      ))
     )) {
-      this.pendingTooltipText = valueModifierHelp.get(caption);
-      this.pendingTooltipX = mouseX;
-      this.pendingTooltipY = mouseY;
+      this.pendingSpinnerHintText = valueModifierHelp.get(caption);
     }
     // -------------------------------------------------------------------
 
@@ -2240,66 +2261,39 @@ class UI_rollout {
     return new_value;
   }
 
-  // Draws valueModifier.pde's help text (valueModifierHelp.pde) for
-  // whichever spinner the mouse was hovering during THIS draw() pass, if
-  // any - see _Spinner's own "Help tooltip on hover" comment, which sets
-  // pendingTooltipText/X/Y. Called once, from draw()'s own tail, so it
-  // always paints on top of every panel/spinner this pass already drew.
-  // A no-op (the common case - most of the time nothing is hovered)
-  // whenever pendingTooltipText is null.
-  void drawSpinnerHelpTooltip () {
-    if (this.pendingTooltipText == null) return;
-
-    float textSizePx = 11 * this.view_S;
-    float maxWidth = 220 * this.view_S;
-    float pad = 4 * this.view_S;
-
-    textSize(textSizePx);
-    textAlign(LEFT, TOP);
-
-    // Simple word-wrap - not wrapTextLines()'s character-level split
-    // further up this file, which exists for a live text-edit box where
-    // breaking mid-word is fine. This is read-only prose, so breaking
-    // between whole words instead reads far better.
-    String[] words = this.pendingTooltipText.split(" ");
-    ArrayList<String> lines = new ArrayList<String>();
-    String current = "";
-    for (String word : words) {
-      String candidate = current.length() == 0 ? word : (current + " " + word);
-      if (textWidth(candidate) > maxWidth && current.length() > 0) {
-        lines.add(current);
-        current = word;
-      } else {
-        current = candidate;
-      }
-    }
-    if (current.length() > 0) lines.add(current);
-
-    float lineHeight = textSizePx * 1.25;
-    float boxWidth = 0;
-    for (String line : lines) boxWidth = max(boxWidth, textWidth(line));
-    boxWidth += 2 * pad;
-    float boxHeight = lines.size() * lineHeight + 2 * pad;
-
-    float bx = this.pendingTooltipX + 14 * this.view_S;
-    float by = this.pendingTooltipY + 14 * this.view_S;
-
-    // Keep the box fully on screen rather than letting it run off the
-    // right/bottom edge - same reasoning as every other screen-space
-    // overlay in this file, just applied to a box anchored at the live
-    // mouse position instead of a fixed control.
-    if (bx + boxWidth > width) bx = width - boxWidth;
-    if (by + boxHeight > height) by = this.pendingTooltipY - 14 * this.view_S - boxHeight;
-
-    strokeWeight(1);
-    stroke(0);
-    fill(255, 255, 224); // pale yellow - the usual tooltip color, distinct from every other panel/control's own white/gray
-    rect(bx, by, boxWidth, boxHeight);
-
-    strokeWeight(0);
-    fill(0);
-    for (int i = 0; i < lines.size(); i++) {
-      text(lines.get(i), bx + pad, by + pad + i * lineHeight);
+  // Shows valueModifier.pde's help text (valueModifierHelp.pde) in the
+  // console bar's own hint line for whichever spinner was hovered or
+  // being edited during THIS draw() pass, if any - see _Spinner's own
+  // "Help text on hover/edit" comment, which sets pendingSpinnerHintText.
+  // Called once, from draw()'s own tail. Mirrors uiMenuBar.pde's own
+  // showMenuItemHint()/clearMenuItemHintIfShown() pair exactly, for the
+  // same two reasons documented there:
+  //   - pushStyle()/popStyle() around UI_consoleBar.drawDirective()/
+  //     drawEmptyDirective(), since both set the hint line's textSize/
+  //     textAlign/fill and never restore them themselves - without this,
+  //     the console bar's own (larger) hint textSize would leak into
+  //     whatever this panel draws next, compounding on every hover.
+  //   - no UI_consoleBar.revise() anywhere here: applyRolloutUpdate()
+  //     (this class's own caller) runs before draw_UI_layers() within
+  //     the same frame, so marking the console bar for update here would
+  //     just have its own draw() repaint over this immediately after,
+  //     same reasoning showMenuItemHint() gives for omitting it there.
+  //   - rolloutHintCurrentlyShown tracks whether the line currently
+  //     showing is ours, so the "nothing matched this pass" branch only
+  //     ever blanks a hint we put up - never a real command's own
+  //     directive line (runScript.pde) or a menu-item hint, whichever
+  //     happened to already be showing.
+  void showOrClearSpinnerHelpHint () {
+    if (this.pendingSpinnerHintText != null) {
+      pushStyle();
+      UI_consoleBar.drawDirective(this.pendingSpinnerHintText, false);
+      popStyle();
+      this.rolloutHintCurrentlyShown = true;
+    } else if (this.rolloutHintCurrentlyShown) {
+      pushStyle();
+      UI_consoleBar.drawEmptyDirective();
+      popStyle();
+      this.rolloutHintCurrentlyShown = false;
     }
   }
 
