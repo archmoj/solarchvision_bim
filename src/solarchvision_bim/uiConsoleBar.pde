@@ -99,6 +99,45 @@ class UI_consoleBar {
     this.drawDirective("", true);
   }
 
+  // --- Horizontal auto-scroll for text too long to fit --------------------
+  // Only engages once a given call's txt actually overflows the available
+  // width - short text (the overwhelming common case) draws exactly as
+  // before, with no motion and no state touched at all. Keeps its own
+  // small bit of state (the text currently scrolling, and the frame its
+  // scroll sequence began) so a newly-arrived piece of overflowing text
+  // always starts fully visible at its own beginning, rather than picking
+  // up mid-cycle from a shared global clock - which would make it look
+  // glitchy rather than readable whenever you hover a new long hint partway
+  // through some other, unrelated cycle. Pacing is pause - scroll once -
+  // stop (not loop): a beat to read the visible start, one steady pass to
+  // the end, then it holds there - once the whole text has scrolled past,
+  // continued motion would just be distracting, and moving off the control
+  // and back onto it (or onto a different one) re-triggers a fresh cycle.
+  //
+  // Needs one more thing from its caller, though: this draw only ever
+  // runs on frames something ELSE already revise()s the panel it's
+  // drawn from (e.g. UI_rollout.draw() only runs when UI_rollout.update
+  // is set - see applyRolloutUpdate.pde - and plain mouse hover never
+  // sets it, confirmed against mouseMoved.pde, which only ever revises
+  // UI_menuBar). Left alone, a scroll in progress would freeze the
+  // instant nothing else happens to trigger a redraw - looking broken,
+  // not paused. isScrollAnimating(), below, tells a caller whether THIS
+  // call is still mid-pause-or-scroll (not yet holding at the end) right
+  // after drawDirective() returns, so it can re-revise() its own panel
+  // for exactly as long as that's true - see showOrClearSpinnerHelpHint()
+  // (uiRollout.pde) for where that's actually done. Bounded: only while
+  // a genuinely overflowing hint is actively animating, never forever,
+  // and never for text that already fits.
+  String scrollingText = null;
+  int scrollStartFrame = 0;
+  boolean scrollStillAnimating = false;
+  static final int SCROLL_START_PAUSE_FRAMES = 24; // ~1s at this sketch's frameRate(24)
+  static final float SCROLL_PIXELS_PER_FRAME = 1.5; // ~36px/s at frameRate(24)
+
+  boolean isScrollAnimating () {
+    return this.scrollStillAnimating;
+  }
+
   void drawDirective (String txt, boolean b) {
     // g (the PGraphics context) is only non-null once setup()/size() has
     // actually run - never true in a headless JUnit test
@@ -118,10 +157,50 @@ class UI_consoleBar {
     }
     textAlign(LEFT, TOP);
     textSize(1.15 * MessageSize);
-    text(txt,
-      x + 0.5 * MessageSize,
-      y + 0.25 * MessageSize
-    );
+
+    float textX = x + 0.5 * MessageSize;
+    float textY = y + 0.25 * MessageSize;
+    float availableWidth = width - textX;
+    float fullWidth = textWidth(txt);
+
+    if (fullWidth <= availableWidth) {
+      // Fits - draw exactly as always, and forget any scroll in progress,
+      // so a later, different piece of overflowing text starts its own
+      // cycle fresh rather than inheriting this one's elapsed time.
+      this.scrollingText = null;
+      this.scrollStillAnimating = false;
+      text(txt, textX, textY);
+      return;
+    }
+
+    if (!txt.equals(this.scrollingText)) {
+      this.scrollingText = txt;
+      this.scrollStartFrame = frameCount;
+    }
+
+    float scrollDistance = fullWidth - availableWidth;
+    int scrollFrames = ceil(scrollDistance / SCROLL_PIXELS_PER_FRAME);
+    int elapsed = frameCount - this.scrollStartFrame;
+
+    float offset;
+    if (elapsed < SCROLL_START_PAUSE_FRAMES) {
+      offset = 0; // initial pause, fully visible at its own start
+      this.scrollStillAnimating = true;
+    } else if (elapsed < SCROLL_START_PAUSE_FRAMES + scrollFrames) {
+      offset = (elapsed - SCROLL_START_PAUSE_FRAMES) * SCROLL_PIXELS_PER_FRAME;
+      this.scrollStillAnimating = true;
+    } else {
+      offset = scrollDistance; // holds showing the tail end - no loop
+      this.scrollStillAnimating = false; // done - caller stops re-revising
+    }
+
+    // Clip to the hint row's own rect so the scrolled text never bleeds
+    // into neighboring rows above/below it - same clip()/noClip() pattern
+    // uiRollout.pde's own scrolling rollout-panel content already uses in
+    // this exact P2D renderer.
+    clip(x, y, width, hOne + 1);
+    text(txt, textX - offset, textY);
+    noClip();
   }
 
   void draw () {

@@ -2294,12 +2294,27 @@ class UI_rollout {
   //     ever blanks a hint we put up - never a real command's own
   //     directive line (runScript.pde) or a menu-item hint, whichever
   //     happened to already be showing.
+  //
+  // One more thing this has to do: UI_rollout.draw() (this method's own
+  // caller, by way of draw()'s tail) only ever runs when applyRolloutUpdate()
+  // finds this.update already true (see that file's own guard), and plain
+  // mouse hover never sets it - confirmed against mouseMoved.pde, which
+  // only ever revises UI_menuBar. So a long enough hint's horizontal
+  // auto-scroll (UI_consoleBar.drawDirective()'s own "Horizontal
+  // auto-scroll" comment) would freeze mid-cycle the instant nothing
+  // else happens to revise() this panel - looking broken, not paused.
+  // this.revise(), guarded by UI_consoleBar.isScrollAnimating(), re-arms
+  // exactly one more frame for exactly as long as that scroll is still
+  // actually in progress (the initial pause included) - never once it's
+  // finished holding at the end, and never at all for a hint that
+  // already fit on one line to begin with.
   void showOrClearSpinnerHelpHint () {
     if (this.pendingSpinnerHintText != null) {
       pushStyle();
       UI_consoleBar.drawDirective(this.pendingSpinnerHintText, false);
       popStyle();
       this.rolloutHintCurrentlyShown = true;
+      if (UI_consoleBar.isScrollAnimating()) this.revise();
     } else if (this.rolloutHintCurrentlyShown) {
       pushStyle();
       UI_consoleBar.drawEmptyDirective();
