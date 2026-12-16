@@ -2127,7 +2127,18 @@ class UI_rollout {
         isInside(mouseX, mouseY, x - w1,          y - (h / 2), x,          y + (h / 2))
       ))
     )) {
-      this.pendingSpinnerHintText = valueModifierHelp.get(caption);
+      // Bounds appended from min_v/max_v - this exact call's own spinner
+      // parameters, not a separately-authored fact - so they can never
+      // drift from what the spinner itself actually clamps to and what
+      // the matching command-line action actually validates against
+      // (both ultimately the same s1/s2 literals in valueModifier.pde).
+      // "to", not an en/em dash, since several commands have a negative
+      // min_v (e.g. Longitude's -180) - a dash there would read as part
+      // of the number ("-180–180"), not a separator. formatSpinnerValue()
+      // is the same formatter the spinner's own displayed value uses, so
+      // the bounds match its formatting (int vs. decimal) exactly.
+      this.pendingSpinnerHintText = valueModifierHelp.get(caption) +
+        " (" + this.formatSpinnerValue(min_v) + " to " + this.formatSpinnerValue(max_v) + ")";
     }
     // -------------------------------------------------------------------
 
