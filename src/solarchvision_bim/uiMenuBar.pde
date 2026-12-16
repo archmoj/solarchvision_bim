@@ -88,6 +88,20 @@ class UI_menuBar {
       UI_consoleBar.drawDirective(summary, false);
       popStyle();
       this.hintCurrentlyShown = true;
+
+      // UI_menuBar.draw() (this method's own ultimate caller) only runs
+      // when this.update is already true (just above) - and nothing
+      // re-sets that purely from the mouse sitting still over an already-
+      // hovered row (mouseMoved() only revise()s on an actual mouseX/
+      // mouseY change). So a long summary's horizontal auto-scroll
+      // (UI_consoleBar.drawDirective()'s own "Horizontal auto-scroll"
+      // comment) would freeze mid-cycle the moment the mouse stops
+      // moving, even briefly - looking broken, not paused. Same fix as
+      // uiRollout.pde's showOrClearSpinnerHelpHint(): re-arm exactly one
+      // more frame for exactly as long as the scroll is still actually in
+      // progress, never once it's finished holding at the end, and never
+      // for a summary that already fit on one line.
+      if (UI_consoleBar.isScrollAnimating()) this.revise();
     } else {
       this.clearMenuItemHintIfShown();
     }
