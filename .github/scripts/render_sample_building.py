@@ -21,7 +21,7 @@ which only looks directly under command/test/) or by image-tests.yml's
 own regression comparison.
 
 Usage:
-  render_sample_building.py LOCATION LAT LON XML_GLOB_DIR OUT_DIR
+  render_sample_building.py LOCATION LAT LON XML_GLOB_DIR OUT_DIR [TEST_DAY]
 
   LOCATION      The real station name grib2_solarchvision's own merged
                 XML filenames use, e.g. TORONTO_PEARSON_INTL_ON_CA
@@ -36,11 +36,16 @@ Usage:
                 globbing inside it, since the leading RUNSTAMP changes
                 every day (merge_all_domains.sh's own naming).
   OUT_DIR       Where to copy the resulting screenshot.
+  TEST_DAY      Optional day-of-month override (UTC, same month/year as
+                today), mirroring xml-export.yml's own "day" workflow_
+                dispatch input (see that workflow's header comment) -
+                leave blank/omitted to use today's real UTC date.
 
 Needs the same PROCESSING_HOME/input-command-projects-symlink setup
 image-tests.yml's generate-images job already does - see
 test/image/README.md.
 """
+import datetime
 import glob
 import os
 import shutil
@@ -61,9 +66,18 @@ SVS_TEMPLATE = """\
 # grib2_solarchvision export for {location}, loaded into a small sample
 # building purely to prove the export -> ingestion -> render pipeline
 # works end to end, not a deterministic baseline comparison.
-Year 2026
-Month 1
-Day 15
+#
+# Year/Month/Day are the real UTC date this render actually ran on (or
+# TEST_DAY's day-of-month override), not a fixed placeholder - the
+# loaded XML's own samples are keyed by day-of-year only (no year axis
+# at all, time.pde's TIME.convert2Date(month, day)), so pinning this
+# scene to a date outside the just-downloaded forecast's own populated
+# window would show nothing but defaults, even though the file loaded
+# fine. See this script's module docstring / xml-export.yml's "day"
+# input comment for the full story.
+Year {year}
+Month {month}
+Day {day}
 Hour 10
 
 Delete all
@@ -98,19 +112,32 @@ def find_xml(xml_glob_dir, location):
 
 
 def main():
-    if len(sys.argv) != 6:
+    if len(sys.argv) not in (6, 7):
         print(__doc__, file=sys.stderr)
         sys.exit(2)
-    location, lat, lon, xml_glob_dir, out_dir = sys.argv[1:]
+    location, lat, lon, xml_glob_dir, out_dir = sys.argv[1:6]
+    test_day = sys.argv[6].strip() if len(sys.argv) == 7 else ""
     name = location.lower()
 
     xml_path = find_xml(xml_glob_dir, location)
 
+    # Same UTC date the just-downloaded forecast was actually pulled for
+    # (or TEST_DAY's day-of-month override, same month/year as today) -
+    # NOT a fixed placeholder. See SVS_TEMPLATE's own comment for why a
+    # mismatched date here would silently render nothing but defaults.
+    today = datetime.datetime.now(datetime.timezone.utc)
+    year, month, day = today.year, today.month, today.day
+    if test_day:
+        day = int(test_day)
+
     os.makedirs(SCRATCH_DIR, exist_ok=True)
     svs_path = os.path.join(SCRATCH_DIR, f"{name}.svs")
     with open(svs_path, "w", encoding="utf-8") as f:
-        f.write(SVS_TEMPLATE.format(location=location, lat=lat, lon=lon, xml_path=xml_path, name=name))
-    print(f"generated {svs_path} (loading {xml_path})")
+        f.write(SVS_TEMPLATE.format(
+            year=year, month=month, day=day,
+            location=location, lat=lat, lon=lon, xml_path=xml_path, name=name,
+        ))
+    print(f"generated {svs_path} (loading {xml_path}, date {year}-{month:02d}-{day:02d})")
 
     exe = find_processing_java()
     sketch_arg = os.path.relpath(os.path.join(REPO_ROOT, "src", "solarchvision_bim"), REPO_ROOT)

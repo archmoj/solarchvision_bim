@@ -533,6 +533,14 @@ jobs:
       # layout matters.
       PROCESSING_VERSION: 4.5.2
       PROCESSING_TAG: processing-1313-4.5.2
+      # Same manual-test day-of-month override export-domains/repair-
+      # domains already read (this workflow's own "day" input comment,
+      # above) - passed straight through to render_sample_building.py so
+      # a manual test run pins the *rendered scene's* date to the same
+      # day its forecast data was actually pulled for. Blank on the
+      # normal schedule, where render_sample_building.py uses the real
+      # current UTC date instead.
+      TEST_DAY: ${{ inputs.day }}
 
     steps:
     - name: Checkout Code
@@ -588,7 +596,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" \
           python3 .github/scripts/render_sample_building.py \
           "${{ matrix.location.name }}" "${{ matrix.location.lat }}" "${{ matrix.location.lon }}" \
-          data/GRIB2 output/sample-building
+          data/GRIB2 output/sample-building "$TEST_DAY"
 
     - name: Upload Sample Building Render
       uses: actions/upload-artifact@v6
