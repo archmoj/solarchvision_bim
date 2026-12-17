@@ -320,10 +320,65 @@ class UI_caseBar {
     stroke(0);
     fill(0);
     textSize(MessageSize);
-    for (int j = 0; j < n2 - n1 + 1; j++) {
-      String txt = scenarioTickLabel(currentDataSource, j, n1);
-      text(txt, x1 + (x2 - x1) * (j + 0.5) / float(n2 - n1 + 1), Y_control - 0.1 * MessageSize);
+
+    int count = n2 - n1 + 1;
+    int labelStride = scenarioTickLabelStrideForDraw(currentDataSource, n1, n2, (x2 - x1) / float(count));
+    for (int j = 0; j < count; j++) {
+      String txt = scenarioTickLabel(currentDataSource, j, n1, labelStride);
+      text(txt, x1 + (x2 - x1) * (j + 0.5) / float(count), Y_control - 0.1 * MessageSize);
     }
+  }
+
+  // climateEngineering/climateArchive's range is a fixed 1950-2050 (101
+  // entries) and already only prints a real label every 10th tick
+  // (scenarioTickLabel below) - tuned once for that fixed size and not
+  // the bug being fixed here. ensembleForecast/ensembleObservation have
+  // no such fixed size: ensembleForecast's own range grows every time
+  // "Use Collection of Forecasts" appends new member slots
+  // (loadGribForecast.pde's own "first come, first served" growth, no
+  // upper bound), and ensembleObservation's station count is whatever
+  // was downloaded - either can grow past the point where printing every
+  // single index's full label still fits the track's own pixel width,
+  // which is what was making consecutive numbers overlap and print on
+  // top of each other on the yellow selection band.
+  //
+  // Takes the widest label's already-measured pixel width rather than
+  // measuring it itself, the same way queueHoverBox() (hover.pde) takes
+  // an already-measured boxW/boxH instead of calling textWidth() itself -
+  // textWidth() needs a live font/graphics context that doesn't exist in
+  // the unit tests, so the actual measuring happens in
+  // scenarioTickLabelStrideForDraw() below (not unit-tested) and only
+  // this pure stride math is.
+  int scenarioTickLabelStride (int dataSource, float widestLabelWidth, float tickSpacing) {
+    if (dataSource != dataID_ensembleForecast && dataSource != dataID_ensembleObservation) return 1;
+
+    // A little breathing room beyond the bare text width, so adjacent
+    // labels get real gaps between them rather than just touching.
+    float neededWidth = widestLabelWidth * 1.5;
+    return max(1, int(ceil(neededWidth / tickSpacing)));
+  }
+
+  // Live-graphics half of the split described above: works out which
+  // label this data source could print that's widest (n2's own decimal
+  // string for ensembleForecast, since n2 is the largest index in
+  // [n1, n2]; the longest station code actually in use for
+  // ensembleObservation), measures it with the real, currently-active
+  // font via textWidth(), and hands off to scenarioTickLabelStride() for
+  // the actual thinning decision. Not called from the unit tests for the
+  // same reason queueHover() itself (as opposed to queueHoverBox()) isn't.
+  int scenarioTickLabelStrideForDraw (int dataSource, int n1, int n2, float tickSpacing) {
+    String widest = "";
+    if (dataSource == dataID_ensembleForecast) {
+      widest = nf(n2, 0);
+    } else if (dataSource == dataID_ensembleObservation) {
+      for (int j = 0; j <= n2 - n1; j++) {
+        String code = ensembleObservationCoordinates[ensembleObservationNearestStationIndex[j]].getCode();
+        if (code.length() > widest.length()) widest = code;
+      }
+    } else {
+      return 1;
+    }
+    return scenarioTickLabelStride(dataSource, textWidth(widest), tickSpacing);
   }
 
   int[] scenarioRange (int dataSource) {
@@ -354,13 +409,13 @@ class UI_caseBar {
     return new int[]{0, 0};
   }
 
-  String scenarioTickLabel (int dataSource, int j, int n1) {
+  String scenarioTickLabel (int dataSource, int j, int n1, int labelStride) {
     String txt = (j % 5 == 0) ? "|" : ".";
     if ((dataSource == dataID_climateEngineering || dataSource == dataID_climateArchive) && (j % 10 == 5)) {
       txt = nf(j - 5 + n1, 0) + "s";
-    } else if (dataSource == dataID_ensembleForecast) {
+    } else if (dataSource == dataID_ensembleForecast && (j % labelStride == 0)) {
       txt = nf(j + n1, 0);
-    } else if (dataSource == dataID_ensembleObservation) {
+    } else if (dataSource == dataID_ensembleObservation && (j % labelStride == 0)) {
       txt = ensembleObservationCoordinates[ensembleObservationNearestStationIndex[j]].getCode();
     }
     return txt;

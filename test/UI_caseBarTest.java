@@ -172,44 +172,77 @@ class UI_caseBarTest {
 
   @Test
   void scenarioTickLabel_climateEngineering_everyFifthTickIsABar () {
-    assertEquals("|", app.UI_caseBar.scenarioTickLabel(app.dataID_climateEngineering, 0, 1950));
+    assertEquals("|", app.UI_caseBar.scenarioTickLabel(app.dataID_climateEngineering, 0, 1950, 1));
   }
 
   @Test
   void scenarioTickLabel_climateEngineering_offTickIsADot () {
-    assertEquals(".", app.UI_caseBar.scenarioTickLabel(app.dataID_climateEngineering, 3, 1950));
+    assertEquals(".", app.UI_caseBar.scenarioTickLabel(app.dataID_climateEngineering, 3, 1950, 1));
   }
 
   @Test
   void scenarioTickLabel_climateEngineering_everyTenthTickFromFive_isADecadeLabel () {
     // j=5 is also a j%5==0 tick ("|"), but the decade-label branch wins.
-    assertEquals("1950s", app.UI_caseBar.scenarioTickLabel(app.dataID_climateEngineering, 5, 1950));
+    assertEquals("1950s", app.UI_caseBar.scenarioTickLabel(app.dataID_climateEngineering, 5, 1950, 1));
   }
 
   @Test
   void scenarioTickLabel_climateArchive_alsoGetsDecadeLabels () {
-    assertEquals("1950s", app.UI_caseBar.scenarioTickLabel(app.dataID_climateArchive, 5, 1950));
+    assertEquals("1950s", app.UI_caseBar.scenarioTickLabel(app.dataID_climateArchive, 5, 1950, 1));
   }
 
   @Test
   void scenarioTickLabel_climateTypicalYear_isNotDecadeLabeled_fallsBackToBarsAndDots () {
     // Only climateEngineering/climateArchive get the decade-label
     // treatment, even at a j%10==5 position.
-    assertEquals("|", app.UI_caseBar.scenarioTickLabel(app.dataID_climateTypicalYear, 5, 1950));
+    assertEquals("|", app.UI_caseBar.scenarioTickLabel(app.dataID_climateTypicalYear, 5, 1950, 1));
   }
 
   @Test
-  void scenarioTickLabel_ensembleForecast_isAlwaysTheMemberNumber () {
-    assertEquals("4", app.UI_caseBar.scenarioTickLabel(app.dataID_ensembleForecast, 3, 1));
+  void scenarioTickLabel_ensembleForecast_isTheMemberNumber_whenItIsOnAStrideBoundary () {
+    assertEquals("4", app.UI_caseBar.scenarioTickLabel(app.dataID_ensembleForecast, 3, 1, 1));
   }
 
   @Test
-  void scenarioTickLabel_ensembleObservation_looksUpTheNearestStationCode () {
+  void scenarioTickLabel_ensembleForecast_offStrideTickIsADot () {
+    // labelStride 2: j=3 is off a stride boundary (3 % 2 != 0), so it
+    // falls back to the same minor-tick filler climate's own off ticks
+    // use, instead of overlapping the previous/next real label.
+    assertEquals(".", app.UI_caseBar.scenarioTickLabel(app.dataID_ensembleForecast, 3, 1, 2));
+  }
+
+  @Test
+  void scenarioTickLabel_ensembleObservation_looksUpTheNearestStationCode_whenOnAStrideBoundary () {
     app.ensembleObservationCoordinates = new solarchvision_bim.STATION[]{app.new STATION(), app.new STATION(), app.new STATION()};
     app.ensembleObservationCoordinates[2].setCode("ABC");
     app.ensembleObservationNearestStationIndex[0] = 2;
 
-    assertEquals("ABC", app.UI_caseBar.scenarioTickLabel(app.dataID_ensembleObservation, 0, 1));
+    assertEquals("ABC", app.UI_caseBar.scenarioTickLabel(app.dataID_ensembleObservation, 0, 1, 1));
+  }
+
+  @Test
+  void scenarioTickLabelStride_fixedRangeDataSources_alwaysOne () {
+    // climateEngineering/climateArchive/climateTypicalYear's own ranges
+    // are fixed size (1950-2050) and already thinned to one real label
+    // per decade by scenarioTickLabel itself - no dynamic stride needed,
+    // whatever width a label would measure at.
+    assertEquals(1, app.UI_caseBar.scenarioTickLabelStride(app.dataID_climateEngineering, 40.0f, 1.0f));
+  }
+
+  @Test
+  void scenarioTickLabelStride_ensembleForecast_oneWhenEveryLabelFits () {
+    // A 10px-wide label with 25px of tick spacing (1.5x breathing room
+    // still well under the spacing) comfortably fits at every tick, so
+    // no thinning is needed.
+    assertEquals(1, app.UI_caseBar.scenarioTickLabelStride(app.dataID_ensembleForecast, 10.0f, 25.0f));
+  }
+
+  @Test
+  void scenarioTickLabelStride_ensembleForecast_growsWhenTrackIsTooNarrow () {
+    // A 20px-wide label squeezed into only 2px of tick spacing can't fit
+    // at every tick - the stride should grow past 1 to thin them out
+    // instead of letting them overlap.
+    assertTrue(app.UI_caseBar.scenarioTickLabelStride(app.dataID_ensembleForecast, 20.0f, 2.0f) > 1);
   }
 
   // ================= handleHoursClick =========================================
