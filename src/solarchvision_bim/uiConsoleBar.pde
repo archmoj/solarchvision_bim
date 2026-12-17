@@ -132,7 +132,11 @@ class UI_consoleBar {
   int scrollStartFrame = 0;
   boolean scrollStillAnimating = false;
   static final int SCROLL_START_PAUSE_FRAMES = 24; // ~1s at this sketch's frameRate(24)
-  static final float SCROLL_PIXELS_PER_FRAME = 1.5; // ~36px/s at frameRate(24)
+  // A whole-pixel step (not e.g. 1.5) so every drawn position stays an
+  // exact integer while scrolling, same as it already is at rest (offset
+  // always 0 there) - keeps the text pixel-crisp the entire time it's
+  // moving, instead of antialiasing against a sub-pixel x each frame.
+  static final float SCROLL_PIXELS_PER_FRAME = 2; // ~48px/s at frameRate(24)
 
   boolean isScrollAnimating () {
     return this.scrollStillAnimating;
