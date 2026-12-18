@@ -442,6 +442,16 @@ class UI_menuBar {
       "Scenario-Based Hourly Climate/Weather Wind Speed Patterns",
       "Various Hourly Climate/Weather Element Patterns",
       "Hourly and Daily Direct and Diffuse Solar Patterns",
+      // A divider on top of this trio, not just below it, so the
+      // sonification feature's own 3 commands (switch to the layout,
+      // cycle its visualization mode, export it) read as one grouped
+      // unit rather than just one more "Layout N" row blending into the
+      // plain layout-switch list above - "Previous Sonification
+      // Visualization Mode" deliberately isn't listed here too, same as
+      // "Next/Previous Graph Index"/"Next/Previous Plot Layout" never
+      // getting their own menu rows either (Ctrl+Right/Left-only, like
+      // this one).
+      ___divider___,
       "Sonification Piano-Roll and Hourly Climate/Weather Plots",
       "Next Sonification Visualization Mode",
       "Export Sonification > MIDI: Well-Tempered Variations",
