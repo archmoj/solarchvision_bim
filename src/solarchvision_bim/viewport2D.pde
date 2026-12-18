@@ -3355,7 +3355,13 @@ class STUDY {
     float keyboardFarX = keyboardNearX - keyboardW;
     float blackKeyW = keyboardW * 0.6;
 
-    this.graphics.strokeWeight(this.strokeScale * 0.5);
+    // Keys are filled with no stroke of their own - a per-rect border
+    // all but disappears wherever it would sit against a same-colored
+    // neighbor (black-key stroke on black-key fill, most of all), so
+    // every row boundary is instead drawn once, afterward, as its own
+    // explicit, clearly visible line spanning the keyboard's full width
+    // - see below.
+    this.graphics.noStroke();
     for (int semitone = 0; semitone < keyboardSpan; semitone++) {
       // noteInOctave 0/2/4/5/7/9/11 = C/D/E/F/G/A/B (white); the
       // remaining 1/3/6/8/10 = C#/D#/F#/G#/A# (black) - standard 12-tone
@@ -3367,10 +3373,22 @@ class STUDY {
       float yTop = plotH * (1.0 - (float(semitone + 1) / keyboardSpan));
       float rowH = yBottom - yTop;
 
-      this.graphics.stroke(0);
       this.graphics.fill(isBlack ? 0 : 255);
       this.graphics.rect(keyboardFarX, yTop, isBlack ? blackKeyW : keyboardW, rowH);
     }
+
+    // The outer border plus one separator line per semitone boundary
+    // (keyboardSpan+1 lines total, including both ends) - opaque,
+    // noticeably thicker than the hairline this used to rely on each
+    // key's own now-removed stroke for.
+    this.graphics.stroke(0);
+    this.graphics.strokeWeight(this.strokeScale * 1.5);
+    for (int boundary = 0; boundary <= keyboardSpan; boundary++) {
+      float y = plotH * (1.0 - (float(boundary) / keyboardSpan));
+      this.graphics.line(keyboardFarX, y, keyboardNearX, y);
+    }
+    this.graphics.line(keyboardFarX, 0, keyboardFarX, plotH);
+    this.graphics.line(keyboardNearX, 0, keyboardNearX, plotH);
 
     // A "C<n>" label to the left of the keyboard at each octave
     // boundary - same left-margin axis-label convention drawTimeGrid()
@@ -3516,17 +3534,24 @@ class STUDY {
     // happens to be the piano roll or a Gantt board.
     float hourlyMargin = (160 + ((this.daysMergedCount > 1) ? 20 : 0)) * this.view_S;
 
-    // -280 (default) / -450 (enlarged) - the exact same top-of-pane
-    // anchors setupPlot_schedule()'s own ganttY already uses for its
-    // non-enlarged/enlarged Gantt board (this file) - this layout's own
-    // piano roll fills exactly the same vertical territory that
-    // board does, just with a fixed rather than data-dependent height.
-    // Combined with hourlyY's own default-to-enlarged shift above, the
-    // piano's own budget (musicSheetH) comes out bigger in the enlarged
-    // view from both ends at once - its own top anchor moves up AND
-    // plotHourly() (the budget's other edge) moves down - exactly the
-    // "piano fills whatever room is freed" effect asked for.
-    float musicSheetY = ((viewLayout == 2) ? -450 : -280) * this.view_S;
+    // Default: -280*view_S, the exact same top-of-pane anchor
+    // setupPlot_schedule()'s own ganttY already uses for its own
+    // non-enlarged Gantt board (this file) - this layout's own piano
+    // roll fills exactly the same vertical territory that board does
+    // there, just with a fixed rather than data-dependent height.
+    //
+    // Enlarged: rather than reusing that same function's own enlarged
+    // anchor (-450*view_S) the way an earlier version of this function
+    // did, go all the way up to the pane's own actual top edge instead
+    // (-0.5*this.dY - the top of the visible canvas, draw()'s own
+    // translate(..., this.dY*0.5) this file - minus a small margin) -
+    // setupPlot_schedule()'s own -450 was tuned for ITS OWN enlarged
+    // view, which still has an extra plotImpact() panel competing for
+    // the same freed room above the Gantt board; this layout has
+    // nothing else up there, so the piano roll is free to claim all of
+    // it, right up to the edge.
+    float musicSheetTopMargin = 20 * this.view_S;
+    float musicSheetY = (viewLayout == 2) ? (-0.5 * this.dY + musicSheetTopMargin) : (-280 * this.view_S);
     float musicSheetH = (hourlyY - hourlyMargin) - musicSheetY;
     this.plotMusicSheet(0, musicSheetY, sx_Plot, musicSheetH);
 
