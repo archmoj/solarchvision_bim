@@ -3446,18 +3446,31 @@ class STUDY {
   // branch needs for its Gantt board; plotMusicSheet() is simply handed
   // a bigger FIXED budget in the enlarged view below instead.
   //
-  // weather (plotHourly()) stays at the exact same fixed y (150*view_S)
-  // in BOTH views here, unlike every other setupPlot_N()'s own enlarged
-  // branch (which moves it down to make room for an extra panel ABOVE
-  // the first one) - requested: simpler than that, since this layout
-  // only ever has the one panel above it; the freed room an enlarged
-  // view provides goes entirely into growing the piano roll taller
-  // instead.
+  // weather (plotHourly()) keeps the exact same ON-SCREEN position in
+  // both views, the same way it already does in every other
+  // setupPlot_N() - NOT by using the same local-y value in both modes
+  // (an earlier version of this function tried that, on the mistaken
+  // assumption that an unchanged local y keeps an unchanged screen
+  // position - it doesn't: draw()'s own translate(positionX*-0.425,
+  // positionY*0.5) (this file) recenters the whole plot on this.dY*0.5
+  // every frame, and this.dY itself doubles in the enlarged view
+  // (update_frame_layout(), updateFrameLayout.pde) - so a FIXED local y
+  // actually drifts upward on screen by half of pixel_H's worth when
+  // switching to the enlarged view, as a screenshot comparison showed).
+  // The actual fix is the same +300 default-to-enlarged shift every
+  // other setupPlot_N() already applies to its own plotHourly() call
+  // (150->450, exactly this file's own convention) - that shift is
+  // what cancels the recentering drift and holds plotHourly() still;
+  // nothing len-specific to Layout 9 was needed here after all. The
+  // freed room an enlarged view provides still goes entirely into
+  // growing the piano roll (below) taller, since - unlike every other
+  // layout - this one has no second panel above plotHourly() competing
+  // for that same freed space.
   void setupPlot_9 () {
     float sx_Plot = 100.0 * this.horizontalUnitScale * this.view_S;
     float sy_Plot = -1.0 * this.verticalUnitScale * this.view_S;
 
-    float hourlyY = 150 * this.view_S;
+    float hourlyY = ((viewLayout == 2) ? 450 : 150) * this.view_S;
     // Same clearance setupPlot_schedule()'s own hourlyMargin reserves
     // above plotHourly() for drawDayHeader()'s own date/merged-window
     // label rows (viewport2D.pde) - reused as-is here for the same
@@ -3470,6 +3483,11 @@ class STUDY {
     // non-enlarged/enlarged Gantt board (this file) - this layout's own
     // piano roll fills exactly the same vertical territory that
     // board does, just with a fixed rather than data-dependent height.
+    // Combined with hourlyY's own default-to-enlarged shift above, the
+    // piano's own budget (musicSheetH) comes out bigger in the enlarged
+    // view from both ends at once - its own top anchor moves up AND
+    // plotHourly() (the budget's other edge) moves down - exactly the
+    // "piano fills whatever room is freed" effect asked for.
     float musicSheetY = ((viewLayout == 2) ? -450 : -280) * this.view_S;
     float musicSheetH = (hourlyY - hourlyMargin) - musicSheetY;
     this.plotMusicSheet(0, musicSheetY, sx_Plot, musicSheetH);
