@@ -1476,7 +1476,25 @@ class UI_menuBar {
       drawParentTab(i, cxOf[i], cy, cr);
 
       if (this.selected_parent == i) {
+        // drawChildMenu() sets its own textSize(MessageSize) (below, for
+        // computeChildMenuWidth()/each row's own label) and never
+        // restores it - harmless if the dropdown were the last thing
+        // drawn this frame, but every tab AFTER this one in this very
+        // loop still has its own drawParentTab() call to come, and
+        // drawParentTab() itself never sets textSize - it relies
+        // entirely on whatever this loop already set it to (pass 1,
+        // above: PARENT_TEXT_SIZE_FACTOR * MessageSize). Without
+        // pushStyle()/popStyle() here, every tab drawn after the open
+        // dropdown rendered its own label using the dropdown's smaller,
+        // un-factored MessageSize instead - text visibly shrunk inside
+        // an unchanged (still correctly PARENT_TEXT_SIZE_FACTOR-sized)
+        // highlight rectangle - the reported "hovering over menu items
+        // shrinks the parent tabs' own text". Same save/restore idiom
+        // this file already uses for the exact same leak shape in
+        // clearMenuItemHintIfShown()/showMenuItemHintIfNeeded() above.
+        pushStyle();
         drawChildMenu(i, cxOf[i], cy, cr);
+        popStyle();
       }
     }
 
