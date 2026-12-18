@@ -57,13 +57,16 @@ int SONIFICATION_C8_MIDI = 108;
 // forecast/typical-day data; one per STUDY.dayIncrement-spaced/
 // daysMergedCount-pooled division - 12/year by default - for
 // climate-archive/typical-year, reusing those fields as-is rather than
-// inventing a separate cadence). MIDI's own implicit default tempo when
-// no tempo meta-event is written at all, so this is also the path of
-// least surprise if an export ever omits one. A plain constant for now
-// - flagged here in case it's ever worth exposing as its own
-// value-modifier spinner later, the same way every other tunable in
-// this app already is.
-int SONIFICATION_TEMPO_BPM = 120;
+// inventing a separate cadence). Each quarter note is itself divided
+// into SONIFICATION_MELODY_SUBDIVISIONS single notes (below), so the
+// audible note rate is 8x this BPM figure - 72 was picked (down from an
+// earlier 120, MIDI's own implicit default tempo when no tempo
+// meta-event is written at all) because that per-note density already
+// makes the melody feel considerably faster than the BPM number alone
+// would suggest. A plain constant for now - flagged here in case it's
+// ever worth exposing as its own value-modifier spinner later, the same
+// way every other tunable in this app already is.
+int SONIFICATION_TEMPO_BPM = 72;
 
 // The five reference stats this feature sonifies, in ascending lane
 // order - NOT all nine STAT_N_* stats (globalVariables.pde)
