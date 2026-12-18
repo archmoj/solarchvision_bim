@@ -3339,21 +3339,31 @@ class STUDY {
 
     // A real vertical piano keyboard, C0 (bottom) to C8 (top), held off
     // to the left of the chart's own y-axis by keyboardGap - one row
-    // per semitone (NOT the uneven real-piano key widths - every row
-    // here is exactly plotH/keyboardSpan tall, so each row lines up
-    // pixel-for-pixel with its own pitch's note-head/gridline y position
-    // below, the same reason sonifyPitchOptionA()/B() (sonification.pde)
-    // treat every semitone as equally spaced to begin with). White keys
-    // reach the near (right) edge, by the gap, closest to the data;
-    // black keys share the same far (left) edge but stop short of it,
-    // the same "shorter, doesn't reach the front" relationship a real
+    // per semitone along the y-axis (NOT the uneven real-piano key
+    // widths - every row here is exactly plotH/keyboardSpan tall along
+    // y, so each one lines up pixel-for-pixel with its own pitch's
+    // note-head/gridline y position below, the same reason
+    // sonifyPitchOptionA()/B() (sonification.pde) treat every semitone
+    // as equally spaced to begin with). This y-axis extent is a real
+    // piano key's own WIDTH, rotated here to run vertically rather than
+    // left-to-right - keyboardLength (the x-axis extent, a real key's
+    // own front-to-back HEIGHT, rotated to run horizontally here) is
+    // the dimension stretched for legibility (keyboardLengthScale,
+    // picked near the middle of the requested 1.5x-2x range) - matching
+    // a real key's own long-and-narrow proportions (long reach, thin
+    // width) rather than inflating the already-correctly-thin y-axis
+    // width into something short and chunky instead. White keys reach
+    // the near (right) edge, by the gap, closest to the data; black
+    // keys share the same far (left) edge but stop short of it, the
+    // same "shorter, doesn't reach the front" relationship a real
     // piano's black keys have to its white keys, just unrolled onto one
     // shared vertical axis instead of two interlocking rows.
-    float keyboardW = 24 * this.view_S;
+    float keyboardLengthScale = 1.75;
+    float keyboardLength = 24 * keyboardLengthScale * this.view_S;
     float keyboardGap = 14 * this.view_S;
     float keyboardNearX = (this.startDay * sx_Plot) - keyboardGap;
-    float keyboardFarX = keyboardNearX - keyboardW;
-    float blackKeyW = keyboardW * 0.6;
+    float keyboardFarX = keyboardNearX - keyboardLength;
+    float blackKeyLength = keyboardLength * 0.6;
 
     // Keys are filled with no stroke of their own - a per-rect border
     // all but disappears wherever it would sit against a same-colored
@@ -3374,7 +3384,7 @@ class STUDY {
       float rowH = yBottom - yTop;
 
       this.graphics.fill(isBlack ? 0 : 255);
-      this.graphics.rect(keyboardFarX, yTop, isBlack ? blackKeyW : keyboardW, rowH);
+      this.graphics.rect(keyboardFarX, yTop, isBlack ? blackKeyLength : keyboardLength, rowH);
     }
 
     // The outer border plus one separator line per semitone boundary
@@ -3393,10 +3403,11 @@ class STUDY {
     // A "C<n>" label to the left of the keyboard at each octave
     // boundary - same left-margin axis-label convention drawTimeGrid()
     // (this file) already uses for plotHourly()'s own value axis, just
-    // moved further left here to clear the keyboard drawn above.
+    // moved further left here to clear the keyboard, and 1.25x that
+    // size since this one doubles as the keyboard's own key labeling.
     this.graphics.noStroke();
     this.graphics.fill(0);
-    this.graphics.textSize(sx_Plot * 0.150 / this.horizontalUnitScale);
+    this.graphics.textSize(sx_Plot * 0.150 / this.horizontalUnitScale * 1.25);
     this.graphics.textAlign(RIGHT, CENTER);
     for (int pitch = SONIFICATION_C0_MIDI; pitch <= SONIFICATION_C8_MIDI; pitch += 12) {
       float y = plotH * (1.0 - (float(pitch - SONIFICATION_C0_MIDI) / keyboardSpan));
