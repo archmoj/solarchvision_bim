@@ -406,8 +406,8 @@ class UI_menuBar {
       "Enlarge Map Viewport",
       "Enlarge Time Viewport",
       ___divider___,
-      // plotLayoutIndex's full valid range is actually -4..8
-      // (viewport2D.pde's own PLOT_SETUP_MODE_COUNT comment), not -2..8
+      // plotLayoutIndex's full valid range is actually -4..9
+      // (viewport2D.pde's own PLOT_SETUP_MODE_COUNT comment), not -2..9
       // - this list was never extended when plotLayoutIndex==-3 (the
       // schedule/calendar layout) was added, so that layout, though
       // fully implemented and already a documented, working action
@@ -418,7 +418,10 @@ class UI_menuBar {
       // (Next/Previous Plot Layout), never by clicking anything in
       // this menu. plotLayoutIndex==-4 (the schedule-ONLY, full-
       // viewport2D-space layout, "Full-Space Schedule Plot") was added
-      // here from the start, alongside its own action.
+      // here from the start, alongside its own action. plotLayoutIndex==9
+      // (the sonification piano-roll layout, "Sonification Piano-Roll
+      // and Hourly Climate/Weather Plots") was likewise added here from
+      // the start, right after ==8's own entry.
       "Schedule & Climate/Weather Plots",
       "Full-Space Schedule Plot",
       "Direct Solar Energy Along Sun-Path Cycles",
@@ -432,6 +435,7 @@ class UI_menuBar {
       "Scenario-Based Hourly Climate/Weather Wind Speed Patterns",
       "Various Hourly Climate/Weather Element Patterns",
       "Hourly and Daily Direct and Diffuse Solar Patterns",
+      "Sonification Piano-Roll and Hourly Climate/Weather Plots",
       ___divider___,
       "Single Sphere Test Model",
       "Simple Hip-Roof Box House",
