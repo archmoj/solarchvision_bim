@@ -124,9 +124,9 @@ float[] sonificationGatherNormals (int i, int j, int layerId) {
 // NORMAL()'s own STAT_N_Min coming back FLOAT_undefined) are skipped
 // entirely, rather than writing a meaningless melody built from
 // whatever stale/zero values would otherwise result. useOptionA selects
-// sonification.pde's own day-relative (true) vs. absolute (false)
+// sonification.pde's own normalized (true) vs. absolute (false)
 // pitch-mapping mode - a plain parameter, independent of Layout 9's own
-// STUDY.showSonificationDayRelative visualization toggle (viewport2D.
+// STUDY.showSonificationNormalized visualization toggle (viewport2D.
 // pde), since "Export Sonification > MIDI: Well-Tempered Variations" (actions.pde)
 // writes both files in one go regardless of whichever mode the piano
 // roll currently happens to be showing.
@@ -205,7 +205,7 @@ void exportSonificationMidi (boolean useOptionA) {
     }
   }
 
-  // Day-Relative and Absolute each get their own filename (rather than
+  // Normalized and Absolute each get their own filename (rather than
   // overwriting a single shared "..._sonification.mid") so running one
   // mode right after the other - the obvious thing to do, with both
   // sitting right next to each other in the menu (uiMenuBar.pde) - still
@@ -220,7 +220,7 @@ void exportSonificationMidi (boolean useOptionA) {
   // of one silently overwriting the other - the file's own name is then
   // enough on its own to know which STUDY window it came from, without
   // having to still have that project open to check.
-  String midiFilename = Folder_Export + "/" + ProjectName + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + (useOptionA ? "dayRelative" : "absolute")
+  String midiFilename = Folder_Export + "/" + ProjectName + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + (useOptionA ? "normalized" : "absolute")
     + "_days" + STUDY.startDay + "-" + STUDY.endDay + "_step" + nf(STUDY.dayIncrement, 0, 1) + "_merged" + STUDY.daysMergedCount + ".mid";
   try {
     javax.sound.midi.MidiSystem.write(sequence, 1, new File(midiFilename));

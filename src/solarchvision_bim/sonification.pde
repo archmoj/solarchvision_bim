@@ -7,7 +7,7 @@
 // chosen per export, decide where each of those 5 reference stats
 // actually lands:
 //
-//   Option A ("day-relative"): 5 fixed octave lanes, one per reference
+//   Option A ("normalized"): 5 fixed octave lanes, one per reference
 //   stat (Min/Leaning Low/Well-tempered/Leaning High/Max -
 //   SONIFICATION_STAT_ORDER below), each stat's own note placed within
 //   its own lane by how it sits between THIS INTERVAL'S OWN min/max -

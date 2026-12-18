@@ -860,7 +860,7 @@ The same five reference statistics from the section above—Min, Leaning Low, We
 Two pitch-mapping modes are available, picked per export, and switchable on the piano-roll panel itself (**Toggle Sonification Visualization Mode**, under the same Setup menu section as Layout 9 below):
 
 - **Absolute:** every value is mapped onto one shared C0–C8 scale, anchored to the current layer's own chart-axis bounds. An hour whose five values huddle close together actually *sounds* huddled—a tight cluster of nearby pitches—rather than always being stretched across the same fixed span regardless of how close the real values are.
-- **Day-relative:** each of the five statistics instead always sits in its own fixed octave lane (C2–C6), positioned within that lane by where it falls between that hour's own min and max. Every hour has the same registral shape; only the fine pitch within each lane moves.
+- **Normalized:** each of the five statistics instead always sits in its own fixed octave lane (C2–C6), positioned within that lane by rescaling it against that hour's own min and max (the same hour, not a fixed/global range). Every hour has the same registral shape; only the fine pitch within each lane moves.
 
 **Layout 9** ("Sonification Piano-Roll and Hourly Climate/Weather Plots", table above) shows this visually: a vertical C0–C8 piano keyboard alongside a piano-roll rendering of the exact same melody the MIDI export below would write, directly above the usual hourly plot of whichever layer is selected—so the roll and the chart underneath it are always reading the same data.
 
@@ -871,8 +871,8 @@ Two pitch-mapping modes are available, picked per export, and switchable on the 
   <p align="center"><sub>Absolute mode (<code>sonification_piano_roll_absolute</code>).</sub></p>
 </td>
 <td width="50%">
-  <img src="test/image/baseline/sonification_piano_roll_dayrelative.png" width="100%" alt="The same panel in day-relative mode: each of the five reference statistics confined to its own fixed octave lane, hour by hour">
-  <p align="center"><sub>Day-relative mode (<code>sonification_piano_roll_dayrelative</code>).</sub></p>
+  <img src="test/image/baseline/sonification_piano_roll_normalized.png" width="100%" alt="The same panel in normalized mode: each of the five reference statistics confined to its own fixed octave lane, hour by hour">
+  <p align="center"><sub>Normalized mode (<code>sonification_piano_roll_normalized</code>).</sub></p>
 </td>
 </tr>
 </table>

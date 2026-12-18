@@ -11,7 +11,7 @@
 # Visualization Mode", actions.pde, added alongside this script) - the
 # default/absolute capture first (every stat on one shared C0-C8 scale,
 # a column's normals huddling together actually looking huddled), then
-# the day-relative one after toggling (each of the 5 reference stats
+# the normalized one after toggling (each of the 5 reference stats
 # always in its own fixed octave lane instead, regardless of how close
 # the real values are) - so a regression in either mode is caught, and
 # the two baselines double as a visual reference for what this
@@ -67,8 +67,8 @@ Sonification Piano-Roll and Hourly Climate/Weather Plots
 REC.png sonification_piano_roll_absolute
 =======
 
-# STUDY.showSonificationDayRelative (viewport2D.pde) is read fresh every
+# STUDY.showSonificationNormalized (viewport2D.pde) is read fresh every
 # draw(), the same kind of plain state flag a Plot Layout Index switch
 # is - no pane resize involved, so no extra divider needed here either.
 Toggle Sonification Visualization Mode
-REC.png sonification_piano_roll_dayrelative
+REC.png sonification_piano_roll_normalized

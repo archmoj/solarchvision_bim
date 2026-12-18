@@ -1612,7 +1612,7 @@ void build_allActions() {
     exportTopojson();
   });
 
-  // One combined command rather than the two separate Day-Relative/
+  // One combined command rather than the two separate Normalized/
   // Absolute ones this used to be (sonification.pde's own "Option A"/
   // "Option B") - both pitch-mapping modes are cheap to write and
   // someone comparing them would otherwise have to run the export
@@ -3391,7 +3391,7 @@ void build_allActions() {
   });
 
   putAction("Toggle Sonification Visualization Mode", () -> {
-    STUDY.showSonificationDayRelative = !STUDY.showSonificationDayRelative;
+    STUDY.showSonificationNormalized = !STUDY.showSonificationNormalized;
     requestStudyRedraw();
   });
 

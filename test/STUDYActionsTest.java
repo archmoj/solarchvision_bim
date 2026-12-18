@@ -385,12 +385,12 @@ class STUDYActionsTest {
   // or a script only.
   @Test
   void togglesSonificationVisualizationMode () {
-    app.STUDY.showSonificationDayRelative = false;
+    app.STUDY.showSonificationNormalized = false;
 
     String hint = app.runScriptLine("Toggle Sonification Visualization Mode");
 
     assertNotEquals(app.UnrecognizedCommand, hint);
-    assertTrue(app.STUDY.showSonificationDayRelative);
+    assertTrue(app.STUDY.showSonificationNormalized);
     assertTrue(app.STUDY.update);
   }
 
