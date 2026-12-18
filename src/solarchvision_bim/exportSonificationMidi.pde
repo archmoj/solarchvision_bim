@@ -201,6 +201,11 @@ void exportSonificationMidi (boolean useOptionA) {
   String midiFilename = Folder_Export + "/" + ProjectName + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification.mid";
   try {
     javax.sound.midi.MidiSystem.write(sequence, 1, new File(midiFilename));
+    // Same "\nFile created:<path>" wording exportTopojson()/exportKml()
+    // (this codebase) already print right after their own successful
+    // write - printed only here, inside the try, so a failed write
+    // (caught below) is never reported as if it had succeeded.
+    println("\nFile created:" + midiFilename);
   } catch (java.io.IOException e) {
     // Nothing sensible to recover into here either - the same "let the
     // surrounding UI/export-folder conventions handle a failed write"
