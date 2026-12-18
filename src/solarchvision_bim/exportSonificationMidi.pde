@@ -125,9 +125,11 @@ float[] sonificationGatherNormals (int i, int j, int layerId) {
 // entirely, rather than writing a meaningless melody built from
 // whatever stale/zero values would otherwise result. useOptionA selects
 // sonification.pde's own day-relative (true) vs. absolute (false)
-// pitch-mapping mode - a plain parameter for now, not a persisted
-// setting, since there's no UI to drive it yet (Layout 9's own job, not
-// this file's).
+// pitch-mapping mode - a plain parameter, independent of Layout 9's own
+// STUDY.showSonificationDayRelative visualization toggle (viewport2D.
+// pde), since "Export Sonification > MIDI Variations" (actions.pde)
+// writes both files in one go regardless of whichever mode the piano
+// roll currently happens to be showing.
 void exportSonificationMidi (boolean useOptionA) {
   isFileOperationInProgress = true;
 

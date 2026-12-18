@@ -1612,15 +1612,15 @@ void build_allActions() {
     exportTopojson();
   });
 
-  // Two named commands (Day-Relative/Absolute - sonification.pde's own
-  // "Option A"/"Option B") rather than one command plus a separate mode
-  // toggle, since there's no UI exposing that toggle yet (Layout 9's
-  // own job, not this feature's export side).
-  putAction("Export Sonification > MIDI (Day-Relative)", () -> {
+  // One combined command rather than the two separate Day-Relative/
+  // Absolute ones this used to be (sonification.pde's own "Option A"/
+  // "Option B") - both pitch-mapping modes are cheap to write and
+  // someone comparing them would otherwise have to run the export
+  // twice anyway, so a single action now writes both files in one go.
+  // exportSonificationMidi(boolean) itself is unchanged and still takes
+  // either mode on its own, for any other caller that only wants one.
+  putAction("Export Sonification > MIDI Variations", () -> {
     exportSonificationMidi(true);
-  });
-
-  putAction("Export Sonification > MIDI (Absolute)", () -> {
     exportSonificationMidi(false);
   });
 

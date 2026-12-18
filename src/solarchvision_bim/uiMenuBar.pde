@@ -422,7 +422,7 @@ class UI_menuBar {
       // (the sonification piano-roll layout, "Sonification Piano-Roll
       // and Hourly Climate/Weather Plots") was likewise added here from
       // the start, right after ==8's own entry, together with its own
-      // pair of MIDI-export commands and a visualization-mode toggle
+      // combined MIDI-export command and a visualization-mode toggle
       // right below it - this feature has no menu section of its own
       // yet, and (like "Export P6 XML" sitting under the Schedule menu
       // rather than File > Export 3D, since it isn't a 3D-geometry
@@ -444,8 +444,7 @@ class UI_menuBar {
       "Hourly and Daily Direct and Diffuse Solar Patterns",
       "Sonification Piano-Roll and Hourly Climate/Weather Plots",
       "Toggle Sonification Visualization Mode",
-      "Export Sonification > MIDI (Day-Relative)",
-      "Export Sonification > MIDI (Absolute)",
+      "Export Sonification > MIDI Variations",
       ___divider___,
       "Single Sphere Test Model",
       "Simple Hip-Roof Box House",
