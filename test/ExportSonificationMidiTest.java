@@ -25,37 +25,40 @@ class ExportSonificationMidiTest {
   }
 
   @Test
-  void chordPitches_optionA_fivePitchesInAscendingLaneOrder () {
-    int[] pitches = app.sonificationChordPitches(syntheticNormals(), true, -30, 40);
-    // Min lane (C2=36) at its own floor; Max lane (C6=84) one octave up
-    // (C7=96); the three in between sit at 1/4, 1/2 and 3/4 of the way
-    // into their own octave (3, 6 and 9 semitones), since the synthetic
-    // values are evenly spaced across the interval.
-    assertArrayEquals(new int[]{36, 51, 66, 81, 96}, pitches);
+  void melodyPitches_optionA_sweepsUpFromMinToMaxAndBackDown () {
+    int[] pitches = app.sonificationMelodyPitches(syntheticNormals(), true, -30, 40);
+    // Lane pitches (same as the lane-by-lane figures sonifyPitchOptionA()
+    // gives directly): Min=36, Leaning Low=51, Well-tempered=66, Leaning
+    // High=81, Max=96 - SONIFICATION_MELODY_LANE_ORDER's own
+    // {0,1,2,3,4,3,2,1} shape then just walks up that list and back down,
+    // landing on the exact same pitch both times a lane repeats.
+    assertArrayEquals(new int[]{36, 51, 66, 81, 96, 81, 66, 51}, pitches);
   }
 
   @Test
-  void chordPitches_optionB_usesTheSharedAbsoluteScale_notLanes () {
+  void melodyPitches_optionB_usesTheSharedAbsoluteScale_notLanes () {
     // Absolute mode over a [-30, 40] range (drybulb-like):
-    // sonifyPitchOptionB() directly on each of the same 5 values.
+    // sonifyPitchOptionB() directly on each step's own lane value, in
+    // SONIFICATION_MELODY_LANE_ORDER's own up-and-back-down order.
     float[] normals = syntheticNormals();
-    int[] pitches = app.sonificationChordPitches(normals, false, -30, 40);
-    for (int lane = 0; lane < app.SONIFICATION_STAT_ORDER.length; lane++) {
+    int[] pitches = app.sonificationMelodyPitches(normals, false, -30, 40);
+    for (int step = 0; step < app.SONIFICATION_MELODY_LANE_ORDER.length; step++) {
+      int lane = app.SONIFICATION_MELODY_LANE_ORDER[step];
       float value = normals[app.SONIFICATION_STAT_ORDER[lane]];
-      assertEquals(app.sonifyPitchOptionB(value, -30, 40), pitches[lane]);
+      assertEquals(app.sonifyPitchOptionB(value, -30, 40), pitches[step]);
     }
   }
 
   @Test
-  void chordStartTick_backToBackOneQuarterNoteApart () {
-    assertEquals(0, app.sonificationChordStartTick(0, 96));
-    assertEquals(96, app.sonificationChordStartTick(1, 96));
-    assertEquals(480, app.sonificationChordStartTick(5, 96));
+  void columnStartTick_backToBackOneQuarterNoteApart () {
+    assertEquals(0, app.sonificationColumnStartTick(0, 96));
+    assertEquals(96, app.sonificationColumnStartTick(1, 96));
+    assertEquals(480, app.sonificationColumnStartTick(5, 96));
   }
 
   @Test
-  void noteLeadTicks_oneSixteenthOfAQuarterNote () {
-    assertEquals(6, app.sonificationNoteLeadTicks(96));
-    assertEquals(30, app.sonificationNoteLeadTicks(480));
+  void melodyStepTicks_evenlyDividesAColumnIntoEightSteps () {
+    assertEquals(12, app.sonificationMelodyStepTicks(96));
+    assertEquals(60, app.sonificationMelodyStepTicks(480));
   }
 }

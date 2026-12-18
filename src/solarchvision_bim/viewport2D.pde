@@ -3282,7 +3282,7 @@ class STUDY {
   }
 
   // Layout 9's piano-roll panel - draws the sonification feature's own
-  // chord-per-column pitch data (sonification.pde/exportSonificationMidi.pde)
+  // melody-per-column pitch data (sonification.pde/exportSonificationMidi.pde)
   // as a vertical piano roll: pitch axis vertical (low at the bottom,
   // high at the top, like a real keyboard), time axis horizontal and
   // sharing the exact same per-hour/per-day column positions
@@ -3303,7 +3303,7 @@ class STUDY {
   // setupPlot_9() below just picks a fixed plotH per view mode
   // instead.
   //
-  // Reuses sonificationGatherNormals()/sonificationChordPitches()
+  // Reuses sonificationGatherNormals()/sonificationMelodyPitches()
   // (exportSonificationMidi.pde/sonification.pde) directly, column by
   // column, rather than keeping a separate data path in sync with the
   // actual MIDI export - whatever this panel draws is, by
@@ -3424,74 +3424,77 @@ class STUDY {
     this.graphics.fill(0, 15);
     this.graphics.rect(this.startDay * sx_Plot, yNormalTop, (this.endDay - this.startDay) * sx_Plot, yNormalBottom - yNormalTop);
 
-    // One connected polyline per SONIFICATION_STAT_ORDER lane (Min/
-    // Leaning Low/Well-tempered/Leaning High/Max - sonification.pde),
-    // plus a small notehead dot at each hour - same accumulate-then-
-    // batch-draw idiom plotHourly()'s own Ax_LINES/Ay_LINES/Bx_LINES/
-    // By_LINES (this file) already use for its raw-data lines, one
-    // segment per lane per hour-to-hour step, drawn all at once at the
-    // end instead of line-by-line as the loop runs.
+    // One continuous melodic line - SONIFICATION_MELODY_LANE_ORDER's own
+    // shape (sonification.pde: up from Min to Max and back down),
+    // SONIFICATION_MELODY_SUBDIVISIONS points per column, evenly spaced
+    // across that column's own width - plus a small notehead dot at
+    // each step, colored by which lane (reference stat) that step
+    // belongs to, so e.g. every Max note reads in the same color
+    // wherever it falls in the sweep. Same accumulate-then-batch-draw
+    // idiom plotHourly()'s own Ax_LINES/Ay_LINES/Bx_LINES/By_LINES (this
+    // file) already use for its raw-data lines, one segment per
+    // step-to-step transition (including the transition from one
+    // column's own last step to the next column's own first), drawn all
+    // at once at the end instead of line-by-line as the loop runs.
     int laneCount = SONIFICATION_STAT_ORDER.length;
-    float[][] Ax_LANES = new float[laneCount][];
-    float[][] Ay_LANES = new float[laneCount][];
-    float[][] Bx_LANES = new float[laneCount][];
-    float[][] By_LANES = new float[laneCount][];
-    for (int lane = 0; lane < laneCount; lane++) {
-      Ax_LANES[lane] = new float[0];
-      Ay_LANES[lane] = new float[0];
-      Bx_LANES[lane] = new float[0];
-      By_LANES[lane] = new float[0];
-    }
+    int stepsPerColumn = SONIFICATION_MELODY_LANE_ORDER.length;
+    float stepWidth = sx_Plot / (24.0 * stepsPerColumn);
 
-    int[] previousPitches = null;
+    float[] Ax_STEPS = new float[0];
+    float[] Ay_STEPS = new float[0];
+    float[] Bx_STEPS = new float[0];
+    float[] By_STEPS = new float[0];
+    int[] segmentLane_STEPS = new int[0];
+
+    boolean havePreviousStep = false;
     float previousX = 0;
+    float previousY = 0;
 
     for (int j = this.startDay; j < this.endDay; j++) {
       for (int i = 0; i < 24; i++) {
-        float x = (j + (i + 0.5) / 24.0) * sx_Plot;
-
         float[] normals = sonificationGatherNormals(i, j, currentLayerId);
 
         if (is_defined(normals[STAT_N_Min])) {
-          int[] pitches = sonificationChordPitches(normals, false, layerRangeLow, layerRangeHigh);
+          int[] pitches = sonificationMelodyPitches(normals, false, layerRangeLow, layerRangeHigh);
+          float columnStartX = (j + i / 24.0) * sx_Plot;
 
-          for (int lane = 0; lane < laneCount; lane++) {
-            float y = plotH * (1.0 - (float(pitches[lane] - SONIFICATION_C0_MIDI) / keyboardSpan));
+          for (int step = 0; step < stepsPerColumn; step++) {
+            float x = columnStartX + (step + 0.5) * stepWidth;
+            float y = plotH * (1.0 - (float(pitches[step] - SONIFICATION_C0_MIDI) / keyboardSpan));
+            int lane = SONIFICATION_MELODY_LANE_ORDER[step];
 
             float[] COL = PAINT.getColorStyle(currentColorStyle, float(lane) / (laneCount - 1));
             this.graphics.noStroke();
             this.graphics.fill(COL[1], COL[2], COL[3], COL[0]);
             this.graphics.ellipse(x, y, 4 * this.view_S, 4 * this.view_S);
 
-            // previousPitches is only ever non-null right after a
-            // fully-defined chord (the "else { previousPitches = null;
-            // }" below is the only other place it's set) - so every
-            // lane in it is already known-defined, with nothing further
-            // to check per lane.
-            if (previousPitches != null) {
-              float previousY = plotH * (1.0 - (float(previousPitches[lane] - SONIFICATION_C0_MIDI) / keyboardSpan));
-              Ax_LANES[lane] = append(Ax_LANES[lane], previousX);
-              Ay_LANES[lane] = append(Ay_LANES[lane], previousY);
-              Bx_LANES[lane] = append(Bx_LANES[lane], x);
-              By_LANES[lane] = append(By_LANES[lane], y);
+            // havePreviousStep is only ever true right after a
+            // fully-defined step (the "else { havePreviousStep = false;
+            // }" below is the only other place it's cleared), so the
+            // previous point is always valid here.
+            if (havePreviousStep) {
+              Ax_STEPS = append(Ax_STEPS, previousX);
+              Ay_STEPS = append(Ay_STEPS, previousY);
+              Bx_STEPS = append(Bx_STEPS, x);
+              By_STEPS = append(By_STEPS, y);
+              segmentLane_STEPS = append(segmentLane_STEPS, lane);
             }
-          }
 
-          previousPitches = pitches;
-          previousX = x;
+            previousX = x;
+            previousY = y;
+            havePreviousStep = true;
+          }
         } else {
-          previousPitches = null;
+          havePreviousStep = false;
         }
       }
     }
 
-    for (int lane = 0; lane < laneCount; lane++) {
-      float[] COL = PAINT.getColorStyle(currentColorStyle, float(lane) / (laneCount - 1));
+    this.graphics.strokeWeight(this.strokeScale * 2);
+    for (int seg = 0; seg < Ax_STEPS.length; seg++) {
+      float[] COL = PAINT.getColorStyle(currentColorStyle, float(segmentLane_STEPS[seg]) / (laneCount - 1));
       this.graphics.stroke(COL[1], COL[2], COL[3], COL[0]);
-      this.graphics.strokeWeight(this.strokeScale * 2);
-      for (int seg = 0; seg < Ax_LANES[lane].length; seg++) {
-        this.graphics.line(Ax_LANES[lane][seg], Ay_LANES[lane][seg], Bx_LANES[lane][seg], By_LANES[lane][seg]);
-      }
+      this.graphics.line(Ax_STEPS[seg], Ay_STEPS[seg], Bx_STEPS[seg], By_STEPS[seg]);
     }
 
     this.graphics.popMatrix();

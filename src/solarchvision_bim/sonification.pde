@@ -1,7 +1,11 @@
 // "Music from weather" sonification - turns the ensemble/climate
 // statistics engine this app already computes (normal.pde,
 // averagedScenarioValues.pde, findScenarioCloseToDailyStatistic.pde)
-// into MIDI pitches. Two independent mapping modes, chosen per export:
+// into MIDI pitches, played as one single-voice melody per interval
+// (Min up to Max and back down, SONIFICATION_MELODY_LANE_ORDER below)
+// rather than a 5-note chord. Two independent pitch-mapping modes,
+// chosen per export, decide where each of those 5 reference stats
+// actually lands:
 //
 //   Option A ("day-relative"): 5 fixed octave lanes, one per reference
 //   stat (Min/Leaning Low/Well-tempered/Leaning High/Max -
@@ -49,47 +53,45 @@ int SONIFICATION_C2_MIDI = 36;
 int SONIFICATION_C7_MIDI = 96;
 int SONIFICATION_C8_MIDI = 108;
 
-// One quarter-note chord per interval (hourly for forecast/typical-day
-// data; one per STUDY.dayIncrement-spaced/daysMergedCount-pooled
-// division - 12/year by default - for climate-archive/typical-year,
-// reusing those fields as-is rather than inventing a separate
-// cadence). MIDI's own implicit default tempo when no tempo meta-event
-// is written at all, so this is also the path of least surprise if an
-// export ever omits one. A plain constant for now - flagged here in
-// case it's ever worth exposing as its own value-modifier spinner
-// later, the same way every other tunable in this app already is.
+// One quarter-note's worth of melody per interval (hourly for
+// forecast/typical-day data; one per STUDY.dayIncrement-spaced/
+// daysMergedCount-pooled division - 12/year by default - for
+// climate-archive/typical-year, reusing those fields as-is rather than
+// inventing a separate cadence). MIDI's own implicit default tempo when
+// no tempo meta-event is written at all, so this is also the path of
+// least surprise if an export ever omits one. A plain constant for now
+// - flagged here in case it's ever worth exposing as its own
+// value-modifier spinner later, the same way every other tunable in
+// this app already is.
 int SONIFICATION_TEMPO_BPM = 120;
 
-// Chord notes don't all start together - the lowest note leads very
-// slightly, the rest following in ascending pitch order (exactly
-// SONIFICATION_STAT_ORDER's own index order below - index 0 is both
-// Option A's lowest octave lane AND the arpeggio's lead note), so a
-// listener can actually track five simultaneous voices instead of
-// hearing one dense, un-parseable cluster of onsets. All five still
-// sustain through to the end of the interval, so it still reads as one
-// chord - just with a gentle rolled attack instead of a hard
-// simultaneous one. 1/16 of a quarter-note beat per step (a 64th
-// note's worth of delay) - see sonificationArpeggioLeadMillis() below
-// for the actual figure at SONIFICATION_TEMPO_BPM.
-float SONIFICATION_ARPEGGIO_LEAD_BEAT_FRACTION = 1.0 / 16.0;
-
-// The five reference stats this feature sonifies, in ascending lane/
-// firing order - NOT all nine STAT_N_* stats (globalVariables.pde)
+// The five reference stats this feature sonifies, in ascending lane
+// order - NOT all nine STAT_N_* stats (globalVariables.pde)
 // normal.pde/averagedScenarioValues.pde compute: M25/M50/M75/Ave are
 // left out, matching the 5-note design this whole feature is built
 // around.
 int[] SONIFICATION_STAT_ORDER = {STAT_N_Min, STAT_N_MidLow, STAT_N_Middle, STAT_N_MidHigh, STAT_N_Max};
 
-// How many milliseconds separate each chord note's own onset from the
-// previous one, at the given tempo - pure tempo arithmetic, split out
-// from any actual MIDI-event scheduling so it's unit-testable on its
-// own (same reason sonifyPitchOptionA()/sonifyPitchOptionB() below
-// take already-computed values rather than reading live state
-// themselves).
-float sonificationArpeggioLeadMillis (float tempoBpm) {
-  float quarterNoteMillis = 60000.0 / tempoBpm;
-  return quarterNoteMillis * SONIFICATION_ARPEGGIO_LEAD_BEAT_FRACTION;
-}
+// Each interval's own quarter note is divided into this many equal
+// melody steps, rather than sounding all 5 reference stats as one
+// simultaneous chord - a single voice sweeping between them instead of
+// a dense 5-note cluster. SONIFICATION_MELODY_LANE_ORDER below gives
+// which lane (SONIFICATION_STAT_ORDER's own index, 0-4) plays on each
+// of the 8 steps; its own length must match this constant.
+int SONIFICATION_MELODY_SUBDIVISIONS = 8;
+
+// The melody's own shape for one interval: up from Min to Max and back
+// down to (but not including a repeat of) Min, one lane index
+// (SONIFICATION_STAT_ORDER's own index: 0=Min, 1=Leaning Low,
+// 2=Well-tempered, 3=Leaning High, 4=Max) per step, 8 steps total -
+// Min and Max each visited once, at the bottom and top of the sweep,
+// the three lanes in between each visited twice (once rising, once
+// falling). The same lane always maps to the same pitch wherever it
+// appears in the sweep (sonificationMelodyPitches() below looks it up
+// once per occurrence, not once per lane), so, e.g., both of a
+// interval's two Leaning-High notes (steps 3 and 5) land on the exact
+// same pitch.
+int[] SONIFICATION_MELODY_LANE_ORDER = {0, 1, 2, 3, 4, 3, 2, 1};
 
 // Option A: laneIndex's own (SONIFICATION_STAT_ORDER's own index, 0-4)
 // lane floor, as a MIDI note - C2 (36) plus one octave per lane.

@@ -106,8 +106,26 @@ class SonificationTest {
   }
 
   @Test
-  void arpeggioLeadMillis_at120Bpm_isA64thNotesWorth () {
-    // 60000/120 = 500ms per quarter note; 1/16 of that = 31.25ms.
-    assertEquals(31.25f, app.sonificationArpeggioLeadMillis(120), 0.001f);
+  void melodySubdivisions_matchesTheLaneOrderArrayLength () {
+    assertEquals(app.SONIFICATION_MELODY_SUBDIVISIONS, app.SONIFICATION_MELODY_LANE_ORDER.length);
+  }
+
+  @Test
+  void melodyLaneOrder_sweepsUpFromMinToMaxAndBackDown () {
+    int[] expected = {0, 1, 2, 3, 4, 3, 2, 1};
+    assertArrayEquals(expected, app.SONIFICATION_MELODY_LANE_ORDER);
+  }
+
+  @Test
+  void melodyLaneOrder_visitsMinAndMaxOnceEachAndTheRestTwice () {
+    int[] occurrences = new int[5];
+    for (int lane : app.SONIFICATION_MELODY_LANE_ORDER) {
+      occurrences[lane]++;
+    }
+    assertEquals(1, occurrences[0], "Min (lane 0) should be visited once, at the bottom of the sweep");
+    assertEquals(2, occurrences[1], "Leaning Low (lane 1) should be visited twice - rising and falling");
+    assertEquals(2, occurrences[2], "Well-tempered (lane 2) should be visited twice - rising and falling");
+    assertEquals(2, occurrences[3], "Leaning High (lane 3) should be visited twice - rising and falling");
+    assertEquals(1, occurrences[4], "Max (lane 4) should be visited once, at the top of the sweep");
   }
 }

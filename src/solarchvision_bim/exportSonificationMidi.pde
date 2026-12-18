@@ -1,14 +1,14 @@
 // MIDI export for the "music from weather" sonification -
 // sonification.pde has the underlying pitch math and design rationale;
 // this file wires it to the currently loaded ensemble/climate data and
-// writes a Standard MIDI File. One quarter-note chord per column across
-// STUDY.startDay..endDay, for whichever LAYER currentLayerId points at -
-// NOT fixed to air temperature, so switching the Days:/parameter
-// selector elsewhere in the app changes what gets sonified here too,
-// the same way it already changes plotHourly()'s own chart
-// (setupPlot_schedule()'s own header comment, viewport2D.pde, already
-// relies on this). "Column" covers both cadences this feature was
-// designed for without any separate code path: an hourly
+// writes a Standard MIDI File. One quarter-note's worth of melody per
+// column across STUDY.startDay..endDay, for whichever LAYER
+// currentLayerId points at - NOT fixed to air temperature, so switching
+// the Days:/parameter selector elsewhere in the app changes what gets
+// sonified here too, the same way it already changes plotHourly()'s
+// own chart (setupPlot_schedule()'s own header comment, viewport2D.pde,
+// already relies on this). "Column" covers both cadences this feature
+// was designed for without any separate code path: an hourly
 // forecast/typical-day window (STUDY.dayIncrement==STUDY.
 // daysMergedCount==1, one real day per column) and a climate-archive/
 // typical-year window (STUDY.dayIncrement/daysMergedCount left at their
@@ -24,46 +24,51 @@
 // java.util.Arrays.fill(), findScenarioCloseToDailyStatistic.pde and
 // elsewhere).
 
-// Builds one chord's worth of MIDI pitches (SONIFICATION_STAT_ORDER's
-// own order, sonification.pde - index 0 fires first/lowest) from this
-// interval's own 9 NORMAL()-computed stats (normals, STAT_N_* indexed,
-// normal.pde) and the currently selected layer's own chart-axis bounds
-// (layerRangeLow/layerRangeHigh - sonificationLayerRange(),
-// sonification.pde). Pure - takes already-computed values, no reading
-// of live STUDY/LAYER state itself - same split sonification.pde's own
-// functions already use, so this is unit-testable the same way.
-int[] sonificationChordPitches (float[] normals, boolean useOptionA, float layerRangeLow, float layerRangeHigh) {
-  int[] pitches = new int[SONIFICATION_STAT_ORDER.length];
+// Builds one column's worth of melody pitches (SONIFICATION_
+// MELODY_LANE_ORDER's own step order, sonification.pde - up from Min to
+// Max and back down) from this interval's own 9 NORMAL()-computed stats
+// (normals, STAT_N_* indexed, normal.pde) and the currently selected
+// layer's own chart-axis bounds (layerRangeLow/layerRangeHigh -
+// sonificationLayerRange(), sonification.pde). Pure - takes
+// already-computed values, no reading of live STUDY/LAYER state itself
+// - same split sonification.pde's own functions already use, so this is
+// unit-testable the same way.
+int[] sonificationMelodyPitches (float[] normals, boolean useOptionA, float layerRangeLow, float layerRangeHigh) {
+  int[] pitches = new int[SONIFICATION_MELODY_LANE_ORDER.length];
 
   float intervalMin = normals[STAT_N_Min];
   float intervalMax = normals[STAT_N_Max];
 
-  for (int lane = 0; lane < SONIFICATION_STAT_ORDER.length; lane++) {
+  for (int step = 0; step < SONIFICATION_MELODY_LANE_ORDER.length; step++) {
+    int lane = SONIFICATION_MELODY_LANE_ORDER[step];
     float value = normals[SONIFICATION_STAT_ORDER[lane]];
     if (useOptionA) {
-      pitches[lane] = sonifyPitchOptionA(lane, value, intervalMin, intervalMax);
+      pitches[step] = sonifyPitchOptionA(lane, value, intervalMin, intervalMax);
     } else {
-      pitches[lane] = sonifyPitchOptionB(value, layerRangeLow, layerRangeHigh);
+      pitches[step] = sonifyPitchOptionB(value, layerRangeLow, layerRangeHigh);
     }
   }
 
   return pitches;
 }
 
-// The MIDI tick a chordIndex-th chord starts on - one quarter note
-// (ticksPerQuarterNote ticks, a Sequence's own PPQ resolution) per
-// chord, back to back, no gaps. Split out (like
-// sonificationNoteLeadTicks() below) purely so the tick arithmetic is
+// The MIDI tick a columnIndex-th column's own melody starts on - one
+// quarter note (ticksPerQuarterNote ticks, a Sequence's own PPQ
+// resolution) per column, back to back, no gaps. Split out (like
+// sonificationMelodyStepTicks() below) purely so the tick arithmetic is
 // unit-testable without building an actual javax.sound.midi.Sequence.
-int sonificationChordStartTick (int chordIndex, int ticksPerQuarterNote) {
-  return chordIndex * ticksPerQuarterNote;
+int sonificationColumnStartTick (int columnIndex, int ticksPerQuarterNote) {
+  return columnIndex * ticksPerQuarterNote;
 }
 
-// How many ticks separate each chord note's own onset from the
-// previous one (SONIFICATION_ARPEGGIO_LEAD_BEAT_FRACTION,
-// sonification.pde), at a Sequence's given PPQ resolution.
-int sonificationNoteLeadTicks (int ticksPerQuarterNote) {
-  return round(ticksPerQuarterNote * SONIFICATION_ARPEGGIO_LEAD_BEAT_FRACTION);
+// How many ticks each of a column's own SONIFICATION_MELODY_SUBDIVISIONS
+// melody steps occupies, at a Sequence's given PPQ resolution -
+// ticksPerQuarterNote is expected to divide evenly (96/8=12, the
+// resolution exportSonificationMidi() below actually uses), so every
+// step gets the exact same length with no rounding drift to accumulate
+// across a column.
+int sonificationMelodyStepTicks (int ticksPerQuarterNote) {
+  return ticksPerQuarterNote / SONIFICATION_MELODY_SUBDIVISIONS;
 }
 
 // Live counterpart to NORMAL() (normal.pde): gathers every defined
@@ -81,7 +86,7 @@ int sonificationNoteLeadTicks (int ticksPerQuarterNote) {
 // getValue_currentDataSource()), so - like
 // scenarioTickLabelStrideForDraw() (uiCaseBar.pde) - this one isn't
 // unit-tested directly; sonification.pde's own pure functions and
-// sonificationChordPitches() above are.
+// sonificationMelodyPitches() above are.
 float[] sonificationGatherNormals (int i, int j, int layerId) {
   int[] startK_endK = get_startK_endK();
   int start_k = startK_endK[0];
@@ -117,8 +122,8 @@ float[] sonificationGatherNormals (int i, int j, int layerId) {
 // Norm/Probabilities text exporters' own per-day files into. Columns
 // with no defined data that hour/division (every scenario undefined -
 // NORMAL()'s own STAT_N_Min coming back FLOAT_undefined) are skipped
-// entirely, rather than writing a meaningless chord built from whatever
-// stale/zero values would otherwise result. useOptionA selects
+// entirely, rather than writing a meaningless melody built from
+// whatever stale/zero values would otherwise result. useOptionA selects
 // sonification.pde's own day-relative (true) vs. absolute (false)
 // pitch-mapping mode - a plain parameter for now, not a persisted
 // setting, since there's no UI to drive it yet (Layout 9's own job, not
@@ -131,8 +136,8 @@ void exportSonificationMidi (boolean useOptionA) {
   float layerRangeLow = layerRange[0];
   float layerRangeHigh = layerRange[1];
 
-  int ticksPerQuarterNote = 96; // divisible by 16 (SONIFICATION_ARPEGGIO_LEAD_BEAT_FRACTION's own denominator), with enough resolution to spare
-  int leadTicks = sonificationNoteLeadTicks(ticksPerQuarterNote);
+  int ticksPerQuarterNote = 96; // divisible by SONIFICATION_MELODY_SUBDIVISIONS (96/8=12), with enough resolution to spare
+  int stepTicks = sonificationMelodyStepTicks(ticksPerQuarterNote);
   int velocity = 90;
 
   javax.sound.midi.Sequence sequence;
@@ -161,28 +166,28 @@ void exportSonificationMidi (boolean useOptionA) {
     // own header comment).
   }
 
-  int chordIndex = 0;
+  int columnIndex = 0;
 
   for (int j = STUDY.startDay; j < STUDY.endDay; j++) {
     for (int i = 0; i < 24; i++) {
       float[] normals = sonificationGatherNormals(i, j, currentLayerId);
 
       if (is_defined(normals[STAT_N_Min])) {
-        int[] pitches = sonificationChordPitches(normals, useOptionA, layerRangeLow, layerRangeHigh);
-        int chordStartTick = sonificationChordStartTick(chordIndex, ticksPerQuarterNote);
-        int chordEndTick = chordStartTick + ticksPerQuarterNote;
+        int[] pitches = sonificationMelodyPitches(normals, useOptionA, layerRangeLow, layerRangeHigh);
+        int columnStartTick = sonificationColumnStartTick(columnIndex, ticksPerQuarterNote);
 
-        for (int lane = 0; lane < pitches.length; lane++) {
-          int onTick = chordStartTick + (lane * leadTicks);
+        for (int step = 0; step < pitches.length; step++) {
+          int onTick = columnStartTick + (step * stepTicks);
+          int offTick = onTick + stepTicks;
 
           try {
             javax.sound.midi.ShortMessage noteOn = new javax.sound.midi.ShortMessage();
-            noteOn.setMessage(javax.sound.midi.ShortMessage.NOTE_ON, 0, pitches[lane], velocity);
+            noteOn.setMessage(javax.sound.midi.ShortMessage.NOTE_ON, 0, pitches[step], velocity);
             track.add(new javax.sound.midi.MidiEvent(noteOn, onTick));
 
             javax.sound.midi.ShortMessage noteOff = new javax.sound.midi.ShortMessage();
-            noteOff.setMessage(javax.sound.midi.ShortMessage.NOTE_OFF, 0, pitches[lane], 0);
-            track.add(new javax.sound.midi.MidiEvent(noteOff, chordEndTick));
+            noteOff.setMessage(javax.sound.midi.ShortMessage.NOTE_OFF, 0, pitches[step], 0);
+            track.add(new javax.sound.midi.MidiEvent(noteOff, offTick));
           } catch (javax.sound.midi.InvalidMidiDataException e) {
             // A malformed note (pitch/velocity outside MIDI's own 0-127
             // range) would throw here - sonifyPitchOptionA()/B() both
@@ -194,7 +199,7 @@ void exportSonificationMidi (boolean useOptionA) {
         }
       }
 
-      chordIndex += 1;
+      columnIndex += 1;
     }
   }
 
