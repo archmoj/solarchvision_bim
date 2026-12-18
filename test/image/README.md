@@ -26,7 +26,18 @@ geometry command that silently changes its output, etc).
 ## How it works
 
 1. `command/test/*.svs` each build a small, non-intersecting scene, set a
-   camera/view, and end in exactly one `REC.png`.
+   camera/view, and end in exactly one `REC.png`. A script that takes
+   several screenshots (`command/test/views.svs`,
+   `command/test/sonification_piano_roll.svs`) needs a `=======`
+   section-divider line between every two `REC.png` calls, not just at
+   the very end - camera/view changes and `REC.png` itself only take
+   effect on their own next `draw()` frame (`runScript.pde`), so two
+   "switch view, then `REC.png`" sections run back to back with no
+   divider between them never get a frame of their own in between: only
+   the *last* one in that run actually renders and saves, and every
+   `REC.png` before it silently produces nothing. `views.svs` puts the
+   divider right after each `REC.png`; either placement works, as long
+   as there's one between every pair.
 2. `make_baseline.py` runs each script through the sketch in headless mode:
    ```
    Processing cli --sketch=src/solarchvision_bim --run \
