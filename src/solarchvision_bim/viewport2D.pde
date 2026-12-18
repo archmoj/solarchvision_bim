@@ -3327,11 +3327,7 @@ class STUDY {
 
     float keyboardSpan = SONIFICATION_C8_MIDI - SONIFICATION_C0_MIDI;
 
-    // Octave gridlines (one every 12 semitones, C0..C8) plus a "C<n>"
-    // label on the left margin at each - same left-margin axis-label
-    // convention drawTimeGrid() (this file) already uses for
-    // plotHourly()'s own value axis, just for pitch instead of a data
-    // value.
+    // Octave gridlines (one every 12 semitones, C0..C8).
     this.graphics.strokeWeight(this.strokeScale * 1);
     for (int pitch = SONIFICATION_C0_MIDI; pitch <= SONIFICATION_C8_MIDI; pitch += 12) {
       float y = plotH * (1.0 - (float(pitch - SONIFICATION_C0_MIDI) / keyboardSpan));
@@ -3339,12 +3335,54 @@ class STUDY {
       this.graphics.stroke(0, 63);
       this.graphics.fill(0, 63);
       this.graphics.line(this.startDay * sx_Plot, y, this.endDay * sx_Plot, y);
+    }
+
+    // A real vertical piano keyboard, C0 (bottom) to C8 (top), held off
+    // to the left of the chart's own y-axis by keyboardGap - one row
+    // per semitone (NOT the uneven real-piano key widths - every row
+    // here is exactly plotH/keyboardSpan tall, so each row lines up
+    // pixel-for-pixel with its own pitch's note-head/gridline y position
+    // below, the same reason sonifyPitchOptionA()/B() (sonification.pde)
+    // treat every semitone as equally spaced to begin with). White keys
+    // reach the near (right) edge, by the gap, closest to the data;
+    // black keys share the same far (left) edge but stop short of it,
+    // the same "shorter, doesn't reach the front" relationship a real
+    // piano's black keys have to its white keys, just unrolled onto one
+    // shared vertical axis instead of two interlocking rows.
+    float keyboardW = 24 * this.view_S;
+    float keyboardGap = 14 * this.view_S;
+    float keyboardNearX = (this.startDay * sx_Plot) - keyboardGap;
+    float keyboardFarX = keyboardNearX - keyboardW;
+    float blackKeyW = keyboardW * 0.6;
+
+    this.graphics.strokeWeight(this.strokeScale * 0.5);
+    for (int semitone = 0; semitone < keyboardSpan; semitone++) {
+      // noteInOctave 0/2/4/5/7/9/11 = C/D/E/F/G/A/B (white); the
+      // remaining 1/3/6/8/10 = C#/D#/F#/G#/A# (black) - standard 12-tone
+      // keyboard pattern, no black key between E/F or B/C.
+      int noteInOctave = semitone % 12;
+      boolean isBlack = (noteInOctave == 1) || (noteInOctave == 3) || (noteInOctave == 6) || (noteInOctave == 8) || (noteInOctave == 10);
+
+      float yBottom = plotH * (1.0 - (float(semitone) / keyboardSpan));
+      float yTop = plotH * (1.0 - (float(semitone + 1) / keyboardSpan));
+      float rowH = yBottom - yTop;
 
       this.graphics.stroke(0);
-      this.graphics.fill(0);
-      this.graphics.textSize(sx_Plot * 0.150 / this.horizontalUnitScale);
-      this.graphics.textAlign(RIGHT, CENTER);
-      this.graphics.text("C" + ((pitch - SONIFICATION_C0_MIDI) / 12), -5, y);
+      this.graphics.fill(isBlack ? 0 : 255);
+      this.graphics.rect(keyboardFarX, yTop, isBlack ? blackKeyW : keyboardW, rowH);
+    }
+
+    // A "C<n>" label to the left of the keyboard at each octave
+    // boundary - same left-margin axis-label convention drawTimeGrid()
+    // (this file) already uses for plotHourly()'s own value axis, just
+    // moved further left here to clear the keyboard drawn above.
+    this.graphics.noStroke();
+    this.graphics.fill(0);
+    this.graphics.textSize(sx_Plot * 0.150 / this.horizontalUnitScale);
+    this.graphics.textAlign(RIGHT, CENTER);
+    for (int pitch = SONIFICATION_C0_MIDI; pitch <= SONIFICATION_C8_MIDI; pitch += 12) {
+      float y = plotH * (1.0 - (float(pitch - SONIFICATION_C0_MIDI) / keyboardSpan));
+      this.graphics.text("C" + ((pitch - SONIFICATION_C0_MIDI) / 12), keyboardFarX - 5, y);
     }
 
     // Shaded band marking the "normal" C2-C7 window (sonification.pde's
