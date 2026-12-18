@@ -519,7 +519,12 @@ Navigating and adjusting the analysis-chart display, rather than
 triggering a computation:
 
 -   `Next Layer`, `Previous Layer`
--   `Next Graph Index`, `Previous Graph Index`
+-   `Next Graph Index`, `Previous Graph Index`: bound to Ctrl+Right/Left
+    - except on Layout 9 (the sonification piano roll), where those same
+      two keys are repurposed to `Next Sonification Visualization Mode`/
+      `Previous Sonification Visualization Mode` instead (see "Music
+      from weather" sonification above), since `impactGraphIndex` has no
+      visible effect on that layout anyway
 -   `Next Plot Layout`, `Previous Plot Layout`
 -   `Schedule & Climate/Weather Plots`: jumps straight to the
     schedule/calendar layout (plotLayoutIndex -3) from wherever the

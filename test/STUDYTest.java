@@ -432,12 +432,44 @@ class STUDYTest {
 
   @Test
   void handleCtrlCodedKey_cyclesimpactGraphIndexForwardAndWraps () {
+    app.STUDY.plotLayoutIndex = 0; // anything but 9 - Layout 9 repurposes these keys, below
     app.STUDY.impactGraphIndex = app.STUDY.PLOT_IMPACTS_MODE_COUNT - 1; // at the top end
 
     app.keyCode = app.RIGHT;
     app.STUDY.handleCtrlCodedKey(noShiftKeyEvent());
 
     assertEquals(0, app.STUDY.impactGraphIndex); // wrapped back to 0
+  }
+
+  // On Layout 9 (the sonification piano roll) impactGraphIndex has no
+  // visible effect at all - it only matters to the Impact-mode plots,
+  // plotLayoutIndex -2/-1 - so Ctrl+Right/Left are repurposed there to
+  // cycle STUDY.sonificationMode instead (actions.pde's own "Next/
+  // Previous Sonification Visualization Mode").
+  @Test
+  void handleCtrlCodedKey_onLayout9_cyclesSonificationModeForwardAndWraps_insteadOfGraphIndex () {
+    app.STUDY.plotLayoutIndex = 9;
+    app.STUDY.sonificationMode = app.SONIFICATION_MODE_CHORD; // at the top end
+    app.STUDY.impactGraphIndex = 3;
+
+    app.keyCode = app.RIGHT;
+    app.STUDY.handleCtrlCodedKey(noShiftKeyEvent());
+
+    assertEquals(app.SONIFICATION_MODE_ABSOLUTE, app.STUDY.sonificationMode); // wrapped back to Absolute
+    assertEquals(3, app.STUDY.impactGraphIndex); // untouched - these keys no longer reach it on this layout
+  }
+
+  @Test
+  void handleCtrlCodedKey_onLayout9_cyclesSonificationModeBackwardAndWraps_insteadOfGraphIndex () {
+    app.STUDY.plotLayoutIndex = 9;
+    app.STUDY.sonificationMode = app.SONIFICATION_MODE_ABSOLUTE; // at the bottom end
+    app.STUDY.impactGraphIndex = 3;
+
+    app.keyCode = app.LEFT;
+    app.STUDY.handleCtrlCodedKey(noShiftKeyEvent());
+
+    assertEquals(app.SONIFICATION_MODE_CHORD, app.STUDY.sonificationMode); // wrapped back to Chord
+    assertEquals(3, app.STUDY.impactGraphIndex); // untouched
   }
 
   private KeyEvent shiftKeyEvent () {

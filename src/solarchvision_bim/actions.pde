@@ -3391,14 +3391,25 @@ void build_allActions() {
     requestStudyRedraw();
   });
 
-  // A 3-way cycle (Absolute -> Normalized -> Chord -> Absolute -> ...)
-  // rather than a flip, now that sonification.pde has 3 modes
-  // (SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/_CHORD) instead of 2 -
-  // same single-direction "Next" convention "Next Plot Layout" above
-  // already uses, rather than adding a "Previous" counterpart nobody
-  // has asked for yet.
+  // A 3-way cycle (Absolute -> Normalized -> Chord -> Absolute -> ...),
+  // now that sonification.pde has 3 modes (SONIFICATION_MODE_ABSOLUTE/
+  // _NORMALIZED/_CHORD) instead of 2. Both directions are bound
+  // (handleCtrlCodedKey(), viewport2D.pde: Ctrl+Right/Left cycle this
+  // forward/backward whenever STUDY.plotLayoutIndex == 9, i.e. the
+  // piano-roll layout is the one actually showing), unlike "Next Plot
+  // Layout"'s own single-direction convention above - Ctrl+Right/Left
+  // already exist as a pair on Layout 9 (they're "Next/Previous Graph
+  // Index" everywhere else), so adding only a forward action here would
+  // have left Ctrl+Left either doing nothing useful on this layout or
+  // silently falling through to Graph Index's own no-op-on-this-layout
+  // behavior instead.
   putAction("Next Sonification Visualization Mode", () -> {
     STUDY.sonificationMode = (STUDY.sonificationMode + 1) % SONIFICATION_MODE_COUNT;
+    requestStudyRedraw();
+  });
+
+  putAction("Previous Sonification Visualization Mode", () -> {
+    STUDY.sonificationMode = (STUDY.sonificationMode - 1 + SONIFICATION_MODE_COUNT) % SONIFICATION_MODE_COUNT;
     requestStudyRedraw();
   });
 

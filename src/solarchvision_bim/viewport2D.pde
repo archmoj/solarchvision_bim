@@ -491,12 +491,19 @@ class STUDY {
         callAction("Previous Layer");
         break;
 
+      // On Layout 9 (the sonification piano roll), Ctrl+Right/Left
+      // cycle STUDY.sonificationMode (actions.pde's own "Next/Previous
+      // Sonification Visualization Mode") instead of impactGraphIndex -
+      // impactGraphIndex has no visible effect on that layout anyway
+      // (it only matters to the Impact-mode plots, plotLayoutIndex -2/
+      // -1), so repurposing this same pair of keys there doesn't take
+      // anything away from it.
       case RIGHT :
-        callAction("Next Graph Index");
+        callAction(this.plotLayoutIndex == 9 ? "Next Sonification Visualization Mode" : "Next Graph Index");
         break;
 
       case LEFT :
-        callAction("Previous Graph Index");
+        callAction(this.plotLayoutIndex == 9 ? "Previous Sonification Visualization Mode" : "Previous Graph Index");
         break;
 
       case PAGE_UP_KEYCODE :
