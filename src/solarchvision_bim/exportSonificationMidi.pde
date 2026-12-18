@@ -24,23 +24,32 @@
 // java.util.Arrays.fill(), findScenarioCloseToDailyStatistic.pde and
 // elsewhere).
 
-// Builds one column's worth of melody pitches (SONIFICATION_
-// MELODY_LANE_ORDER's own step order, sonification.pde - up from Min to
-// Max and back down) from this interval's own 9 NORMAL()-computed stats
-// (normals, STAT_N_* indexed, normal.pde) and the currently selected
-// layer's own chart-axis bounds (layerRangeLow/layerRangeHigh -
-// sonificationLayerRange(), sonification.pde). Pure - takes
-// already-computed values, no reading of live STUDY/LAYER state itself
-// - same split sonification.pde's own functions already use, so this is
-// unit-testable the same way.
-int[] sonificationMelodyPitches (float[] normals, boolean useOptionA, float layerRangeLow, float layerRangeHigh) {
-  int[] pitches = new int[SONIFICATION_MELODY_LANE_ORDER.length];
+// Builds one column's worth of pitches (sonificationLaneOrderForMode()'s
+// own lane order for mode, sonification.pde - the 8-step up-from-Min-
+// to-Max-and-back-down melody sweep for SONIFICATION_MODE_ABSOLUTE/
+// _NORMALIZED, or the 3 simultaneous "middle" lanes for
+// SONIFICATION_MODE_CHORD) from this interval's own 9 NORMAL()-computed
+// stats (normals, STAT_N_* indexed, normal.pde) and the currently
+// selected layer's own chart-axis bounds (layerRangeLow/layerRangeHigh -
+// sonificationLayerRange(), sonification.pde). Every mode but Absolute
+// uses Option A's per-lane/per-interval pitch math (Normalized and
+// Chord are both built on it, differing only in which lanes sound and
+// whether they're swept or simultaneous - see sonification.pde's own
+// header comment); only Absolute uses Option B's single shared scale.
+// Pure - takes already-computed values, no reading of live STUDY/LAYER
+// state itself - same split sonification.pde's own functions already
+// use, so this is unit-testable the same way.
+int[] sonificationColumnPitches (float[] normals, int mode, float layerRangeLow, float layerRangeHigh) {
+  int[] laneOrder = sonificationLaneOrderForMode(mode);
+  int[] pitches = new int[laneOrder.length];
 
   float intervalMin = normals[STAT_N_Min];
   float intervalMax = normals[STAT_N_Max];
 
-  for (int step = 0; step < SONIFICATION_MELODY_LANE_ORDER.length; step++) {
-    int lane = SONIFICATION_MELODY_LANE_ORDER[step];
+  boolean useOptionA = (mode != SONIFICATION_MODE_ABSOLUTE);
+
+  for (int step = 0; step < laneOrder.length; step++) {
+    int lane = laneOrder[step];
     float value = normals[SONIFICATION_STAT_ORDER[lane]];
     if (useOptionA) {
       pitches[step] = sonifyPitchOptionA(lane, value, intervalMin, intervalMax);
@@ -69,6 +78,27 @@ int sonificationColumnStartTick (int columnIndex, int ticksPerQuarterNote) {
 // across a column.
 int sonificationMelodyStepTicks (int ticksPerQuarterNote) {
   return ticksPerQuarterNote / SONIFICATION_MELODY_SUBDIVISIONS;
+}
+
+// This step's own note-on tick within columnStartTick's column -
+// Absolute/Normalized stagger each of their 8 steps stepTicks apart in
+// turn (the melody sweep); Chord mode has no subdivisions of its own
+// (sonification.pde's own header comment) - every one of its notes
+// starts together, right at the column's own start, regardless of
+// step. Split out (like sonificationColumnStartTick()/
+// sonificationMelodyStepTicks() above) purely so the tick arithmetic is
+// unit-testable without building an actual javax.sound.midi.Sequence.
+int sonificationNoteOnTick (int mode, int step, int columnStartTick, int stepTicks) {
+  return (mode == SONIFICATION_MODE_CHORD) ? columnStartTick : columnStartTick + (step * stepTicks);
+}
+
+// This note's own note-off tick, given its own onTick - Absolute/
+// Normalized each note lasts exactly one step (stepTicks); Chord mode's
+// notes instead each sustain for the column's own full quarter note
+// (ticksPerQuarterNote), since they're sounded together rather than
+// swept.
+int sonificationNoteOffTick (int mode, int onTick, int stepTicks, int ticksPerQuarterNote) {
+  return (mode == SONIFICATION_MODE_CHORD) ? onTick + ticksPerQuarterNote : onTick + stepTicks;
 }
 
 // Live counterpart to NORMAL() (normal.pde): gathers every defined
@@ -122,15 +152,15 @@ float[] sonificationGatherNormals (int i, int j, int layerId) {
 // Norm/Probabilities text exporters' own per-day files into. Columns
 // with no defined data that hour/division (every scenario undefined -
 // NORMAL()'s own STAT_N_Min coming back FLOAT_undefined) are skipped
-// entirely, rather than writing a meaningless melody built from
-// whatever stale/zero values would otherwise result. useOptionA selects
-// sonification.pde's own normalized (true) vs. absolute (false)
-// pitch-mapping mode - a plain parameter, independent of Layout 9's own
+// entirely, rather than writing a meaningless melody/chord built from
+// whatever stale/zero values would otherwise result. mode selects one
+// of sonification.pde's own SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/
+// _CHORD - a plain parameter, independent of Layout 9's own
 // STUDY.sonificationMode visualization toggle (viewport2D.pde), since
 // "Export Sonification > MIDI: Well-Tempered Variations" (actions.pde)
-// writes both files in one go regardless of whichever mode the piano
-// roll currently happens to be showing.
-void exportSonificationMidi (boolean useOptionA) {
+// writes all three files in one go regardless of whichever mode the
+// piano roll currently happens to be showing.
+void exportSonificationMidi (int mode) {
   isFileOperationInProgress = true;
 
   LAYER currentLayer = allLayers[currentLayerId];
@@ -175,12 +205,12 @@ void exportSonificationMidi (boolean useOptionA) {
       float[] normals = sonificationGatherNormals(i, j, currentLayerId);
 
       if (is_defined(normals[STAT_N_Min])) {
-        int[] pitches = sonificationMelodyPitches(normals, useOptionA, layerRangeLow, layerRangeHigh);
+        int[] pitches = sonificationColumnPitches(normals, mode, layerRangeLow, layerRangeHigh);
         int columnStartTick = sonificationColumnStartTick(columnIndex, ticksPerQuarterNote);
 
         for (int step = 0; step < pitches.length; step++) {
-          int onTick = columnStartTick + (step * stepTicks);
-          int offTick = onTick + stepTicks;
+          int onTick = sonificationNoteOnTick(mode, step, columnStartTick, stepTicks);
+          int offTick = sonificationNoteOffTick(mode, onTick, stepTicks, ticksPerQuarterNote);
 
           try {
             javax.sound.midi.ShortMessage noteOn = new javax.sound.midi.ShortMessage();
@@ -205,12 +235,12 @@ void exportSonificationMidi (boolean useOptionA) {
     }
   }
 
-  // Normalized and Absolute each get their own filename (rather than
-  // overwriting a single shared "..._sonification.mid") so running one
-  // mode right after the other - the obvious thing to do, with both
-  // sitting right next to each other in the menu (uiMenuBar.pde) - still
-  // leaves both files on disk to compare, instead of the second run
-  // silently clobbering the first. The same reasoning extends to the
+  // Each of the 3 modes gets its own filename (rather than overwriting a
+  // single shared "..._sonification.mid") so running one mode right
+  // after another - the obvious thing to do, with all three sitting
+  // right next to each other in the menu (uiMenuBar.pde) - still leaves
+  // every file on disk to compare, instead of a later run silently
+  // clobbering an earlier one. The same reasoning extends to the
   // STUDY-range tag appended below: STUDY.startDay/endDay/dayIncrement/
   // daysMergedCount all change which columns actually get sonified (the
   // main loop above reads every one of them, directly or via
@@ -220,7 +250,7 @@ void exportSonificationMidi (boolean useOptionA) {
   // of one silently overwriting the other - the file's own name is then
   // enough on its own to know which STUDY window it came from, without
   // having to still have that project open to check.
-  String midiFilename = Folder_Export + "/" + ProjectName + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + (useOptionA ? "normalized" : "absolute")
+  String midiFilename = Folder_Export + "/" + ProjectName + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + sonificationModeName(mode)
     + "_days" + STUDY.startDay + "-" + STUDY.endDay + "_step" + nf(STUDY.dayIncrement, 0, 1) + "_merged" + STUDY.daysMergedCount + ".mid";
   try {
     javax.sound.midi.MidiSystem.write(sequence, 1, new File(midiFilename));

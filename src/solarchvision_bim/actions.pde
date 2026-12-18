@@ -1612,16 +1612,17 @@ void build_allActions() {
     exportTopojson();
   });
 
-  // One combined command rather than the two separate Normalized/
-  // Absolute ones this used to be (sonification.pde's own "Option A"/
-  // "Option B") - both pitch-mapping modes are cheap to write and
-  // someone comparing them would otherwise have to run the export
-  // twice anyway, so a single action now writes both files in one go.
-  // exportSonificationMidi(boolean) itself is unchanged and still takes
-  // either mode on its own, for any other caller that only wants one.
+  // One combined command rather than three separate ones - all 3 modes
+  // (sonification.pde's own SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/
+  // _CHORD) are cheap to write and someone comparing them would
+  // otherwise have to run the export three times anyway, so a single
+  // action writes all three files in one go. exportSonificationMidi(int)
+  // itself is unchanged and still takes any one mode on its own, for
+  // any other caller that only wants one.
   putAction("Export Sonification > MIDI: Well-Tempered Variations", () -> {
-    exportSonificationMidi(true);
-    exportSonificationMidi(false);
+    exportSonificationMidi(SONIFICATION_MODE_ABSOLUTE);
+    exportSonificationMidi(SONIFICATION_MODE_NORMALIZED);
+    exportSonificationMidi(SONIFICATION_MODE_CHORD);
   });
 
   // No-arg default (today's UTC date, hourly, station position) - see
@@ -3390,8 +3391,14 @@ void build_allActions() {
     requestStudyRedraw();
   });
 
-  putAction("Toggle Sonification Visualization Mode", () -> {
-    STUDY.sonificationMode = !STUDY.sonificationMode;
+  // A 3-way cycle (Absolute -> Normalized -> Chord -> Absolute -> ...)
+  // rather than a flip, now that sonification.pde has 3 modes
+  // (SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/_CHORD) instead of 2 -
+  // same single-direction "Next" convention "Next Plot Layout" above
+  // already uses, rather than adding a "Previous" counterpart nobody
+  // has asked for yet.
+  putAction("Next Sonification Visualization Mode", () -> {
+    STUDY.sonificationMode = (STUDY.sonificationMode + 1) % SONIFICATION_MODE_COUNT;
     requestStudyRedraw();
   });
 

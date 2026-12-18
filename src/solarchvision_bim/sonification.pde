@@ -1,30 +1,39 @@
 // "Music from weather" sonification - turns the ensemble/climate
 // statistics engine this app already computes (normal.pde,
 // averagedScenarioValues.pde, findScenarioCloseToDailyStatistic.pde)
-// into MIDI pitches, played as one single-voice melody per interval
-// (Min up to Max and back down, SONIFICATION_MELODY_LANE_ORDER below)
-// rather than a 5-note chord. Two independent pitch-mapping modes,
-// chosen per export, decide where each of those 5 reference stats
-// actually lands:
+// into MIDI pitches, one interval (column) at a time. Three modes,
+// chosen per export, decide which of the 5 reference stats sound and
+// how they're placed in time and pitch:
 //
-//   Option A ("normalized"): 5 fixed octave lanes, one per reference
-//   stat (Min/Leaning Low/Well-tempered/Leaning High/Max -
-//   SONIFICATION_STAT_ORDER below), each stat's own note placed within
-//   its own lane by how it sits between THIS INTERVAL'S OWN min/max -
-//   so Min always lands on its lane's own floor, and Max always lands
-//   exactly one octave above its own lane's floor (the same pitch
-//   class, by construction, since Max's actual value IS that
-//   interval's max).
-//
-//   Option B ("absolute"): one continuous scale, no lanes - every
-//   stat's real value mapped onto the same fixed register using
-//   whichever LAYER is currently selected's own chart-axis bounds
-//   (drawTimeGrid()'s own low/high, viewport2D.pde -
-//   LAYER.verticalUnitScale/verticalUnitOffset/verticalNegativePadding -
-//   see sonificationLayerRange() below), so a day where the normals
+//   Absolute: a single-voice melody sweeping Min up to Max and back
+//   down (all 5 reference stats, SONIFICATION_MELODY_LANE_ORDER below)
+//   mapped onto one continuous scale, no lanes - every stat's real
+//   value lands on the same fixed register using whichever LAYER is
+//   currently selected's own chart-axis bounds (drawTimeGrid()'s own
+//   low/high, viewport2D.pde - LAYER.verticalUnitScale/
+//   verticalUnitOffset/verticalNegativePadding - see
+//   sonificationLayerRange() below), so an interval where the normals
 //   genuinely cluster together sounds like a cluster of close pitches,
 //   not five notes forced into five separate registers regardless of
 //   how close they really are.
+//
+//   Normalized: the same single-voice melody shape as Absolute, but
+//   each of the 5 reference stats instead gets its own fixed octave
+//   lane (SONIFICATION_STAT_ORDER below), placed within its own lane by
+//   how it sits between THIS INTERVAL'S OWN min/max - so Min always
+//   lands on its lane's own floor, and Max always lands exactly one
+//   octave above its own lane's floor (the same pitch class, by
+//   construction, since Max's actual value IS that interval's max).
+//
+//   Chord: the 3 "middle" reference stats only (Leaning Low,
+//   Well-tempered, Leaning High - SONIFICATION_CHORD_LANE_ORDER below;
+//   Min/Max are left out, since Normalized's own per-lane placement
+//   already pins those two to a fixed floor/floor+12 wherever the data
+//   moves, so a chord built from them would add nothing Normalized's
+//   own melody doesn't already show), sounded together as one
+//   simultaneous block chord spanning the whole interval rather than
+//   swept sequentially - same per-lane octave placement as Normalized
+//   (sonifyPitchOptionA() below), just no melody and no per-step delay.
 //
 // Both share the same underlying keyboard: C0 (MIDI 12) to C8 (MIDI
 // 108), 8 octaves. C2-C7 (the middle 5 octaves) is the "normal" window
@@ -77,9 +86,10 @@ int SONIFICATION_TEMPO_BPM = 60;
 int[] SONIFICATION_STAT_ORDER = {STAT_N_Min, STAT_N_MidLow, STAT_N_Middle, STAT_N_MidHigh, STAT_N_Max};
 
 // Each interval's own quarter note is divided into this many equal
-// melody steps, rather than sounding all 5 reference stats as one
-// simultaneous chord - a single voice sweeping between them instead of
-// a dense 5-note cluster. SONIFICATION_MELODY_LANE_ORDER below gives
+// melody steps (Absolute/Normalized modes only - Chord mode has no
+// subdivisions of its own, see SONIFICATION_CHORD_LANE_ORDER below), a
+// single voice sweeping between the 5 reference stats instead of a
+// dense 5-note cluster. SONIFICATION_MELODY_LANE_ORDER below gives
 // which lane (SONIFICATION_STAT_ORDER's own index, 0-4) plays on each
 // of the 8 steps; its own length must match this constant.
 int SONIFICATION_MELODY_SUBDIVISIONS = 8;
@@ -91,11 +101,62 @@ int SONIFICATION_MELODY_SUBDIVISIONS = 8;
 // Min and Max each visited once, at the bottom and top of the sweep,
 // the three lanes in between each visited twice (once rising, once
 // falling). The same lane always maps to the same pitch wherever it
-// appears in the sweep (sonificationMelodyPitches() below looks it up
+// appears in the sweep (sonificationColumnPitches() below looks it up
 // once per occurrence, not once per lane), so, e.g., both of a
 // interval's two Leaning-High notes (steps 3 and 5) land on the exact
 // same pitch.
 int[] SONIFICATION_MELODY_LANE_ORDER = {0, 1, 2, 3, 4, 3, 2, 1};
+
+// The 3 "middle" lanes (SONIFICATION_STAT_ORDER's own indices 1-3:
+// Leaning Low, Well-tempered, Leaning High) Chord mode sounds together,
+// in ascending lane order - Min/Max (lanes 0/4) are left out; unlike
+// SONIFICATION_MELODY_LANE_ORDER above, this is never swept, just read
+// as one unordered set of simultaneous notes (sonificationColumnPitches()
+// below/the export loop's own CHORD-mode branch, exportSonificationMidi.
+// pde), so ascending order here is purely for readability, not for any
+// sweep direction.
+int[] SONIFICATION_CHORD_LANE_ORDER = {1, 2, 3};
+
+// One sonification "mode" is really two independent choices bundled
+// together - which lanes sound (all 5, swept, vs. just the middle 3,
+// together) and which pitch-mapping option places them (Option A/
+// per-lane-per-interval vs. Option B/one shared scale) - but only 3 of
+// the 4 possible combinations are actually offered as a mode, since a
+// Chord/Option-B combination would mean the same stat lands on
+// whichever shared pitch the data happens to put it at, overlapping
+// unpredictably with its neighbors - the opposite of what a deliberate
+// 3-note chord is for. STUDY.sonificationMode (viewport2D.pde) and
+// exportSonificationMidi()'s own mode parameter are both one of these
+// three ints, replacing the plain useOptionA boolean this feature
+// started with (now that there are 3 modes, not 2).
+int SONIFICATION_MODE_ABSOLUTE = 0;
+int SONIFICATION_MODE_NORMALIZED = 1;
+int SONIFICATION_MODE_CHORD = 2;
+int SONIFICATION_MODE_COUNT = 3;
+
+// Which lane order (and therefore how many notes, and in what shape) a
+// given mode sounds - SONIFICATION_MELODY_LANE_ORDER's own 8-step
+// up-and-back-down sweep for Absolute/Normalized, or
+// SONIFICATION_CHORD_LANE_ORDER's own 3 simultaneous lanes for Chord.
+// Both callers that need to know a mode's own lane shape
+// (sonificationColumnPitches() below and plotMusicSheet()'s own piano-
+// roll, viewport2D.pde) go through this single function, so the two
+// stay in sync automatically rather than each hardcoding its own
+// mode-to-lane-order mapping.
+int[] sonificationLaneOrderForMode (int mode) {
+  return (mode == SONIFICATION_MODE_CHORD) ? SONIFICATION_CHORD_LANE_ORDER : SONIFICATION_MELODY_LANE_ORDER;
+}
+
+// A mode's own filename-safe lowercase name - exportSonificationMidi.pde
+// uses this to tag each mode's own MIDI file, and uiMenuBar.pde/
+// actions.pde's status line (if either ever needs to print the current
+// mode back to the user) can reuse the exact same three strings rather
+// than each spelling them out separately.
+String sonificationModeName (int mode) {
+  if (mode == SONIFICATION_MODE_NORMALIZED) return "normalized";
+  if (mode == SONIFICATION_MODE_CHORD) return "chord";
+  return "absolute";
+}
 
 // Option A: laneIndex's own (SONIFICATION_STAT_ORDER's own index, 0-4)
 // lane floor, as a MIDI note - C2 (36) plus one octave per lane.

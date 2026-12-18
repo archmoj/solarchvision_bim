@@ -381,17 +381,24 @@ class STUDYActionsTest {
   }
 
   // No key binding of its own (unlike the toggles just above) - reachable
-  // via the menu ("Toggle Sonification Visualization Mode", uiMenuBar.pde)
-  // or a script only.
+  // via the menu ("Next Sonification Visualization Mode", uiMenuBar.pde)
+  // or a script only. A 3-way cycle (SONIFICATION_MODE_ABSOLUTE ->
+  // _NORMALIZED -> _CHORD -> _ABSOLUTE -> ...), not a flip, since
+  // sonification.pde now has 3 modes rather than 2.
   @Test
-  void togglesSonificationVisualizationMode () {
-    app.STUDY.sonificationMode = false;
+  void cyclesSonificationVisualizationModeThroughAllThreeModesAndWrapsAround () {
+    app.STUDY.sonificationMode = app.SONIFICATION_MODE_ABSOLUTE;
 
-    String hint = app.runScriptLine("Toggle Sonification Visualization Mode");
-
+    String hint = app.runScriptLine("Next Sonification Visualization Mode");
     assertNotEquals(app.UnrecognizedCommand, hint);
-    assertTrue(app.STUDY.sonificationMode);
+    assertEquals(app.SONIFICATION_MODE_NORMALIZED, app.STUDY.sonificationMode);
     assertTrue(app.STUDY.update);
+
+    app.runScriptLine("Next Sonification Visualization Mode");
+    assertEquals(app.SONIFICATION_MODE_CHORD, app.STUDY.sonificationMode);
+
+    app.runScriptLine("Next Sonification Visualization Mode");
+    assertEquals(app.SONIFICATION_MODE_ABSOLUTE, app.STUDY.sonificationMode);
   }
 
   // ================= STUDY { / STUDY } (probability height interval) =====

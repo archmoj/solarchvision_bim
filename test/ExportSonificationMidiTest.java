@@ -25,8 +25,8 @@ class ExportSonificationMidiTest {
   }
 
   @Test
-  void melodyPitches_optionA_sweepsUpFromMinToMaxAndBackDown () {
-    int[] pitches = app.sonificationMelodyPitches(syntheticNormals(), true, -30, 40);
+  void columnPitches_normalized_sweepsUpFromMinToMaxAndBackDown () {
+    int[] pitches = app.sonificationColumnPitches(syntheticNormals(), app.SONIFICATION_MODE_NORMALIZED, -30, 40);
     // Lane pitches (same as the lane-by-lane figures sonifyPitchOptionA()
     // gives directly): Min=36, Leaning Low=51, Well-tempered=66, Leaning
     // High=81, Max=96 - SONIFICATION_MELODY_LANE_ORDER's own
@@ -36,17 +36,28 @@ class ExportSonificationMidiTest {
   }
 
   @Test
-  void melodyPitches_optionB_usesTheSharedAbsoluteScale_notLanes () {
+  void columnPitches_absolute_usesTheSharedScale_notLanes () {
     // Absolute mode over a [-30, 40] range (drybulb-like):
     // sonifyPitchOptionB() directly on each step's own lane value, in
     // SONIFICATION_MELODY_LANE_ORDER's own up-and-back-down order.
     float[] normals = syntheticNormals();
-    int[] pitches = app.sonificationMelodyPitches(normals, false, -30, 40);
+    int[] pitches = app.sonificationColumnPitches(normals, app.SONIFICATION_MODE_ABSOLUTE, -30, 40);
     for (int step = 0; step < app.SONIFICATION_MELODY_LANE_ORDER.length; step++) {
       int lane = app.SONIFICATION_MELODY_LANE_ORDER[step];
       float value = normals[app.SONIFICATION_STAT_ORDER[lane]];
       assertEquals(app.sonifyPitchOptionB(value, -30, 40), pitches[step]);
     }
+  }
+
+  @Test
+  void columnPitches_chord_isJustTheThreeMiddleLanesFromTheNormalizedSweep () {
+    int[] normalizedPitches = app.sonificationColumnPitches(syntheticNormals(), app.SONIFICATION_MODE_NORMALIZED, -30, 40);
+    int[] chordPitches = app.sonificationColumnPitches(syntheticNormals(), app.SONIFICATION_MODE_CHORD, -30, 40);
+    // SONIFICATION_CHORD_LANE_ORDER is {1, 2, 3} - exactly the Normalized
+    // sweep's own steps 1-3 (Leaning Low, Well-tempered, Leaning High),
+    // same Option A pitch math, just 3 notes instead of 8 and no sweep.
+    assertArrayEquals(new int[]{51, 66, 81}, chordPitches);
+    assertArrayEquals(new int[]{normalizedPitches[1], normalizedPitches[2], normalizedPitches[3]}, chordPitches);
   }
 
   @Test
@@ -60,5 +71,30 @@ class ExportSonificationMidiTest {
   void melodyStepTicks_evenlyDividesAColumnIntoEightSteps () {
     assertEquals(12, app.sonificationMelodyStepTicks(96));
     assertEquals(60, app.sonificationMelodyStepTicks(480));
+  }
+
+  @Test
+  void noteOnTick_absoluteAndNormalized_staggerOneStepApart () {
+    assertEquals(100, app.sonificationNoteOnTick(app.SONIFICATION_MODE_ABSOLUTE, 0, 100, 12));
+    assertEquals(112, app.sonificationNoteOnTick(app.SONIFICATION_MODE_ABSOLUTE, 1, 100, 12));
+    assertEquals(136, app.sonificationNoteOnTick(app.SONIFICATION_MODE_NORMALIZED, 3, 100, 12));
+  }
+
+  @Test
+  void noteOnTick_chord_alwaysStartsAtTheColumnsOwnStartTick () {
+    assertEquals(100, app.sonificationNoteOnTick(app.SONIFICATION_MODE_CHORD, 0, 100, 12));
+    assertEquals(100, app.sonificationNoteOnTick(app.SONIFICATION_MODE_CHORD, 1, 100, 12));
+    assertEquals(100, app.sonificationNoteOnTick(app.SONIFICATION_MODE_CHORD, 2, 100, 12));
+  }
+
+  @Test
+  void noteOffTick_absoluteAndNormalized_lastsExactlyOneStep () {
+    assertEquals(112, app.sonificationNoteOffTick(app.SONIFICATION_MODE_ABSOLUTE, 100, 12, 96));
+    assertEquals(112, app.sonificationNoteOffTick(app.SONIFICATION_MODE_NORMALIZED, 100, 12, 96));
+  }
+
+  @Test
+  void noteOffTick_chord_lastsTheFullQuarterNote () {
+    assertEquals(196, app.sonificationNoteOffTick(app.SONIFICATION_MODE_CHORD, 100, 12, 96));
   }
 }

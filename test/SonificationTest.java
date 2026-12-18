@@ -128,4 +128,36 @@ class SonificationTest {
     assertEquals(2, occurrences[3], "Leaning High (lane 3) should be visited twice - rising and falling");
     assertEquals(1, occurrences[4], "Max (lane 4) should be visited once, at the top of the sweep");
   }
+
+  @Test
+  void chordLaneOrder_isTheThreeMiddleLanesOnly () {
+    // Leaning Low, Well-tempered, Leaning High - Min (0) and Max (4) are
+    // left out, matching sonification.pde's own header comment.
+    assertArrayEquals(new int[]{1, 2, 3}, app.SONIFICATION_CHORD_LANE_ORDER);
+  }
+
+  @Test
+  void modeConstants_areThreeDistinctValuesZeroToTwo () {
+    assertEquals(3, app.SONIFICATION_MODE_COUNT);
+    int[] modes = {app.SONIFICATION_MODE_ABSOLUTE, app.SONIFICATION_MODE_NORMALIZED, app.SONIFICATION_MODE_CHORD};
+    assertArrayEquals(new int[]{0, 1, 2}, modes);
+  }
+
+  @Test
+  void laneOrderForMode_absoluteAndNormalized_bothUseTheMelodySweep () {
+    assertSame(app.SONIFICATION_MELODY_LANE_ORDER, app.sonificationLaneOrderForMode(app.SONIFICATION_MODE_ABSOLUTE));
+    assertSame(app.SONIFICATION_MELODY_LANE_ORDER, app.sonificationLaneOrderForMode(app.SONIFICATION_MODE_NORMALIZED));
+  }
+
+  @Test
+  void laneOrderForMode_chord_usesTheChordLaneOrder () {
+    assertSame(app.SONIFICATION_CHORD_LANE_ORDER, app.sonificationLaneOrderForMode(app.SONIFICATION_MODE_CHORD));
+  }
+
+  @Test
+  void modeName_matchesEachMidiFilenameTag () {
+    assertEquals("absolute", app.sonificationModeName(app.SONIFICATION_MODE_ABSOLUTE));
+    assertEquals("normalized", app.sonificationModeName(app.SONIFICATION_MODE_NORMALIZED));
+    assertEquals("chord", app.sonificationModeName(app.SONIFICATION_MODE_CHORD));
+  }
 }

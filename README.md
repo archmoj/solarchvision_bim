@@ -855,31 +855,36 @@ The implementation is documented in the source files [`normal.pde`](src/solarchv
 
 ### Sonification: turning weather into a melody
 
-The same five reference statistics from the section above—Min, Leaning Low, Well-tempered, Leaning High, and Max—can also be *heard*. Each hour (or, for a climate-archive/typical-year window, each division) is swept once through those five values in order, Min up to Max and back down to just short of Min again, dividing the hour into eight equal steps: `Min, Leaning Low, Well-tempered, Leaning High, Max, Leaning High, Well-tempered, Leaning Low`—then the next hour's own five values play the same eight-step shape. The whole span (`STUDY.startDay`..`STUDY.endDay`) sonifies this way, one single melodic line rather than a chord, so a season's rise and fall in temperature—or wind, or radiation, or whichever data layer is currently selected—comes through as a contour you can follow by ear.
+The same five reference statistics from the section above—Min, Leaning Low, Well-tempered, Leaning High, and Max—can also be *heard*. In the two melodic modes, each hour (or, for a climate-archive/typical-year window, each division) is swept once through those five values in order, Min up to Max and back down to just short of Min again, dividing the hour into eight equal steps: `Min, Leaning Low, Well-tempered, Leaning High, Max, Leaning High, Well-tempered, Leaning Low`—then the next hour's own five values play the same eight-step shape. The whole span (`STUDY.startDay`..`STUDY.endDay`) sonifies this way, one single melodic line, so a season's rise and fall in temperature—or wind, or radiation, or whichever data layer is currently selected—comes through as a contour you can follow by ear.
 
-Two pitch-mapping modes are available, picked per export, and switchable on the piano-roll panel itself (**Toggle Sonification Visualization Mode**, under the same Setup menu section as Layout 9 below):
+Three modes are available, picked per export, and cyclable on the piano-roll panel itself (**Next Sonification Visualization Mode**, under the same Setup menu section as Layout 9 below):
 
 - **Absolute:** every value is mapped onto one shared C0–C8 scale, anchored to the current layer's own chart-axis bounds. An hour whose five values huddle close together actually *sounds* huddled—a tight cluster of nearby pitches—rather than always being stretched across the same fixed span regardless of how close the real values are.
 - **Normalized:** each of the five statistics instead always sits in its own fixed octave lane (C2–C6), positioned within that lane by rescaling it against that hour's own min and max (the same hour, not a fixed/global range). Every hour has the same registral shape; only the fine pitch within each lane moves.
+- **Chord:** only the three *middle* statistics—Leaning Low, Well-tempered, Leaning High—sounded together as one simultaneous chord per hour rather than swept in sequence, using the same fixed-octave-lane placement as Normalized. Min and Max are left out: Normalized's own per-lane placement already pins those two to a fixed floor/floor-plus-an-octave wherever the data moves, so a chord built from them would add nothing Normalized's own melody doesn't already show.
 
-**Layout 9** ("Sonification Piano-Roll and Hourly Climate/Weather Plots", table above) shows this visually: a vertical C0–C8 piano keyboard alongside a piano-roll rendering of the exact same melody the MIDI export below would write, directly above the usual hourly plot of whichever layer is selected—so the roll and the chart underneath it are always reading the same data.
+**Layout 9** ("Sonification Piano-Roll and Hourly Climate/Weather Plots", table above) shows this visually: a vertical C0–C8 piano keyboard alongside a piano-roll rendering of the exact same melody or chord the MIDI export below would write, directly above the usual hourly plot of whichever layer is selected—so the roll and the chart underneath it are always reading the same data.
 
 <table align="center">
 <tr>
-<td width="50%">
+<td width="33%">
   <img src="test/image/baseline/sonification_piano_roll_absolute.png" width="100%" alt="Layout 9's piano-roll panel in absolute mode: a vertical C0-C8 keyboard with a melodic contour tracing a year's worth of temperature data on one shared scale">
   <p align="center"><sub>Absolute mode (<code>sonification_piano_roll_absolute</code>).</sub></p>
 </td>
-<td width="50%">
+<td width="33%">
   <img src="test/image/baseline/sonification_piano_roll_normalized.png" width="100%" alt="The same panel in normalized mode: each of the five reference statistics confined to its own fixed octave lane, hour by hour">
   <p align="center"><sub>Normalized mode (<code>sonification_piano_roll_normalized</code>).</sub></p>
+</td>
+<td width="33%">
+  <img src="test/image/baseline/sonification_piano_roll_chord.png" width="100%" alt="The same panel in chord mode: just the three middle reference statistics, stacked at a single x position each hour instead of swept, forming a row of vertical posts">
+  <p align="center"><sub>Chord mode (<code>sonification_piano_roll_chord</code>).</sub></p>
 </td>
 </tr>
 </table>
 
 <p align="center"><sub>Layout 9, enlarged, for a full typical-year window (<code>command/test/sonification_piano_roll.svs</code>).</sub></p>
 
-**Export Sonification > MIDI: Well-Tempered Variations** (Setup menu, right below Layout 9) writes two Standard MIDI Files of the current layer to the project's export folder in one action, one per pitch-mapping mode—playable in any MIDI-capable player or soundfont synthesizer. The name is not a coincidence: "Well-tempered" (the section above) already takes its name from J.S. Bach's *The Well-Tempered Clavier*, and the sonification feature leans into the same reference a second time. Book 1's own opening piece, the **Prelude in C major, BWV 846**, is built from a single unbroken arpeggiated figure swept up and back down across each chord in turn, bar after bar—the same up-then-back-down shape this feature's own eight-step melody traces across each hour's five reference statistics, just in weather instead of harmony.
+**Export Sonification > MIDI: Well-Tempered Variations** (Setup menu, right below Layout 9) writes three Standard MIDI Files of the current layer to the project's export folder in one action, one per mode—playable in any MIDI-capable player or soundfont synthesizer. The name is not a coincidence: "Well-tempered" (the section above) already takes its name from J.S. Bach's *The Well-Tempered Clavier*, and the sonification feature leans into the same reference a second time. Book 1's own opening piece, the **Prelude in C major, BWV 846**, is built from a single unbroken arpeggiated figure swept up and back down across each chord in turn, bar after bar—the same up-then-back-down shape the Absolute/Normalized eight-step melody traces across each hour's five reference statistics, just in weather instead of harmony.
 
 The implementation is documented in the source files [`sonification.pde`](src/solarchvision_bim/sonification.pde) (the pitch-mapping math) and [`exportSonificationMidi.pde`](src/solarchvision_bim/exportSonificationMidi.pde) (the MIDI file writer); [`viewport2D.pde`](src/solarchvision_bim/viewport2D.pde)'s `plotMusicSheet()` draws Layout 9's own piano-roll panel.
 
