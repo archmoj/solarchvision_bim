@@ -239,7 +239,7 @@ class STUDY {
   // Visualization Mode" (actions.pde) can flip it and a script/user can
   // inspect either mode without needing a UI control of its own beyond
   // that one toggle.
-  boolean showSonificationNormalized = false;
+  boolean sonificationMode = false;
 
   int probabilityWidthInterval = 2;
   float probabilityHeightInterval = 8;
@@ -3320,17 +3320,16 @@ class STUDY {
   // column, rather than keeping a separate data path in sync with the
   // actual MIDI export - whatever this panel draws is, by
   // construction, exactly what exporting a MIDI file right now would
-  // sonify. Draws whichever mode this.showSonificationNormalized
-  // currently selects - Option B/absolute (the default, false) draws
-  // every stat on one shared C0-C8 scale, so a day's normals huddling
-  // together actually LOOKS huddled instead of always being stretched
-  // across 5 fixed octaves regardless of how close the real values are;
-  // Option A/normalized (true) instead shows each stat in its own
-  // fixed octave lane (C2-C6), matching exportSonificationMidi(true)'s
-  // own mapping. "Toggle Sonification Visualization Mode" (actions.pde)
-  // flips this.showSonificationNormalized, the same persistent-flag/
-  // toggle-action pattern this.showRawLines and its neighbors above
-  // already use.
+  // sonify. Draws whichever mode this.sonificationMode currently
+  // selects - Option B/absolute (the default, false) draws every stat
+  // on one shared C0-C8 scale, so a day's normals huddling together
+  // actually LOOKS huddled instead of always being stretched across 5
+  // fixed octaves regardless of how close the real values are; Option
+  // A/normalized (true) instead shows each stat in its own fixed
+  // octave lane (C2-C6), matching exportSonificationMidi(true)'s own
+  // mapping. "Toggle Sonification Visualization Mode" (actions.pde)
+  // flips this.sonificationMode, the same persistent-flag/toggle-action
+  // pattern this.showRawLines and its neighbors above already use.
   void plotMusicSheet (float x_Plot, float y_Plot, float sx_Plot, float plotH) {
     this.graphics.pushMatrix();
     this.graphics.translate(x_Plot, y_Plot);
@@ -3470,7 +3469,7 @@ class STUDY {
         float[] normals = sonificationGatherNormals(i, j, currentLayerId);
 
         if (is_defined(normals[STAT_N_Min])) {
-          int[] pitches = sonificationMelodyPitches(normals, this.showSonificationNormalized, layerRangeLow, layerRangeHigh);
+          int[] pitches = sonificationMelodyPitches(normals, this.sonificationMode, layerRangeLow, layerRangeHigh);
           float columnStartX = (j + i / 24.0) * sx_Plot;
 
           for (int step = 0; step < stepsPerColumn; step++) {

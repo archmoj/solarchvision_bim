@@ -126,8 +126,8 @@ float[] sonificationGatherNormals (int i, int j, int layerId) {
 // whatever stale/zero values would otherwise result. useOptionA selects
 // sonification.pde's own normalized (true) vs. absolute (false)
 // pitch-mapping mode - a plain parameter, independent of Layout 9's own
-// STUDY.showSonificationNormalized visualization toggle (viewport2D.
-// pde), since "Export Sonification > MIDI: Well-Tempered Variations" (actions.pde)
+// STUDY.sonificationMode visualization toggle (viewport2D.pde), since
+// "Export Sonification > MIDI: Well-Tempered Variations" (actions.pde)
 // writes both files in one go regardless of whichever mode the piano
 // roll currently happens to be showing.
 void exportSonificationMidi (boolean useOptionA) {

@@ -67,7 +67,7 @@ Sonification Piano-Roll and Hourly Climate/Weather Plots
 REC.png sonification_piano_roll_absolute
 =======
 
-# STUDY.showSonificationNormalized (viewport2D.pde) is read fresh every
+# STUDY.sonificationMode (viewport2D.pde) is read fresh every
 # draw(), the same kind of plain state flag a Plot Layout Index switch
 # is - no pane resize involved, so no extra divider needed here either.
 Toggle Sonification Visualization Mode

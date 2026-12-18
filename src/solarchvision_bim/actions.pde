@@ -3391,7 +3391,7 @@ void build_allActions() {
   });
 
   putAction("Toggle Sonification Visualization Mode", () -> {
-    STUDY.showSonificationNormalized = !STUDY.showSonificationNormalized;
+    STUDY.sonificationMode = !STUDY.sonificationMode;
     requestStudyRedraw();
   });
 
