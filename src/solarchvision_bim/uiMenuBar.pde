@@ -429,8 +429,8 @@ class UI_menuBar {
       // format either) a chart/data export fits its own feature's menu
       // better than the File menu's "Export 3D >" list, which is
       // specifically 3D-geometry formats.
-      "Schedule & Climate/Weather Plots",
       "Full-Space Schedule Plot",
+      "Schedule & Climate/Weather Plots",
       "Direct Solar Energy Along Sun-Path Cycles",
       "Direct Solar Effects Along Sun-Path Cycles",
       "Default Hourly and Daily Climate/Weather Plots",
