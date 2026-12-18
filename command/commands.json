@@ -4003,6 +4003,10 @@
       "summary": "Toggles the summary-statistics lines on the analysis chart.",
       "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
     },
+    "Toggle Sonification Visualization Mode": {
+      "summary": "Switches Layout 9's own piano-roll panel between the absolute (single shared C0-C8 scale) and day-relative (5 fixed octave lanes) pitch-mapping modes, matching exportSonificationMidi()'s own two modes.",
+      "details": "Flips STUDY.showSonificationDayRelative (viewport2D.pde): false (the default) draws Option B/absolute, where a column's normals huddling together actually look huddled on the keyboard rather than always being spread across 5 fixed octaves; true draws Option A/day-relative, where each of the 5 reference stats always sits in its own fixed octave lane (C2-C6) regardless of how close the real values are. Purely visual - does not affect either MIDI export command, each of which already takes its own mode as an explicit argument."
+    },
     "Toggle Probabilities": {
       "summary": "Toggles the probability curves on the analysis chart.",
       "doc": "docs/other-menu-commands.md#analysis-graph-navigation"

@@ -229,6 +229,17 @@ class STUDY {
   boolean showNormalLines = true;
   boolean showProbabilities = false;
 
+  // Which pitch-mapping mode Layout 9's own piano-roll panel
+  // (plotMusicSheet(), below) draws - false (the default) is Option B/
+  // absolute (every stat on one shared C0-C8 scale), true is Option A/
+  // day-relative (5 fixed octave lanes) - sonification.pde's own two
+  // modes, mirrored here as a persistent STUDY flag the same way every
+  // other panel-visibility toggle above already is, so "Toggle
+  // Sonification Visualization Mode" (actions.pde) can flip it and a
+  // script/user can inspect either mode without needing a UI control of
+  // its own beyond that one toggle.
+  boolean showSonificationDayRelative = false;
+
   int probabilityWidthInterval = 2;
   float probabilityHeightInterval = 8;
 
@@ -3308,14 +3319,17 @@ class STUDY {
   // column, rather than keeping a separate data path in sync with the
   // actual MIDI export - whatever this panel draws is, by
   // construction, exactly what exporting a MIDI file right now would
-  // sonify. Always draws Option B (the absolute/shared-scale pitch
-  // mapping) - there's no UI control to switch modes yet
-  // (sonification.pde's own Option A stays reachable only via
-  // exportSonificationMidi(true) for now), and the absolute mode is
-  // the more informative one to look at on a chart: it's the one where
-  // a day's normals huddling close together actually LOOKS huddled,
-  // instead of always being stretched across 5 fixed octaves
-  // regardless of how close the real values are.
+  // sonify. Draws whichever mode this.showSonificationDayRelative
+  // currently selects - Option B/absolute (the default, false) draws
+  // every stat on one shared C0-C8 scale, so a day's normals huddling
+  // together actually LOOKS huddled instead of always being stretched
+  // across 5 fixed octaves regardless of how close the real values are;
+  // Option A/day-relative (true) instead shows each stat in its own
+  // fixed octave lane (C2-C6), matching exportSonificationMidi(true)'s
+  // own mapping. "Toggle Sonification Visualization Mode" (actions.pde)
+  // flips this.showSonificationDayRelative, the same persistent-flag/
+  // toggle-action pattern this.showRawLines and its neighbors above
+  // already use.
   void plotMusicSheet (float x_Plot, float y_Plot, float sx_Plot, float plotH) {
     this.graphics.pushMatrix();
     this.graphics.translate(x_Plot, y_Plot);
@@ -3455,7 +3469,7 @@ class STUDY {
         float[] normals = sonificationGatherNormals(i, j, currentLayerId);
 
         if (is_defined(normals[STAT_N_Min])) {
-          int[] pitches = sonificationMelodyPitches(normals, false, layerRangeLow, layerRangeHigh);
+          int[] pitches = sonificationMelodyPitches(normals, this.showSonificationDayRelative, layerRangeLow, layerRangeHigh);
           float columnStartX = (j + i / 24.0) * sx_Plot;
 
           for (int step = 0; step < stepsPerColumn; step++) {

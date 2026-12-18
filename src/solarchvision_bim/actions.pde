@@ -3390,6 +3390,11 @@ void build_allActions() {
     requestStudyRedraw();
   });
 
+  putAction("Toggle Sonification Visualization Mode", () -> {
+    STUDY.showSonificationDayRelative = !STUDY.showSonificationDayRelative;
+    requestStudyRedraw();
+  });
+
   putAction("Increase Probability Height Step", () -> {
     if (STUDY.probabilityHeightInterval < 32) STUDY.probabilityHeightInterval *= 2.0;
     requestStudyRedraw();

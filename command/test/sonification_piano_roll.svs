@@ -1,0 +1,74 @@
+# Exercises plotLayoutIndex==9 (Layout 9: "Sonification Piano-Roll and
+# Hourly Climate/Weather Plots", viewport2D.pde's own setupPlot_9()/
+# plotMusicSheet()) in its enlarged framing - the same "Tiered Box
+# Building"+"Prebake Viewport" combination studies.svs already uses to
+# get real NORMAL()-computed normals into every other Plot Layout Index
+# it exercises, reused here rather than inventing a separate fixture,
+# since this layout's own bottom panel (plotHourly()) and its new top
+# panel (plotMusicSheet()) both read off exactly the same STUDY data
+# that combination already produces. Two captures, one per pitch-
+# mapping mode plotMusicSheet() can now show ("Toggle Sonification
+# Visualization Mode", actions.pde, added alongside this script) - the
+# default/absolute capture first (every stat on one shared C0-C8 scale,
+# a column's normals huddling together actually looking huddled), then
+# the day-relative one after toggling (each of the 5 reference stats
+# always in its own fixed octave lane instead, regardless of how close
+# the real values are) - so a regression in either mode is caught, and
+# the two baselines double as a visual reference for what this
+# feature's own two pitch-mapping modes actually look like side by side.
+
+# Same pinned Year/Month/Day/Hour as studies.svs's own identical lines
+# (that script's own comment has the full reasoning) - this script's
+# own captures don't themselves depend on the Sun/Moon position (no
+# 3D sun-shaded render here), but keeping every baseline in this suite
+# pinned to the same clock avoids a second, differently-dated "why does
+# this one baseline differ" question later.
+Year 2026
+Month 1
+Day 15
+Hour 10
+
+Tiered Box Building
+
+# Bakes the STUDY-wide statistics (NORMAL()'s own per-hour Min/Leaning
+# Low/Well-tempered/Leaning High/Max, normal.pde) that plotHourly() AND
+# plotMusicSheet() both read via sonificationGatherNormals() - without
+# this, Layout 9's own piano-roll panel would have nothing to draw (the
+# "is_defined(normals[STAT_N_Min])" skip, exportSonificationMidi.pde/
+# viewport2D.pde, would be true everywhere), same as every other Plot
+# Layout Index studies.svs itself exercises.
+Prebake Viewport
+=======
+
+# "Enlarge Time Viewport" (viewLayout 2) gives the STUDY plot board the
+# whole window - the framing setupPlot_9() actually branches on
+# (musicSheetY's own viewLayout==2 check, viewport2D.pde) to free up the
+# space above plotHourly() for the piano roll, same reasoning this
+# feature's own earlier freed-space/key-line bugfix already covered.
+# The pane resize only actually redraws on its own next frame - a
+# divider here, same "enlarge before capturing" technique studies.svs/
+# schedule_calendar_strip_viewport2d.svs's own identical comments
+# explain, so every REC.png below captures the fully switched-over,
+# fully redrawn frame rather than a stale quarter-pane one.
+Enlarge Time Viewport
+=======
+
+# Layout 9 is deliberately NOT reachable through the "Plot Layout
+# Index" value-modifier/spinner (its own -2..8 range, valueModifier.pde
+# - confirmed directly: "Plot Layout Index 9" here errors "must be
+# between -2 and 8") - same as plotLayoutIndex==-3/-4, it has its own
+# dedicated named action instead (uiMenuBar.pde's own comment on this
+# layout's menu entry explains why). Switches, like a Plot Layout Index
+# spinner change, redraw within the same frame they're set on -
+# studies.svs's own identical "Plot Layout Index N" / "REC.png ..."
+# pairing (no divider between the two) already relies on this, so this
+# script does too.
+Sonification Piano-Roll and Hourly Climate/Weather Plots
+REC.png sonification_piano_roll_absolute
+=======
+
+# STUDY.showSonificationDayRelative (viewport2D.pde) is read fresh every
+# draw(), the same kind of plain state flag a Plot Layout Index switch
+# is - no pane resize involved, so no extra divider needed here either.
+Toggle Sonification Visualization Mode
+REC.png sonification_piano_roll_dayrelative

@@ -380,6 +380,20 @@ class STUDYActionsTest {
     assertTrue(app.STUDY.update);
   }
 
+  // No key binding of its own (unlike the toggles just above) - reachable
+  // via the menu ("Toggle Sonification Visualization Mode", uiMenuBar.pde)
+  // or a script only.
+  @Test
+  void togglesSonificationVisualizationMode () {
+    app.STUDY.showSonificationDayRelative = false;
+
+    String hint = app.runScriptLine("Toggle Sonification Visualization Mode");
+
+    assertNotEquals(app.UnrecognizedCommand, hint);
+    assertTrue(app.STUDY.showSonificationDayRelative);
+    assertTrue(app.STUDY.update);
+  }
+
   // ================= STUDY { / STUDY } (probability height interval) =====
 
   @Test
