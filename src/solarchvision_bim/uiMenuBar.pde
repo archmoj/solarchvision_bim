@@ -421,7 +421,13 @@ class UI_menuBar {
       // here from the start, alongside its own action. plotLayoutIndex==9
       // (the sonification piano-roll layout, "Sonification Piano-Roll
       // and Hourly Climate/Weather Plots") was likewise added here from
-      // the start, right after ==8's own entry.
+      // the start, right after ==8's own entry, together with its own
+      // pair of MIDI-export commands right below it - this feature has
+      // no menu section of its own yet, and (like "Export P6 XML" sitting
+      // under the Schedule menu rather than File > Export 3D, since it
+      // isn't a 3D-geometry format either) a chart/data export fits its
+      // own feature's menu better than the File menu's "Export 3D >"
+      // list, which is specifically 3D-geometry formats.
       "Schedule & Climate/Weather Plots",
       "Full-Space Schedule Plot",
       "Direct Solar Energy Along Sun-Path Cycles",
@@ -436,6 +442,8 @@ class UI_menuBar {
       "Various Hourly Climate/Weather Element Patterns",
       "Hourly and Daily Direct and Diffuse Solar Patterns",
       "Sonification Piano-Roll and Hourly Climate/Weather Plots",
+      "Export Sonification > MIDI (Day-Relative)",
+      "Export Sonification > MIDI (Absolute)",
       ___divider___,
       "Single Sphere Test Model",
       "Simple Hip-Roof Box House",
