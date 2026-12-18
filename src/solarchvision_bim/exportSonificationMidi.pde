@@ -210,8 +210,18 @@ void exportSonificationMidi (boolean useOptionA) {
   // mode right after the other - the obvious thing to do, with both
   // sitting right next to each other in the menu (uiMenuBar.pde) - still
   // leaves both files on disk to compare, instead of the second run
-  // silently clobbering the first.
-  String midiFilename = Folder_Export + "/" + ProjectName + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + (useOptionA ? "dayRelative" : "absolute") + ".mid";
+  // silently clobbering the first. The same reasoning extends to the
+  // STUDY-range tag appended below: STUDY.startDay/endDay/dayIncrement/
+  // daysMergedCount all change which columns actually get sonified (the
+  // main loop above reads every one of them, directly or via
+  // sonificationGatherNormals()'s own daysMergedCount-pooling), so two
+  // exports of the same layer/mode taken under different Case Bar
+  // settings land as two distinct, individually traceable files instead
+  // of one silently overwriting the other - the file's own name is then
+  // enough on its own to know which STUDY window it came from, without
+  // having to still have that project open to check.
+  String midiFilename = Folder_Export + "/" + ProjectName + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + (useOptionA ? "dayRelative" : "absolute")
+    + "_days" + STUDY.startDay + "-" + STUDY.endDay + "_step" + nf(STUDY.dayIncrement, 0, 1) + "_merged" + STUDY.daysMergedCount + ".mid";
   try {
     javax.sound.midi.MidiSystem.write(sequence, 1, new File(midiFilename));
     // Same "\nFile created:<path>" wording exportTopojson()/exportKml()
