@@ -431,6 +431,13 @@ class UI_menuBar {
       // specifically 3D-geometry formats.
       "Full-Space Schedule Plot",
       "Schedule & Climate/Weather Plots",
+      // The two schedule layouts (-4/-3, schedule-only and schedule-
+      // plus-climate) are their own pair, distinct in kind from every
+      // layout below (Impact's two Direct Solar entries, the Default+
+      // chart layouts, and the sonification piano-roll) - a divider
+      // here groups them apart from that list, the same way the
+      // sonification trio now gets its own divider further down.
+      ___divider___,
       "Direct Solar Energy Along Sun-Path Cycles",
       "Direct Solar Effects Along Sun-Path Cycles",
       "Default Hourly and Daily Climate/Weather Plots",
