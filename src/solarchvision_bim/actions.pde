@@ -1612,6 +1612,18 @@ void build_allActions() {
     exportTopojson();
   });
 
+  // Two named commands (Day-Relative/Absolute - sonification.pde's own
+  // "Option A"/"Option B") rather than one command plus a separate mode
+  // toggle, since there's no UI exposing that toggle yet (Layout 9's
+  // own job, not this feature's export side).
+  putAction("Export Sonification > MIDI (Day-Relative)", () -> {
+    exportSonificationMidi(true);
+  });
+
+  putAction("Export Sonification > MIDI (Absolute)", () -> {
+    exportSonificationMidi(false);
+  });
+
   // No-arg default (today's UTC date, hourly, station position) - see
   // exportEphemerisUtc.pde's own header comment. EXPORT.EPHEMERIS.UTC
   // (runScript.pde/extraCommands.pde) is the full, argument-taking

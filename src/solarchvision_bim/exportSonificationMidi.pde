@@ -1,0 +1,212 @@
+// MIDI export for the "music from weather" sonification -
+// sonification.pde has the underlying pitch math and design rationale;
+// this file wires it to the currently loaded ensemble/climate data and
+// writes a Standard MIDI File. One quarter-note chord per column across
+// STUDY.startDay..endDay, for whichever LAYER currentLayerId points at -
+// NOT fixed to air temperature, so switching the Days:/parameter
+// selector elsewhere in the app changes what gets sonified here too,
+// the same way it already changes plotHourly()'s own chart
+// (setupPlot_schedule()'s own header comment, viewport2D.pde, already
+// relies on this). "Column" covers both cadences this feature was
+// designed for without any separate code path: an hourly
+// forecast/typical-day window (STUDY.dayIncrement==STUDY.
+// daysMergedCount==1, one real day per column) and a climate-archive/
+// typical-year window (STUDY.dayIncrement/daysMergedCount left at their
+// own defaults - 12 divisions/year, each pooling the +/-15 days merged
+// around it) - sonificationGatherNormals() below pools across whatever
+// STUDY.daysMergedCount is actually set to either way, rather than
+// assuming one or the other.
+//
+// Uses the JDK's own javax.sound.midi (no external dependency) -
+// referenced by fully-qualified name throughout rather than an import
+// line, the same convention this codebase already uses for other
+// built-in Java classes it reaches for occasionally (e.g.
+// java.util.Arrays.fill(), findScenarioCloseToDailyStatistic.pde and
+// elsewhere).
+
+// Builds one chord's worth of MIDI pitches (SONIFICATION_STAT_ORDER's
+// own order, sonification.pde - index 0 fires first/lowest) from this
+// interval's own 9 NORMAL()-computed stats (normals, STAT_N_* indexed,
+// normal.pde) and the currently selected layer's own chart-axis bounds
+// (layerRangeLow/layerRangeHigh - sonificationLayerRange(),
+// sonification.pde). Pure - takes already-computed values, no reading
+// of live STUDY/LAYER state itself - same split sonification.pde's own
+// functions already use, so this is unit-testable the same way.
+int[] sonificationChordPitches (float[] normals, boolean useOptionA, float layerRangeLow, float layerRangeHigh) {
+  int[] pitches = new int[SONIFICATION_STAT_ORDER.length];
+
+  float intervalMin = normals[STAT_N_Min];
+  float intervalMax = normals[STAT_N_Max];
+
+  for (int lane = 0; lane < SONIFICATION_STAT_ORDER.length; lane++) {
+    float value = normals[SONIFICATION_STAT_ORDER[lane]];
+    if (useOptionA) {
+      pitches[lane] = sonifyPitchOptionA(lane, value, intervalMin, intervalMax);
+    } else {
+      pitches[lane] = sonifyPitchOptionB(value, layerRangeLow, layerRangeHigh);
+    }
+  }
+
+  return pitches;
+}
+
+// The MIDI tick a chordIndex-th chord starts on - one quarter note
+// (ticksPerQuarterNote ticks, a Sequence's own PPQ resolution) per
+// chord, back to back, no gaps. Split out (like
+// sonificationNoteLeadTicks() below) purely so the tick arithmetic is
+// unit-testable without building an actual javax.sound.midi.Sequence.
+int sonificationChordStartTick (int chordIndex, int ticksPerQuarterNote) {
+  return chordIndex * ticksPerQuarterNote;
+}
+
+// How many ticks separate each chord note's own onset from the
+// previous one (SONIFICATION_ARPEGGIO_LEAD_BEAT_FRACTION,
+// sonification.pde), at a Sequence's given PPQ resolution.
+int sonificationNoteLeadTicks (int ticksPerQuarterNote) {
+  return round(ticksPerQuarterNote * SONIFICATION_ARPEGGIO_LEAD_BEAT_FRACTION);
+}
+
+// Live counterpart to NORMAL() (normal.pde): gathers every defined
+// value across the currently loaded ensemble/climate scenarios
+// (whichever currentDataSource is active) for one hour (i) of one
+// merged-window column (j - STUDY.computeWrappedDayIndex()'s own
+// convention, viewport2D.pde: j*dayIncrement recovers the real day
+// offset, j_ADD spans the daysMergedCount-wide window merged around
+// it), for one LAYER (layerId) - pooling across BOTH every scenario
+// (k) AND every merged day (j_ADD) into one combined sample array
+// before reducing it with NORMAL(), so a climate-archive/typical-year
+// column's normals really are "computed from that plus/minus days",
+// not just one representative day's own cross-scenario spread. Reads
+// live STUDY/currentDataSource state (get_startK_endK(),
+// getValue_currentDataSource()), so - like
+// scenarioTickLabelStrideForDraw() (uiCaseBar.pde) - this one isn't
+// unit-tested directly; sonification.pde's own pure functions and
+// sonificationChordPitches() above are.
+float[] sonificationGatherNormals (int i, int j, int layerId) {
+  int[] startK_endK = get_startK_endK();
+  int start_k = startK_endK[0];
+  int end_k = startK_endK[1];
+  int count_k = 1 + end_k - start_k;
+  if (count_k < 0) count_k = 0;
+
+  int daysMergedCount = STUDY.daysMergedCount;
+  float[] raw = new float[count_k * daysMergedCount];
+  int n = 0;
+
+  for (int j_ADD = 0; j_ADD < daysMergedCount; j_ADD++) {
+    int now_j = STUDY.computeWrappedDayIndex(j, j_ADD);
+    for (int k = 0; k < count_k; k++) {
+      int now_k = k + start_k;
+      float v = getValue_currentDataSource(i, now_j, now_k, layerId);
+      if (is_defined(v)) {
+        raw[n] = v;
+        n += 1;
+      }
+    }
+  }
+
+  float[] defined = new float[n];
+  arrayCopy(raw, defined, n);
+  return NORMAL(defined);
+}
+
+// Writes one Standard MIDI File (type 1 - one tempo track plus one note
+// track, MidiSystem's own numbering) to Folder_Export, named after the
+// project and the currently selected layer - same folder
+// openPerDayOutputFiles() (viewport2D.pde) already writes the Raw/
+// Norm/Probabilities text exporters' own per-day files into. Columns
+// with no defined data that hour/division (every scenario undefined -
+// NORMAL()'s own STAT_N_Min coming back FLOAT_undefined) are skipped
+// entirely, rather than writing a meaningless chord built from whatever
+// stale/zero values would otherwise result. useOptionA selects
+// sonification.pde's own day-relative (true) vs. absolute (false)
+// pitch-mapping mode - a plain parameter for now, not a persisted
+// setting, since there's no UI to drive it yet (Layout 9's own job, not
+// this file's).
+void exportSonificationMidi (boolean useOptionA) {
+  isFileOperationInProgress = true;
+
+  LAYER currentLayer = allLayers[currentLayerId];
+  float[] layerRange = sonificationLayerRange(currentLayer.verticalUnitScale, currentLayer.verticalUnitOffset, currentLayer.verticalNegativePadding);
+  float layerRangeLow = layerRange[0];
+  float layerRangeHigh = layerRange[1];
+
+  int ticksPerQuarterNote = 96; // divisible by 16 (SONIFICATION_ARPEGGIO_LEAD_BEAT_FRACTION's own denominator), with enough resolution to spare
+  int leadTicks = sonificationNoteLeadTicks(ticksPerQuarterNote);
+  int velocity = 90;
+
+  javax.sound.midi.Sequence sequence;
+  try {
+    sequence = new javax.sound.midi.Sequence(javax.sound.midi.Sequence.PPQ, ticksPerQuarterNote);
+  } catch (javax.sound.midi.InvalidMidiDataException e) {
+    isFileOperationInProgress = false;
+    return;
+  }
+  javax.sound.midi.Track track = sequence.createTrack();
+
+  int microsecondsPerQuarterNote = round(60000000.0 / SONIFICATION_TEMPO_BPM);
+  byte[] tempoData = {
+    (byte) ((microsecondsPerQuarterNote >> 16) & 0xFF),
+    (byte) ((microsecondsPerQuarterNote >> 8) & 0xFF),
+    (byte) (microsecondsPerQuarterNote & 0xFF)
+  };
+  try {
+    javax.sound.midi.MetaMessage tempoMessage = new javax.sound.midi.MetaMessage();
+    tempoMessage.setMessage(0x51, tempoData, tempoData.length);
+    track.add(new javax.sound.midi.MidiEvent(tempoMessage, 0));
+  } catch (javax.sound.midi.InvalidMidiDataException e) {
+    // Nothing sensible to recover into - a missing tempo meta-event
+    // just leaves the file at MIDI's own implicit 120bpm default, which
+    // is SONIFICATION_TEMPO_BPM's own value anyway (sonification.pde's
+    // own header comment).
+  }
+
+  int chordIndex = 0;
+
+  for (int j = STUDY.startDay; j < STUDY.endDay; j++) {
+    for (int i = 0; i < 24; i++) {
+      float[] normals = sonificationGatherNormals(i, j, currentLayerId);
+
+      if (is_defined(normals[STAT_N_Min])) {
+        int[] pitches = sonificationChordPitches(normals, useOptionA, layerRangeLow, layerRangeHigh);
+        int chordStartTick = sonificationChordStartTick(chordIndex, ticksPerQuarterNote);
+        int chordEndTick = chordStartTick + ticksPerQuarterNote;
+
+        for (int lane = 0; lane < pitches.length; lane++) {
+          int onTick = chordStartTick + (lane * leadTicks);
+
+          try {
+            javax.sound.midi.ShortMessage noteOn = new javax.sound.midi.ShortMessage();
+            noteOn.setMessage(javax.sound.midi.ShortMessage.NOTE_ON, 0, pitches[lane], velocity);
+            track.add(new javax.sound.midi.MidiEvent(noteOn, onTick));
+
+            javax.sound.midi.ShortMessage noteOff = new javax.sound.midi.ShortMessage();
+            noteOff.setMessage(javax.sound.midi.ShortMessage.NOTE_OFF, 0, pitches[lane], 0);
+            track.add(new javax.sound.midi.MidiEvent(noteOff, chordEndTick));
+          } catch (javax.sound.midi.InvalidMidiDataException e) {
+            // A malformed note (pitch/velocity outside MIDI's own 0-127
+            // range) would throw here - sonifyPitchOptionA()/B() both
+            // already constrain() into [SONIFICATION_C0_MIDI,
+            // SONIFICATION_C8_MIDI], a subset of that range, so this is
+            // defensive, not an expected path. Skip just this one note
+            // rather than abandoning the whole export over it.
+          }
+        }
+      }
+
+      chordIndex += 1;
+    }
+  }
+
+  String midiFilename = Folder_Export + "/" + ProjectName + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification.mid";
+  try {
+    javax.sound.midi.MidiSystem.write(sequence, 1, new File(midiFilename));
+  } catch (java.io.IOException e) {
+    // Nothing sensible to recover into here either - the same "let the
+    // surrounding UI/export-folder conventions handle a failed write"
+    // posture every other export*.pde file in this app already takes
+    // (none of them retries or separately reports a write failure).
+  }
+
+  isFileOperationInProgress = false;
+}
