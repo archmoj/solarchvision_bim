@@ -198,7 +198,13 @@ void exportSonificationMidi (boolean useOptionA) {
     }
   }
 
-  String midiFilename = Folder_Export + "/" + ProjectName + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification.mid";
+  // Day-Relative and Absolute each get their own filename (rather than
+  // overwriting a single shared "..._sonification.mid") so running one
+  // mode right after the other - the obvious thing to do, with both
+  // sitting right next to each other in the menu (uiMenuBar.pde) - still
+  // leaves both files on disk to compare, instead of the second run
+  // silently clobbering the first.
+  String midiFilename = Folder_Export + "/" + ProjectName + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + (useOptionA ? "dayRelative" : "absolute") + ".mid";
   try {
     javax.sound.midi.MidiSystem.write(sequence, 1, new File(midiFilename));
     // Same "\nFile created:<path>" wording exportTopojson()/exportKml()
