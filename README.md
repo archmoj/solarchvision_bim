@@ -784,7 +784,7 @@ The implementation also handles missing or filtered data at the hourly level. A 
 
 ### The full set of analysis layouts
 
-The images above are a few of the Case Bar's layout options; the full picker (`Plot Layout Index`, numbered `-4` through `8`, also reachable from the Setup menu as individually named actions) has 13 presets in total. Each rearranges the same underlying analysis graph around a different question—energy vs. effect, one data layer vs. several, one sky scenario vs. all four—without changing which statistic or ensemble member is behind the numbers.
+The images above are a few of the Case Bar's layout options; the full picker (`Plot Layout Index`, numbered `-2` through `8`, plus `-4`, `-3`, and `9`, each reachable from the Setup menu as its own individually named action rather than through the numbered spinner) has 14 presets in total. Each rearranges the same underlying analysis graph around a different question—energy vs. effect, one data layer vs. several, one sky scenario vs. all four—without changing which statistic or ensemble member is behind the numbers.
 
 | # | Name | What it shows |
 |---|------|----------------|
@@ -798,6 +798,7 @@ The images above are a few of the Case Bar's layout options; the full picker (`P
 | `5` / `6` | Scenario-Based Hourly Climate/Weather Temperature / Wind Speed Patterns | The same data layer (temperature or wind speed), plotted once per sky scenario across all four. |
 | `7` | Various Hourly Climate/Weather Element Patterns | Pressure, wind speed, relative humidity, and dry-bulb temperature. |
 | `8` | Hourly and Daily Direct and Diffuse Solar Patterns | Global passive impact and sun-path diagrams, plus hourly direct and diffuse horizontal radiation. |
+| `9` | Sonification Piano-Roll and Hourly Climate/Weather Plots | A vertical C0–C8 piano-roll panel above the hourly plot of whichever data layer is currently selected—see [Sonification](#sonification-turning-weather-into-a-melody) below. |
 
 <table align="center">
 <tr>
@@ -851,6 +852,36 @@ For Average and the three SOLARCHVISION rank-weighted scenarios, up to three nea
 <p align="center"><sub>The Case Bar's "Analysis of Passive Potentials" layout, for a passive-impact study (<code>command/test/studies.svs</code>).</sub></p>
 
 The implementation is documented in the source files [`normal.pde`](src/solarchvision_bim/normal.pde), which calculates the nine representative statistics, and [`averagedScenarioValues.pde`](src/solarchvision_bim/averagedScenarioValues.pde), which combines hourly values from the selected representative members. The scenario-selection logic is also handled by the related `findScenarioCloseToDailyStatistic` workflow.
+
+### Sonification: turning weather into a melody
+
+The same five reference statistics from the section above—Min, Leaning Low, Well-tempered, Leaning High, and Max—can also be *heard*. Each hour (or, for a climate-archive/typical-year window, each division) is swept once through those five values in order, Min up to Max and back down to just short of Min again, dividing the hour into eight equal steps: `Min, Leaning Low, Well-tempered, Leaning High, Max, Leaning High, Well-tempered, Leaning Low`—then the next hour's own five values play the same eight-step shape. The whole span (`STUDY.startDay`..`STUDY.endDay`) sonifies this way, one single melodic line rather than a chord, so a season's rise and fall in temperature—or wind, or radiation, or whichever data layer is currently selected—comes through as a contour you can follow by ear.
+
+Two pitch-mapping modes are available, picked per export, and switchable on the piano-roll panel itself (**Toggle Sonification Visualization Mode**, under the same Setup menu section as Layout 9 below):
+
+- **Absolute:** every value is mapped onto one shared C0–C8 scale, anchored to the current layer's own chart-axis bounds. An hour whose five values huddle close together actually *sounds* huddled—a tight cluster of nearby pitches—rather than always being stretched across the same fixed span regardless of how close the real values are.
+- **Day-relative:** each of the five statistics instead always sits in its own fixed octave lane (C2–C6), positioned within that lane by where it falls between that hour's own min and max. Every hour has the same registral shape; only the fine pitch within each lane moves.
+
+**Layout 9** ("Sonification Piano-Roll and Hourly Climate/Weather Plots", table above) shows this visually: a vertical C0–C8 piano keyboard alongside a piano-roll rendering of the exact same melody the MIDI export below would write, directly above the usual hourly plot of whichever layer is selected—so the roll and the chart underneath it are always reading the same data.
+
+<table align="center">
+<tr>
+<td width="50%">
+  <img src="test/image/baseline/sonification_piano_roll_absolute.png" width="100%" alt="Layout 9's piano-roll panel in absolute mode: a vertical C0-C8 keyboard with a melodic contour tracing a year's worth of temperature data on one shared scale">
+  <p align="center"><sub>Absolute mode (<code>sonification_piano_roll_absolute</code>).</sub></p>
+</td>
+<td width="50%">
+  <img src="test/image/baseline/sonification_piano_roll_dayrelative.png" width="100%" alt="The same panel in day-relative mode: each of the five reference statistics confined to its own fixed octave lane, hour by hour">
+  <p align="center"><sub>Day-relative mode (<code>sonification_piano_roll_dayrelative</code>).</sub></p>
+</td>
+</tr>
+</table>
+
+<p align="center"><sub>Layout 9, enlarged, for a full typical-year window (<code>command/test/sonification_piano_roll.svs</code>).</sub></p>
+
+**Export Sonification > MIDI (Day-Relative)** and **(Absolute)** (Setup menu, right below Layout 9) write a Standard MIDI File of the current layer to the project's export folder, one for each pitch-mapping mode—playable in any MIDI-capable player or soundfont synthesizer. The name is not a coincidence: "Well-tempered" (the section above) already takes its name from J.S. Bach's *The Well-Tempered Clavier*, and the sonification feature leans into the same reference a second time. Book 1's own opening piece, the **Prelude in C major, BWV 846**, is built from a single unbroken arpeggiated figure swept up and back down across each chord in turn, bar after bar—the same up-then-back-down shape this feature's own eight-step melody traces across each hour's five reference statistics, just in weather instead of harmony.
+
+The implementation is documented in the source files [`sonification.pde`](src/solarchvision_bim/sonification.pde) (the pitch-mapping math) and [`exportSonificationMidi.pde`](src/solarchvision_bim/exportSonificationMidi.pde) (the MIDI file writer); [`viewport2D.pde`](src/solarchvision_bim/viewport2D.pde)'s `plotMusicSheet()` draws Layout 9's own piano-roll panel.
 
 ## Method and publications
 
