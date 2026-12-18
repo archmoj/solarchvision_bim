@@ -1619,7 +1619,7 @@ void build_allActions() {
   // twice anyway, so a single action now writes both files in one go.
   // exportSonificationMidi(boolean) itself is unchanged and still takes
   // either mode on its own, for any other caller that only wants one.
-  putAction("Export Sonification > MIDI Variations", () -> {
+  putAction("Export Sonification > MIDI: Well-Tempered Variations", () -> {
     exportSonificationMidi(true);
     exportSonificationMidi(false);
   });

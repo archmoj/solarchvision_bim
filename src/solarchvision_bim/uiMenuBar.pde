@@ -444,7 +444,7 @@ class UI_menuBar {
       "Hourly and Daily Direct and Diffuse Solar Patterns",
       "Sonification Piano-Roll and Hourly Climate/Weather Plots",
       "Toggle Sonification Visualization Mode",
-      "Export Sonification > MIDI Variations",
+      "Export Sonification > MIDI: Well-Tempered Variations",
       ___divider___,
       "Single Sphere Test Model",
       "Simple Hip-Roof Box House",
