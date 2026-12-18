@@ -383,9 +383,9 @@ class STUDY {
   final static int PLOT_IMPACTS_MODE_COUNT = 10;
 
   // Number of plotLayoutIndex modes cycled by Ctrl+PageUp/PageDown -
-  // the full -4..8 range (setupPlot_schedule_full()'s own -4,
+  // the full -4..9 range (setupPlot_schedule_full()'s own -4,
   // setupPlot_schedule()'s own -3, setupPlot_cycles()'s own -2/-1, plus
-  // setupPlot_0() through setupPlot_8() below), 13 values in total. The
+  // setupPlot_0() through setupPlot_9() below), 14 values in total. The
   // Next/Previous Plot Layout actions (actions.pde) derive their own
   // modulo wrap from this same constant AND its own "-4"/"4"
   // base-offset literals there - both have to move together whenever
@@ -399,8 +399,11 @@ class STUDY {
   // this was bumped again, to 12, alongside actions.pde's own
   // base-offset change; then to 13, alongside that same base-offset
   // change again, when plotLayoutIndex==-4 - the schedule-only, full-
-  // viewport2D-space layout - was added).
-  final static int PLOT_SETUP_MODE_COUNT = 13;
+  // viewport2D-space layout - was added; then to 14, with no further
+  // base-offset change needed (the bottom of the range stayed at -4),
+  // when plotLayoutIndex==9 - the sonification piano-roll layout - was
+  // added here).
+  final static int PLOT_SETUP_MODE_COUNT = 14;
 
   final static int PAGE_UP_KEYCODE = 16;
   final static int PAGE_DOWN_KEYCODE = 11;
@@ -1893,6 +1896,10 @@ class STUDY {
     if (this.plotLayoutIndex == 8) {
       setupPlot_8();
     }
+
+    if (this.plotLayoutIndex == 9) {
+      setupPlot_9();
+    }
   }
 
   // plotLayoutIndex == -2 / -1 : the single "cycles" diagram (annual active/passive
@@ -3272,6 +3279,202 @@ class STUDY {
     }
 
     changeCurrentLayerTo(keep_currentLayerId);
+  }
+
+  // Layout 9's piano-roll panel - draws the sonification feature's own
+  // chord-per-column pitch data (sonification.pde/exportSonificationMidi.pde)
+  // as a vertical piano roll: pitch axis vertical (low at the bottom,
+  // high at the top, like a real keyboard), time axis horizontal and
+  // sharing the exact same per-hour/per-day column positions
+  // plotHourly()/drawTimeGrid() already use (x = (j + (i+0.5)/24.0) *
+  // sx_Plot) - so this panel and the weather chart drawn right
+  // underneath it (setupPlot_9(), below) stay in sync automatically,
+  // the same alignment trick setupPlot_schedule()'s own Gantt board
+  // above its own plotHourly() already relies on.
+  //
+  // (x_Plot, y_Plot, plotH) follow plotGantt()'s own convention (this
+  // file): (x_Plot, y_Plot) is this panel's own TOP-LEFT anchor (not a
+  // data-area anchor the way plotHourly()'s own y_Plot is), and plotH
+  // is a budget to draw into, not returned/measured back out - unlike
+  // plotGantt()'s own row count, this panel's own natural height never
+  // depends on the data (always exactly the same C0-C8 keyboard), so
+  // there's no dynamic-measure-and-reposition step the way
+  // setupPlot_schedule()'s enlarged branch needs for the Gantt board;
+  // setupPlot_9() below just picks a fixed plotH per view mode
+  // instead.
+  //
+  // Reuses sonificationGatherNormals()/sonificationChordPitches()
+  // (exportSonificationMidi.pde/sonification.pde) directly, column by
+  // column, rather than keeping a separate data path in sync with the
+  // actual MIDI export - whatever this panel draws is, by
+  // construction, exactly what exporting a MIDI file right now would
+  // sonify. Always draws Option B (the absolute/shared-scale pitch
+  // mapping) - there's no UI control to switch modes yet
+  // (sonification.pde's own Option A stays reachable only via
+  // exportSonificationMidi(true) for now), and the absolute mode is
+  // the more informative one to look at on a chart: it's the one where
+  // a day's normals huddling close together actually LOOKS huddled,
+  // instead of always being stretched across 5 fixed octaves
+  // regardless of how close the real values are.
+  void plotMusicSheet (float x_Plot, float y_Plot, float sx_Plot, float plotH) {
+    this.graphics.pushMatrix();
+    this.graphics.translate(x_Plot, y_Plot);
+
+    LAYER currentLayer = allLayers[currentLayerId];
+    float[] layerRange = sonificationLayerRange(currentLayer.verticalUnitScale, currentLayer.verticalUnitOffset, currentLayer.verticalNegativePadding);
+    float layerRangeLow = layerRange[0];
+    float layerRangeHigh = layerRange[1];
+
+    float keyboardSpan = SONIFICATION_C8_MIDI - SONIFICATION_C0_MIDI;
+
+    // Octave gridlines (one every 12 semitones, C0..C8) plus a "C<n>"
+    // label on the left margin at each - same left-margin axis-label
+    // convention drawTimeGrid() (this file) already uses for
+    // plotHourly()'s own value axis, just for pitch instead of a data
+    // value.
+    this.graphics.strokeWeight(this.strokeScale * 1);
+    for (int pitch = SONIFICATION_C0_MIDI; pitch <= SONIFICATION_C8_MIDI; pitch += 12) {
+      float y = plotH * (1.0 - (float(pitch - SONIFICATION_C0_MIDI) / keyboardSpan));
+
+      this.graphics.stroke(0, 63);
+      this.graphics.fill(0, 63);
+      this.graphics.line(this.startDay * sx_Plot, y, this.endDay * sx_Plot, y);
+
+      this.graphics.stroke(0);
+      this.graphics.fill(0);
+      this.graphics.textSize(sx_Plot * 0.150 / this.horizontalUnitScale);
+      this.graphics.textAlign(RIGHT, CENTER);
+      this.graphics.text("C" + ((pitch - SONIFICATION_C0_MIDI) / 12), -5, y);
+    }
+
+    // Shaded band marking the "normal" C2-C7 window (sonification.pde's
+    // own header comment) both pitch-mapping options are built around -
+    // outside it is overflow margin, same distinction sonification.pde's
+    // own comments make.
+    float yNormalTop = plotH * (1.0 - (float(SONIFICATION_C7_MIDI - SONIFICATION_C0_MIDI) / keyboardSpan));
+    float yNormalBottom = plotH * (1.0 - (float(SONIFICATION_C2_MIDI - SONIFICATION_C0_MIDI) / keyboardSpan));
+    this.graphics.noStroke();
+    this.graphics.fill(0, 15);
+    this.graphics.rect(this.startDay * sx_Plot, yNormalTop, (this.endDay - this.startDay) * sx_Plot, yNormalBottom - yNormalTop);
+
+    // One connected polyline per SONIFICATION_STAT_ORDER lane (Min/
+    // Leaning Low/Well-tempered/Leaning High/Max - sonification.pde),
+    // plus a small notehead dot at each hour - same accumulate-then-
+    // batch-draw idiom plotHourly()'s own Ax_LINES/Ay_LINES/Bx_LINES/
+    // By_LINES (this file) already use for its raw-data lines, one
+    // segment per lane per hour-to-hour step, drawn all at once at the
+    // end instead of line-by-line as the loop runs.
+    int laneCount = SONIFICATION_STAT_ORDER.length;
+    float[][] Ax_LANES = new float[laneCount][];
+    float[][] Ay_LANES = new float[laneCount][];
+    float[][] Bx_LANES = new float[laneCount][];
+    float[][] By_LANES = new float[laneCount][];
+    for (int lane = 0; lane < laneCount; lane++) {
+      Ax_LANES[lane] = new float[0];
+      Ay_LANES[lane] = new float[0];
+      Bx_LANES[lane] = new float[0];
+      By_LANES[lane] = new float[0];
+    }
+
+    int[] previousPitches = null;
+    float previousX = 0;
+
+    for (int j = this.startDay; j < this.endDay; j++) {
+      for (int i = 0; i < 24; i++) {
+        float x = (j + (i + 0.5) / 24.0) * sx_Plot;
+
+        float[] normals = sonificationGatherNormals(i, j, currentLayerId);
+
+        if (is_defined(normals[STAT_N_Min])) {
+          int[] pitches = sonificationChordPitches(normals, false, layerRangeLow, layerRangeHigh);
+
+          for (int lane = 0; lane < laneCount; lane++) {
+            float y = plotH * (1.0 - (float(pitches[lane] - SONIFICATION_C0_MIDI) / keyboardSpan));
+
+            float[] COL = PAINT.getColorStyle(currentColorStyle, float(lane) / (laneCount - 1));
+            this.graphics.noStroke();
+            this.graphics.fill(COL[1], COL[2], COL[3], COL[0]);
+            this.graphics.ellipse(x, y, 4 * this.view_S, 4 * this.view_S);
+
+            // previousPitches is only ever non-null right after a
+            // fully-defined chord (the "else { previousPitches = null;
+            // }" below is the only other place it's set) - so every
+            // lane in it is already known-defined, with nothing further
+            // to check per lane.
+            if (previousPitches != null) {
+              float previousY = plotH * (1.0 - (float(previousPitches[lane] - SONIFICATION_C0_MIDI) / keyboardSpan));
+              Ax_LANES[lane] = append(Ax_LANES[lane], previousX);
+              Ay_LANES[lane] = append(Ay_LANES[lane], previousY);
+              Bx_LANES[lane] = append(Bx_LANES[lane], x);
+              By_LANES[lane] = append(By_LANES[lane], y);
+            }
+          }
+
+          previousPitches = pitches;
+          previousX = x;
+        } else {
+          previousPitches = null;
+        }
+      }
+    }
+
+    for (int lane = 0; lane < laneCount; lane++) {
+      float[] COL = PAINT.getColorStyle(currentColorStyle, float(lane) / (laneCount - 1));
+      this.graphics.stroke(COL[1], COL[2], COL[3], COL[0]);
+      this.graphics.strokeWeight(this.strokeScale * 2);
+      for (int seg = 0; seg < Ax_LANES[lane].length; seg++) {
+        this.graphics.line(Ax_LANES[lane][seg], Ay_LANES[lane][seg], Bx_LANES[lane][seg], By_LANES[lane][seg]);
+      }
+    }
+
+    this.graphics.popMatrix();
+  }
+
+  // plotLayoutIndex == 9 : sonification piano-roll - plotMusicSheet()
+  // (same file, just above) on top, a single plotHourly() of whatever
+  // parameter is currently selected underneath (the exact same
+  // "whatever is selected" convention setupPlot_0()'s own plotHourly()
+  // call, and sonification.pde's own header comment, both already
+  // rely on) - the two share the exact same sx_Plot/startDay/endDay
+  // column positions, so the piano roll's own time axis always lines
+  // up with the weather chart right below it with no extra work.
+  //
+  // Unlike setupPlot_schedule()'s own Gantt board, the piano roll's
+  // natural height never depends on the data (always exactly the same
+  // C0-C8 keyboard, sonification.pde) - so there's no dynamic-measure-
+  // and-reposition step needed here the way that layout's own enlarged
+  // branch needs for its Gantt board; plotMusicSheet() is simply handed
+  // a bigger FIXED budget in the enlarged view below instead.
+  //
+  // weather (plotHourly()) stays at the exact same fixed y (150*view_S)
+  // in BOTH views here, unlike every other setupPlot_N()'s own enlarged
+  // branch (which moves it down to make room for an extra panel ABOVE
+  // the first one) - requested: simpler than that, since this layout
+  // only ever has the one panel above it; the freed room an enlarged
+  // view provides goes entirely into growing the piano roll taller
+  // instead.
+  void setupPlot_9 () {
+    float sx_Plot = 100.0 * this.horizontalUnitScale * this.view_S;
+    float sy_Plot = -1.0 * this.verticalUnitScale * this.view_S;
+
+    float hourlyY = 150 * this.view_S;
+    // Same clearance setupPlot_schedule()'s own hourlyMargin reserves
+    // above plotHourly() for drawDayHeader()'s own date/merged-window
+    // label rows (viewport2D.pde) - reused as-is here for the same
+    // reason, independent of whether this layout's own panel above
+    // happens to be the piano roll or a Gantt board.
+    float hourlyMargin = (160 + ((this.daysMergedCount > 1) ? 20 : 0)) * this.view_S;
+
+    // -280 (default) / -450 (enlarged) - the exact same top-of-pane
+    // anchors setupPlot_schedule()'s own ganttY already uses for its
+    // non-enlarged/enlarged Gantt board (this file) - this layout's own
+    // piano roll fills exactly the same vertical territory that
+    // board does, just with a fixed rather than data-dependent height.
+    float musicSheetY = ((viewLayout == 2) ? -450 : -280) * this.view_S;
+    float musicSheetH = (hourlyY - hourlyMargin) - musicSheetY;
+    this.plotMusicSheet(0, musicSheetY, sx_Plot, musicSheetH);
+
+    this.plotHourly(0, hourlyY, sx_Plot, sy_Plot);
   }
 
 

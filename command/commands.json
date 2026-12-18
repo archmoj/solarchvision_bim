@@ -5706,6 +5706,10 @@
       "summary": "Switches the analysis chart to a solar-overview layout - global passive-impact and sun-path diagrams plus hourly direct and diffuse horizontal radiation (plotLayoutIndex 8).",
       "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
     },
+    "Sonification Piano-Roll and Hourly Climate/Weather Plots": {
+      "summary": "Switches the analysis chart to the sonification piano-roll layout - a vertical C0-C8 pitch-axis piano roll of the \"music from weather\" feature's own chord data, above hourly plots of whatever parameter is currently selected (plotLayoutIndex 9).",
+      "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
+    },
     "Single Sphere Test Model": {
       "summary": "Replaces the scene with the simplest default 3D model: a flat ground mesh and a single sphere/dome sitting on it.",
       "doc": "docs/other-menu-commands.md#default-3d-model-scene-presets"

@@ -4493,6 +4493,10 @@ void build_allActions() {
     STUDY.plotLayoutIndex = 8;
     STUDY.revise();
   });
+  putAction("Sonification Piano-Roll and Hourly Climate/Weather Plots", () -> {
+    STUDY.plotLayoutIndex = 9;
+    STUDY.revise();
+  });
 
   // The 11 default 3D-model presets used to be registered via a loop
   // over "3D-model " + n, same pattern as the old "Layout " + n loop

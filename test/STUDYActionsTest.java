@@ -118,6 +118,19 @@ class STUDYActionsTest {
     assertEquals(8, app.STUDY.plotLayoutIndex);
   }
 
+  // Same shape again, one step further up, for plotLayoutIndex==9 (the
+  // sonification piano-roll layout) - the new top end of the range
+  // since that layout was added.
+  @Test
+  void keyCtrlPageUp_fromEight_reachesNineInsteadOfWrappingPastIt () {
+    app.STUDY.plotLayoutIndex = 8;
+
+    String hint = app.runScriptLine("Next Plot Layout");
+
+    assertNotEquals(app.UnrecognizedCommand, hint);
+    assertEquals(9, app.STUDY.plotLayoutIndex);
+  }
+
   // Regression-shaped test for plotLayoutIndex==-3 (the schedule/calendar
   // layout) the same way the test above covers ==8 - both ends of the
   // range are worth a direct, single-step check in addition to the
@@ -147,28 +160,28 @@ class STUDYActionsTest {
     assertEquals(-4, app.STUDY.plotLayoutIndex);
   }
 
-  // The full cycle is -4..8 (13 values: setupPlot_schedule_full()'s own
+  // The full cycle is -4..9 (14 values: setupPlot_schedule_full()'s own
   // -4, setupPlot_schedule()'s own -3, setupPlot_cycles()'s own -2/-1,
-  // plus setupPlot_0() through setupPlot_8()) - walking "Next Plot
-  // Layout" 12 times from any starting point should visit every one of
-  // those 13 values exactly once and land back where it started, with
+  // plus setupPlot_0() through setupPlot_9()) - walking "Next Plot
+  // Layout" 13 times from any starting point should visit every one of
+  // those 14 values exactly once and land back where it started, with
   // no value skipped (the exact failure mode the bug above had for 8)
   // and no value repeated (which PLOT_SETUP_MODE_COUNT being too LARGE
   // would cause instead, landing on some index with no setupPlot_N()
   // branch at all).
   @Test
-  void keyCtrlPageUp_thirteenTimes_visitsEveryLayoutFromNegativeFourToEightExactlyOnce () {
+  void keyCtrlPageUp_fourteenTimes_visitsEveryLayoutFromNegativeFourToNineExactlyOnce () {
     app.STUDY.plotLayoutIndex = -4;
 
     java.util.TreeSet<Integer> visited = new java.util.TreeSet<>();
-    for (int i = 0; i < 13; i++) {
+    for (int i = 0; i < 14; i++) {
       visited.add(app.STUDY.plotLayoutIndex);
       app.runScriptLine("Next Plot Layout");
     }
 
-    assertEquals(-4, app.STUDY.plotLayoutIndex, "13 steps should be a full cycle back to the start");
-    assertEquals(13, visited.size(), "every one of the 13 layouts should be visited exactly once");
-    for (int expected = -4; expected <= 8; expected++) {
+    assertEquals(-4, app.STUDY.plotLayoutIndex, "14 steps should be a full cycle back to the start");
+    assertEquals(14, visited.size(), "every one of the 14 layouts should be visited exactly once");
+    for (int expected = -4; expected <= 9; expected++) {
       assertTrue(visited.contains(expected), "layout " + expected + " should be reachable by cycling");
     }
   }
