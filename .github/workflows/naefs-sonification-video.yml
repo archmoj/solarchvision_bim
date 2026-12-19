@@ -196,3 +196,21 @@ jobs:
         path: videos/${{ matrix.city.name }}/*.mp4
         if-no-files-found: error
         retention-days: 14
+
+    # The underlying "Export Sonification > Well-Tempered Variations"
+    # files (actions.pde) themselves - the .mid/.musicxml a notation
+    # program can open directly, and each mode's own header .png - are
+    # otherwise only ever written into this runner's own workspace and
+    # lost when it's torn down. Uploaded as their own separate artifact,
+    # not bundled into the videos one above, so someone who only wants
+    # the videos doesn't have to download the raw export data too.
+    - name: Upload Sonification Export Files (${{ matrix.city.name }})
+      uses: actions/upload-artifact@v6
+      with:
+        name: naefs-sonification-export-${{ matrix.city.name }}
+        path: |
+          export/${{ matrix.city.name }}/*.mid
+          export/${{ matrix.city.name }}/*.musicxml
+          export/${{ matrix.city.name }}/*.png
+        if-no-files-found: error
+        retention-days: 14
