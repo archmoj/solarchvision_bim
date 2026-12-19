@@ -83,6 +83,20 @@ Hour 10
 Delete all
 
 SetLatLon {lat} {lon}
+
+# ProjectName (globalVariables.pde) otherwise defaults to "Revision_" +
+# RunStamp - a meaningless, ever-changing timestamp - for the lifetime
+# of this run; SetProjectName (actions.pde) sets it to this location
+# instead, so this run's own project is actually named after the real
+# place it's rendering rather than carrying that default. REC.png below
+# is given its own explicit filename regardless of ProjectName, so this
+# has no bearing on this script's own current output - it's here so any
+# ProjectName-reading export (several formats across this codebase
+# embed it in their own filename, e.g. sonificationExportFilenameStem(),
+# exportSonificationMidi.pde) added to this template later picks up the
+# real location automatically, instead of a silently-wrong default.
+SetProjectName {location}
+
 Use Collection of Forecasts {xml_path}
 
 Box m:0 tes:0 lyr:0 x:0 y:0 z:0 dx:10 dy:10 dz:20 r:0
