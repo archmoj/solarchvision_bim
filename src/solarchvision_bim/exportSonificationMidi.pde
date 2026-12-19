@@ -249,8 +249,18 @@ void exportSonificationMidi (int mode) {
   // settings land as two distinct, individually traceable files instead
   // of one silently overwriting the other - the file's own name is then
   // enough on its own to know which STUDY window it came from, without
-  // having to still have that project open to check.
-  String midiFilename = Folder_Export + "/" + ProjectName + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + sonificationModeName(mode)
+  // having to still have that project open to check. databaseString[
+  // currentDataSource] (globalVariables.pde - "Ensemble Observation",
+  // "NAEFS Forecast", "Climate Engineering", "Climate Archive", or
+  // "Climate Typical Year") and STATION.getCity() are folded in for the
+  // same reason: openPerDayOutputFiles()'s own raw/normal/probability
+  // export filenames (viewport2D.pde) already tag themselves with both,
+  // since the actual numbers a weather layer sonifies depend on which
+  // data source and station they came from, not just which layer/mode/
+  // STUDY window - two exports of the same layer/mode/range pulled from
+  // different forecasts or stations should land as two distinct files
+  // too, not just overwrite one another.
+  String midiFilename = Folder_Export + "/" + ProjectName + "_" + databaseString[currentDataSource] + "_" + STATION.getCity() + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + sonificationModeName(mode)
     + "_days" + STUDY.startDay + "-" + STUDY.endDay + "_step" + nf(STUDY.dayIncrement, 0, 1) + "_merged" + STUDY.daysMergedCount + ".mid";
   try {
     javax.sound.midi.MidiSystem.write(sequence, 1, new File(midiFilename));
