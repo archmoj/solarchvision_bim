@@ -7,10 +7,12 @@
 # since this layout's own bottom panel (plotHourly()) and its new top
 # panel (plotMusicSheet()) both read off exactly the same STUDY data
 # that combination already produces. Three captures, one per mode
-# plotMusicSheet() can now show ("Next Sonification Visualization
-# Mode", actions.pde, cycling through sonification.pde's own
-# SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/_CHORD) - the default/absolute
-# capture first (every stat on one shared C0-C8 scale, a column's
+# plotMusicSheet() can now show (re-running "Sonification Piano-Roll
+# and Hourly Climate/Weather Plots" itself cycles through
+# sonification.pde's own SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/_CHORD
+# whenever plotLayoutIndex is already 9 - see that action's own comment,
+# actions.pde) - the default/absolute capture first (every stat on one
+# shared C0-C8 scale, a column's
 # normals huddling together actually looking huddled), then normalized
 # after cycling once (each of the 5 reference stats always in its own
 # fixed octave lane instead, regardless of how close the real values
@@ -79,11 +81,14 @@ REC.png sonification_piano_roll_absolute
 # "switch, then REC.png" sections run back to back with no frame in
 # between would only ever actually render and save the LAST one, so
 # without this divider the normalized capture below would silently never
-# get written at all.
-Next Sonification Visualization Mode
+# get written at all. Re-running this same command while already on
+# Layout 9 is what cycles the mode forward (actions.pde's own comment
+# on this action explains why) - there's no separate "Next..." command
+# anymore.
+Sonification Piano-Roll and Hourly Climate/Weather Plots
 REC.png sonification_piano_roll_normalized
 =======
 
 # Second cycle: Absolute -> Normalized -> Chord.
-Next Sonification Visualization Mode
+Sonification Piano-Roll and Hourly Climate/Weather Plots
 REC.png sonification_piano_roll_chord

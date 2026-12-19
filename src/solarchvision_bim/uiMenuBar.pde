@@ -422,13 +422,15 @@ class UI_menuBar {
       // (the sonification piano-roll layout, "Sonification Piano-Roll
       // and Hourly Climate/Weather Plots") was likewise added here from
       // the start, right after ==8's own entry, together with its own
-      // combined MIDI-export command and a visualization-mode cycle
-      // right below it - this feature has no menu section of its own
-      // yet, and (like "Export P6 XML" sitting under the Schedule menu
-      // rather than File > Export 3D, since it isn't a 3D-geometry
-      // format either) a chart/data export fits its own feature's menu
-      // better than the File menu's "Export 3D >" list, which is
-      // specifically 3D-geometry formats.
+      // combined MIDI-export command right below it - this feature has
+      // no menu section of its own yet, and (like "Export P6 XML"
+      // sitting under the Schedule menu rather than File > Export 3D,
+      // since it isn't a 3D-geometry format either) a chart/data export
+      // fits its own feature's menu better than the File menu's "Export
+      // 3D >" list, which is specifically 3D-geometry formats. There is
+      // no separate "cycle its visualization mode" row here - re-
+      // selecting this same layout while already on it does that
+      // (actions.pde's own comment on this action explains why).
       "Full-Space Schedule Plot",
       "Schedule & Climate/Weather Plots",
       // The two schedule layouts (-4/-3, schedule-only and schedule-
@@ -449,18 +451,18 @@ class UI_menuBar {
       "Scenario-Based Hourly Climate/Weather Wind Speed Patterns",
       "Various Hourly Climate/Weather Element Patterns",
       "Hourly and Daily Direct and Diffuse Solar Patterns",
-      // A divider on top of this trio, not just below it, so the
-      // sonification feature's own 3 commands (switch to the layout,
-      // cycle its visualization mode, export it) read as one grouped
-      // unit rather than just one more "Layout N" row blending into the
-      // plain layout-switch list above - "Previous Sonification
-      // Visualization Mode" deliberately isn't listed here too, same as
-      // "Next/Previous Graph Index"/"Next/Previous Plot Layout" never
-      // getting their own menu rows either (Ctrl+Right/Left-only, like
-      // this one).
+      // A divider on top of this pair, not just below it, so the
+      // sonification feature's own 2 commands (switch to the layout -
+      // re-selecting it also cycles its visualization mode - and export
+      // it) read as one grouped unit rather than just one more "Layout
+      // N" row blending into the plain layout-switch list above. Only
+      // the forward cycle rides along with the layout-select row;
+      // "Next/Previous Sonification Visualization Mode" deliberately
+      // aren't listed here too, same as "Next/Previous Graph Index"/
+      // "Next/Previous Plot Layout" never getting their own menu rows
+      // either (Ctrl+Right/Left-only, like these).
       ___divider___,
       "Sonification Piano-Roll and Hourly Climate/Weather Plots",
-      "Next Sonification Visualization Mode",
       "Export Sonification > MIDI: Well-Tempered Variations",
       ___divider___,
       "Single Sphere Test Model",

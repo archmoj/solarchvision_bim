@@ -380,25 +380,47 @@ class STUDYActionsTest {
     assertTrue(app.STUDY.update);
   }
 
-  // No key binding of its own (unlike the toggles just above) - reachable
-  // via the menu ("Next Sonification Visualization Mode", uiMenuBar.pde)
-  // or a script only. A 3-way cycle (SONIFICATION_MODE_ABSOLUTE ->
-  // _NORMALIZED -> _CHORD -> _ABSOLUTE -> ...), not a flip, since
-  // sonification.pde now has 3 modes rather than 2.
+  // There's no standalone "Next Sonification Visualization Mode" action/
+  // menu row anymore - re-running "Sonification Piano-Roll and Hourly
+  // Climate/Weather Plots" (the Layout 9 switch itself) while already on
+  // that layout cycles its own mode forward instead, folding "switch to
+  // the piano roll" and "already here - show the next mode" into one
+  // command/menu row (actions.pde's own comment on this action explains
+  // why). A 3-way cycle (SONIFICATION_MODE_ABSOLUTE -> _NORMALIZED ->
+  // _CHORD -> _ABSOLUTE -> ...), not a flip, since sonification.pde now
+  // has 3 modes rather than 2.
   @Test
-  void cyclesSonificationVisualizationModeThroughAllThreeModesAndWrapsAround () {
+  void reselectingLayout9_cyclesSonificationVisualizationModeThroughAllThreeModesAndWrapsAround () {
+    app.STUDY.plotLayoutIndex = 9;
     app.STUDY.sonificationMode = app.SONIFICATION_MODE_ABSOLUTE;
 
-    String hint = app.runScriptLine("Next Sonification Visualization Mode");
+    String hint = app.runScriptLine("Sonification Piano-Roll and Hourly Climate/Weather Plots");
     assertNotEquals(app.UnrecognizedCommand, hint);
     assertEquals(app.SONIFICATION_MODE_NORMALIZED, app.STUDY.sonificationMode);
     assertTrue(app.STUDY.update);
 
-    app.runScriptLine("Next Sonification Visualization Mode");
+    app.runScriptLine("Sonification Piano-Roll and Hourly Climate/Weather Plots");
     assertEquals(app.SONIFICATION_MODE_CHORD, app.STUDY.sonificationMode);
 
-    app.runScriptLine("Next Sonification Visualization Mode");
+    app.runScriptLine("Sonification Piano-Roll and Hourly Climate/Weather Plots");
     assertEquals(app.SONIFICATION_MODE_ABSOLUTE, app.STUDY.sonificationMode);
+  }
+
+  // The flip side of the test above - arriving at Layout 9 from
+  // somewhere else is still a plain, unconditional layout switch, same
+  // as every other "Layout N" action; only re-running it while already
+  // there cycles the mode.
+  @Test
+  void selectingLayout9FromElsewhere_switchesLayoutWithoutTouchingSonificationMode () {
+    app.STUDY.plotLayoutIndex = 0;
+    app.STUDY.sonificationMode = app.SONIFICATION_MODE_CHORD;
+
+    String hint = app.runScriptLine("Sonification Piano-Roll and Hourly Climate/Weather Plots");
+
+    assertNotEquals(app.UnrecognizedCommand, hint);
+    assertEquals(9, app.STUDY.plotLayoutIndex);
+    assertEquals(app.SONIFICATION_MODE_CHORD, app.STUDY.sonificationMode); // untouched - this switches, it doesn't cycle
+    assertTrue(app.STUDY.update);
   }
 
   // ================= STUDY { / STUDY } (probability height interval) =====

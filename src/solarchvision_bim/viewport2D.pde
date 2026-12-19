@@ -492,14 +492,19 @@ class STUDY {
         break;
 
       // On Layout 9 (the sonification piano roll), Ctrl+Right/Left
-      // cycle STUDY.sonificationMode (actions.pde's own "Next/Previous
-      // Sonification Visualization Mode") instead of impactGraphIndex -
+      // cycle STUDY.sonificationMode instead of impactGraphIndex -
       // impactGraphIndex has no visible effect on that layout anyway
       // (it only matters to the Impact-mode plots, plotLayoutIndex -2/
       // -1), so repurposing this same pair of keys there doesn't take
-      // anything away from it.
+      // anything away from it. Ctrl+Right re-calls the layout-select
+      // action itself ("Sonification Piano-Roll and Hourly Climate/
+      // Weather Plots", actions.pde) - it cycles the mode forward on
+      // its own whenever plotLayoutIndex is already 9, same action a
+      // menu click would run - while Ctrl+Left calls "Previous
+      // Sonification Visualization Mode" (actions.pde), which still
+      // needs its own dedicated action for the backward direction.
       case RIGHT :
-        callAction(this.plotLayoutIndex == 9 ? "Next Sonification Visualization Mode" : "Next Graph Index");
+        callAction(this.plotLayoutIndex == 9 ? "Sonification Piano-Roll and Hourly Climate/Weather Plots" : "Next Graph Index");
         break;
 
       case LEFT :
@@ -3338,10 +3343,11 @@ class STUDY {
   // at the SAME x position within their column rather than swept across
   // it, since they're sounded together rather than in sequence -
   // matching exportSonificationMidi()'s own mapping and timing for
-  // whichever mode is selected. "Next Sonification Visualization Mode"
-  // (actions.pde) cycles this.sonificationMode, the same persistent-
-  // field/action pattern this.showRawLines and its neighbors above
-  // already use.
+  // whichever mode is selected. "Sonification Piano-Roll and Hourly
+  // Climate/Weather Plots" (actions.pde) cycles this.sonificationMode
+  // forward whenever it's re-run while already on this layout, the same
+  // persistent-field pattern this.showRawLines and its neighbors above
+  // already use for their own toggle actions.
   void plotMusicSheet (float x_Plot, float y_Plot, float sx_Plot, float plotH) {
     this.graphics.pushMatrix();
     this.graphics.translate(x_Plot, y_Plot);

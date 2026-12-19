@@ -3393,21 +3393,20 @@ void build_allActions() {
 
   // A 3-way cycle (Absolute -> Normalized -> Chord -> Absolute -> ...),
   // now that sonification.pde has 3 modes (SONIFICATION_MODE_ABSOLUTE/
-  // _NORMALIZED/_CHORD) instead of 2. Both directions are bound
-  // (handleCtrlCodedKey(), viewport2D.pde: Ctrl+Right/Left cycle this
-  // forward/backward whenever STUDY.plotLayoutIndex == 9, i.e. the
-  // piano-roll layout is the one actually showing), unlike "Next Plot
-  // Layout"'s own single-direction convention above - Ctrl+Right/Left
-  // already exist as a pair on Layout 9 (they're "Next/Previous Graph
-  // Index" everywhere else), so adding only a forward action here would
-  // have left Ctrl+Left either doing nothing useful on this layout or
-  // silently falling through to Graph Index's own no-op-on-this-layout
-  // behavior instead.
-  putAction("Next Sonification Visualization Mode", () -> {
-    STUDY.sonificationMode = (STUDY.sonificationMode + 1) % SONIFICATION_MODE_COUNT;
-    requestStudyRedraw();
-  });
-
+  // _NORMALIZED/_CHORD) instead of 2. There used to be a standalone
+  // "Next Sonification Visualization Mode" action/menu row for the
+  // forward direction, but re-selecting a layout you're already on is
+  // otherwise a no-op everywhere else in this menu, so that slot was
+  // free to repurpose: "Sonification Piano-Roll and Hourly Climate/
+  // Weather Plots" (below) now cycles forward itself whenever
+  // STUDY.plotLayoutIndex is already 9, folding "switch to this layout"
+  // and "already here - cycle its own mode" into the one menu row/
+  // command rather than needing both. Ctrl+Right (handleCtrlCodedKey(),
+  // viewport2D.pde) calls that same layout action on Layout 9, getting
+  // the cycle for free. Ctrl+Left still needs its own dedicated
+  // backward action, though - there's no "the layout I was on before
+  // this one" to re-select the way "already on this layout" reselects
+  // forward.
   putAction("Previous Sonification Visualization Mode", () -> {
     STUDY.sonificationMode = (STUDY.sonificationMode - 1 + SONIFICATION_MODE_COUNT) % SONIFICATION_MODE_COUNT;
     requestStudyRedraw();
@@ -4516,9 +4515,26 @@ void build_allActions() {
     STUDY.plotLayoutIndex = 8;
     STUDY.revise();
   });
+  // Unlike every other "Layout N" action above (a plain, unconditional
+  // plotLayoutIndex switch), re-running this one while already on
+  // Layout 9 cycles STUDY.sonificationMode forward instead of just
+  // re-switching to the same layout (what a plain switch-only body
+  // would otherwise do here - a visible no-op, same as clicking any
+  // other already-selected layout). This doubles as both "switch to
+  // the piano roll" and "already here, show me the next mode" in one
+  // menu row/command, which is what replaced the standalone "Next
+  // Sonification Visualization Mode" action/menu row this feature used
+  // to have (see the "Previous Sonification Visualization Mode" comment
+  // above for why the backward direction couldn't be folded in the same
+  // way).
   putAction("Sonification Piano-Roll and Hourly Climate/Weather Plots", () -> {
-    STUDY.plotLayoutIndex = 9;
-    STUDY.revise();
+    if (STUDY.plotLayoutIndex == 9) {
+      STUDY.sonificationMode = (STUDY.sonificationMode + 1) % SONIFICATION_MODE_COUNT;
+      requestStudyRedraw();
+    } else {
+      STUDY.plotLayoutIndex = 9;
+      STUDY.revise();
+    }
   });
 
   // The 11 default 3D-model presets used to be registered via a loop
