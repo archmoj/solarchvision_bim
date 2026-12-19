@@ -2299,31 +2299,105 @@ public void build_allActions() {
     exportTopojson();
   });
 
-  // One combined command rather than ten separate ones - all 5 modes
-  // (sonification.pde's own SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/
-  // _CHORD/_OVERLAID/_OVERLAPPED), in both formats (exportSonificationMidi.pde's
-  // own Standard MIDI Files for playback, exportSonificationMusicXML.
-  // pde's own MusicXML scores for real engraved sheet music), are
-  // cheap to write and someone comparing them would otherwise have to
-  // run the export ten times anyway, so a single action writes all
-  // ten files in one go. No longer "...MIDI: Well-Tempered
-  // Variations" (this command's own name until MusicXML was added) -
-  // it isn't MIDI-only anymore, so the qualifier was dropped rather
-  // than left stale. exportSonificationMidi(int)/
-  // exportSonificationMusicXML(int) themselves are unchanged and still
-  // each take any one mode on their own, for any other caller that
-  // only wants one file in one format.
+  // One combined command rather than fifteen separate ones - all 5
+  // modes (sonification.pde's own SONIFICATION_MODE_ABSOLUTE/
+  // _NORMALIZED/_CHORD/_OVERLAID/_OVERLAPPED), in three outputs now
+  // (exportSonificationMidi.pde's own Standard MIDI Files for
+  // playback, exportSonificationMusicXML.pde's own MusicXML scores for
+  // real engraved sheet music, and - new - a PNG of that mode's own
+  // piano-roll/hourly-chart panel, embedded as the MusicXML's own
+  // title-page <credit-image> so the printed score carries a picture
+  // of the very data it's made from) are cheap to produce and someone
+  // comparing them would otherwise have to run this five times by hand
+  // (switching view/mode each time) anyway, so a single action
+  // produces every file in one go.
+  //
+  // Unlike the .mid/.musicxml writes, the PNG can't be captured
+  // synchronously in this same Java callback: "Save PNG Time Graph"
+  // (STUDY.record_PNG, below) only sets a flag that STUDY's own next
+  // real draw() actually renders and saves (lastSavedStudyPNG's own
+  // doc comment, saveImage.pde, has the full reasoning) - there's no
+  // way to request a capture and read back its result within one
+  // synchronous call the way every other piece of this feature works.
+  // So this action queues a script-like sequence instead
+  // (queuePendingScriptLines()/pendingScriptLines, runScript.pde - the
+  // exact mechanism every "=======" divider already uses in this
+  // app's own .svs test scripts to force a real frame boundary)
+  // rather than looping in Java: one view-layout switch, then, per
+  // mode, a "request this mode's capture" step and (one frame later) a
+  // "read back the capture and write this mode's files" step, each
+  // pair separated by its own divider so the capture genuinely has a
+  // frame to render+save in before anything tries to read it.
+  //
+  // plotLayoutIndex/sonificationMode are set directly here (not via
+  // "Sonification Piano-Roll and Hourly Climate/Weather Plots", whose
+  // own comment above explains it delegates to "Next Sonification
+  // Visualization Mode" instead of switching layout when already on
+  // Layout 9 - exactly the ambiguity a fixed starting mode needs to
+  // avoid) - a plain field write, same as every other "Layout N"
+  // action's own body.
+  //
+  // "Export Sonification Finish Mode Step" (below) is the read-the-
+  // result half of each per-mode pair - parameterless, always acting
+  // on whatever STUDY.sonificationMode currently is, which by the time
+  // it runs (one frame after its own "Save PNG Time Graph") is
+  // guaranteed to be exactly the mode that frame just rendered and
+  // captured.
   putAction("Export Sonification > Well-Tempered Variations", () -> {
-    exportSonificationMidi(SONIFICATION_MODE_ABSOLUTE);
-    exportSonificationMidi(SONIFICATION_MODE_NORMALIZED);
-    exportSonificationMidi(SONIFICATION_MODE_CHORD);
-    exportSonificationMidi(SONIFICATION_MODE_OVERLAID);
-    exportSonificationMidi(SONIFICATION_MODE_OVERLAPPED);
-    exportSonificationMusicXML(SONIFICATION_MODE_ABSOLUTE);
-    exportSonificationMusicXML(SONIFICATION_MODE_NORMALIZED);
-    exportSonificationMusicXML(SONIFICATION_MODE_CHORD);
-    exportSonificationMusicXML(SONIFICATION_MODE_OVERLAID);
-    exportSonificationMusicXML(SONIFICATION_MODE_OVERLAPPED);
+    STUDY.plotLayoutIndex = 9;
+    STUDY.sonificationMode = SONIFICATION_MODE_ABSOLUTE;
+    STUDY.revise();
+
+    ArrayList<String> lines = new ArrayList<String>();
+    lines.add("Display All Viewports");
+    lines.add("=======");
+
+    for (int mode = 0; mode < SONIFICATION_MODE_COUNT; mode++) {
+      if (mode > 0) lines.add("Next Sonification Visualization Mode");
+      lines.add("Save PNG Time Graph");
+      lines.add("=======");
+      lines.add("Export Sonification Finish Mode Step");
+      if (mode < SONIFICATION_MODE_COUNT - 1) lines.add("=======");
+    }
+
+    queuePendingScriptLines(lines.toArray(new String[0]));
+  });
+
+  // The read-the-result half of "Export Sonification > Well-Tempered
+  // Variations" above - see its own comment for why this has to be a
+  // separate, later-queued step rather than something that action can
+  // do synchronously. No menu row of its own, same as "Next/Previous
+  // Sonification Visualization Mode" - purely an internal step of that
+  // one command's own queued sequence, not something a person would
+  // run on its own (running it without that sequence's own preceding
+  // "Save PNG Time Graph" and frame divider would just reuse whatever
+  // lastSavedStudyPNG already held from an earlier, unrelated capture,
+  // or null if none has run yet this session).
+  putAction("Export Sonification Finish Mode Step", () -> {
+    int mode = STUDY.sonificationMode;
+    String headerImageFilename = sonificationHeaderPngFilename(mode);
+    exportSonificationMidi(mode);
+    exportSonificationMusicXML(mode, headerImageFilename);
+
+    // On the LAST mode only (Overlapped, SONIFICATION_MODE_COUNT-1):
+    // every "Save PNG Time Graph" in this sequence briefly bumps
+    // STUDY.ImageScale to 2 for its own capture frame
+    // (updateImageScale(), viewport2D.pde), which already calls
+    // reviseAll() itself - "only when we need to redraw these due to
+    // gl context lost" (reviseAll()'s own comment, globalFunctions.pde)
+    // - the moment ImageScale changes. But ImageScale only ever drops
+    // back to 1 (triggering that same reviseAll()) on a LATER frame
+    // where updateImageScale() runs again with record_PNG already
+    // false - and for every mode but this last one, this sequence's
+    // own very next step re-sets record_PNG=true for the NEXT mode's
+    // capture before that ever happens, so ImageScale simply stays at
+    // 2 the whole time (2->2, no transition, no reviseAll() call).
+    // After this last mode, nothing in this sequence calls
+    // STUDY.revise() again, so that final 2->1 transition - and the gl-
+    // context-restoring reviseAll() that comes with it - would never
+    // actually run on its own. Calling it directly here, once, is the
+    // explicit equivalent of that missing final transition.
+    if (mode == SONIFICATION_MODE_COUNT - 1) reviseAll();
   });
 
   // No-arg default (today's UTC date, hourly, station position) - see
@@ -22856,6 +22930,26 @@ public String sonificationFirstDayStamp (float firstDayGenericIndex, int dataSou
   return stamp;
 }
 
+// Shared file-name stem (Folder_Export's own path, no extension) for
+// this mode's own sonification exports - exportSonificationMidi()/
+// exportSonificationMusicXML() below each just append their own
+// extension (.mid/.musicxml) to it, and sonificationHeaderPngFilename()
+// (exportSonificationMusicXML.pde) reuses this exact same stem for its
+// own renamed copy of the piano-roll screenshot (.png) - so the three
+// files belonging to one mode's own export always share one name up to
+// the extension, instead of each independently rebuilding (and
+// potentially drifting from) the same tag list. Reads live STUDY/
+// currentDataSource/STATION/TIME/CurrentLayer_descriptions state
+// directly, same as exportSonificationMidi()/exportSonificationMusicXML()
+// themselves already do - not unit-tested directly for that reason
+// (sonificationGatherNormals()'s own comment above explains the same
+// split).
+public String sonificationExportFilenameStem (int mode) {
+  String firstDayStamp = sonificationFirstDayStamp(STUDY.startDay * STUDY.dayIncrement + 286 + TIME.beginDay, currentDataSource, TIME.year);
+  return Folder_Export + "/" + ProjectName + "_" + databaseString[currentDataSource] + "_" + STATION.getCity() + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + sonificationModeName(mode)
+    + "_from_" + firstDayStamp + "_days" + STUDY.startDay + "-" + STUDY.endDay + "_step" + nf(STUDY.dayIncrement, 0, 1) + "_merged" + STUDY.daysMergedCount;
+}
+
 // Writes one Standard MIDI File (type 1 - one tempo track plus one note
 // track, MidiSystem's own numbering) to Folder_Export, named after the
 // project and the currently selected layer - same folder
@@ -22995,10 +23089,11 @@ public void exportSonificationMidi (int mode) {
   // calendar day that range starts on - "days0-12" alone means nothing
   // without still having the project open to know what STUDY.
   // dayIncrement/TIME.beginDay were at export time, so the real first
-  // day is folded straight into the filename instead.
-  String firstDayStamp = sonificationFirstDayStamp(STUDY.startDay * STUDY.dayIncrement + 286 + TIME.beginDay, currentDataSource, TIME.year);
-  String midiFilename = Folder_Export + "/" + ProjectName + "_" + databaseString[currentDataSource] + "_" + STATION.getCity() + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + sonificationModeName(mode)
-    + "_from_" + firstDayStamp + "_days" + STUDY.startDay + "-" + STUDY.endDay + "_step" + nf(STUDY.dayIncrement, 0, 1) + "_merged" + STUDY.daysMergedCount + ".mid";
+  // day is folded straight into the filename instead. The stem itself
+  // (everything but this ".mid") is shared with exportSonificationMusicXML()'s
+  // own .musicxml and sonificationHeaderPngFilename()'s own .png for the
+  // exact same mode/export - sonificationExportFilenameStem() above.
+  String midiFilename = sonificationExportFilenameStem(mode) + ".mid";
   try {
     javax.sound.midi.MidiSystem.write(sequence, 1, new File(midiFilename));
     // Same "\nFile created:<path>" wording exportTopojson()/exportKml()
@@ -23098,6 +23193,68 @@ public String sonificationMusicXMLNoteElement (int midiPitch, int duration, Stri
   return xml.toString();
 }
 
+// Copies lastSavedStudyPNG (saveImage.pde - the path "Save PNG Time
+// Graph" most recently actually wrote, set by viewport2D.pde's own
+// endFrame() hook) into Folder_Export under this mode's own
+// sonificationExportFilenameStem() (exportSonificationMidi.pde), so the
+// screenshot ends up sitting right next to that mode's own .mid/
+// .musicxml under an obviously-matching name, rather than staying
+// under "Save PNG Time Graph"'s own generic, counter-based name buried
+// in Folder_Export/screenshots/<RunStamp>/. The original screenshot is
+// left in place, not moved or renamed - "Save PNG Time Graph" is a
+// general, pre-existing feature with its own established naming and
+// organization, and this is a copy for this export's own purposes
+// only. Returns the copy's own bare filename (no directory) - every
+// one of a mode's three files (.mid/.musicxml/.png) lands in this same
+// Folder_Export, so a bare name is everything a <credit-image
+// source="..."> (sonificationMusicXMLCreditImage() below) needs to
+// resolve it - or null if lastSavedStudyPNG is itself null (no
+// screenshot has actually been saved yet this session - a caller
+// building a header without first running the capture sequence, or a
+// capture that silently failed) or the copy itself fails for any
+// reason, so a missing or failed screenshot degrades this export to a
+// plain, headerless score rather than aborting it outright.
+public String sonificationHeaderPngFilename (int mode) {
+  if (lastSavedStudyPNG == null) return null;
+
+  String destinationPath = sonificationExportFilenameStem(mode) + ".png";
+  try {
+    java.nio.file.Files.copy(
+      java.nio.file.Paths.get(lastSavedStudyPNG),
+      java.nio.file.Paths.get(destinationPath),
+      java.nio.file.StandardCopyOption.REPLACE_EXISTING
+    );
+  } catch (java.io.IOException e) {
+    return null;
+  }
+
+  return new File(destinationPath).getName();
+}
+
+// One <credit> block placing headerImageFilename (a bare filename -
+// sonificationHeaderPngFilename() below's own return value - resolved
+// relative to the .musicxml file sitting right next to it in
+// Folder_Export, so a bare name is all a notation program needs) atop
+// the score's first page, as a plain external reference rather than
+// embedded bytes - MusicXML has no element for embedding an image's
+// own data inline, only <credit-image>'s "source" attribute, which
+// points at a sibling file (this format's own header-image comment,
+// above, explains why). default-x/default-y/width are a plain,
+// workable default (top-left of the page, wide enough to read, in
+// tenths of a staff space - MusicXML's own page-layout unit) for a
+// title-page graphic above the first system; not tied to the image's
+// own real pixel dimensions, since MusicXML doesn't carry those and a
+// notation program scales to fit regardless. Returns "" (nothing
+// spliced into the document) for a null/empty headerImageFilename, so
+// a caller with no header image gets the exact same plain score this
+// export always wrote before this parameter existed.
+public String sonificationMusicXMLCreditImage (String headerImageFilename) {
+  if (headerImageFilename == null || headerImageFilename.isEmpty()) return "";
+  return "  <credit page=\"1\">\n"
+    + "    <credit-image source=\"" + headerImageFilename + "\" default-x=\"20\" default-y=\"1650\" valign=\"top\" halign=\"left\" width=\"700\"/>\n"
+    + "  </credit>\n";
+}
+
 // One column's own <measure> - Chord mode writes its laneOrder.length
 // (3) pitches as one simultaneous whole-note chord, first note plain
 // then the rest marked <chord/>; every other mode writes
@@ -23154,6 +23311,15 @@ public String sonificationMusicXMLMeasure (int measureNumber, int[] pitches, int
   return xml.toString();
 }
 
+// Single-mode convenience overload - no header image, for any caller
+// that just wants one plain .musicxml file in one format (the exact
+// promise actions.pde's own comment on the combined export action
+// makes about exportSonificationMidi(int)/exportSonificationMusicXML(int)
+// staying usable on their own).
+public void exportSonificationMusicXML (int mode) {
+  exportSonificationMusicXML(mode, null);
+}
+
 // Writes one MusicXML score (score-partwise, the same part-per-
 // instrument document shape every notation program reads) to
 // Folder_Export, named exactly like exportSonificationMidi()'s own
@@ -23172,8 +23338,13 @@ public String sonificationMusicXMLMeasure (int measureNumber, int[] pitches, int
 // STUDY.sonificationMode visualization toggle (viewport2D.pde), since
 // "Export Sonification > Well-Tempered Variations" (actions.pde) calls
 // this once per mode in the same run that also calls
-// exportSonificationMidi() once per mode.
-public void exportSonificationMusicXML (int mode) {
+// exportSonificationMidi() once per mode. headerImageFilename (a bare
+// filename, expected to already sit in this same Folder_Export - see
+// sonificationHeaderPngFilename() below) is spliced in as a <credit-
+// image> on the score's first page (sonificationMusicXMLCreditImage()
+// above) when given, or left out entirely (plain score, this export's
+// original behavior) when null/empty.
+public void exportSonificationMusicXML (int mode, String headerImageFilename) {
   isFileOperationInProgress = true;
 
   LAYER currentLayer = allLayers[currentLayerId];
@@ -23202,9 +23373,14 @@ public void exportSonificationMusicXML (int mode) {
     measures.append(sonificationMusicXMLMeasure(1, new int[0], mode, divisions, true));
   }
 
+  // <credit> (if any) comes before <part-list> - score-partwise's own
+  // element order (work?/movement-number?/movement-title?/
+  // identification?/defaults?/credit*/part-list/part*) puts every
+  // page-level credit ahead of the part list, not inside or after it.
   String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
     + "<!DOCTYPE score-partwise PUBLIC \"-//Recordare//DTD MusicXML 3.1 Partwise//EN\" \"http://www.musicxml.org/dtds/partwise.dtd\">\n"
     + "<score-partwise version=\"3.1\">\n"
+    + sonificationMusicXMLCreditImage(headerImageFilename)
     + "  <part-list>\n"
     + "    <score-part id=\"P1\">\n"
     + "      <part-name>Sonification</part-name>\n"
@@ -23215,13 +23391,12 @@ public void exportSonificationMusicXML (int mode) {
     + "  </part>\n"
     + "</score-partwise>\n";
 
-  // Same filename convention as exportSonificationMidi.pde's own
-  // midiFilename (its own "_from<stamp>" tag included), just .musicxml
-  // instead of .mid - see that file's own comment for why every one of
-  // these tags is in there.
-  String firstDayStamp = sonificationFirstDayStamp(STUDY.startDay * STUDY.dayIncrement + 286 + TIME.beginDay, currentDataSource, TIME.year);
-  String musicXMLFilename = Folder_Export + "/" + ProjectName + "_" + databaseString[currentDataSource] + "_" + STATION.getCity() + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + sonificationModeName(mode)
-    + "_from_" + firstDayStamp + "_days" + STUDY.startDay + "-" + STUDY.endDay + "_step" + nf(STUDY.dayIncrement, 0, 1) + "_merged" + STUDY.daysMergedCount + ".musicxml";
+  // Same filename stem as exportSonificationMidi.pde's own midiFilename
+  // (its own "_from<stamp>" tag included, and the same stem
+  // sonificationHeaderPngFilename() below reuses for headerImageFilename
+  // itself) - sonificationExportFilenameStem() (exportSonificationMidi.pde),
+  // just .musicxml instead of .mid.
+  String musicXMLFilename = sonificationExportFilenameStem(mode) + ".musicxml";
 
   PrintWriter musicXMLOutput = createWriter(musicXMLFilename);
   musicXMLOutput.print(xml);
@@ -80466,6 +80641,24 @@ String ScreenShotType = ".jpg";
 
 int SavedScreenShots = 0;
 
+// The path "Save PNG Time Graph" (STUDY.record_PNG, actions.pde) most
+// recently actually wrote, set by STUDY.endFrame() (viewport2D.pde)
+// right after its own this.graphics.save(myFile) call - that save
+// happens on a LATER draw() frame than whatever script line set
+// record_PNG=true (STUDY.record_PNG's own comment there explains why),
+// so a caller that needs the exact file just saved (sonificationFinish
+// ModeStep(), exportSonificationMidi.pde - the only caller so far) has
+// no other way to learn it: MAKE_Filename()/createStamp() depend on the
+// live SavedScreenShots counter and STATION/TIME state at save time,
+// not anything knowable in advance. A plain global, not a STUDY field,
+// since callers outside viewport2D.pde need to read it too - same
+// "global rather than a class field" choice pendingScriptLines
+// (runScript.pde) already makes for its own cross-file state. Generic
+// on purpose (not named for sonification) - any other future feature
+// that needs "whatever Study PNG was just saved" can reuse this same
+// hook rather than each adding its own.
+String lastSavedStudyPNG = null;
+
 public String createStamp (int increment, String CLASS_STAMP) {
 
   SavedScreenShots += increment;
@@ -128639,6 +128832,13 @@ class STUDY {
         String myFile = MAKE_Filename(createStamp(1, CLASS_STAMP)) + ext;
         this.graphics.save(myFile);
         println("File created:" + myFile);
+
+        // record_PNG is still true here (it isn't reset to false until
+        // further down) - checking it directly tells "this particular
+        // save" apart from a same-block JPG/TIFF/BMP one, so
+        // lastSavedStudyPNG (saveImage.pde) only ever points at an
+        // actual .png.
+        if (this.record_PNG) lastSavedStudyPNG = myFile;
       }
 
       imageMode(CORNER);
