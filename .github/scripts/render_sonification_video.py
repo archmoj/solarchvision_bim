@@ -1,0 +1,341 @@
+#!/usr/bin/env python3
+"""Renders one sonification mode's .mid/.musicxml/.png trio (render_
+sonification_export.py's own output, one mode's worth) into a narrated
+.mp4: a top banner showing that mode's own exported header PNG with a
+sweeping green playhead, and a bottom panel showing MuseScore's own
+rendered score pages with a red note-cursor and a highlighted system
+band, muxed with the score's own rendered audio.
+
+A cleaned-up, parametrized rewrite of the uploaded working prototype's
+own gen_frames2.py (dual-panel variant - the one actually used for its
+shipped sample video, confirmed by matching ffprobe's 1080x1848
+resolution against ref_h+score_h for that sample's own files, not the
+single-panel gen_frames.py): same per-segment pixel-position math off
+MuseScore's own sposXML/mposXML element data, same red-cursor/yellow-
+band/green-playhead drawing, same rawvideo-into-ffmpeg pipe - but taking
+its inputs as CLI arguments instead of hardcoded constants (MEDIA =
+"media.json", reading ref_image.png/video_noaudio2.mp4 from the current
+directory), so one invocation covers any city/mode rather than needing
+its own copy edited per run, and muxing the rendered audio in itself
+rather than leaving that as a separate manual step.
+
+Two fixes over the prototype, both found by actually running this
+pipeline end to end against the user's own uploaded sample files rather
+than assuming the prototype's own numbers still hold elsewhere:
+
+  - STEP (seconds per spos/mpos segment) is no longer a hardcoded
+    constant. The prototype's own STEP = 0.125 is commented "verified
+    from MIDI" - true only for the one mode/tempo combination it was
+    measured against (confirmed directly: a test render of the SAME
+    score.musicxml the prototype shipped, through this same mscore3
+    CLI, produced a WAV 2x longer than the prototype's own shipped
+    audio.wav - so a second rendering pass, on a different machine/
+    MuseScore config/default-tempo, does not reliably reproduce
+    0.125s/segment even for the exact same score). Overlapped mode also
+    has a different per-column step count (4) than every other mode
+    (8), which 0.125 was never measured against at all. This script
+    instead derives STEP from the ACTUAL rendered audio.wav's own real
+    duration (ffprobe) divided by the segment count MuseScore's own
+    sposXML actually produced for THIS run - correct by construction,
+    regardless of tempo, mode, or MuseScore version/config.
+
+  - Score page images come from mscore3's own direct "-o out.png" page
+    export, NOT from media.json's own embedded "pngs" array. Confirmed
+    directly (three separate runs, and with/without this feature's own
+    <credit-image> header present either way) that mscore3 3.2.3's
+    --score-media JSON serializes page index 0's own PNG with a
+    corrupted IDAT stream every single time ("libpng error: IDAT:
+    invalid code -- missing end-of-block" / Pillow's own "broken data
+    stream when reading image file") while every other page's embedded
+    PNG, and ALL pages via the ordinary "-o out.png" direct-export path
+    (mscore3 SCORE.musicxml -o PAGE_PNG_PREFIX.png, producing
+    PAGE_PNG_PREFIX-01.png, -02.png, ... one file per page, zero-
+    padded, confirmed reliably decodable every time), come out fine -
+    an mscore3 bug specific to --score-media's own page-0 serialization,
+    not anything in this feature's own MusicXML output. media.json is
+    still used for its sposXML/mposXML cursor-position data (unaffected
+    by this bug) - only the page images themselves are sourced
+    elsewhere. See this directory's own naefs-sonification-video.yml
+    step comments for the exact two mscore3 invocations this implies.
+
+Usage:
+  render_sonification_video.py MEDIA_JSON PAGE_PNG_GLOB REF_IMAGE AUDIO_WAV OUT_MP4
+
+  MEDIA_JSON     mscore3 --score-media output for this mode's own
+                 .musicxml (--score-media writes its JSON to stdout, not
+                 to any -o file) - used here for its sposXML/mposXML
+                 cursor-position data only, not its own "pngs".
+  PAGE_PNG_GLOB  Glob pattern (e.g. "/tmp/pages/score-*.png") matching
+                 this mode's own page images, produced separately via
+                 mscore3 SCORE.musicxml -o PREFIX.png (see this script's
+                 own module docstring for why media.json's own "pngs"
+                 aren't used instead). Sorted lexically, which matches
+                 mscore3's own zero-padded page numbering.
+  REF_IMAGE      This mode's own exported header PNG (the same PNG
+                 embedded in the .musicxml's <credit-image>,
+                 sonificationHeaderPngFilename()/
+                 exportSonificationMusicXML.pde) - the banner image.
+  AUDIO_WAV      This mode's own rendered audio (mscore3 SCORE.musicxml
+                 -o AUDIO_WAV - see the same workflow comment).
+  OUT_MP4        Where to write the final, audio-muxed video.
+"""
+import argparse
+import base64
+import glob
+import json
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+
+import cv2
+import numpy as np
+
+FPS = 30
+TARGET_W = 1080
+RED = (0, 0, 230)
+YELLOW = (0, 230, 255)
+GREEN = (0, 200, 0)
+
+# Scaled pixel x (at TARGET_W=1080) where the piano-roll's own plot data
+# begins, past its piano-key/axis labels - a fixed property of how
+# plotMusicSheet() (viewport2D.pde) lays out every mode's own header PNG
+# capture, not something that varies by mode, city, or forecast data, so
+# it stays a constant here exactly as it was in the prototype this
+# script is based on (gen_frames2.py's own identical comment).
+PLOT_START_X = 152.887
+
+
+def load_media_json(path):
+    """mscore3's own --score-media JSON can embed raw control characters
+    inside its base64 payload strings (confirmed directly against a real
+    export - Python's default strict JSON parser rejects it with
+    "Invalid control character"), so this always parses with strict=
+    False rather than assuming a plain json.load() will work."""
+    with open(path, "r", encoding="utf-8") as f:
+        return json.loads(f.read(), strict=False)
+
+
+def parse_elements(xml_str):
+    root = ET.fromstring(xml_str)
+    els = []
+    for el in root.find("elements"):
+        els.append({
+            "id": int(el.get("id")),
+            "x": float(el.get("x")),
+            "y": float(el.get("y")),
+            "sx": float(el.get("sx")),
+            "sy": float(el.get("sy")),
+            "page": int(el.get("page")),
+        })
+    els.sort(key=lambda e: e["id"])
+    return els
+
+
+def ffprobe_duration_seconds(path):
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=noprint_wrappers=1:nokey=1", path],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    return float(out)
+
+
+def composite_on_white(img):
+    if img.shape[2] == 4:
+        bgr = img[:, :, :3].astype(np.float32)
+        alpha = (img[:, :, 3:4].astype(np.float32)) / 255.0
+        white = np.full_like(bgr, 255.0)
+        img = (bgr * alpha + white * (1.0 - alpha)).astype(np.uint8)
+    return img
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("media_json")
+    parser.add_argument("page_png_glob")
+    parser.add_argument("ref_image")
+    parser.add_argument("audio_wav")
+    parser.add_argument("out_mp4")
+    args = parser.parse_args()
+
+    print(f"loading {args.media_json}...", flush=True)
+    d = load_media_json(args.media_json)
+
+    spos_xml = base64.b64decode(d["sposXML"]).decode("utf-8")
+    mpos_xml = base64.b64decode(d["mposXML"]).decode("utf-8")
+    spos = parse_elements(spos_xml)
+    mpos = parse_elements(mpos_xml)
+
+    n_segments = len(spos)
+    if n_segments < 2:
+        print(f"error: only {n_segments} segment(s) in {args.media_json} - nothing to animate", file=sys.stderr)
+        sys.exit(1)
+
+    # STEP derived from the real rendered audio, not assumed - see this
+    # module's own docstring for why.
+    audio_duration = ffprobe_duration_seconds(args.audio_wav)
+    step = audio_duration / n_segments
+    duration = n_segments * step
+    print(f"segments={n_segments} audio_duration={audio_duration:.3f}s -> step={step:.4f}s/segment", flush=True)
+
+    page_paths = sorted(glob.glob(args.page_png_glob))
+    if not page_paths:
+        print(f"error: no page images matched {args.page_png_glob!r}", file=sys.stderr)
+        sys.exit(1)
+    n_pages = len(page_paths)
+    print(f"decoding {n_pages} pages from {args.page_png_glob}...", flush=True)
+
+    # Page size comes from the first page image's own real pixel
+    # dimensions, not from media.json's own "svgs" width/height text -
+    # this script's own module docstring explains why page images are
+    # sourced from the direct "-o out.png" export rather than
+    # media.json's own (page-0-corrupted) "pngs" array; the "svgs"
+    # dimensions aren't needed once the real page images are in hand.
+    first_page_raw = cv2.imread(page_paths[0], cv2.IMREAD_UNCHANGED)
+    if first_page_raw is None:
+        print(f"error: could not decode {page_paths[0]}", file=sys.stderr)
+        sys.exit(1)
+    svg_h0, svg_w0 = first_page_raw.shape[:2]
+
+    score_h = int(round(TARGET_W * svg_h0 / svg_w0))
+    if score_h % 2 == 1:
+        score_h += 1
+    print(f"page size: {svg_w0}x{svg_h0} -> score panel {TARGET_W}x{score_h}", flush=True)
+
+    sx_scale = TARGET_W / svg_w0
+    sy_scale = score_h / svg_h0
+
+    def to_px(e):
+        return (e["x"] / 10.0) * sx_scale, (e["y"] / 10.0) * sy_scale
+
+    pages_scaled = []
+    for path in page_paths:
+        img_raw = cv2.imread(path, cv2.IMREAD_UNCHANGED)
+        if img_raw is None:
+            print(f"error: could not decode {path}", file=sys.stderr)
+            sys.exit(1)
+        img = composite_on_white(img_raw)
+        img_small = cv2.resize(img, (TARGET_W, score_h), interpolation=cv2.INTER_AREA)
+        pages_scaled.append(img_small)
+
+    systems = []
+    seen = {}
+    for e in mpos:
+        key = (e["page"], round(e["y"]))
+        if key not in seen:
+            seen[key] = len(systems)
+            systems.append({"page": e["page"], "y": e["y"]})
+
+    page_system_ys = {}
+    for s in systems:
+        page_system_ys.setdefault(s["page"], []).append(s["y"])
+    for p in page_system_ys:
+        page_system_ys[p].sort()
+
+    def band_for(page, y_raw):
+        ys = page_system_ys[page]
+        idx = min(range(len(ys)), key=lambda i: abs(ys[i] - y_raw))
+        y_top_raw = ys[idx]
+        y_top_px = (y_top_raw / 10.0) * sy_scale
+        if idx + 1 < len(ys):
+            y_bot_px = (ys[idx + 1] / 10.0) * sy_scale
+        else:
+            y_bot_px = score_h
+        margin = (y_bot_px - y_top_px) * 0.15
+        y_top_px = max(0, y_top_px - margin)
+        return y_top_px, y_bot_px
+
+    seg_px = [to_px(e) for e in spos]
+    seg_page = [e["page"] for e in spos]
+    seg_band = [band_for(e["page"], e["y"]) for e in spos]
+
+    ref_img_raw = composite_on_white(cv2.imread(args.ref_image, cv2.IMREAD_UNCHANGED))
+    ref_h0, ref_w0 = ref_img_raw.shape[:2]
+    ref_h = int(round(TARGET_W * ref_h0 / ref_w0))
+    if ref_h % 2 == 1:
+        ref_h += 1
+    ref_img = cv2.resize(ref_img_raw, (TARGET_W, ref_h), interpolation=cv2.INTER_AREA)
+
+    total_h = ref_h + score_h
+    print(f"reference banner {TARGET_W}x{ref_h}, total frame {TARGET_W}x{total_h}", flush=True)
+
+    n_frames = int(np.ceil(duration * FPS))
+    print(f"rendering {n_frames} frames...", flush=True)
+
+    silent_mp4 = args.out_mp4 + ".silent.mp4"
+    ffmpeg_encode_cmd = [
+        "ffmpeg", "-y", "-f", "rawvideo", "-vcodec", "rawvideo",
+        "-s", f"{TARGET_W}x{total_h}", "-pix_fmt", "bgr24", "-r", str(FPS),
+        "-i", "-", "-an", "-vcodec", "libx264", "-pix_fmt", "yuv420p",
+        "-preset", "veryfast", "-crf", "20", silent_mp4,
+    ]
+    proc = subprocess.Popen(ffmpeg_encode_cmd, stdin=subprocess.PIPE)
+
+    for f in range(n_frames):
+        t = f / FPS
+        idx = int(t // step)
+        if idx >= n_segments - 1:
+            idx = n_segments - 2
+        frac = (t - idx * step) / step
+        a_page, b_page = seg_page[idx], seg_page[idx + 1]
+        ax, ay = seg_px[idx]
+        bx, by = seg_px[idx + 1]
+        same_row = (a_page == b_page) and (abs(ay - by) < 10)
+        if same_row:
+            cx = ax + (bx - ax) * frac
+            cur_page = a_page
+            band = seg_band[idx]
+        else:
+            cx = bx
+            cur_page = b_page
+            band = seg_band[idx + 1]
+
+        frame = np.empty((total_h, TARGET_W, 3), dtype=np.uint8)
+
+        top = ref_img.copy()
+        gx = int(round(PLOT_START_X + (TARGET_W - 1 - PLOT_START_X) * (min(t, duration) / duration)))
+        gx = max(0, min(gx, TARGET_W - 1))
+        cv2.line(top, (gx, 0), (gx, ref_h), GREEN, 3, cv2.LINE_AA)
+        frame[0:ref_h, :, :] = top
+
+        bottom = pages_scaled[cur_page].copy()
+        y0, y1 = int(band[0]), int(band[1])
+        y0 = max(0, min(y0, score_h - 1))
+        y1 = max(y0 + 1, min(y1, score_h))
+        overlay = bottom.copy()
+        cv2.rectangle(overlay, (0, y0), (TARGET_W, y1), YELLOW, -1)
+        cv2.addWeighted(overlay, 0.18, bottom, 0.82, 0, bottom)
+        cxi = int(round(cx))
+        cxi = max(0, min(cxi, TARGET_W - 1))
+        cv2.line(bottom, (cxi, y0), (cxi, y1), RED, 3, cv2.LINE_AA)
+        frame[ref_h:ref_h + score_h, :, :] = bottom
+
+        proc.stdin.write(frame.tobytes())
+        if f % 900 == 0:
+            print(f"frame {f}/{n_frames} t={t:.1f}s page={cur_page}", flush=True)
+
+    proc.stdin.close()
+    proc.wait()
+    if proc.returncode != 0:
+        print(f"error: ffmpeg frame encode exited {proc.returncode}", file=sys.stderr)
+        sys.exit(1)
+    print(f"wrote silent video {silent_mp4}", flush=True)
+
+    # Mux with the real rendered audio. -shortest is a safety margin
+    # only - step was derived from this exact audio's own duration
+    # above, so video and audio should already match to within a frame,
+    # but this guards against ffmpeg's own container-level rounding
+    # ever producing a trailing silent/frozen tail either direction.
+    mux_cmd = [
+        "ffmpeg", "-y",
+        "-i", silent_mp4,
+        "-i", args.audio_wav,
+        "-c:v", "copy", "-c:a", "aac", "-shortest",
+        args.out_mp4,
+    ]
+    subprocess.run(mux_cmd, check=True)
+    print(f"done {args.out_mp4}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

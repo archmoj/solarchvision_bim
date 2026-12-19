@@ -3763,6 +3763,10 @@
       "summary": "Picks a specific CWEEDS station file by exact filename, for scripted use before Update/Use Climate Engineering.",
       "doc": "docs/other-menu-commands.md#weather-and-climate-data"
     },
+    "SetStationCity": {
+      "summary": "Sets STATION's own city name directly, for scripted use after a SetLatLon relocation.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
     "SetClimateTypicalYearFilename": {
       "summary": "Picks a specific TMY/CWEC station file by exact filename, for scripted use before Update/Use Climate Typical Year.",
       "doc": "docs/other-menu-commands.md#weather-and-climate-data"

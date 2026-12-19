@@ -2039,6 +2039,32 @@ void build_allActions() {
     STATION.setClimateEngineeringFilename(args[1]);
   });
 
+  // STATION.city (station.pde) is otherwise only ever set by clicking a
+  // station marker on the map (STATION.setCity(...), mouseClicked.pde,
+  // once per dataset's own marker-click handler) - there's no mouse to
+  // click from a script, so this is the scripted equivalent, usable
+  // after ANY SetLatLon move regardless of which dataset is active.
+  //
+  // Without this, a scripted SetLatLon to a real relocation (e.g.
+  // Montreal or Vancouver, starting from Toronto's own hardcoded
+  // startup default) correctly re-derives everything the move itself
+  // drives - STATION's lon/lat, terrain, and, for NAEFS specifically,
+  // STATION.naefsForecastFilename (findNAEFSNearestStation(),
+  // updateNAEFS.pde, gated on reloadClimateDataIfStationMovedAway()'s
+  // own "actual move" threshold - see that function's own comment) -
+  // but STATION.city itself stays whatever it was before the move,
+  // since no load/reload path for any dataset ever sets it on its own.
+  // That's invisible for most uses (city is cosmetic almost
+  // everywhere), but every sonification export filename embeds it
+  // (sonificationExportFilenameStem(), exportSonificationMidi.pde), so
+  // a script that moves to a new city and exports without also calling
+  // this would produce files correctly computed for the new location
+  // but still labelled with the old one's name.
+  putAction("SetStationCity", (args) -> {
+    if (args.length < 2) { printError("SetStationCity <name>"); return; }
+    STATION.setCity(args[1]);
+  });
+
   putAction("Update Climate Archive", () -> {
     currentDataSource = dataID_climateArchive;
 

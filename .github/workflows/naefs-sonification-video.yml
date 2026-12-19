@@ -1,0 +1,197 @@
+name: NAEFS Sonification Videos (solarchvision_bim)
+
+# Turns "Export Sonification > Well-Tempered Variations" (command/
+# commands.json) into narrated .mp4s, one per city per sonification
+# mode, using each city's own live NAEFS ensemble forecast
+# (downloadNAEFS.pde - this repo's own standalone download, separate
+# from the vendor/grib2_solarchvision multi-model XML-export pipeline
+# xml-export.yml/render_sample_building.py cover).
+#
+# Manual-dispatch only for now (no schedule, no push trigger) - this is
+# a new, not-yet-battle-tested pipeline (MuseScore 3's own CLI quirks,
+# in particular, were only found by hand - see render_sonification_
+# video.py's own module docstring), so it starts as something a person
+# runs on purpose rather than something that fires unattended and can
+# silently fail for weeks unnoticed.
+#
+# The 3 cities and their exact coordinates are xml-export.yml's own
+# render-sample-building job's matrix, copied verbatim (same station
+# list grib2_solarchvision/test/grid/XML_config.txt and this repo's own
+# input/coordinates/GRIB2.txt already agree on) - reused here purely
+# for a convenient, already-chosen set of 3 real Canadian cities, not
+# because this workflow shares any of that pipeline's own XML-export
+# machinery (NAEFS's own download is independent, downloadNAEFS.pde).
+#
+# One job PER CITY, not a city x mode matrix: all 5 sonification modes
+# for a city are produced sequentially inside that one job, from a
+# single "Export Sonification > Well-Tempered Variations" run (which
+# itself always produces all 5 modes' own files in one pass - there's
+# no way to ask it for just one mode). A 15-way fan-out was considered
+# and set aside in favor of this simpler, easier-to-debug shape (one
+# log to read per city, one artifact per city holding all 5 videos)
+# over fifteen much smaller parallel jobs.
+#
+# Forecast freshness: NAEFS_HOUR below is pinned to 00Z, and the
+# "day" input (same pattern as xml-export.yml's own identical input -
+# see that workflow's header comment for the full story) lets a manual
+# run pin which day's 00Z cycle to use. With no override, this
+# workflow defaults to YESTERDAY's 00Z cycle rather than today's -
+# mirroring xml-export.yml's own reasoning that a cycle has to be
+# several hours old to be reliably published, and a manual dispatch can
+# fire at any time of day, unlike that workflow's own fixed 09:00 UTC
+# schedule which is always safely 9h past 00Z. Pass "day" explicitly to
+# target a different (also already-published) day instead.
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: 'Day-of-month for the NAEFS 00Z cycle and the rendered scene date (UTC, same month/year as today) - leave blank to use yesterday (the default "most recent published 00Z cycle" policy)'
+        required: false
+        default: ''
+
+env:
+  # Same Processing version/cache key/install steps as xml-export.yml's
+  # own render-sample-building job (itself copied from image-tests.yml's
+  # generate-images job) - see those jobs' own comments for why 4.5.2
+  # specifically and why the portable-zip layout matters.
+  PROCESSING_VERSION: 4.5.2
+  PROCESSING_TAG: processing-1313-4.5.2
+
+jobs:
+  render-city-videos:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        city:
+          # Exact copy of xml-export.yml's own render-sample-building
+          # matrix - see this workflow's own header comment for why.
+          - { name: Toronto, lat: 43.677222, lon: -79.630556 }
+          - { name: Montreal, lat: 45.466667, lon: -73.75 }
+          - { name: Vancouver, lat: 49.195, lon: -123.181944 }
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v6
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.x'
+
+    - name: Install Python dependencies
+      run: pip install --break-system-packages opencv-python-headless numpy
+
+    - name: Cache Processing install
+      id: cache-processing
+      uses: actions/cache@v4
+      with:
+        path: ~/processing/${{ env.PROCESSING_VERSION }}
+        key: processing-${{ env.PROCESSING_VERSION }}-linux-x64
+
+    - name: Install Processing
+      if: steps.cache-processing.outputs.cache-hit != 'true'
+      run: |
+        curl -fL -o /tmp/processing.zip \
+          "https://github.com/processing/processing4/releases/download/${PROCESSING_TAG}/processing-${PROCESSING_VERSION}-linux-x64-portable.zip"
+        mkdir -p ~/processing
+        unzip -q /tmp/processing.zip -d /tmp/processing-extracted
+        mv /tmp/processing-extracted/Processing "$HOME/processing/${PROCESSING_VERSION}"
+
+    - name: Link repo directories into Processing's resolved base folder
+      run: |
+        CORE="$HOME/processing/${PROCESSING_VERSION}/lib/app/resources/core"
+        mkdir -p "$GITHUB_WORKSPACE/projects"
+        ln -sfn "$GITHUB_WORKSPACE/input" "$CORE/input"
+        ln -sfn "$GITHUB_WORKSPACE/command" "$CORE/command"
+        ln -sfn "$GITHUB_WORKSPACE/projects" "$CORE/projects"
+
+    - name: Install MuseScore 3 and audio/video tooling
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y musescore3 xvfb fluidsynth timgm6mb-soundfont ffmpeg
+
+    - name: Resolve NAEFS cycle day
+      id: naefs-day
+      run: |
+        # Default to yesterday (UTC) - see this workflow's own header
+        # comment on why a manual dispatch can't safely assume today's
+        # 00Z cycle is published yet, unlike xml-export.yml's own fixed
+        # 09:00 UTC schedule. An explicit "day" input always wins.
+        if [ -n "${{ inputs.day }}" ]; then
+          echo "day=${{ inputs.day }}" >> "$GITHUB_OUTPUT"
+        else
+          echo "day=$(date -u -d 'yesterday' +%-d)" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Export Sonification (${{ matrix.city.name }})
+      uses: nick-fields/retry@v4
+      with:
+        max_attempts: 2
+        timeout_minutes: 15
+        command: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" \
+          python3 .github/scripts/render_sonification_export.py \
+          "${{ matrix.city.name }}" "${{ matrix.city.lat }}" "${{ matrix.city.lon }}" \
+          export/${{ matrix.city.name }} "${{ steps.naefs-day.outputs.day }}"
+
+    - name: Render one video per sonification mode (${{ matrix.city.name }})
+      run: |
+        set -euo pipefail
+        CITY="${{ matrix.city.name }}"
+        EXPORT_DIR="export/$CITY"
+        WORK_DIR="work/$CITY"
+        OUT_DIR="videos/$CITY"
+        mkdir -p "$WORK_DIR" "$OUT_DIR"
+
+        # One .mid/.musicxml/.png trio per mode - group by the shared
+        # filename stem every trio comes from (sonificationExportFilenameStem(),
+        # exportSonificationMidi.pde) rather than assuming mode names/order,
+        # so this loop doesn't need updating if SONIFICATION_MODE_COUNT
+        # or any mode's own name ever changes.
+        for musicxml in "$EXPORT_DIR"/*.musicxml; do
+          stem="$(basename "$musicxml" .musicxml)"
+          png="$EXPORT_DIR/$stem.png"
+          echo "=== $stem ==="
+
+          # --score-media writes its JSON to stdout, not to any -o file
+          # (confirmed directly - an -o argument alongside --score-media
+          # is silently ignored) - captured straight into a file here.
+          # Its own "pngs" page images are NOT used below (see render_
+          # sonification_video.py's own module docstring: mscore3 3.2.3
+          # corrupts page 0's embedded PNG there every time) - only its
+          # sposXML/mposXML cursor-position data is read.
+          xvfb-run --auto-servernum mscore3 "$musicxml" --score-media \
+            > "$WORK_DIR/$stem.media.json" 2> "$WORK_DIR/$stem.mscore-media.log" || true
+
+          # Page images instead come from mscore3's own direct page
+          # export, which doesn't hit that bug - one PNG per page,
+          # zero-padded ("$stem-01.png", "$stem-02.png", ...).
+          xvfb-run --auto-servernum mscore3 "$musicxml" -o "$WORK_DIR/$stem.png" \
+            > "$WORK_DIR/$stem.pages.log" 2>&1 || true
+
+          # Rendered audio - same score, direct WAV export.
+          xvfb-run --auto-servernum mscore3 "$musicxml" -o "$WORK_DIR/$stem.wav" \
+            > "$WORK_DIR/$stem.audio.log" 2>&1 || true
+
+          python3 .github/scripts/render_sonification_video.py \
+            "$WORK_DIR/$stem.media.json" \
+            "$WORK_DIR/$stem-*.png" \
+            "$png" \
+            "$WORK_DIR/$stem.wav" \
+            "$OUT_DIR/$stem.mp4"
+        done
+
+    - name: Upload Videos (${{ matrix.city.name }})
+      uses: actions/upload-artifact@v6
+      with:
+        name: naefs-sonification-videos-${{ matrix.city.name }}
+        path: videos/${{ matrix.city.name }}/*.mp4
+        if-no-files-found: error
+        retention-days: 14

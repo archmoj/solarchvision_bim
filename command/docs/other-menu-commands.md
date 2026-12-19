@@ -460,6 +460,14 @@ around.
     `SetClimateTypicalYearFilename CAN_ON_Toronto.716240_CWEC`. Run
     before `Update Climate Typical Year`/`Use Climate Typical Year`
     above
+-   `SetStationCity <name>`: same gap again, one level more general -
+    STATION's own city name isn't re-derived by any dataset's load/
+    reload path, including a scripted `SetLatLon` move to a real new
+    location, so a script that relocates and then exports (sonification
+    filenames embed the city, `Export Sonification > Well-Tempered
+    Variations`) needs this to avoid labelling the new location's files
+    with the old one's name, e.g. `SetStationCity Montreal`. Run any
+    time after `SetLatLon`, before whatever reads `STATION`'s city next
 -   `Load Terrain Mesh`, `Load Terrain Texture`, `Load Troposphere`
 -   `Use Climate Typical Year`, `Use Climate Engineering`,
     `Use Climate Archive`, `Use Ensemble Observation`,
