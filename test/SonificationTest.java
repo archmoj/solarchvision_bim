@@ -137,16 +137,17 @@ class SonificationTest {
   }
 
   @Test
-  void modeConstants_areThreeDistinctValuesZeroToTwo () {
-    assertEquals(3, app.SONIFICATION_MODE_COUNT);
-    int[] modes = {app.SONIFICATION_MODE_ABSOLUTE, app.SONIFICATION_MODE_NORMALIZED, app.SONIFICATION_MODE_CHORD};
-    assertArrayEquals(new int[]{0, 1, 2}, modes);
+  void modeConstants_areFourDistinctValuesZeroToThree () {
+    assertEquals(4, app.SONIFICATION_MODE_COUNT);
+    int[] modes = {app.SONIFICATION_MODE_ABSOLUTE, app.SONIFICATION_MODE_NORMALIZED, app.SONIFICATION_MODE_CHORD, app.SONIFICATION_MODE_OVERLAID};
+    assertArrayEquals(new int[]{0, 1, 2, 3}, modes);
   }
 
   @Test
-  void laneOrderForMode_absoluteAndNormalized_bothUseTheMelodySweep () {
+  void laneOrderForMode_absoluteAndNormalizedAndOverlaid_allUseTheMelodySweep () {
     assertSame(app.SONIFICATION_MELODY_LANE_ORDER, app.sonificationLaneOrderForMode(app.SONIFICATION_MODE_ABSOLUTE));
     assertSame(app.SONIFICATION_MELODY_LANE_ORDER, app.sonificationLaneOrderForMode(app.SONIFICATION_MODE_NORMALIZED));
+    assertSame(app.SONIFICATION_MELODY_LANE_ORDER, app.sonificationLaneOrderForMode(app.SONIFICATION_MODE_OVERLAID));
   }
 
   @Test
@@ -159,5 +160,14 @@ class SonificationTest {
     assertEquals("absolute", app.sonificationModeName(app.SONIFICATION_MODE_ABSOLUTE));
     assertEquals("normalized", app.sonificationModeName(app.SONIFICATION_MODE_NORMALIZED));
     assertEquals("chord", app.sonificationModeName(app.SONIFICATION_MODE_CHORD));
+    assertEquals("overlaid", app.sonificationModeName(app.SONIFICATION_MODE_OVERLAID));
+  }
+
+  @Test
+  void voicesPerStep_isOneForEveryModeButOverlaid () {
+    assertEquals(1, app.sonificationVoicesPerStep(app.SONIFICATION_MODE_ABSOLUTE));
+    assertEquals(1, app.sonificationVoicesPerStep(app.SONIFICATION_MODE_NORMALIZED));
+    assertEquals(1, app.sonificationVoicesPerStep(app.SONIFICATION_MODE_CHORD));
+    assertEquals(2, app.sonificationVoicesPerStep(app.SONIFICATION_MODE_OVERLAID));
   }
 }

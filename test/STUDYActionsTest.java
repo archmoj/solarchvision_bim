@@ -386,11 +386,11 @@ class STUDYActionsTest {
   // re-selecting "Sonification Piano-Roll and Hourly Climate/Weather
   // Plots" from the menu while already on that layout (its own comment,
   // actions.pde, explains the delegation - covered separately below). A
-  // 3-way cycle (SONIFICATION_MODE_ABSOLUTE -> _NORMALIZED -> _CHORD ->
-  // _ABSOLUTE -> ...), not a flip, since sonification.pde now has 3
-  // modes rather than 2.
+  // 4-way cycle (SONIFICATION_MODE_ABSOLUTE -> _NORMALIZED -> _CHORD ->
+  // _OVERLAID -> _ABSOLUTE -> ...), not a flip, since sonification.pde
+  // now has 4 modes rather than 2.
   @Test
-  void cyclesSonificationVisualizationModeThroughAllThreeModesAndWrapsAround () {
+  void cyclesSonificationVisualizationModeThroughAllFourModesAndWrapsAround () {
     app.STUDY.sonificationMode = app.SONIFICATION_MODE_ABSOLUTE;
 
     String hint = app.runScriptLine("Next Sonification Visualization Mode");
@@ -400,6 +400,9 @@ class STUDYActionsTest {
 
     app.runScriptLine("Next Sonification Visualization Mode");
     assertEquals(app.SONIFICATION_MODE_CHORD, app.STUDY.sonificationMode);
+
+    app.runScriptLine("Next Sonification Visualization Mode");
+    assertEquals(app.SONIFICATION_MODE_OVERLAID, app.STUDY.sonificationMode);
 
     app.runScriptLine("Next Sonification Visualization Mode");
     assertEquals(app.SONIFICATION_MODE_ABSOLUTE, app.STUDY.sonificationMode);

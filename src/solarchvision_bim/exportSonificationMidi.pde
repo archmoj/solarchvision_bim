@@ -27,7 +27,7 @@
 // Builds one column's worth of pitches (sonificationLaneOrderForMode()'s
 // own lane order for mode, sonification.pde - the 8-step up-from-Min-
 // to-Max-and-back-down melody sweep for SONIFICATION_MODE_ABSOLUTE/
-// _NORMALIZED, or the 3 simultaneous "middle" lanes for
+// _NORMALIZED/_OVERLAID, or the 3 simultaneous "middle" lanes for
 // SONIFICATION_MODE_CHORD) from this interval's own 9 NORMAL()-computed
 // stats (normals, STAT_N_* indexed, normal.pde) and the currently
 // selected layer's own chart-axis bounds (layerRangeLow/layerRangeHigh -
@@ -35,26 +35,37 @@
 // uses Option A's per-lane/per-interval pitch math (Normalized and
 // Chord are both built on it, differing only in which lanes sound and
 // whether they're swept or simultaneous - see sonification.pde's own
-// header comment); only Absolute uses Option B's single shared scale.
-// Pure - takes already-computed values, no reading of live STUDY/LAYER
-// state itself - same split sonification.pde's own functions already
-// use, so this is unit-testable the same way.
+// header comment); Absolute uses Option B's single shared scale;
+// Overlaid uses BOTH, one note each, for every step (sonification
+// VoicesPerStep() above returns 2 for it alone) - the returned array is
+// laneOrder.length * sonificationVoicesPerStep(mode) long, step s's own
+// voices sitting at indices [s*voicesPerStep, s*voicesPerStep+
+// voicesPerStep), Option B first then Option A for Overlaid
+// specifically, so a caller that only wants Overlaid's "Absolute voice"
+// can still find it at the same relative offset every step. Pure -
+// takes already-computed values, no reading of live STUDY/LAYER state
+// itself - same split sonification.pde's own functions already use, so
+// this is unit-testable the same way.
 int[] sonificationColumnPitches (float[] normals, int mode, float layerRangeLow, float layerRangeHigh) {
   int[] laneOrder = sonificationLaneOrderForMode(mode);
-  int[] pitches = new int[laneOrder.length];
+  int voicesPerStep = sonificationVoicesPerStep(mode);
+  int[] pitches = new int[laneOrder.length * voicesPerStep];
 
   float intervalMin = normals[STAT_N_Min];
   float intervalMax = normals[STAT_N_Max];
 
-  boolean useOptionA = (mode != SONIFICATION_MODE_ABSOLUTE);
-
   for (int step = 0; step < laneOrder.length; step++) {
     int lane = laneOrder[step];
     float value = normals[SONIFICATION_STAT_ORDER[lane]];
-    if (useOptionA) {
-      pitches[step] = sonifyPitchOptionA(lane, value, intervalMin, intervalMax);
+    int base = step * voicesPerStep;
+
+    if (mode == SONIFICATION_MODE_OVERLAID) {
+      pitches[base] = sonifyPitchOptionB(value, layerRangeLow, layerRangeHigh);
+      pitches[base + 1] = sonifyPitchOptionA(lane, value, intervalMin, intervalMax);
+    } else if (mode == SONIFICATION_MODE_ABSOLUTE) {
+      pitches[base] = sonifyPitchOptionB(value, layerRangeLow, layerRangeHigh);
     } else {
-      pitches[step] = sonifyPitchOptionB(value, layerRangeLow, layerRangeHigh);
+      pitches[base] = sonifyPitchOptionA(lane, value, intervalMin, intervalMax);
     }
   }
 
@@ -208,25 +219,41 @@ void exportSonificationMidi (int mode) {
         int[] pitches = sonificationColumnPitches(normals, mode, layerRangeLow, layerRangeHigh);
         int columnStartTick = sonificationColumnStartTick(columnIndex, ticksPerQuarterNote);
 
-        for (int step = 0; step < pitches.length; step++) {
+        // pitches is voicesPerStep notes wide per step (2 for Overlaid,
+        // 1 for every other mode - sonificationColumnPitches()'s own
+        // comment) - dividing pitches.length back down by it recovers
+        // the true step count, so sonificationNoteOnTick()/OffTick()
+        // below are still keyed on the actual step (0..7, or 0..2 for
+        // Chord), not this array's own, possibly-doubled index; every
+        // voice at a step shares that exact same onTick/offTick, since
+        // Overlaid's whole point is sounding both together rather than
+        // staggering them.
+        int voicesPerStep = sonificationVoicesPerStep(mode);
+        int stepCount = pitches.length / voicesPerStep;
+
+        for (int step = 0; step < stepCount; step++) {
           int onTick = sonificationNoteOnTick(mode, step, columnStartTick, stepTicks);
           int offTick = sonificationNoteOffTick(mode, onTick, stepTicks, ticksPerQuarterNote);
 
-          try {
-            javax.sound.midi.ShortMessage noteOn = new javax.sound.midi.ShortMessage();
-            noteOn.setMessage(javax.sound.midi.ShortMessage.NOTE_ON, 0, pitches[step], velocity);
-            track.add(new javax.sound.midi.MidiEvent(noteOn, onTick));
+          for (int voice = 0; voice < voicesPerStep; voice++) {
+            int pitch = pitches[step * voicesPerStep + voice];
 
-            javax.sound.midi.ShortMessage noteOff = new javax.sound.midi.ShortMessage();
-            noteOff.setMessage(javax.sound.midi.ShortMessage.NOTE_OFF, 0, pitches[step], 0);
-            track.add(new javax.sound.midi.MidiEvent(noteOff, offTick));
-          } catch (javax.sound.midi.InvalidMidiDataException e) {
-            // A malformed note (pitch/velocity outside MIDI's own 0-127
-            // range) would throw here - sonifyPitchOptionA()/B() both
-            // already constrain() into [SONIFICATION_C0_MIDI,
-            // SONIFICATION_C8_MIDI], a subset of that range, so this is
-            // defensive, not an expected path. Skip just this one note
-            // rather than abandoning the whole export over it.
+            try {
+              javax.sound.midi.ShortMessage noteOn = new javax.sound.midi.ShortMessage();
+              noteOn.setMessage(javax.sound.midi.ShortMessage.NOTE_ON, 0, pitch, velocity);
+              track.add(new javax.sound.midi.MidiEvent(noteOn, onTick));
+
+              javax.sound.midi.ShortMessage noteOff = new javax.sound.midi.ShortMessage();
+              noteOff.setMessage(javax.sound.midi.ShortMessage.NOTE_OFF, 0, pitch, 0);
+              track.add(new javax.sound.midi.MidiEvent(noteOff, offTick));
+            } catch (javax.sound.midi.InvalidMidiDataException e) {
+              // A malformed note (pitch/velocity outside MIDI's own 0-127
+              // range) would throw here - sonifyPitchOptionA()/B() both
+              // already constrain() into [SONIFICATION_C0_MIDI,
+              // SONIFICATION_C8_MIDI], a subset of that range, so this is
+              // defensive, not an expected path. Skip just this one note
+              // rather than abandoning the whole export over it.
+            }
           }
         }
       }

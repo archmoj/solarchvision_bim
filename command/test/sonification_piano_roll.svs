@@ -6,22 +6,25 @@
 # it exercises, reused here rather than inventing a separate fixture,
 # since this layout's own bottom panel (plotHourly()) and its new top
 # panel (plotMusicSheet()) both read off exactly the same STUDY data
-# that combination already produces. Three captures, one per mode
+# that combination already produces. Four captures, one per mode
 # plotMusicSheet() can now show ("Next Sonification Visualization
 # Mode", actions.pde, cycling through sonification.pde's own
-# SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/_CHORD - no menu row of its
-# own, but still its own named, independently callable action) - the
-# default/absolute capture first (every stat on one shared C0-C8 scale,
-# a column's
+# SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/_CHORD/_OVERLAID - no menu row
+# of its own, but still its own named, independently callable action) -
+# the default/absolute capture first (every stat on one shared C0-C8
+# scale, a column's
 # normals huddling together actually looking huddled), then normalized
 # after cycling once (each of the 5 reference stats always in its own
 # fixed octave lane instead, regardless of how close the real values
 # are), then chord after cycling once more (only the 3 middle reference
 # stats, all at the same x within their own column rather than swept
-# across it, since they're sounded together) - so a regression in any
-# mode is caught, and the three baselines double as a visual reference
-# for what this feature's own three modes actually look like side by
-# side.
+# across it, since they're sounded together), then overlaid after
+# cycling a third time (absolute's and normalized's own melodies drawn
+# together, a filled dot/line for the absolute reading and a hollow
+# ring/thinner line for the normalized reading at every step) - so a
+# regression in any mode is caught, and the four baselines double as a
+# visual reference for what this feature's own four modes actually look
+# like side by side.
 
 # Same pinned Year/Month/Day/Hour as studies.svs's own identical lines
 # (that script's own comment has the full reasoning) - this script's
@@ -89,3 +92,8 @@ REC.png sonification_piano_roll_normalized
 # Second cycle: Absolute -> Normalized -> Chord.
 Next Sonification Visualization Mode
 REC.png sonification_piano_roll_chord
+=======
+
+# Third cycle: Absolute -> Normalized -> Chord -> Overlaid.
+Next Sonification Visualization Mode
+REC.png sonification_piano_roll_overlaid

@@ -3332,7 +3332,7 @@ class STUDY {
   // column, rather than keeping a separate data path in sync with the
   // actual MIDI export - whatever this panel draws is, by
   // construction, exactly what exporting a MIDI file right now would
-  // sonify. Draws whichever of sonification.pde's own 3 modes
+  // sonify. Draws whichever of sonification.pde's own 4 modes
   // this.sonificationMode currently selects - Absolute (the default)
   // draws every stat on one shared C0-C8 scale, so an interval's
   // normals huddling together actually LOOKS huddled instead of always
@@ -3340,9 +3340,14 @@ class STUDY {
   // real values are; Normalized instead shows each stat in its own
   // fixed octave lane (C2-C6); Chord shows only the 3 middle lanes, all
   // at the SAME x position within their column rather than swept across
-  // it, since they're sounded together rather than in sequence -
-  // matching exportSonificationMidi()'s own mapping and timing for
-  // whichever mode is selected. "Sonification Piano-Roll and Hourly
+  // it, since they're sounded together rather than in sequence;
+  // Overlaid draws Absolute's and Normalized's own notes at every step
+  // together (sonificationVoicesPerStep() == 2 for it alone,
+  // sonification.pde) - a filled dot/solid line for the Absolute
+  // reading, a hollow ring/thinner line in the same lane color for the
+  // Normalized reading right alongside it - matching
+  // exportSonificationMidi()'s own mapping and timing for whichever
+  // mode is selected. "Sonification Piano-Roll and Hourly
   // Climate/Weather Plots" (actions.pde) cycles this.sonificationMode
   // forward whenever it's re-run while already on this layout, the same
   // persistent-field pattern this.showRawLines and its neighbors above
@@ -3455,27 +3460,36 @@ class STUDY {
     this.graphics.fill(0, 15);
     this.graphics.rect(this.startDay * sx_Plot, yNormalTop, (this.endDay - this.startDay) * sx_Plot, yNormalBottom - yNormalTop);
 
-    // One continuous melodic line for Absolute/Normalized -
-    // sonificationLaneOrderForMode()'s own shape for whichever mode is
-    // selected (sonification.pde: up from Min to Max and back down for
-    // those two, or just the 3 middle lanes together for Chord), its
-    // own length in points per column, evenly spaced across that
-    // column's own width for Absolute/Normalized - plus a small
-    // notehead dot at each step, colored by which lane (reference stat)
-    // that step belongs to, so e.g. every Max note reads in the same
-    // color wherever it falls in the sweep. For Chord, every step
-    // shares the SAME x (the column's own center) instead of being
-    // spread across it, since those notes are sounded together rather
-    // than swept - matching exportSonificationMidi()'s own simultaneous
-    // note-on timing for that mode. Same accumulate-then-batch-draw
-    // idiom plotHourly()'s own Ax_LINES/Ay_LINES/Bx_LINES/By_LINES (this
-    // file) already use for its raw-data lines, one segment per
-    // step-to-step transition (including the transition from one
-    // column's own last step to the next column's own first), drawn all
-    // at once at the end instead of line-by-line as the loop runs.
+    // One continuous melodic line per voice for Absolute/Normalized/
+    // Overlaid - sonificationLaneOrderForMode()'s own shape for
+    // whichever mode is selected (sonification.pde: up from Min to Max
+    // and back down for those three, or just the 3 middle lanes
+    // together for Chord), its own length in points per column, evenly
+    // spaced across that column's own width - plus a small notehead at
+    // each step, colored by which lane (reference stat) that step
+    // belongs to, so e.g. every Max note reads in the same color
+    // wherever it falls in the sweep. For Chord, every step shares the
+    // SAME x (the column's own center) instead of being spread across
+    // it, since those notes are sounded together rather than swept -
+    // matching exportSonificationMidi()'s own simultaneous note-on
+    // timing for that mode. For Overlaid, sonificationVoicesPerStep()
+    // is 2 (Option B's note and Option A's note, same step/x, different
+    // y) rather than 1 - voice 0 (Option B/Absolute) keeps the same
+    // filled-dot/solid-line notehead every other mode already uses;
+    // voice 1 (Option A/Normalized) is drawn as a hollow ring with a
+    // thinner line instead, same lane color either way, so the two
+    // readings of the same data stay visually distinct without needing
+    // a second color scale. Same accumulate-then-batch-draw idiom
+    // plotHourly()'s own Ax_LINES/Ay_LINES/Bx_LINES/By_LINES (this file)
+    // already use for its raw-data lines, one segment per step-to-step
+    // transition within each voice's own line (including the
+    // transition from one column's own last step to the next column's
+    // own first) - voices never connect to each other - drawn all at
+    // once at the end instead of line-by-line as the loop runs.
     int laneCount = SONIFICATION_STAT_ORDER.length;
     int[] laneOrder = sonificationLaneOrderForMode(this.sonificationMode);
     int stepsPerColumn = laneOrder.length;
+    int voicesPerStep = sonificationVoicesPerStep(this.sonificationMode);
     float columnWidth = sx_Plot / 24.0;
     float stepWidth = columnWidth / stepsPerColumn;
 
@@ -3484,10 +3498,11 @@ class STUDY {
     float[] Bx_STEPS = new float[0];
     float[] By_STEPS = new float[0];
     int[] segmentLane_STEPS = new int[0];
+    int[] segmentVoice_STEPS = new int[0];
 
-    boolean havePreviousStep = false;
-    float previousX = 0;
-    float previousY = 0;
+    boolean[] havePreviousStep = new boolean[voicesPerStep];
+    float[] previousX = new float[voicesPerStep];
+    float[] previousY = new float[voicesPerStep];
 
     for (int j = this.startDay; j < this.endDay; j++) {
       for (int i = 0; i < 24; i++) {
@@ -3499,39 +3514,53 @@ class STUDY {
 
           for (int step = 0; step < stepsPerColumn; step++) {
             float x = (this.sonificationMode == SONIFICATION_MODE_CHORD) ? columnStartX + 0.5 * columnWidth : columnStartX + (step + 0.5) * stepWidth;
-            float y = plotH * (1.0 - (float(pitches[step] - SONIFICATION_C0_MIDI) / keyboardSpan));
             int lane = laneOrder[step];
-
             float[] COL = PAINT.getColorStyle(currentColorStyle, float(lane) / (laneCount - 1));
-            this.graphics.noStroke();
-            this.graphics.fill(COL[1], COL[2], COL[3], COL[0]);
-            this.graphics.ellipse(x, y, 4 * this.view_S, 4 * this.view_S);
 
-            // havePreviousStep is only ever true right after a
-            // fully-defined step (the "else { havePreviousStep = false;
-            // }" below is the only other place it's cleared), so the
-            // previous point is always valid here.
-            if (havePreviousStep) {
-              Ax_STEPS = append(Ax_STEPS, previousX);
-              Ay_STEPS = append(Ay_STEPS, previousY);
-              Bx_STEPS = append(Bx_STEPS, x);
-              By_STEPS = append(By_STEPS, y);
-              segmentLane_STEPS = append(segmentLane_STEPS, lane);
+            for (int voice = 0; voice < voicesPerStep; voice++) {
+              float y = plotH * (1.0 - (float(pitches[step * voicesPerStep + voice] - SONIFICATION_C0_MIDI) / keyboardSpan));
+
+              this.graphics.strokeWeight(this.strokeScale * 1.5);
+              if (voice == 0) {
+                this.graphics.noStroke();
+                this.graphics.fill(COL[1], COL[2], COL[3], COL[0]);
+                this.graphics.ellipse(x, y, 4 * this.view_S, 4 * this.view_S);
+              } else {
+                this.graphics.noFill();
+                this.graphics.stroke(COL[1], COL[2], COL[3], COL[0]);
+                this.graphics.ellipse(x, y, 6 * this.view_S, 6 * this.view_S);
+              }
+
+              // havePreviousStep[voice] is only ever true right after a
+              // fully-defined step for that same voice (the "else {
+              // havePreviousStep[v] = false; }" below is the only other
+              // place it's cleared), so the previous point is always
+              // valid here.
+              if (havePreviousStep[voice]) {
+                Ax_STEPS = append(Ax_STEPS, previousX[voice]);
+                Ay_STEPS = append(Ay_STEPS, previousY[voice]);
+                Bx_STEPS = append(Bx_STEPS, x);
+                By_STEPS = append(By_STEPS, y);
+                segmentLane_STEPS = append(segmentLane_STEPS, lane);
+                segmentVoice_STEPS = append(segmentVoice_STEPS, voice);
+              }
+
+              previousX[voice] = x;
+              previousY[voice] = y;
+              havePreviousStep[voice] = true;
             }
-
-            previousX = x;
-            previousY = y;
-            havePreviousStep = true;
           }
         } else {
-          havePreviousStep = false;
+          for (int voice = 0; voice < voicesPerStep; voice++) {
+            havePreviousStep[voice] = false;
+          }
         }
       }
     }
 
-    this.graphics.strokeWeight(this.strokeScale * 2);
     for (int seg = 0; seg < Ax_STEPS.length; seg++) {
       float[] COL = PAINT.getColorStyle(currentColorStyle, float(segmentLane_STEPS[seg]) / (laneCount - 1));
+      this.graphics.strokeWeight(this.strokeScale * (segmentVoice_STEPS[seg] == 0 ? 2 : 1));
       this.graphics.stroke(COL[1], COL[2], COL[3], COL[0]);
       this.graphics.line(Ax_STEPS[seg], Ay_STEPS[seg], Bx_STEPS[seg], By_STEPS[seg]);
     }

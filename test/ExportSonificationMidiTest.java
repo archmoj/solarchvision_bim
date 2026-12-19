@@ -61,6 +61,27 @@ class ExportSonificationMidiTest {
   }
 
   @Test
+  void columnPitches_overlaid_isTwiceAsLong_pairingOptionBThenOptionAPerStep () {
+    // Overlaid is sonificationVoicesPerStep()==2, so its own pitches
+    // array is laneOrder.length*2 long - one pair per melody step, each
+    // pair being [Option B/Absolute's own pitch, Option A/Normalized's
+    // own pitch] for that exact same step's lane/value, not two
+    // independently-swept arrays end to end.
+    float[] normals = syntheticNormals();
+    int[] overlaidPitches = app.sonificationColumnPitches(normals, app.SONIFICATION_MODE_OVERLAID, -30, 40);
+    assertEquals(app.SONIFICATION_MELODY_LANE_ORDER.length * 2, overlaidPitches.length);
+
+    float intervalMin = normals[app.STAT_N_Min];
+    float intervalMax = normals[app.STAT_N_Max];
+    for (int step = 0; step < app.SONIFICATION_MELODY_LANE_ORDER.length; step++) {
+      int lane = app.SONIFICATION_MELODY_LANE_ORDER[step];
+      float value = normals[app.SONIFICATION_STAT_ORDER[lane]];
+      assertEquals(app.sonifyPitchOptionB(value, -30, 40), overlaidPitches[step * 2], "voice 0 (Absolute's own reading) at step " + step);
+      assertEquals(app.sonifyPitchOptionA(lane, value, intervalMin, intervalMax), overlaidPitches[step * 2 + 1], "voice 1 (Normalized's own reading) at step " + step);
+    }
+  }
+
+  @Test
   void columnStartTick_backToBackOneQuarterNoteApart () {
     assertEquals(0, app.sonificationColumnStartTick(0, 96));
     assertEquals(96, app.sonificationColumnStartTick(1, 96));
