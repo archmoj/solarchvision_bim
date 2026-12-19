@@ -3,6 +3,24 @@ String ScreenShotType = ".jpg";
 
 int SavedScreenShots = 0;
 
+// The path "Save PNG Time Graph" (STUDY.record_PNG, actions.pde) most
+// recently actually wrote, set by STUDY.endFrame() (viewport2D.pde)
+// right after its own this.graphics.save(myFile) call - that save
+// happens on a LATER draw() frame than whatever script line set
+// record_PNG=true (STUDY.record_PNG's own comment there explains why),
+// so a caller that needs the exact file just saved (sonificationFinish
+// ModeStep(), exportSonificationMidi.pde - the only caller so far) has
+// no other way to learn it: MAKE_Filename()/createStamp() depend on the
+// live SavedScreenShots counter and STATION/TIME state at save time,
+// not anything knowable in advance. A plain global, not a STUDY field,
+// since callers outside viewport2D.pde need to read it too - same
+// "global rather than a class field" choice pendingScriptLines
+// (runScript.pde) already makes for its own cross-file state. Generic
+// on purpose (not named for sonification) - any other future feature
+// that needs "whatever Study PNG was just saved" can reuse this same
+// hook rather than each adding its own.
+String lastSavedStudyPNG = null;
+
 String createStamp (int increment, String CLASS_STAMP) {
 
   SavedScreenShots += increment;

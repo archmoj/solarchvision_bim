@@ -81,6 +81,68 @@ String sonificationMusicXMLNoteElement (int midiPitch, int duration, String type
   return xml.toString();
 }
 
+// Copies lastSavedStudyPNG (saveImage.pde - the path "Save PNG Time
+// Graph" most recently actually wrote, set by viewport2D.pde's own
+// endFrame() hook) into Folder_Export under this mode's own
+// sonificationExportFilenameStem() (exportSonificationMidi.pde), so the
+// screenshot ends up sitting right next to that mode's own .mid/
+// .musicxml under an obviously-matching name, rather than staying
+// under "Save PNG Time Graph"'s own generic, counter-based name buried
+// in Folder_Export/screenshots/<RunStamp>/. The original screenshot is
+// left in place, not moved or renamed - "Save PNG Time Graph" is a
+// general, pre-existing feature with its own established naming and
+// organization, and this is a copy for this export's own purposes
+// only. Returns the copy's own bare filename (no directory) - every
+// one of a mode's three files (.mid/.musicxml/.png) lands in this same
+// Folder_Export, so a bare name is everything a <credit-image
+// source="..."> (sonificationMusicXMLCreditImage() below) needs to
+// resolve it - or null if lastSavedStudyPNG is itself null (no
+// screenshot has actually been saved yet this session - a caller
+// building a header without first running the capture sequence, or a
+// capture that silently failed) or the copy itself fails for any
+// reason, so a missing or failed screenshot degrades this export to a
+// plain, headerless score rather than aborting it outright.
+String sonificationHeaderPngFilename (int mode) {
+  if (lastSavedStudyPNG == null) return null;
+
+  String destinationPath = sonificationExportFilenameStem(mode) + ".png";
+  try {
+    java.nio.file.Files.copy(
+      java.nio.file.Paths.get(lastSavedStudyPNG),
+      java.nio.file.Paths.get(destinationPath),
+      java.nio.file.StandardCopyOption.REPLACE_EXISTING
+    );
+  } catch (java.io.IOException e) {
+    return null;
+  }
+
+  return new File(destinationPath).getName();
+}
+
+// One <credit> block placing headerImageFilename (a bare filename -
+// sonificationHeaderPngFilename() below's own return value - resolved
+// relative to the .musicxml file sitting right next to it in
+// Folder_Export, so a bare name is all a notation program needs) atop
+// the score's first page, as a plain external reference rather than
+// embedded bytes - MusicXML has no element for embedding an image's
+// own data inline, only <credit-image>'s "source" attribute, which
+// points at a sibling file (this format's own header-image comment,
+// above, explains why). default-x/default-y/width are a plain,
+// workable default (top-left of the page, wide enough to read, in
+// tenths of a staff space - MusicXML's own page-layout unit) for a
+// title-page graphic above the first system; not tied to the image's
+// own real pixel dimensions, since MusicXML doesn't carry those and a
+// notation program scales to fit regardless. Returns "" (nothing
+// spliced into the document) for a null/empty headerImageFilename, so
+// a caller with no header image gets the exact same plain score this
+// export always wrote before this parameter existed.
+String sonificationMusicXMLCreditImage (String headerImageFilename) {
+  if (headerImageFilename == null || headerImageFilename.isEmpty()) return "";
+  return "  <credit page=\"1\">\n"
+    + "    <credit-image source=\"" + headerImageFilename + "\" default-x=\"20\" default-y=\"1650\" valign=\"top\" halign=\"left\" width=\"700\"/>\n"
+    + "  </credit>\n";
+}
+
 // One column's own <measure> - Chord mode writes its laneOrder.length
 // (3) pitches as one simultaneous whole-note chord, first note plain
 // then the rest marked <chord/>; every other mode writes
@@ -137,6 +199,15 @@ String sonificationMusicXMLMeasure (int measureNumber, int[] pitches, int mode, 
   return xml.toString();
 }
 
+// Single-mode convenience overload - no header image, for any caller
+// that just wants one plain .musicxml file in one format (the exact
+// promise actions.pde's own comment on the combined export action
+// makes about exportSonificationMidi(int)/exportSonificationMusicXML(int)
+// staying usable on their own).
+void exportSonificationMusicXML (int mode) {
+  exportSonificationMusicXML(mode, null);
+}
+
 // Writes one MusicXML score (score-partwise, the same part-per-
 // instrument document shape every notation program reads) to
 // Folder_Export, named exactly like exportSonificationMidi()'s own
@@ -155,8 +226,13 @@ String sonificationMusicXMLMeasure (int measureNumber, int[] pitches, int mode, 
 // STUDY.sonificationMode visualization toggle (viewport2D.pde), since
 // "Export Sonification > Well-Tempered Variations" (actions.pde) calls
 // this once per mode in the same run that also calls
-// exportSonificationMidi() once per mode.
-void exportSonificationMusicXML (int mode) {
+// exportSonificationMidi() once per mode. headerImageFilename (a bare
+// filename, expected to already sit in this same Folder_Export - see
+// sonificationHeaderPngFilename() below) is spliced in as a <credit-
+// image> on the score's first page (sonificationMusicXMLCreditImage()
+// above) when given, or left out entirely (plain score, this export's
+// original behavior) when null/empty.
+void exportSonificationMusicXML (int mode, String headerImageFilename) {
   isFileOperationInProgress = true;
 
   LAYER currentLayer = allLayers[currentLayerId];
@@ -185,9 +261,14 @@ void exportSonificationMusicXML (int mode) {
     measures.append(sonificationMusicXMLMeasure(1, new int[0], mode, divisions, true));
   }
 
+  // <credit> (if any) comes before <part-list> - score-partwise's own
+  // element order (work?/movement-number?/movement-title?/
+  // identification?/defaults?/credit*/part-list/part*) puts every
+  // page-level credit ahead of the part list, not inside or after it.
   String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
     + "<!DOCTYPE score-partwise PUBLIC \"-//Recordare//DTD MusicXML 3.1 Partwise//EN\" \"http://www.musicxml.org/dtds/partwise.dtd\">\n"
     + "<score-partwise version=\"3.1\">\n"
+    + sonificationMusicXMLCreditImage(headerImageFilename)
     + "  <part-list>\n"
     + "    <score-part id=\"P1\">\n"
     + "      <part-name>Sonification</part-name>\n"
@@ -198,13 +279,12 @@ void exportSonificationMusicXML (int mode) {
     + "  </part>\n"
     + "</score-partwise>\n";
 
-  // Same filename convention as exportSonificationMidi.pde's own
-  // midiFilename (its own "_from<stamp>" tag included), just .musicxml
-  // instead of .mid - see that file's own comment for why every one of
-  // these tags is in there.
-  String firstDayStamp = sonificationFirstDayStamp(STUDY.startDay * STUDY.dayIncrement + 286 + TIME.beginDay, currentDataSource, TIME.year);
-  String musicXMLFilename = Folder_Export + "/" + ProjectName + "_" + databaseString[currentDataSource] + "_" + STATION.getCity() + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + sonificationModeName(mode)
-    + "_from_" + firstDayStamp + "_days" + STUDY.startDay + "-" + STUDY.endDay + "_step" + nf(STUDY.dayIncrement, 0, 1) + "_merged" + STUDY.daysMergedCount + ".musicxml";
+  // Same filename stem as exportSonificationMidi.pde's own midiFilename
+  // (its own "_from<stamp>" tag included, and the same stem
+  // sonificationHeaderPngFilename() below reuses for headerImageFilename
+  // itself) - sonificationExportFilenameStem() (exportSonificationMidi.pde),
+  // just .musicxml instead of .mid.
+  String musicXMLFilename = sonificationExportFilenameStem(mode) + ".musicxml";
 
   PrintWriter musicXMLOutput = createWriter(musicXMLFilename);
   musicXMLOutput.print(xml);

@@ -192,6 +192,26 @@ String sonificationFirstDayStamp (float firstDayGenericIndex, int dataSource, in
   return stamp;
 }
 
+// Shared file-name stem (Folder_Export's own path, no extension) for
+// this mode's own sonification exports - exportSonificationMidi()/
+// exportSonificationMusicXML() below each just append their own
+// extension (.mid/.musicxml) to it, and sonificationHeaderPngFilename()
+// (exportSonificationMusicXML.pde) reuses this exact same stem for its
+// own renamed copy of the piano-roll screenshot (.png) - so the three
+// files belonging to one mode's own export always share one name up to
+// the extension, instead of each independently rebuilding (and
+// potentially drifting from) the same tag list. Reads live STUDY/
+// currentDataSource/STATION/TIME/CurrentLayer_descriptions state
+// directly, same as exportSonificationMidi()/exportSonificationMusicXML()
+// themselves already do - not unit-tested directly for that reason
+// (sonificationGatherNormals()'s own comment above explains the same
+// split).
+String sonificationExportFilenameStem (int mode) {
+  String firstDayStamp = sonificationFirstDayStamp(STUDY.startDay * STUDY.dayIncrement + 286 + TIME.beginDay, currentDataSource, TIME.year);
+  return Folder_Export + "/" + ProjectName + "_" + databaseString[currentDataSource] + "_" + STATION.getCity() + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + sonificationModeName(mode)
+    + "_from_" + firstDayStamp + "_days" + STUDY.startDay + "-" + STUDY.endDay + "_step" + nf(STUDY.dayIncrement, 0, 1) + "_merged" + STUDY.daysMergedCount;
+}
+
 // Writes one Standard MIDI File (type 1 - one tempo track plus one note
 // track, MidiSystem's own numbering) to Folder_Export, named after the
 // project and the currently selected layer - same folder
@@ -331,10 +351,11 @@ void exportSonificationMidi (int mode) {
   // calendar day that range starts on - "days0-12" alone means nothing
   // without still having the project open to know what STUDY.
   // dayIncrement/TIME.beginDay were at export time, so the real first
-  // day is folded straight into the filename instead.
-  String firstDayStamp = sonificationFirstDayStamp(STUDY.startDay * STUDY.dayIncrement + 286 + TIME.beginDay, currentDataSource, TIME.year);
-  String midiFilename = Folder_Export + "/" + ProjectName + "_" + databaseString[currentDataSource] + "_" + STATION.getCity() + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + sonificationModeName(mode)
-    + "_from_" + firstDayStamp + "_days" + STUDY.startDay + "-" + STUDY.endDay + "_step" + nf(STUDY.dayIncrement, 0, 1) + "_merged" + STUDY.daysMergedCount + ".mid";
+  // day is folded straight into the filename instead. The stem itself
+  // (everything but this ".mid") is shared with exportSonificationMusicXML()'s
+  // own .musicxml and sonificationHeaderPngFilename()'s own .png for the
+  // exact same mode/export - sonificationExportFilenameStem() above.
+  String midiFilename = sonificationExportFilenameStem(mode) + ".mid";
   try {
     javax.sound.midi.MidiSystem.write(sequence, 1, new File(midiFilename));
     // Same "\nFile created:<path>" wording exportTopojson()/exportKml()

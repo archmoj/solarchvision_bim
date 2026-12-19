@@ -155,4 +155,35 @@ class ExportSonificationMusicXMLTest {
     assertEquals(3, countOccurrences(xml, "<voice>1</voice>"), "a block chord is one voice, not one per note");
     assertEquals(0, countOccurrences(xml, "<backup>"));
   }
+
+  @Test
+  void creditImage_null_producesNoCreditBlockAtAll () {
+    assertEquals("", app.sonificationMusicXMLCreditImage(null));
+  }
+
+  @Test
+  void creditImage_emptyString_producesNoCreditBlockAtAll () {
+    assertEquals("", app.sonificationMusicXMLCreditImage(""));
+  }
+
+  @Test
+  void creditImage_withAFilename_referencesItAsAnExternalSource () {
+    String xml = app.sonificationMusicXMLCreditImage("Project_Toronto_Temperature_sonification_absolute_from_01-01_days0-12_step1_merged1.png");
+    assertTrue(xml.contains("<credit page=\"1\">"));
+    assertTrue(xml.contains("<credit-image"));
+    assertTrue(xml.contains("source=\"Project_Toronto_Temperature_sonification_absolute_from_01-01_days0-12_step1_merged1.png\""));
+    assertFalse(xml.contains("<image-data"), "MusicXML's credit-image only ever references an external file - it never embeds bytes inline");
+  }
+
+  @Test
+  void headerPngFilename_returnsNull_whenNoScreenshotHasEverBeenSaved () {
+    // A fresh app instance has never run "Save PNG Time Graph", so
+    // lastSavedStudyPNG (saveImage.pde) is still null - sonificationHeaderPngFilename()
+    // must short-circuit on that rather than trying (and failing) to
+    // copy a null path, so a mode exported without ever capturing a
+    // screenshot still gets a plain, headerless score rather than an
+    // exception.
+    assertNull(app.lastSavedStudyPNG, "precondition: no screenshot captured yet in this test's app instance");
+    assertNull(app.sonificationHeaderPngFilename(app.SONIFICATION_MODE_ABSOLUTE));
+  }
 }

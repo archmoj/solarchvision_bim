@@ -3811,6 +3811,13 @@ class STUDY {
         String myFile = MAKE_Filename(createStamp(1, CLASS_STAMP)) + ext;
         this.graphics.save(myFile);
         println("File created:" + myFile);
+
+        // record_PNG is still true here (it isn't reset to false until
+        // further down) - checking it directly tells "this particular
+        // save" apart from a same-block JPG/TIFF/BMP one, so
+        // lastSavedStudyPNG (saveImage.pde) only ever points at an
+        // actual .png.
+        if (this.record_PNG) lastSavedStudyPNG = myFile;
       }
 
       imageMode(CORNER);

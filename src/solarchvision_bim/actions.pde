@@ -1612,31 +1612,85 @@ void build_allActions() {
     exportTopojson();
   });
 
-  // One combined command rather than ten separate ones - all 5 modes
-  // (sonification.pde's own SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/
-  // _CHORD/_OVERLAID/_OVERLAPPED), in both formats (exportSonificationMidi.pde's
-  // own Standard MIDI Files for playback, exportSonificationMusicXML.
-  // pde's own MusicXML scores for real engraved sheet music), are
-  // cheap to write and someone comparing them would otherwise have to
-  // run the export ten times anyway, so a single action writes all
-  // ten files in one go. No longer "...MIDI: Well-Tempered
-  // Variations" (this command's own name until MusicXML was added) -
-  // it isn't MIDI-only anymore, so the qualifier was dropped rather
-  // than left stale. exportSonificationMidi(int)/
-  // exportSonificationMusicXML(int) themselves are unchanged and still
-  // each take any one mode on their own, for any other caller that
-  // only wants one file in one format.
+  // One combined command rather than fifteen separate ones - all 5
+  // modes (sonification.pde's own SONIFICATION_MODE_ABSOLUTE/
+  // _NORMALIZED/_CHORD/_OVERLAID/_OVERLAPPED), in three outputs now
+  // (exportSonificationMidi.pde's own Standard MIDI Files for
+  // playback, exportSonificationMusicXML.pde's own MusicXML scores for
+  // real engraved sheet music, and - new - a PNG of that mode's own
+  // piano-roll/hourly-chart panel, embedded as the MusicXML's own
+  // title-page <credit-image> so the printed score carries a picture
+  // of the very data it's made from) are cheap to produce and someone
+  // comparing them would otherwise have to run this five times by hand
+  // (switching view/mode each time) anyway, so a single action
+  // produces every file in one go.
+  //
+  // Unlike the .mid/.musicxml writes, the PNG can't be captured
+  // synchronously in this same Java callback: "Save PNG Time Graph"
+  // (STUDY.record_PNG, below) only sets a flag that STUDY's own next
+  // real draw() actually renders and saves (lastSavedStudyPNG's own
+  // doc comment, saveImage.pde, has the full reasoning) - there's no
+  // way to request a capture and read back its result within one
+  // synchronous call the way every other piece of this feature works.
+  // So this action queues a script-like sequence instead
+  // (queuePendingScriptLines()/pendingScriptLines, runScript.pde - the
+  // exact mechanism every "=======" divider already uses in this
+  // app's own .svs test scripts to force a real frame boundary)
+  // rather than looping in Java: one view-layout switch, then, per
+  // mode, a "request this mode's capture" step and (one frame later) a
+  // "read back the capture and write this mode's files" step, each
+  // pair separated by its own divider so the capture genuinely has a
+  // frame to render+save in before anything tries to read it.
+  //
+  // plotLayoutIndex/sonificationMode are set directly here (not via
+  // "Sonification Piano-Roll and Hourly Climate/Weather Plots", whose
+  // own comment above explains it delegates to "Next Sonification
+  // Visualization Mode" instead of switching layout when already on
+  // Layout 9 - exactly the ambiguity a fixed starting mode needs to
+  // avoid) - a plain field write, same as every other "Layout N"
+  // action's own body.
+  //
+  // "Export Sonification Finish Mode Step" (below) is the read-the-
+  // result half of each per-mode pair - parameterless, always acting
+  // on whatever STUDY.sonificationMode currently is, which by the time
+  // it runs (one frame after its own "Save PNG Time Graph") is
+  // guaranteed to be exactly the mode that frame just rendered and
+  // captured.
   putAction("Export Sonification > Well-Tempered Variations", () -> {
-    exportSonificationMidi(SONIFICATION_MODE_ABSOLUTE);
-    exportSonificationMidi(SONIFICATION_MODE_NORMALIZED);
-    exportSonificationMidi(SONIFICATION_MODE_CHORD);
-    exportSonificationMidi(SONIFICATION_MODE_OVERLAID);
-    exportSonificationMidi(SONIFICATION_MODE_OVERLAPPED);
-    exportSonificationMusicXML(SONIFICATION_MODE_ABSOLUTE);
-    exportSonificationMusicXML(SONIFICATION_MODE_NORMALIZED);
-    exportSonificationMusicXML(SONIFICATION_MODE_CHORD);
-    exportSonificationMusicXML(SONIFICATION_MODE_OVERLAID);
-    exportSonificationMusicXML(SONIFICATION_MODE_OVERLAPPED);
+    STUDY.plotLayoutIndex = 9;
+    STUDY.sonificationMode = SONIFICATION_MODE_ABSOLUTE;
+    STUDY.revise();
+
+    ArrayList<String> lines = new ArrayList<String>();
+    lines.add("Display All Viewports");
+    lines.add("=======");
+
+    for (int mode = 0; mode < SONIFICATION_MODE_COUNT; mode++) {
+      if (mode > 0) lines.add("Next Sonification Visualization Mode");
+      lines.add("Save PNG Time Graph");
+      lines.add("=======");
+      lines.add("Export Sonification Finish Mode Step");
+      if (mode < SONIFICATION_MODE_COUNT - 1) lines.add("=======");
+    }
+
+    queuePendingScriptLines(lines.toArray(new String[0]));
+  });
+
+  // The read-the-result half of "Export Sonification > Well-Tempered
+  // Variations" above - see its own comment for why this has to be a
+  // separate, later-queued step rather than something that action can
+  // do synchronously. No menu row of its own, same as "Next/Previous
+  // Sonification Visualization Mode" - purely an internal step of that
+  // one command's own queued sequence, not something a person would
+  // run on its own (running it without that sequence's own preceding
+  // "Save PNG Time Graph" and frame divider would just reuse whatever
+  // lastSavedStudyPNG already held from an earlier, unrelated capture,
+  // or null if none has run yet this session).
+  putAction("Export Sonification Finish Mode Step", () -> {
+    int mode = STUDY.sonificationMode;
+    String headerImageFilename = sonificationHeaderPngFilename(mode);
+    exportSonificationMidi(mode);
+    exportSonificationMusicXML(mode, headerImageFilename);
   });
 
   // No-arg default (today's UTC date, hourly, station position) - see
