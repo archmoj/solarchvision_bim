@@ -156,6 +156,34 @@ float[] sonificationGatherNormals (int i, int j, int layerId) {
   return NORMAL(defined);
 }
 
+// The export's own first calendar day, as a short human-readable
+// "Month Day" stamp - TIME.getDayText() (time.pde) fed exactly the
+// expression viewport2D.pde's/viewport3D.pde's own date axes and
+// openPerDayOutputFiles()'s own Raw/Norm/Probabilities filenames
+// already use to turn a division index into a real date
+// (STUDY.startDay*STUDY.dayIncrement+286+TIME.beginDay, passed in here
+// as firstDayGenericIndex rather than read live, so this stays a plain
+// function of its own arguments) - so a sonification file's own date
+// tag always agrees with what the chart itself already shows for the
+// exact same STUDY range. Climate data (Climate Engineering/Archive/
+// Typical Year - dataID_climateEngineering and the two dataIDs above
+// it) isn't tied to any one real year - TIME's own generic 366-day
+// calendar (time.pde's own header comment) is exactly why
+// TIME.getDayText() never carries a year to begin with - so its own
+// stamp stays just "Month Day"; forecast/observation data (Ensemble
+// Observation/NAEFS Forecast, the two dataIDs below
+// dataID_climateEngineering) IS one specific real year's data, so year
+// is appended for those two sources alone, taken as a separate
+// parameter (rather than read from the live TIME.year) for the same
+// reason firstDayGenericIndex is.
+String sonificationFirstDayStamp (float firstDayGenericIndex, int dataSource, int year) {
+  String stamp = TIME.getDayText(firstDayGenericIndex);
+  if (dataSource < dataID_climateEngineering) {
+    stamp += " " + year;
+  }
+  return stamp;
+}
+
 // Writes one Standard MIDI File (type 1 - one tempo track plus one note
 // track, MidiSystem's own numbering) to Folder_Export, named after the
 // project and the currently selected layer - same folder
@@ -287,9 +315,16 @@ void exportSonificationMidi (int mode) {
   // data source and station they came from, not just which layer/mode/
   // STUDY window - two exports of the same layer/mode/range pulled from
   // different forecasts or stations should land as two distinct files
-  // too, not just overwrite one another.
+  // too, not just overwrite one another. The "_from<stamp>" tag right
+  // before it (sonificationFirstDayStamp() above) answers what the
+  // "_days0-12"-style index range above doesn't by itself: which actual
+  // calendar day that range starts on - "days0-12" alone means nothing
+  // without still having the project open to know what STUDY.
+  // dayIncrement/TIME.beginDay were at export time, so the real first
+  // day is folded straight into the filename instead.
+  String firstDayStamp = sonificationFirstDayStamp(STUDY.startDay * STUDY.dayIncrement + 286 + TIME.beginDay, currentDataSource, TIME.year);
   String midiFilename = Folder_Export + "/" + ProjectName + "_" + databaseString[currentDataSource] + "_" + STATION.getCity() + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + sonificationModeName(mode)
-    + "_days" + STUDY.startDay + "-" + STUDY.endDay + "_step" + nf(STUDY.dayIncrement, 0, 1) + "_merged" + STUDY.daysMergedCount + ".mid";
+    + "_from_" + firstDayStamp + "_days" + STUDY.startDay + "-" + STUDY.endDay + "_step" + nf(STUDY.dayIncrement, 0, 1) + "_merged" + STUDY.daysMergedCount + ".mid";
   try {
     javax.sound.midi.MidiSystem.write(sequence, 1, new File(midiFilename));
     // Same "\nFile created:<path>" wording exportTopojson()/exportKml()

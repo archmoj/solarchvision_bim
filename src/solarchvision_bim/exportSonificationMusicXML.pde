@@ -189,10 +189,12 @@ void exportSonificationMusicXML (int mode) {
     + "</score-partwise>\n";
 
   // Same filename convention as exportSonificationMidi.pde's own
-  // midiFilename, just .musicxml instead of .mid - see that file's own
-  // comment for why every one of these tags is in there.
+  // midiFilename (its own "_from<stamp>" tag included), just .musicxml
+  // instead of .mid - see that file's own comment for why every one of
+  // these tags is in there.
+  String firstDayStamp = sonificationFirstDayStamp(STUDY.startDay * STUDY.dayIncrement + 286 + TIME.beginDay, currentDataSource, TIME.year);
   String musicXMLFilename = Folder_Export + "/" + ProjectName + "_" + databaseString[currentDataSource] + "_" + STATION.getCity() + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + sonificationModeName(mode)
-    + "_days" + STUDY.startDay + "-" + STUDY.endDay + "_step" + nf(STUDY.dayIncrement, 0, 1) + "_merged" + STUDY.daysMergedCount + ".musicxml";
+    + "_from_" + firstDayStamp + "_days" + STUDY.startDay + "-" + STUDY.endDay + "_step" + nf(STUDY.dayIncrement, 0, 1) + "_merged" + STUDY.daysMergedCount + ".musicxml";
 
   PrintWriter musicXMLOutput = createWriter(musicXMLFilename);
   musicXMLOutput.print(xml);

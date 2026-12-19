@@ -118,4 +118,25 @@ class ExportSonificationMidiTest {
   void noteOffTick_chord_lastsTheFullQuarterNote () {
     assertEquals(196, app.sonificationNoteOffTick(app.SONIFICATION_MODE_CHORD, 100, 12, 96));
   }
+
+  @Test
+  void firstDayStamp_climateSources_carryNoYear () {
+    // Index 286 is TIME's own January-1 anchor (createCalendar()'s own
+    // comment, time.pde) - comparing against TIME.getDayText() directly
+    // rather than hardcoding "January 1" keeps this test agnostic to
+    // that table's own exact wording/language.
+    float index = 286;
+    String dayText = app.TIME.getDayText(index);
+    assertEquals(dayText, app.sonificationFirstDayStamp(index, app.dataID_climateEngineering, 2026));
+    assertEquals(dayText, app.sonificationFirstDayStamp(index, app.dataID_climateArchive, 2026));
+    assertEquals(dayText, app.sonificationFirstDayStamp(index, app.dataID_climateTypicalYear, 2026));
+  }
+
+  @Test
+  void firstDayStamp_forecastAndObservationSources_appendTheYear () {
+    float index = 286;
+    String dayText = app.TIME.getDayText(index);
+    assertEquals(dayText + " 2026", app.sonificationFirstDayStamp(index, app.dataID_ensembleForecast, 2026));
+    assertEquals(dayText + " 2027", app.sonificationFirstDayStamp(index, app.dataID_ensembleObservation, 2027));
+  }
 }
