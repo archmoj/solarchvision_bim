@@ -82,6 +82,25 @@ class ExportSonificationMidiTest {
   }
 
   @Test
+  void columnPitches_overlapped_isTwiceAsLong_pairingOptionBThenOptionAPerStep () {
+    // Same pairing idea as Overlaid's own test above, but over
+    // SONIFICATION_OVERLAPPED_LANE_ORDER's own 4-step {1,2,3,2} shape
+    // instead of the full 8-step melody sweep.
+    float[] normals = syntheticNormals();
+    int[] overlappedPitches = app.sonificationColumnPitches(normals, app.SONIFICATION_MODE_OVERLAPPED, -30, 40);
+    assertEquals(app.SONIFICATION_OVERLAPPED_LANE_ORDER.length * 2, overlappedPitches.length);
+
+    float intervalMin = normals[app.STAT_N_Min];
+    float intervalMax = normals[app.STAT_N_Max];
+    for (int step = 0; step < app.SONIFICATION_OVERLAPPED_LANE_ORDER.length; step++) {
+      int lane = app.SONIFICATION_OVERLAPPED_LANE_ORDER[step];
+      float value = normals[app.SONIFICATION_STAT_ORDER[lane]];
+      assertEquals(app.sonifyPitchOptionB(value, -30, 40), overlappedPitches[step * 2], "voice 0 (Absolute's own reading) at step " + step);
+      assertEquals(app.sonifyPitchOptionA(lane, value, intervalMin, intervalMax), overlappedPitches[step * 2 + 1], "voice 1 (Normalized's own reading) at step " + step);
+    }
+  }
+
+  @Test
   void columnStartTick_backToBackOneQuarterNoteApart () {
     assertEquals(0, app.sonificationColumnStartTick(0, 96));
     assertEquals(96, app.sonificationColumnStartTick(1, 96));
@@ -89,9 +108,14 @@ class ExportSonificationMidiTest {
   }
 
   @Test
-  void melodyStepTicks_evenlyDividesAColumnIntoEightSteps () {
-    assertEquals(12, app.sonificationMelodyStepTicks(96));
-    assertEquals(60, app.sonificationMelodyStepTicks(480));
+  void melodyStepTicks_evenlyDividesAColumnByItsOwnStepCount () {
+    // 8 steps (Absolute/Normalized/Overlaid's own melody sweep) and 4
+    // steps (Overlapped's own shorter sweep) both divide a 96-tick
+    // quarter note evenly, each mode's own steps still filling the
+    // exact same one-quarter-note column either way.
+    assertEquals(12, app.sonificationMelodyStepTicks(96, 8));
+    assertEquals(60, app.sonificationMelodyStepTicks(480, 8));
+    assertEquals(24, app.sonificationMelodyStepTicks(96, 4));
   }
 
   @Test

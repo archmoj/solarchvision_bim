@@ -27,25 +27,27 @@
 // Builds one column's worth of pitches (sonificationLaneOrderForMode()'s
 // own lane order for mode, sonification.pde - the 8-step up-from-Min-
 // to-Max-and-back-down melody sweep for SONIFICATION_MODE_ABSOLUTE/
-// _NORMALIZED/_OVERLAID, or the 3 simultaneous "middle" lanes for
-// SONIFICATION_MODE_CHORD) from this interval's own 9 NORMAL()-computed
-// stats (normals, STAT_N_* indexed, normal.pde) and the currently
-// selected layer's own chart-axis bounds (layerRangeLow/layerRangeHigh -
-// sonificationLayerRange(), sonification.pde). Every mode but Absolute
-// uses Option A's per-lane/per-interval pitch math (Normalized and
-// Chord are both built on it, differing only in which lanes sound and
-// whether they're swept or simultaneous - see sonification.pde's own
-// header comment); Absolute uses Option B's single shared scale;
-// Overlaid uses BOTH, one note each, for every step (sonification
-// VoicesPerStep() above returns 2 for it alone) - the returned array is
+// _NORMALIZED/_OVERLAID, the 4-step Min/Max-free sweep for
+// SONIFICATION_MODE_OVERLAPPED, or the 3 simultaneous "middle" lanes
+// for SONIFICATION_MODE_CHORD) from this interval's own 9 NORMAL()-
+// computed stats (normals, STAT_N_* indexed, normal.pde) and the
+// currently selected layer's own chart-axis bounds (layerRangeLow/
+// layerRangeHigh - sonificationLayerRange(), sonification.pde). Every
+// mode but Absolute uses Option A's per-lane/per-interval pitch math
+// (Normalized, Chord, and Overlapped's own Option-A voice are all built
+// on it, differing only in which lanes sound and whether they're swept
+// or simultaneous - see sonification.pde's own header comment);
+// Absolute uses Option B's single shared scale; Overlaid/Overlapped use
+// BOTH, one note each, for every step (sonificationVoicesPerStep()
+// above returns 2 for those two alone) - the returned array is
 // laneOrder.length * sonificationVoicesPerStep(mode) long, step s's own
 // voices sitting at indices [s*voicesPerStep, s*voicesPerStep+
-// voicesPerStep), Option B first then Option A for Overlaid
-// specifically, so a caller that only wants Overlaid's "Absolute voice"
-// can still find it at the same relative offset every step. Pure -
-// takes already-computed values, no reading of live STUDY/LAYER state
-// itself - same split sonification.pde's own functions already use, so
-// this is unit-testable the same way.
+// voicesPerStep), Option B first then Option A for Overlaid/Overlapped
+// specifically, so a caller that only wants one of those two modes' own
+// "Absolute voice" can still find it at the same relative offset every
+// step. Pure - takes already-computed values, no reading of live
+// STUDY/LAYER state itself - same split sonification.pde's own
+// functions already use, so this is unit-testable the same way.
 int[] sonificationColumnPitches (float[] normals, int mode, float layerRangeLow, float layerRangeHigh) {
   int[] laneOrder = sonificationLaneOrderForMode(mode);
   int voicesPerStep = sonificationVoicesPerStep(mode);
@@ -59,7 +61,7 @@ int[] sonificationColumnPitches (float[] normals, int mode, float layerRangeLow,
     float value = normals[SONIFICATION_STAT_ORDER[lane]];
     int base = step * voicesPerStep;
 
-    if (mode == SONIFICATION_MODE_OVERLAID) {
+    if (voicesPerStep == 2) {
       pitches[base] = sonifyPitchOptionB(value, layerRangeLow, layerRangeHigh);
       pitches[base + 1] = sonifyPitchOptionA(lane, value, intervalMin, intervalMax);
     } else if (mode == SONIFICATION_MODE_ABSOLUTE) {
@@ -81,14 +83,20 @@ int sonificationColumnStartTick (int columnIndex, int ticksPerQuarterNote) {
   return columnIndex * ticksPerQuarterNote;
 }
 
-// How many ticks each of a column's own SONIFICATION_MELODY_SUBDIVISIONS
-// melody steps occupies, at a Sequence's given PPQ resolution -
-// ticksPerQuarterNote is expected to divide evenly (96/8=12, the
-// resolution exportSonificationMidi() below actually uses), so every
-// step gets the exact same length with no rounding drift to accumulate
-// across a column.
-int sonificationMelodyStepTicks (int ticksPerQuarterNote) {
-  return ticksPerQuarterNote / SONIFICATION_MELODY_SUBDIVISIONS;
+// How many ticks each of a column's own stepCount melody steps occupies,
+// at a Sequence's given PPQ resolution - stepCount is the current
+// mode's own sonificationLaneOrderForMode(mode).length (8 for Absolute/
+// Normalized/Overlaid, SONIFICATION_MELODY_SUBDIVISIONS's own value; 4
+// for Overlapped), a parameter rather than always reading that one
+// constant so every mode's own steps fill the same one-quarter-note
+// column regardless of how many steps it sweeps, not just the 8-step
+// modes. ticksPerQuarterNote is expected to divide evenly by whichever
+// stepCount is passed (96/8=12, 96/4=24, the resolution
+// exportSonificationMidi() below actually uses), so every step gets the
+// exact same length with no rounding drift to accumulate across a
+// column.
+int sonificationMelodyStepTicks (int ticksPerQuarterNote, int stepCount) {
+  return ticksPerQuarterNote / stepCount;
 }
 
 // This step's own note-on tick within columnStartTick's column -
@@ -194,12 +202,13 @@ String sonificationFirstDayStamp (float firstDayGenericIndex, int dataSource, in
 // entirely, rather than writing a meaningless melody/chord built from
 // whatever stale/zero values would otherwise result. mode selects one
 // of sonification.pde's own SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/
-// _CHORD/_OVERLAID - a plain parameter, independent of Layout 9's own
-// STUDY.sonificationMode visualization toggle (viewport2D.pde), since
-// "Export Sonification > Well-Tempered Variations" (actions.pde) calls
-// this once per mode (all four), alongside exportSonificationMusicXML()
-// (exportSonificationMusicXML.pde) once per mode too, regardless of
-// whichever mode the piano roll currently happens to be showing.
+// _CHORD/_OVERLAID/_OVERLAPPED - a plain parameter, independent of
+// Layout 9's own STUDY.sonificationMode visualization toggle
+// (viewport2D.pde), since "Export Sonification > Well-Tempered
+// Variations" (actions.pde) calls this once per mode (all five),
+// alongside exportSonificationMusicXML() (exportSonificationMusicXML.
+// pde) once per mode too, regardless of whichever mode the piano roll
+// currently happens to be showing.
 void exportSonificationMidi (int mode) {
   isFileOperationInProgress = true;
 
@@ -208,8 +217,8 @@ void exportSonificationMidi (int mode) {
   float layerRangeLow = layerRange[0];
   float layerRangeHigh = layerRange[1];
 
-  int ticksPerQuarterNote = 96; // divisible by SONIFICATION_MELODY_SUBDIVISIONS (96/8=12), with enough resolution to spare
-  int stepTicks = sonificationMelodyStepTicks(ticksPerQuarterNote);
+  int ticksPerQuarterNote = 96; // divisible by every mode's own step count (8 for Absolute/Normalized/Overlaid - SONIFICATION_MELODY_SUBDIVISIONS's own value - 4 for Overlapped, 3 for Chord), with enough resolution to spare
+  int stepTicks = sonificationMelodyStepTicks(ticksPerQuarterNote, sonificationLaneOrderForMode(mode).length);
   int velocity = 90;
 
   javax.sound.midi.Sequence sequence;
@@ -248,14 +257,15 @@ void exportSonificationMidi (int mode) {
         int[] pitches = sonificationColumnPitches(normals, mode, layerRangeLow, layerRangeHigh);
         int columnStartTick = sonificationColumnStartTick(columnIndex, ticksPerQuarterNote);
 
-        // pitches is voicesPerStep notes wide per step (2 for Overlaid,
-        // 1 for every other mode - sonificationColumnPitches()'s own
-        // comment) - dividing pitches.length back down by it recovers
-        // the true step count, so sonificationNoteOnTick()/OffTick()
-        // below are still keyed on the actual step (0..7, or 0..2 for
-        // Chord), not this array's own, possibly-doubled index; every
-        // voice at a step shares that exact same onTick/offTick, since
-        // Overlaid's whole point is sounding both together rather than
+        // pitches is voicesPerStep notes wide per step (2 for Overlaid/
+        // Overlapped, 1 for every other mode - sonificationColumnPitches()'s
+        // own comment) - dividing pitches.length back down by it
+        // recovers the true step count, so sonificationNoteOnTick()/
+        // OffTick() below are still keyed on the actual step (0..7 for
+        // Overlaid, 0..3 for Overlapped, or 0..2 for Chord), not this
+        // array's own, possibly-doubled index; every voice at a step
+        // shares that exact same onTick/offTick, since both modes'
+        // whole point is sounding both readings together rather than
         // staggering them.
         int voicesPerStep = sonificationVoicesPerStep(mode);
         int stepCount = pitches.length / voicesPerStep;

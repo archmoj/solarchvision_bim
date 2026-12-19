@@ -1612,14 +1612,14 @@ void build_allActions() {
     exportTopojson();
   });
 
-  // One combined command rather than eight separate ones - all 4 modes
+  // One combined command rather than ten separate ones - all 5 modes
   // (sonification.pde's own SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/
-  // _CHORD/_OVERLAID), in both formats (exportSonificationMidi.pde's
+  // _CHORD/_OVERLAID/_OVERLAPPED), in both formats (exportSonificationMidi.pde's
   // own Standard MIDI Files for playback, exportSonificationMusicXML.
   // pde's own MusicXML scores for real engraved sheet music), are
   // cheap to write and someone comparing them would otherwise have to
-  // run the export eight times anyway, so a single action writes all
-  // eight files in one go. No longer "...MIDI: Well-Tempered
+  // run the export ten times anyway, so a single action writes all
+  // ten files in one go. No longer "...MIDI: Well-Tempered
   // Variations" (this command's own name until MusicXML was added) -
   // it isn't MIDI-only anymore, so the qualifier was dropped rather
   // than left stale. exportSonificationMidi(int)/
@@ -1631,10 +1631,12 @@ void build_allActions() {
     exportSonificationMidi(SONIFICATION_MODE_NORMALIZED);
     exportSonificationMidi(SONIFICATION_MODE_CHORD);
     exportSonificationMidi(SONIFICATION_MODE_OVERLAID);
+    exportSonificationMidi(SONIFICATION_MODE_OVERLAPPED);
     exportSonificationMusicXML(SONIFICATION_MODE_ABSOLUTE);
     exportSonificationMusicXML(SONIFICATION_MODE_NORMALIZED);
     exportSonificationMusicXML(SONIFICATION_MODE_CHORD);
     exportSonificationMusicXML(SONIFICATION_MODE_OVERLAID);
+    exportSonificationMusicXML(SONIFICATION_MODE_OVERLAPPED);
   });
 
   // No-arg default (today's UTC date, hourly, station position) - see
@@ -3403,9 +3405,10 @@ void build_allActions() {
     requestStudyRedraw();
   });
 
-  // A 3-way cycle (Absolute -> Normalized -> Chord -> Absolute -> ...),
-  // now that sonification.pde has 3 modes (SONIFICATION_MODE_ABSOLUTE/
-  // _NORMALIZED/_CHORD) instead of 2. Both directions are kept as their
+  // A 5-way cycle (Absolute -> Normalized -> Chord -> Overlaid ->
+  // Overlapped -> Absolute -> ...), now that sonification.pde has 5
+  // modes (SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/_CHORD/_OVERLAID/
+  // _OVERLAPPED). Both directions are kept as their
   // own named actions, reachable from the command line/scripts (e.g.
   // command/test/sonification_piano_roll.svs's own 2 capture-cycles)
   // and from Ctrl+Right/Left (handleCtrlCodedKey(), viewport2D.pde,

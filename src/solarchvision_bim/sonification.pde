@@ -6,7 +6,7 @@
 // as MusicXML scores (exportSonificationMusicXML.pde, for real
 // engraved sheet music in notation software), both built from this
 // exact same pitch data so they're always two renderings of the same
-// music, never two independently-computed ones. Four modes, chosen per
+// music, never two independently-computed ones. Five modes, chosen per
 // export, decide which of the 5 reference stats sound and how they're
 // placed in time and pitch:
 //
@@ -54,6 +54,27 @@
 //   its own lanes" under Normalized be heard as both readings
 //   simultaneously, rather than having to re-export/re-watch the panel
 //   twice to compare them.
+//
+//   Overlapped: Overlaid's own two-readings-at-once idea, but swept
+//   across a shorter, Min/Max-free shape instead of the full 8-step
+//   sweep - just the 3 "middle" lanes (Leaning Low, Well-tempered,
+//   Leaning High - the same lanes Chord mode uses, SONIFICATION_
+//   CHORD_LANE_ORDER above), visited Leaning Low -> Well-tempered ->
+//   Leaning High -> Well-tempered (SONIFICATION_OVERLAPPED_LANE_ORDER
+//   below) - 4 steps, not symmetric: unlike every other sweep here it
+//   does NOT return all the way back down to where it started, ending
+//   on Well-tempered instead of Leaning Low. Min/Max are left out for
+//   the same reason Chord leaves them out (comment above). Every step
+//   still sounds both Option B/Absolute's and Option A/Normalized's
+//   own pitch together, exactly like Overlaid (sonificationVoicesPerStep()
+//   below returns 2 for this mode too) - the difference from Overlaid
+//   is purely which/how-many lanes are swept, not how a step itself
+//   sounds. 4 steps per column also means this mode's own MusicXML
+//   notation (exportSonificationMusicXML.pde) writes one quarter note
+//   per step rather than an eighth note - 4 quarter notes fill a 4/4
+//   measure exactly, the same "notes-per-step divide the measure
+//   evenly" rule Absolute/Normalized/Overlaid's own 8 eighth notes
+//   already follow, just at half the step count.
 //
 // Both melodic options share the same underlying keyboard: C0 (MIDI 12) to C8 (MIDI
 // 108), 8 octaves. C2-C7 (the middle 5 octaves) is the "normal" window
@@ -137,52 +158,69 @@ int[] SONIFICATION_MELODY_LANE_ORDER = {0, 1, 2, 3, 4, 3, 2, 1};
 // sweep direction.
 int[] SONIFICATION_CHORD_LANE_ORDER = {1, 2, 3};
 
+// Overlapped's own 4-step shape - the same 3 "middle" lanes
+// SONIFICATION_CHORD_LANE_ORDER above uses (Leaning Low, Well-tempered,
+// Leaning High; Min/Max left out), but swept rather than sounded
+// together: up from Leaning Low to Leaning High and back down to
+// Well-tempered - deliberately NOT a full round trip back to Leaning
+// Low (unlike SONIFICATION_MELODY_LANE_ORDER's own sweep, which always
+// returns to its own starting lane).
+int[] SONIFICATION_OVERLAPPED_LANE_ORDER = {1, 2, 3, 2};
+
 // One sonification "mode" bundles a few independent choices together -
-// which lanes sound (all 5, swept, vs. just the middle 3, together),
-// which pitch-mapping option places them (Option A/per-lane-per-
-// interval vs. Option B/one shared scale, or both at once), and how
-// many simultaneous notes each step carries (sonificationVoicesPerStep()
-// below) - but not every combination is actually offered as a mode:
-// a Chord/Option-B combination would mean the same stat lands on
-// whichever shared pitch the data happens to put it at, overlapping
-// unpredictably with its neighbors - the opposite of what a deliberate
-// 3-note chord is for. STUDY.sonificationMode (viewport2D.pde) and
-// exportSonificationMidi()'s own mode parameter are both one of these
-// four ints, replacing the plain useOptionA boolean this feature
-// started with (now that there are 4 modes, not 2).
+// which lanes sound (all 5 swept, just the middle 3 swept, or just the
+// middle 3 together), which pitch-mapping option places them (Option
+// A/per-lane-per-interval vs. Option B/one shared scale, or both at
+// once), and how many simultaneous notes each step carries
+// (sonificationVoicesPerStep() below) - but not every combination is
+// actually offered as a mode: a Chord/Option-B combination would mean
+// the same stat lands on whichever shared pitch the data happens to
+// put it at, overlapping unpredictably with its neighbors - the
+// opposite of what a deliberate 3-note chord is for. STUDY.
+// sonificationMode (viewport2D.pde) and exportSonificationMidi()'s own
+// mode parameter are both one of these five ints, replacing the plain
+// useOptionA boolean this feature started with (now that there are 5
+// modes, not 2).
 int SONIFICATION_MODE_ABSOLUTE = 0;
 int SONIFICATION_MODE_NORMALIZED = 1;
 int SONIFICATION_MODE_CHORD = 2;
 int SONIFICATION_MODE_OVERLAID = 3;
-int SONIFICATION_MODE_COUNT = 4;
+int SONIFICATION_MODE_OVERLAPPED = 4;
+int SONIFICATION_MODE_COUNT = 5;
 
 // Which lane order (and therefore how many notes, and in what shape) a
 // given mode sounds - SONIFICATION_MELODY_LANE_ORDER's own 8-step
-// up-and-back-down sweep for Absolute/Normalized/Overlaid, or
-// SONIFICATION_CHORD_LANE_ORDER's own 3 simultaneous lanes for Chord.
-// Both callers that need to know a mode's own lane shape
+// up-and-back-down sweep for Absolute/Normalized/Overlaid,
+// SONIFICATION_OVERLAPPED_LANE_ORDER's own 4-step sweep for Overlapped,
+// or SONIFICATION_CHORD_LANE_ORDER's own 3 simultaneous lanes for
+// Chord. Both callers that need to know a mode's own lane shape
 // (sonificationColumnPitches() below and plotMusicSheet()'s own piano-
 // roll, viewport2D.pde) go through this single function, so the two
 // stay in sync automatically rather than each hardcoding its own
 // mode-to-lane-order mapping.
 int[] sonificationLaneOrderForMode (int mode) {
-  return (mode == SONIFICATION_MODE_CHORD) ? SONIFICATION_CHORD_LANE_ORDER : SONIFICATION_MELODY_LANE_ORDER;
+  if (mode == SONIFICATION_MODE_CHORD) return SONIFICATION_CHORD_LANE_ORDER;
+  if (mode == SONIFICATION_MODE_OVERLAPPED) return SONIFICATION_OVERLAPPED_LANE_ORDER;
+  return SONIFICATION_MELODY_LANE_ORDER;
 }
 
 // How many simultaneous notes each of a mode's own steps carries - 1
-// for every mode but Overlaid (one note per step, same as this feature
-// has always had: Absolute/Normalized each sweep one note per step,
-// Chord sounds its 3 lanes together but still one note per "step" in
-// sonificationColumnPitches()'s own flat pitches array), 2 for Overlaid
-// (Option B's note and Option A's note for that exact same step's
-// lane/value, stacked rather than swept separately). sonificationColumn
-// Pitches() below multiplies its own pitches array length by this, and
-// the export loop/piano-roll panel (exportSonificationMidi.pde/
-// viewport2D.pde) both divide back by it to recover the true step count
-// before computing timing/x-position, so neither needs its own special
-// case for Overlaid beyond that one division.
+// for every mode but Overlaid/Overlapped (one note per step, same as
+// this feature has always had: Absolute/Normalized each sweep one note
+// per step, Chord sounds its 3 lanes together but still one note per
+// "step" in sonificationColumnPitches()'s own flat pitches array), 2
+// for Overlaid/Overlapped (Option B's note and Option A's note for
+// that exact same step's lane/value, stacked rather than swept
+// separately - the two modes differ only in which/how-many lanes are
+// swept, sonificationLaneOrderForMode() above, not in this).
+// sonificationColumnPitches() below multiplies its own pitches array
+// length by this, and the export loop/piano-roll panel
+// (exportSonificationMidi.pde/viewport2D.pde) both divide back by it to
+// recover the true step count before computing timing/x-position, so
+// neither needs its own special case for either mode beyond that one
+// division.
 int sonificationVoicesPerStep (int mode) {
-  return (mode == SONIFICATION_MODE_OVERLAID) ? 2 : 1;
+  return (mode == SONIFICATION_MODE_OVERLAID || mode == SONIFICATION_MODE_OVERLAPPED) ? 2 : 1;
 }
 
 // A mode's own filename-safe lowercase name - exportSonificationMidi.pde
@@ -192,6 +230,7 @@ int sonificationVoicesPerStep (int mode) {
 // each spelling them out separately.
 String sonificationModeName (int mode) {
   if (mode == SONIFICATION_MODE_NORMALIZED) return "normalized";
+  if (mode == SONIFICATION_MODE_OVERLAPPED) return "overlapped";
   if (mode == SONIFICATION_MODE_CHORD) return "chord";
   if (mode == SONIFICATION_MODE_OVERLAID) return "overlaid";
   return "absolute";

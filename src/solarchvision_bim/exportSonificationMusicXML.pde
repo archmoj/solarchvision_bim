@@ -22,30 +22,38 @@
 // own <divisions> element) each column's own note(s) get in the
 // exported score - an eighth note (divisions/2) for every step of
 // Absolute/Normalized/Overlaid's own 8-step melody (8 eighths fill a
-// 4/4 measure exactly), or one whole note (divisions*4) for Chord's
-// single simultaneous event, since a Chord column has no steps of its
-// own to spread across the column's own measure (sonification.pde's
-// own header comment) - one column is one full 4/4 measure either way.
-// Pure - takes divisions as a parameter rather than reading a global,
-// the same "unit-testable without building the real thing" split
-// exportSonificationMidi.pde's own sonificationMelodyStepTicks() uses.
+// 4/4 measure exactly), a quarter note (divisions) for every step of
+// Overlapped's own 4-step sweep (4 quarters fill the same 4/4 measure,
+// one per beat), or one whole note (divisions*4) for Chord's single
+// simultaneous event, since a Chord column has no steps of its own to
+// spread across the column's own measure (sonification.pde's own
+// header comment) - one column is one full 4/4 measure every mode
+// either way. Pure - takes divisions as a parameter rather than reading
+// a global, the same "unit-testable without building the real thing"
+// split exportSonificationMidi.pde's own sonificationMelodyStepTicks()
+// uses.
 int sonificationMusicXMLNoteDuration (int mode, int divisions) {
-  return (mode == SONIFICATION_MODE_CHORD) ? divisions * 4 : divisions / 2;
+  if (mode == SONIFICATION_MODE_CHORD) return divisions * 4;
+  if (mode == SONIFICATION_MODE_OVERLAPPED) return divisions;
+  return divisions / 2;
 }
 
 // The MusicXML <type> matching sonificationMusicXMLNoteDuration()'s own
 // duration - kept as its own function (rather than derived from the
 // duration number) since MusicXML spells duration as a note-type name,
-// not a number, and only these two values are ever produced here.
+// not a number, and only these three values are ever produced here.
 String sonificationMusicXMLNoteType (int mode) {
-  return (mode == SONIFICATION_MODE_CHORD) ? "whole" : "eighth";
+  if (mode == SONIFICATION_MODE_CHORD) return "whole";
+  if (mode == SONIFICATION_MODE_OVERLAPPED) return "quarter";
+  return "eighth";
 }
 
 // One <note> element - pitch (sonificationPitchSpelling()/
 // SONIFICATION_STEP_LETTERS, sonification.pde), duration/type (above),
-// voice (1 or 2 - only Overlaid ever uses 2, one independent melodic
-// line per voice, matching how the piano-roll already draws Overlaid
-// as two separate lines rather than as block chords), and isChordNote
+// voice (1 or 2 - only Overlaid/Overlapped ever use 2, one independent
+// melodic line per voice, matching how the piano-roll already draws
+// those two modes as two separate lines rather than as block chords),
+// and isChordNote
 // (Chord mode's own 2nd/3rd simultaneous notes - MusicXML's own
 // <chord/> marker means "starts at the same instant as the previous
 // note", so only the chord's first note actually advances the
@@ -76,12 +84,14 @@ String sonificationMusicXMLNoteElement (int midiPitch, int duration, String type
 // One column's own <measure> - Chord mode writes its laneOrder.length
 // (3) pitches as one simultaneous whole-note chord, first note plain
 // then the rest marked <chord/>; every other mode writes
-// sonificationVoicesPerStep(mode) independent eighth-note voices, each
-// one sonificationColumnPitches()'s own per-voice slice of the 8-step
-// melody sweep, with a <backup> resetting the measure's own time
-// cursor back to its start between voice 1 and voice 2 (Overlaid only
-// - every other mode has just the one voice, so no backup is ever
-// written for them). includeAttributes is true only for the score's
+// sonificationVoicesPerStep(mode) independent voices (eighth notes for
+// Absolute/Normalized/Overlaid's own 8-step sweep, quarter notes for
+// Overlapped's own 4-step sweep), each one sonificationColumnPitches()'s
+// own per-voice slice of that mode's own sweep, with a <backup>
+// resetting the measure's own time cursor back to its start between
+// voice 1 and voice 2 (Overlaid/Overlapped only - every other mode has
+// just the one voice, so no backup is ever written for them).
+// includeAttributes is true only for the score's
 // very first measure - MusicXML's own <attributes> (divisions/key/
 // time/clef) persist across measures until next changed, and this
 // export never changes them, so writing them once keeps the file
@@ -141,7 +151,7 @@ String sonificationMusicXMLMeasure (int measureNumber, int[] pitches, int mode, 
 // score-partwise document (a <part> with no <measure> at all isn't)
 // rather than silently producing nothing. mode selects one of
 // sonification.pde's own SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/
-// _CHORD/_OVERLAID - a plain parameter, independent of Layout 9's own
+// _CHORD/_OVERLAID/_OVERLAPPED - a plain parameter, independent of Layout 9's own
 // STUDY.sonificationMode visualization toggle (viewport2D.pde), since
 // "Export Sonification > Well-Tempered Variations" (actions.pde) calls
 // this once per mode in the same run that also calls

@@ -233,13 +233,15 @@ class STUDY {
   // below) draws - one of sonification.pde's own SONIFICATION_MODE_
   // ABSOLUTE (the default, every stat on one shared C0-C8 scale),
   // _NORMALIZED (5 fixed octave lanes, each stat rescaled against its
-  // own interval's min/max), or _CHORD (just the 3 middle lanes,
-  // sounded together as one simultaneous chord instead of swept) -
-  // mirrored here as a persistent STUDY field the same way every other
-  // panel-visibility toggle above already is, so "Next Sonification
-  // Visualization Mode" (actions.pde) can cycle it and a script/user
-  // can inspect any mode without needing a UI control of its own beyond
-  // that one action.
+  // own interval's min/max), _CHORD (just the 3 middle lanes, sounded
+  // together as one simultaneous chord instead of swept), _OVERLAID
+  // (Absolute's and Normalized's own 8-step melodies, both at once), or
+  // _OVERLAPPED (that same both-at-once idea, swept across just the 3
+  // middle lanes' own shorter 4-step shape instead) - mirrored here as
+  // a persistent STUDY field the same way every other panel-visibility
+  // toggle above already is, so "Next Sonification Visualization Mode"
+  // (actions.pde) can cycle it and a script/user can inspect any mode
+  // without needing a UI control of its own beyond that one action.
   int sonificationMode = SONIFICATION_MODE_ABSOLUTE;
 
   int probabilityWidthInterval = 2;
