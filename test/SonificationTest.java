@@ -170,4 +170,52 @@ class SonificationTest {
     assertEquals(1, app.sonificationVoicesPerStep(app.SONIFICATION_MODE_CHORD));
     assertEquals(2, app.sonificationVoicesPerStep(app.SONIFICATION_MODE_OVERLAID));
   }
+
+  @Test
+  void stepLetters_areTheSevenNaturalsInOrder () {
+    assertArrayEquals(new String[]{"C", "D", "E", "F", "G", "A", "B"}, app.SONIFICATION_STEP_LETTERS);
+  }
+
+  @Test
+  void pitchSpelling_everyBlackKeyIsAFlat_neverASharp () {
+    // One octave (MIDI 60-71, C4-B4) - every one of the 5 black keys
+    // (61/63/66/68/70) must spell as a flat on the white key above it,
+    // matching exportSonificationMusicXML.pde's own "always flats, no
+    // key detection" design (sonification.pde's own header comment on
+    // this function explains why).
+    assertArrayEquals(new int[]{0, 0, 4}, app.sonificationPitchSpelling(60));  // C4
+    assertArrayEquals(new int[]{1, -1, 4}, app.sonificationPitchSpelling(61)); // Db4
+    assertArrayEquals(new int[]{1, 0, 4}, app.sonificationPitchSpelling(62));  // D4
+    assertArrayEquals(new int[]{2, -1, 4}, app.sonificationPitchSpelling(63)); // Eb4
+    assertArrayEquals(new int[]{2, 0, 4}, app.sonificationPitchSpelling(64));  // E4
+    assertArrayEquals(new int[]{3, 0, 4}, app.sonificationPitchSpelling(65));  // F4
+    assertArrayEquals(new int[]{4, -1, 4}, app.sonificationPitchSpelling(66)); // Gb4
+    assertArrayEquals(new int[]{4, 0, 4}, app.sonificationPitchSpelling(67));  // G4
+    assertArrayEquals(new int[]{5, -1, 4}, app.sonificationPitchSpelling(68)); // Ab4
+    assertArrayEquals(new int[]{5, 0, 4}, app.sonificationPitchSpelling(69));  // A4
+    assertArrayEquals(new int[]{6, -1, 4}, app.sonificationPitchSpelling(70)); // Bb4
+    assertArrayEquals(new int[]{6, 0, 4}, app.sonificationPitchSpelling(71));  // B4
+  }
+
+  @Test
+  void pitchSpelling_octaveMatchesScientificPitchNotation_atBothKeyboardEnds () {
+    // SONIFICATION_C0_MIDI=12 must spell as C0, SONIFICATION_C8_MIDI=108
+    // as C8 - the exact same two anchors this feature's own keyboard
+    // span (sonifyPitchOptionA()/B()'s own constrain() bounds) is built
+    // on, so a mistake in the octave arithmetic would show up as a
+    // mismatch against a pair of constants this feature already trusts
+    // elsewhere.
+    assertArrayEquals(new int[]{0, 0, 0}, app.sonificationPitchSpelling(app.SONIFICATION_C0_MIDI));
+    assertArrayEquals(new int[]{0, 0, 8}, app.sonificationPitchSpelling(app.SONIFICATION_C8_MIDI));
+  }
+
+  @Test
+  void pitchSpelling_octaveNumberStepsAtC_notAtZero () {
+    // B3 (MIDI 59) and C4 (MIDI 60) are one semitone apart but a whole
+    // octave number apart - scientific pitch notation's octave boundary
+    // falls right at C, not at the pitch-class-0 wraparound a naive
+    // "pitch/12" might assume.
+    assertArrayEquals(new int[]{6, 0, 3}, app.sonificationPitchSpelling(59)); // B3
+    assertArrayEquals(new int[]{0, 0, 4}, app.sonificationPitchSpelling(60)); // C4
+  }
 }

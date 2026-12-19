@@ -1612,18 +1612,29 @@ void build_allActions() {
     exportTopojson();
   });
 
-  // One combined command rather than four separate ones - all 4 modes
+  // One combined command rather than eight separate ones - all 4 modes
   // (sonification.pde's own SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/
-  // _CHORD/_OVERLAID) are cheap to write and someone comparing them
-  // would otherwise have to run the export four times anyway, so a
-  // single action writes all four files in one go. exportSonificationMidi
-  // (int) itself is unchanged and still takes any one mode on its own,
-  // for any other caller that only wants one.
-  putAction("Export Sonification > MIDI: Well-Tempered Variations", () -> {
+  // _CHORD/_OVERLAID), in both formats (exportSonificationMidi.pde's
+  // own Standard MIDI Files for playback, exportSonificationMusicXML.
+  // pde's own MusicXML scores for real engraved sheet music), are
+  // cheap to write and someone comparing them would otherwise have to
+  // run the export eight times anyway, so a single action writes all
+  // eight files in one go. No longer "...MIDI: Well-Tempered
+  // Variations" (this command's own name until MusicXML was added) -
+  // it isn't MIDI-only anymore, so the qualifier was dropped rather
+  // than left stale. exportSonificationMidi(int)/
+  // exportSonificationMusicXML(int) themselves are unchanged and still
+  // each take any one mode on their own, for any other caller that
+  // only wants one file in one format.
+  putAction("Export Sonification > Well-Tempered Variations", () -> {
     exportSonificationMidi(SONIFICATION_MODE_ABSOLUTE);
     exportSonificationMidi(SONIFICATION_MODE_NORMALIZED);
     exportSonificationMidi(SONIFICATION_MODE_CHORD);
     exportSonificationMidi(SONIFICATION_MODE_OVERLAID);
+    exportSonificationMusicXML(SONIFICATION_MODE_ABSOLUTE);
+    exportSonificationMusicXML(SONIFICATION_MODE_NORMALIZED);
+    exportSonificationMusicXML(SONIFICATION_MODE_CHORD);
+    exportSonificationMusicXML(SONIFICATION_MODE_OVERLAID);
   });
 
   // No-arg default (today's UTC date, hourly, station position) - see

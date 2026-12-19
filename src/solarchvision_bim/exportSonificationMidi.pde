@@ -166,11 +166,12 @@ float[] sonificationGatherNormals (int i, int j, int layerId) {
 // entirely, rather than writing a meaningless melody/chord built from
 // whatever stale/zero values would otherwise result. mode selects one
 // of sonification.pde's own SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/
-// _CHORD - a plain parameter, independent of Layout 9's own
+// _CHORD/_OVERLAID - a plain parameter, independent of Layout 9's own
 // STUDY.sonificationMode visualization toggle (viewport2D.pde), since
-// "Export Sonification > MIDI: Well-Tempered Variations" (actions.pde)
-// writes all three files in one go regardless of whichever mode the
-// piano roll currently happens to be showing.
+// "Export Sonification > Well-Tempered Variations" (actions.pde) calls
+// this once per mode (all four), alongside exportSonificationMusicXML()
+// (exportSonificationMusicXML.pde) once per mode too, regardless of
+// whichever mode the piano roll currently happens to be showing.
 void exportSonificationMidi (int mode) {
   isFileOperationInProgress = true;
 

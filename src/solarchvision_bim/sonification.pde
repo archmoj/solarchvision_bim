@@ -1,9 +1,14 @@
 // "Music from weather" sonification - turns the ensemble/climate
 // statistics engine this app already computes (normal.pde,
 // averagedScenarioValues.pde, findScenarioCloseToDailyStatistic.pde)
-// into MIDI pitches, one interval (column) at a time. Four modes,
-// chosen per export, decide which of the 5 reference stats sound and
-// how they're placed in time and pitch:
+// into MIDI pitches, one interval (column) at a time - exported as
+// Standard MIDI Files (exportSonificationMidi.pde, for playback) and
+// as MusicXML scores (exportSonificationMusicXML.pde, for real
+// engraved sheet music in notation software), both built from this
+// exact same pitch data so they're always two renderings of the same
+// music, never two independently-computed ones. Four modes, chosen per
+// export, decide which of the 5 reference stats sound and how they're
+// placed in time and pitch:
 //
 //   Absolute: a single-voice melody sweeping Min up to Max and back
 //   down (all 5 reference stats, SONIFICATION_MELODY_LANE_ORDER below)
@@ -246,4 +251,35 @@ float[] sonificationLayerRange (float verticalUnitScale, float verticalUnitOffse
   float rangeLow = -verticalUnitOffset + shiftDown / verticalUnitScale;
   float rangeHigh = -verticalUnitOffset + 100.0 / verticalUnitScale;
   return new float[]{rangeLow, rangeHigh};
+}
+
+// The letter each sonificationPitchSpelling() stepIndex (0-6) stands
+// for, in the exact same fixed order that function returns -
+// exportSonificationMusicXML.pde reads through this rather than
+// hardcoding its own copy of the index-to-letter mapping.
+String[] SONIFICATION_STEP_LETTERS = {"C", "D", "E", "F", "G", "A", "B"};
+
+// A fixed, key-independent spelling for any chromatic MIDI pitch -
+// stepIndex (0=C through 6=B, SONIFICATION_STEP_LETTERS above), alter
+// (0 natural, -1 flat) and octave in scientific pitch notation (MIDI
+// 60 is "the" middle-C piano keyboards print as C4, so
+// SONIFICATION_C0_MIDI=12 is C0 and SONIFICATION_C8_MIDI=108 is C8 -
+// sonification.pde's own keyboard span above is already built on this
+// same convention). exportSonificationMusicXML.pde (unlike
+// exportSonificationMidi.pde, which only ever needs the raw MIDI
+// number) writes every one of its exports in plain C major with no key
+// signature - no per-export key detection, sonification.pde's own
+// header comment explains why - so every one of the 5 black keys
+// always spells as a flat on the white key above it (Db/Eb/Gb/Ab/Bb),
+// never as a sharp on the white key below it, regardless of mode or
+// what the data happens to produce: one fixed 12-entry table, not a
+// runtime decision. Pure - a lookup on pitchClass alone, same
+// "unit-testable the same way" split this feature's other pitch math
+// already uses.
+int[] sonificationPitchSpelling (int midiPitch) {
+  int pitchClass = midiPitch % 12;
+  int octave = midiPitch / 12 - 1;
+  int[] stepIndexByPitchClass = {0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6};
+  int[] alterByPitchClass =     {0, -1, 0, -1, 0, 0, -1, 0, -1, 0, -1, 0};
+  return new int[]{stepIndexByPitchClass[pitchClass], alterByPitchClass[pitchClass], octave};
 }
