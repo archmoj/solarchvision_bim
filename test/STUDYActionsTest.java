@@ -380,36 +380,53 @@ class STUDYActionsTest {
     assertTrue(app.STUDY.update);
   }
 
-  // There's no standalone "Next Sonification Visualization Mode" action/
-  // menu row anymore - re-running "Sonification Piano-Roll and Hourly
-  // Climate/Weather Plots" (the Layout 9 switch itself) while already on
-  // that layout cycles its own mode forward instead, folding "switch to
-  // the piano roll" and "already here - show the next mode" into one
-  // command/menu row (actions.pde's own comment on this action explains
-  // why). A 3-way cycle (SONIFICATION_MODE_ABSOLUTE -> _NORMALIZED ->
-  // _CHORD -> _ABSOLUTE -> ...), not a flip, since sonification.pde now
-  // has 3 modes rather than 2.
+  // No key binding or menu row of its own (unlike the toggles just
+  // above) - reachable via the command line/scripts, Ctrl+Right on
+  // Layout 9 (handleCtrlCodedKey(), viewport2D.pde), or indirectly by
+  // re-selecting "Sonification Piano-Roll and Hourly Climate/Weather
+  // Plots" from the menu while already on that layout (its own comment,
+  // actions.pde, explains the delegation - covered separately below). A
+  // 3-way cycle (SONIFICATION_MODE_ABSOLUTE -> _NORMALIZED -> _CHORD ->
+  // _ABSOLUTE -> ...), not a flip, since sonification.pde now has 3
+  // modes rather than 2.
   @Test
-  void reselectingLayout9_cyclesSonificationVisualizationModeThroughAllThreeModesAndWrapsAround () {
-    app.STUDY.plotLayoutIndex = 9;
+  void cyclesSonificationVisualizationModeThroughAllThreeModesAndWrapsAround () {
     app.STUDY.sonificationMode = app.SONIFICATION_MODE_ABSOLUTE;
 
-    String hint = app.runScriptLine("Sonification Piano-Roll and Hourly Climate/Weather Plots");
+    String hint = app.runScriptLine("Next Sonification Visualization Mode");
     assertNotEquals(app.UnrecognizedCommand, hint);
     assertEquals(app.SONIFICATION_MODE_NORMALIZED, app.STUDY.sonificationMode);
     assertTrue(app.STUDY.update);
 
-    app.runScriptLine("Sonification Piano-Roll and Hourly Climate/Weather Plots");
+    app.runScriptLine("Next Sonification Visualization Mode");
     assertEquals(app.SONIFICATION_MODE_CHORD, app.STUDY.sonificationMode);
 
-    app.runScriptLine("Sonification Piano-Roll and Hourly Climate/Weather Plots");
+    app.runScriptLine("Next Sonification Visualization Mode");
     assertEquals(app.SONIFICATION_MODE_ABSOLUTE, app.STUDY.sonificationMode);
+  }
+
+  // "Sonification Piano-Roll and Hourly Climate/Weather Plots" (the
+  // Layout 9 menu entry/command itself) delegates to the action above
+  // via callAction() whenever it's re-run while already on that layout,
+  // rather than just re-switching to the same layout (a visible no-op,
+  // same as clicking any other already-selected layout) - this is what
+  // gives the menu a "cycle the mode" row without a dedicated one.
+  @Test
+  void reselectingLayout9_delegatesToNextSonificationVisualizationMode () {
+    app.STUDY.plotLayoutIndex = 9;
+    app.STUDY.sonificationMode = app.SONIFICATION_MODE_ABSOLUTE;
+
+    String hint = app.runScriptLine("Sonification Piano-Roll and Hourly Climate/Weather Plots");
+
+    assertNotEquals(app.UnrecognizedCommand, hint);
+    assertEquals(app.SONIFICATION_MODE_NORMALIZED, app.STUDY.sonificationMode);
+    assertTrue(app.STUDY.update);
   }
 
   // The flip side of the test above - arriving at Layout 9 from
   // somewhere else is still a plain, unconditional layout switch, same
   // as every other "Layout N" action; only re-running it while already
-  // there cycles the mode.
+  // there delegates to the cycle.
   @Test
   void selectingLayout9FromElsewhere_switchesLayoutWithoutTouchingSonificationMode () {
     app.STUDY.plotLayoutIndex = 0;

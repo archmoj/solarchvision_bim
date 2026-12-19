@@ -521,12 +521,13 @@ triggering a computation:
 -   `Next Layer`, `Previous Layer`
 -   `Next Graph Index`, `Previous Graph Index`: bound to Ctrl+Right/Left
     - except on Layout 9 (the sonification piano roll), where those same
-      two keys instead cycle its own visualization mode (see "Music from
-      weather" sonification above) - Ctrl+Right re-runs `Sonification
-      Piano-Roll and Hourly Climate/Weather Plots` itself (cycling
-      forward, since it's already the selected layout), while Ctrl+Left
-      calls `Previous Sonification Visualization Mode` - since
-      `impactGraphIndex` has no visible effect on that layout anyway
+      two keys instead call `Next Sonification Visualization Mode`/
+      `Previous Sonification Visualization Mode` (see "Music from
+      weather" sonification above) - neither has a menu row of its own
+      (re-selecting Layout 9 from the menu calls the forward one itself
+      instead), but both stay reachable from the command line/scripts
+      and from these keys, since `impactGraphIndex` has no visible
+      effect on that layout anyway
 -   `Next Plot Layout`, `Previous Plot Layout`
 -   `Schedule & Climate/Weather Plots`: jumps straight to the
     schedule/calendar layout (plotLayoutIndex -3) from wherever the

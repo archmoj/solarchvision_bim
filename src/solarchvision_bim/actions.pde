@@ -3393,20 +3393,27 @@ void build_allActions() {
 
   // A 3-way cycle (Absolute -> Normalized -> Chord -> Absolute -> ...),
   // now that sonification.pde has 3 modes (SONIFICATION_MODE_ABSOLUTE/
-  // _NORMALIZED/_CHORD) instead of 2. There used to be a standalone
-  // "Next Sonification Visualization Mode" action/menu row for the
-  // forward direction, but re-selecting a layout you're already on is
-  // otherwise a no-op everywhere else in this menu, so that slot was
-  // free to repurpose: "Sonification Piano-Roll and Hourly Climate/
-  // Weather Plots" (below) now cycles forward itself whenever
-  // STUDY.plotLayoutIndex is already 9, folding "switch to this layout"
-  // and "already here - cycle its own mode" into the one menu row/
-  // command rather than needing both. Ctrl+Right (handleCtrlCodedKey(),
-  // viewport2D.pde) calls that same layout action on Layout 9, getting
-  // the cycle for free. Ctrl+Left still needs its own dedicated
-  // backward action, though - there's no "the layout I was on before
-  // this one" to re-select the way "already on this layout" reselects
-  // forward.
+  // _NORMALIZED/_CHORD) instead of 2. Both directions are kept as their
+  // own named actions, reachable from the command line/scripts (e.g.
+  // command/test/sonification_piano_roll.svs's own 2 capture-cycles)
+  // and from Ctrl+Right/Left (handleCtrlCodedKey(), viewport2D.pde,
+  // whenever STUDY.plotLayoutIndex == 9) - but, unlike most actions
+  // with their own name, neither gets its own menu row: re-selecting a
+  // layout you're already on is otherwise a no-op everywhere else in
+  // this menu, so "Sonification Piano-Roll and Hourly Climate/Weather
+  // Plots" (below) reuses that otherwise-wasted click by calling "Next
+  // Sonification Visualization Mode" itself whenever it's re-run while
+  // already on Layout 9, folding "switch to this layout" and "already
+  // here - cycle its own mode forward" into the one menu row/command.
+  // "Previous..." has no layout-select action to piggyback backward on
+  // the same way, so it stays keyboard/script-only with no menu row at
+  // all, same as "Next/Previous Graph Index"/"Next/Previous Plot
+  // Layout" above.
+  putAction("Next Sonification Visualization Mode", () -> {
+    STUDY.sonificationMode = (STUDY.sonificationMode + 1) % SONIFICATION_MODE_COUNT;
+    requestStudyRedraw();
+  });
+
   putAction("Previous Sonification Visualization Mode", () -> {
     STUDY.sonificationMode = (STUDY.sonificationMode - 1 + SONIFICATION_MODE_COUNT) % SONIFICATION_MODE_COUNT;
     requestStudyRedraw();
@@ -4517,20 +4524,18 @@ void build_allActions() {
   });
   // Unlike every other "Layout N" action above (a plain, unconditional
   // plotLayoutIndex switch), re-running this one while already on
-  // Layout 9 cycles STUDY.sonificationMode forward instead of just
-  // re-switching to the same layout (what a plain switch-only body
-  // would otherwise do here - a visible no-op, same as clicking any
-  // other already-selected layout). This doubles as both "switch to
-  // the piano roll" and "already here, show me the next mode" in one
-  // menu row/command, which is what replaced the standalone "Next
-  // Sonification Visualization Mode" action/menu row this feature used
-  // to have (see the "Previous Sonification Visualization Mode" comment
-  // above for why the backward direction couldn't be folded in the same
-  // way).
+  // Layout 9 delegates to "Next Sonification Visualization Mode" (see
+  // that action's own comment above) instead of just re-switching to
+  // the same layout (what a plain switch-only body would otherwise do
+  // here - a visible no-op, same as clicking any other already-selected
+  // layout). This doubles as both "switch to the piano roll" and
+  // "already here, show me the next mode" in this one menu row/command,
+  // without duplicating that action's own cycling logic (same
+  // callAction()-delegation shape "Advance/Rewind Troposphere Time"
+  // above already use for their own aliased actions).
   putAction("Sonification Piano-Roll and Hourly Climate/Weather Plots", () -> {
     if (STUDY.plotLayoutIndex == 9) {
-      STUDY.sonificationMode = (STUDY.sonificationMode + 1) % SONIFICATION_MODE_COUNT;
-      requestStudyRedraw();
+      callAction("Next Sonification Visualization Mode");
     } else {
       STUDY.plotLayoutIndex = 9;
       STUDY.revise();

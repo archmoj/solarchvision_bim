@@ -492,19 +492,18 @@ class STUDY {
         break;
 
       // On Layout 9 (the sonification piano roll), Ctrl+Right/Left
-      // cycle STUDY.sonificationMode instead of impactGraphIndex -
+      // cycle STUDY.sonificationMode via "Next/Previous Sonification
+      // Visualization Mode" (actions.pde) instead of impactGraphIndex -
       // impactGraphIndex has no visible effect on that layout anyway
       // (it only matters to the Impact-mode plots, plotLayoutIndex -2/
       // -1), so repurposing this same pair of keys there doesn't take
-      // anything away from it. Ctrl+Right re-calls the layout-select
-      // action itself ("Sonification Piano-Roll and Hourly Climate/
-      // Weather Plots", actions.pde) - it cycles the mode forward on
-      // its own whenever plotLayoutIndex is already 9, same action a
-      // menu click would run - while Ctrl+Left calls "Previous
-      // Sonification Visualization Mode" (actions.pde), which still
-      // needs its own dedicated action for the backward direction.
+      // anything away from it. Neither action has its own menu row (the
+      // layout-select action's own comment explains why), but both are
+      // still named, independently callable actions - this is just
+      // another caller, same as the sonification test script's own
+      // .svs cycling steps.
       case RIGHT :
-        callAction(this.plotLayoutIndex == 9 ? "Sonification Piano-Roll and Hourly Climate/Weather Plots" : "Next Graph Index");
+        callAction(this.plotLayoutIndex == 9 ? "Next Sonification Visualization Mode" : "Next Graph Index");
         break;
 
       case LEFT :

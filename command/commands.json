@@ -4003,9 +4003,13 @@
       "summary": "Toggles the summary-statistics lines on the analysis chart.",
       "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
     },
+    "Next Sonification Visualization Mode": {
+      "summary": "Cycles Layout 9's own piano-roll panel forward through sonification.pde's own 3 pitch-mapping/structure modes (absolute, normalized, chord), matching exportSonificationMidi()'s own 3 modes. No menu row of its own - reachable from the command line/scripts and via Ctrl+Right on Layout 9; re-selecting Layout 9 itself from the menu calls this same action.",
+      "details": "Advances STUDY.sonificationMode (viewport2D.pde) by one, wrapping back to 0 after the last mode (SONIFICATION_MODE_COUNT=3): Absolute (the default) draws every stat on one shared C0-C8 scale, where a column's normals huddling together actually look huddled on the keyboard rather than always being spread across 5 fixed octaves; Normalized instead gives each of the 5 reference stats its own fixed octave lane (C2-C6), positioned within it by how it sits between that column's own min/max; Chord shows only the 3 middle reference stats (Leaning Low/Well-tempered/Leaning High), all at the same x position within their column rather than swept across it, since exportSonificationMidi() sounds them together as one simultaneous chord rather than in sequence. Purely visual - does not affect the MIDI export command, which already writes all 3 modes as separate files regardless of whichever mode this panel currently shows."
+    },
     "Previous Sonification Visualization Mode": {
-      "summary": "Cycles Layout 9's own piano-roll panel backward through sonification.pde's own 3 pitch-mapping/structure modes (absolute, normalized, chord) - the backward counterpart of re-selecting Layout 9 itself, which cycles forward.",
-      "details": "Steps STUDY.sonificationMode (viewport2D.pde) back by one, wrapping to the last mode (SONIFICATION_MODE_COUNT-1) when already at 0 (Absolute). See \"Sonification Piano-Roll and Hourly Climate/Weather Plots\" for what each of the 3 modes actually shows, and for why cycling forward rides along with that same layout-select command/menu row instead of having its own - there's no equivalent action to fold the backward direction into, so this one stays standalone. Bound to Ctrl+Left whenever STUDY.plotLayoutIndex == 9 (handleCtrlCodedKey(), viewport2D.pde) - those same keys cycle \"Previous Graph Index\" instead on every other layout, where impactGraphIndex is the thing actually visible."
+      "summary": "Cycles Layout 9's own piano-roll panel backward through sonification.pde's own 3 pitch-mapping/structure modes (absolute, normalized, chord) - the reverse of \"Next Sonification Visualization Mode\". No menu row of its own, same as that command - reachable from the command line/scripts and via Ctrl+Left on Layout 9.",
+      "details": "Steps STUDY.sonificationMode (viewport2D.pde) back by one, wrapping to the last mode (SONIFICATION_MODE_COUNT-1) when already at 0 (Absolute). See \"Next Sonification Visualization Mode\" for what each of the 3 modes actually shows. Bound to Ctrl+Left whenever STUDY.plotLayoutIndex == 9 (handleCtrlCodedKey(), viewport2D.pde) - those same keys cycle \"Previous Graph Index\" instead on every other layout, where impactGraphIndex is the thing actually visible."
     },
     "Toggle Probabilities": {
       "summary": "Toggles the probability curves on the analysis chart.",
@@ -5707,7 +5711,7 @@
       "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
     },
     "Sonification Piano-Roll and Hourly Climate/Weather Plots": {
-      "summary": "Switches the analysis chart to the sonification piano-roll layout (plotLayoutIndex 9) - a vertical C0-C8 pitch-axis piano roll of the \"music from weather\" feature's own melody/chord data, above hourly plots of whatever parameter is currently selected. Re-running this same command while already on Layout 9 cycles its own visualization mode forward (absolute -> normalized -> chord -> absolute -> ...) instead of just re-switching to the same layout.",
+      "summary": "Switches the analysis chart to the sonification piano-roll layout (plotLayoutIndex 9) - a vertical C0-C8 pitch-axis piano roll of the \"music from weather\" feature's own melody/chord data, above hourly plots of whatever parameter is currently selected. Re-running this same command while already on Layout 9 calls \"Next Sonification Visualization Mode\" instead of just re-switching to the same layout.",
       "doc": "docs/other-menu-commands.md#analysis-graph-navigation"
     },
     "Single Sphere Test Model": {
