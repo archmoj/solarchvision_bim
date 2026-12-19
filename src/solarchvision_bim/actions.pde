@@ -1691,6 +1691,26 @@ void build_allActions() {
     String headerImageFilename = sonificationHeaderPngFilename(mode);
     exportSonificationMidi(mode);
     exportSonificationMusicXML(mode, headerImageFilename);
+
+    // On the LAST mode only (Overlapped, SONIFICATION_MODE_COUNT-1):
+    // every "Save PNG Time Graph" in this sequence briefly bumps
+    // STUDY.ImageScale to 2 for its own capture frame
+    // (updateImageScale(), viewport2D.pde), which already calls
+    // reviseAll() itself - "only when we need to redraw these due to
+    // gl context lost" (reviseAll()'s own comment, globalFunctions.pde)
+    // - the moment ImageScale changes. But ImageScale only ever drops
+    // back to 1 (triggering that same reviseAll()) on a LATER frame
+    // where updateImageScale() runs again with record_PNG already
+    // false - and for every mode but this last one, this sequence's
+    // own very next step re-sets record_PNG=true for the NEXT mode's
+    // capture before that ever happens, so ImageScale simply stays at
+    // 2 the whole time (2->2, no transition, no reviseAll() call).
+    // After this last mode, nothing in this sequence calls
+    // STUDY.revise() again, so that final 2->1 transition - and the gl-
+    // context-restoring reviseAll() that comes with it - would never
+    // actually run on its own. Calling it directly here, once, is the
+    // explicit equivalent of that missing final transition.
+    if (mode == SONIFICATION_MODE_COUNT - 1) reviseAll();
   });
 
   // No-arg default (today's UTC date, hourly, station position) - see
