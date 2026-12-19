@@ -35,6 +35,19 @@ actual source, not guessed):
     without it, every exported filename here would still read
     "..._Toronto_..." regardless of which station this run actually
     downloaded and rendered.
+  - SetProjectName, with no argument, blanks ProjectName (actions.pde) -
+    otherwise "Revision_" + RunStamp, a different, meaningless
+    timestamp on every run, baked into every export filename's own
+    leading segment (sonificationExportFilenameStem(),
+    exportSonificationMidi.pde). Blanking it here means this script's
+    own filenames stay keyed off exactly the things that make them
+    distinct for naefs-sonification-video.yml's own purposes - data
+    source, station, layer, mode, day - rather than carrying a run
+    timestamp that's otherwise meaningless once this script's own
+    marker_time/export_files_since() below has already done the actual
+    "which files came from this run" job. Leaves one leading underscore
+    in every filename (ProjectName's own trailing separator) - see that
+    command's own comment/doc entry for why.
   - "Download NAEFS Forecast" is what actually reaches the network
     (download_NAEFS(), downloadNAEFS.pde) - "Use NAEFS Forecast"'s own
     update_NAEFS() (updateNAEFS.pde) only ever LOADS an already-
@@ -132,6 +145,7 @@ Hour {hour}
 
 SetLatLon {lat} {lon}
 SetStationCity {name}
+SetProjectName
 =======
 
 Download NAEFS Forecast

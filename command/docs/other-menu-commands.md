@@ -468,6 +468,19 @@ around.
     Variations`) needs this to avoid labelling the new location's files
     with the old one's name, e.g. `SetStationCity Montreal`. Run any
     time after `SetLatLon`, before whatever reads `STATION`'s city next
+-   `SetProjectName [name]`: sets `ProjectName` directly, which
+    otherwise defaults to `Revision_<RunStamp>` - a different,
+    meaningless timestamp every run - until a project file is opened or
+    saved under a real name. Every sonification export filename (and
+    several other export formats besides) embeds `ProjectName` verbatim
+    as its own leading segment, so a script-driven batch of exports
+    wants one shared, reproducible name instead of a fresh timestamp
+    each time. With no argument, blanks it (`SetProjectName`) - the
+    filename still keeps `ProjectName`'s own trailing underscore
+    separator, so a blank name shows up as one leading underscore
+    rather than disappearing outright. With an argument
+    (`SetProjectName Toronto_NAEFS`), sets it to that instead - one
+    token, same convention every other scripted setter above uses
 -   `Load Terrain Mesh`, `Load Terrain Texture`, `Load Troposphere`
 -   `Use Climate Typical Year`, `Use Climate Engineering`,
     `Use Climate Archive`, `Use Ensemble Observation`,

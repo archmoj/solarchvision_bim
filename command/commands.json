@@ -3767,6 +3767,10 @@
       "summary": "Sets STATION's own city name directly, for scripted use after a SetLatLon relocation.",
       "doc": "docs/other-menu-commands.md#weather-and-climate-data"
     },
+    "SetProjectName": {
+      "summary": "Sets ProjectName directly (blank with no argument), for scripted use before any export whose filename embeds it.",
+      "doc": "docs/other-menu-commands.md#weather-and-climate-data"
+    },
     "SetClimateTypicalYearFilename": {
       "summary": "Picks a specific TMY/CWEC station file by exact filename, for scripted use before Update/Use Climate Typical Year.",
       "doc": "docs/other-menu-commands.md#weather-and-climate-data"

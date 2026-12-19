@@ -112,7 +112,7 @@ is before opening it:
   - [Other Display toggles](docs/spinner-and-toggle-commands.md#other-display--toggles) - 13 lines
   - [Miscellaneous](docs/spinner-and-toggle-commands.md#miscellaneous) - 12 lines
   - [Developer/debug](docs/spinner-and-toggle-commands.md#developerdebug) - 9 lines
-- [Other menu commands](docs/other-menu-commands.md) - 767 lines
+- [Other menu commands](docs/other-menu-commands.md) - 780 lines
   - [Open a menu-bar tab](docs/other-menu-commands.md#open-a-menu-bar-tab) - 16 lines
   - [Keyboard map](docs/other-menu-commands.md#keyboard-map) - 12 lines
   - [Switch to a click-to-create tool](docs/other-menu-commands.md#switch-to-a-click-to-create-tool) - 34 lines
@@ -129,7 +129,7 @@ is before opening it:
   - [Move / rotate / scale by axis](docs/other-menu-commands.md#move--rotate--scale-by-axis) - 22 lines
   - [Mouse-wheel commands](docs/other-menu-commands.md#mouse-wheel-commands) - 55 lines
   - [Screenshots and recording](docs/other-menu-commands.md#screenshots-and-recording) - 16 lines
-  - [Weather and climate data](docs/other-menu-commands.md#weather-and-climate-data) - 49 lines
+  - [Weather and climate data](docs/other-menu-commands.md#weather-and-climate-data) - 62 lines
   - [Input and post-processed data layers](docs/other-menu-commands.md#input-and-post-processed-data-layers) - 13 lines
   - [Impact analysis](docs/other-menu-commands.md#impact-analysis) - 18 lines
   - [Analysis graph navigation](docs/other-menu-commands.md#analysis-graph-navigation) - 71 lines

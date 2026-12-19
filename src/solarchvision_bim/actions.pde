@@ -2065,6 +2065,33 @@ void build_allActions() {
     STATION.setCity(args[1]);
   });
 
+  // ProjectName (globalVariables.pde) starts out as "Revision_" +
+  // RunStamp - an ever-changing, per-run timestamp - unless/until a
+  // project file is opened or saved under a real name
+  // (fileSelected.pde's own "New ProjectName:" line). That default is
+  // invisible for most uses, but every sonification export filename
+  // embeds it verbatim as its own leading segment
+  // (sonificationExportFilenameStem(), exportSonificationMidi.pde, and
+  // every other ProjectName-based export filename in this codebase
+  // besides), so a script-driven batch of exports - run back to back,
+  // or across a matrix of cities/modes in CI - gets a different,
+  // meaningless "Revision_<timestamp>_" prefix baked into every file's
+  // own name rather than one shared, reproducible name.
+  //
+  // With no argument, sets ProjectName to "" (blank) - the usual ask,
+  // to drop that prefix - leaving ProjectName's own trailing
+  // underscore separator in place rather than conditionally removing
+  // it too (every export's own filename-building code already appends
+  // "_" unconditionally after ProjectName, so a blank ProjectName still
+  // shows up as one leading underscore, e.g.
+  // "_NAEFS Forecast_Toronto_..." instead of "Revision_20261219_16_
+  // NAEFS Forecast_Toronto_..."). With an argument, sets it to that
+  // value instead, the same effect opening/saving a project under that
+  // name would have on every export filename that reads ProjectName.
+  putAction("SetProjectName", (args) -> {
+    ProjectName = (args.length < 2) ? "" : args[1];
+  });
+
   putAction("Update Climate Archive", () -> {
     currentDataSource = dataID_climateArchive;
 
