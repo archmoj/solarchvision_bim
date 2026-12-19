@@ -1662,8 +1662,25 @@ void build_allActions() {
     STUDY.revise();
 
     ArrayList<String> lines = new ArrayList<String>();
-    lines.add("Display All Viewports");
-    lines.add("=======");
+
+    // "Display All Viewports" (viewLayout, updateFrameLayout.pde) is
+    // only needed - and only queued, with its own divider - when some
+    // OTHER layout is currently active; UI_setTo_Viewport() (uiSetTo.pde)
+    // doesn't itself check whether it's already at the layout it's
+    // being told to switch to, so calling it unconditionally here would
+    // re-trigger a pane resize/revise - and the frame-delay divider that
+    // has to follow one (see the comment on "Export Sonification Finish
+    // Mode Step" below) - even on the common case where the person is
+    // already on Display All Viewports (viewLayout's own default, 0)
+    // when they run this. Skipping it there also means the very first
+    // "Save PNG Time Graph" below can run with no divider ahead of it -
+    // STUDY.plotLayoutIndex (just set above) is STUDY's own internal
+    // sub-plot choice, not a window-pane size, so it needs no resize
+    // frame of its own to take effect, unlike viewLayout.
+    if (viewLayout != 0) {
+      lines.add("Display All Viewports");
+      lines.add("=======");
+    }
 
     for (int mode = 0; mode < SONIFICATION_MODE_COUNT; mode++) {
       if (mode > 0) lines.add("Next Sonification Visualization Mode");
