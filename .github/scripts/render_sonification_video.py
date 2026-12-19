@@ -19,25 +19,44 @@ directory), so one invocation covers any city/mode rather than needing
 its own copy edited per run, and muxing the rendered audio in itself
 rather than leaving that as a separate manual step.
 
-Two fixes over the prototype, both found by actually running this
-pipeline end to end against the user's own uploaded sample files rather
-than assuming the prototype's own numbers still hold elsewhere:
+Three fixes over the prototype, all found by actually running this
+pipeline end to end against the user's own uploaded sample files (and,
+for the last one, by reading this repo's own export source) rather than
+assuming the prototype's own numbers still hold elsewhere:
 
-  - STEP (seconds per spos/mpos segment) is no longer a hardcoded
-    constant. The prototype's own STEP = 0.125 is commented "verified
-    from MIDI" - true only for the one mode/tempo combination it was
-    measured against (confirmed directly: a test render of the SAME
-    score.musicxml the prototype shipped, through this same mscore3
-    CLI, produced a WAV 2x longer than the prototype's own shipped
-    audio.wav - so a second rendering pass, on a different machine/
-    MuseScore config/default-tempo, does not reliably reproduce
-    0.125s/segment even for the exact same score). Overlapped mode also
-    has a different per-column step count (4) than every other mode
-    (8), which 0.125 was never measured against at all. This script
-    instead derives STEP from the ACTUAL rendered audio.wav's own real
-    duration (ffprobe) divided by the segment count MuseScore's own
-    sposXML actually produced for THIS run - correct by construction,
-    regardless of tempo, mode, or MuseScore version/config.
+  - Per-segment timing is no longer a single hardcoded or derived
+    constant step - it's read from the exported .mid file's own real
+    note-onset tick positions (load_note_onset_ticks() below), scaled
+    against the actual rendered audio's real duration (ffprobe).
+
+    This matters because exportSonificationMidi.pde and
+    exportSonificationMusicXML.pde (src/solarchvision_bim) do NOT agree
+    on how an undefined/skipped column (is_defined(normals[STAT_N_Min])
+    false - no data that hour/division) is handled: the MIDI's own
+    columnIndex increments unconditionally, every column, so a skipped
+    column still reserves its own full-measure silent slot in real time
+    (sonificationColumnStartTick(), exportSonificationMidi.pde) - but
+    the MusicXML's own measureNumber increments ONLY inside the
+    is_defined() check, so a skipped column gets no measure at all,
+    compacting the score. Spos/mpos (MuseScore's own cursor-position
+    export for that same compacted .musicxml) therefore has no gap
+    where the MIDI/audio does - any single skipped column anywhere in
+    the range permanently shifts every later segment's TRUE real time
+    away from what a uniform assumption (one segment every
+    audio_duration/n_segments seconds, this script's own first version)
+    would compute, and the visual cursor drifts further out of sync
+    with the music after each skip. Reading real tick positions straight
+    from the .mid avoids this: skipped columns correctly cost real time
+    there, so the ratio between any two segments' own ticks still
+    matches their real audio spacing even when the compacted score
+    cannot show that gap at all. (The prototype's own hardcoded
+    STEP = 0.125 was "verified from MIDI" for one specific, apparently
+    gap-free mode/file - not a general fix either; a test render of the
+    exact same score.musicxml through this same mscore3 CLI produced a
+    WAV 2x longer than the prototype's own shipped audio.wav, since
+    rendered-audio tempo isn't reliably reproducible across MuseScore
+    configs/versions either - scaling real tick positions against this
+    run's own real audio.wav duration, as done here, absorbs that too.)
 
   - Score page images come from mscore3's own direct "-o out.png" page
     export, NOT from media.json's own embedded "pngs" array. Confirmed
@@ -59,12 +78,17 @@ than assuming the prototype's own numbers still hold elsewhere:
     step comments for the exact two mscore3 invocations this implies.
 
 Usage:
-  render_sonification_video.py MEDIA_JSON PAGE_PNG_GLOB REF_IMAGE AUDIO_WAV OUT_MP4
+  render_sonification_video.py MEDIA_JSON MIDI_PATH PAGE_PNG_GLOB REF_IMAGE AUDIO_WAV OUT_MP4
 
   MEDIA_JSON     mscore3 --score-media output for this mode's own
                  .musicxml (--score-media writes its JSON to stdout, not
                  to any -o file) - used here for its sposXML/mposXML
                  cursor-position data only, not its own "pngs".
+  MIDI_PATH      This mode's own exported .mid file (render_
+                 sonification_export.py's own output, the sibling of
+                 that same .musicxml) - its real note-onset tick
+                 positions are what per-segment timing is derived from
+                 (see this script's own module docstring for why).
   PAGE_PNG_GLOB  Glob pattern (e.g. "/tmp/pages/score-*.png") matching
                  this mode's own page images, produced separately via
                  mscore3 SCORE.musicxml -o PREFIX.png (see this script's
@@ -77,17 +101,25 @@ Usage:
                  exportSonificationMusicXML.pde) - the banner image.
   AUDIO_WAV      This mode's own rendered audio (mscore3 SCORE.musicxml
                  -o AUDIO_WAV - see the same workflow comment).
-  OUT_MP4        Where to write the final, audio-muxed video.
+  OUT_MP4        Where to write the final, audio-muxed video. The
+                 silent intermediate video this script renders before
+                 muxing in the audio is written to a temporary file and
+                 deleted afterward - OUT_MP4 is the only file this
+                 script leaves behind.
 """
 import argparse
 import base64
+import bisect
 import glob
 import json
+import os
 import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 
 import cv2
+import mido
 import numpy as np
 
 FPS = 30
@@ -131,6 +163,29 @@ def parse_elements(xml_str):
     return els
 
 
+def load_note_onset_ticks(midi_path):
+    """Every unique note-on tick in the given Standard MIDI File, sorted
+    ascending. Overlaid/Overlapped modes write 2 simultaneous notes per
+    step sharing the exact same onTick (sonificationVoicesPerStep(),
+    exportSonificationMidi.pde's own comment on that loop), so this
+    dedupes by tick rather than counting every note-on message - one
+    entry per real musical step/column, matching parse_elements()'s own
+    one-entry-per-note sposXML in both count and chronological order
+    (this .mid and the sibling .musicxml both walk the exact same
+    for (day){for(hour){if is_defined(...)}} loop, skipping exactly the
+    same undefined columns in the same order - see this module's own
+    docstring for why their own TIMING still disagrees even though
+    their EVENT ORDER doesn't)."""
+    mid = mido.MidiFile(midi_path)
+    abs_tick = 0
+    ticks = set()
+    for msg in mid.tracks[0]:
+        abs_tick += msg.time
+        if msg.type == "note_on" and msg.velocity > 0:
+            ticks.add(abs_tick)
+    return sorted(ticks)
+
+
 def ffprobe_duration_seconds(path):
     out = subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries", "format=duration",
@@ -152,6 +207,7 @@ def composite_on_white(img):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("media_json")
+    parser.add_argument("midi_path")
     parser.add_argument("page_png_glob")
     parser.add_argument("ref_image")
     parser.add_argument("audio_wav")
@@ -171,12 +227,27 @@ def main():
         print(f"error: only {n_segments} segment(s) in {args.media_json} - nothing to animate", file=sys.stderr)
         sys.exit(1)
 
-    # STEP derived from the real rendered audio, not assumed - see this
-    # module's own docstring for why.
     audio_duration = ffprobe_duration_seconds(args.audio_wav)
-    step = audio_duration / n_segments
-    duration = n_segments * step
-    print(f"segments={n_segments} audio_duration={audio_duration:.3f}s -> step={step:.4f}s/segment", flush=True)
+
+    # Real per-segment times, from the .mid's own tick positions - see
+    # this module's own docstring for why a single uniform step (this
+    # script's own first version) drifts out of sync whenever the
+    # export skipped any undefined column. Falls back to the old
+    # uniform spacing only if the .mid's own onset count doesn't match
+    # sposXML's own segment count - shouldn't happen (same source loop,
+    # same skip set, for either file), but this is cheap insurance
+    # against animating from a mismatched/stale pair of files instead of
+    # crashing outright.
+    onset_ticks = load_note_onset_ticks(args.midi_path)
+    if len(onset_ticks) == n_segments and onset_ticks[-1] > 0:
+        scale = audio_duration / onset_ticks[-1]
+        seg_times = [tick * scale for tick in onset_ticks]
+        print(f"segments={n_segments} audio_duration={audio_duration:.3f}s -> timed from {args.midi_path}'s own {n_segments} note onsets", flush=True)
+    else:
+        print(f"warning: {args.midi_path} has {len(onset_ticks)} unique note-onset tick(s), expected {n_segments} to match {args.media_json}'s own sposXML - falling back to uniform spacing (timing may drift if any column was skipped)", file=sys.stderr)
+        step = audio_duration / n_segments
+        seg_times = [i * step for i in range(n_segments)]
+    duration = audio_duration
 
     page_paths = sorted(glob.glob(args.page_png_glob))
     if not page_paths:
@@ -262,7 +333,8 @@ def main():
     n_frames = int(np.ceil(duration * FPS))
     print(f"rendering {n_frames} frames...", flush=True)
 
-    silent_mp4 = args.out_mp4 + ".silent.mp4"
+    silent_fd, silent_mp4 = tempfile.mkstemp(suffix=".mp4", prefix="sonification_silent_")
+    os.close(silent_fd)
     ffmpeg_encode_cmd = [
         "ffmpeg", "-y", "-f", "rawvideo", "-vcodec", "rawvideo",
         "-s", f"{TARGET_W}x{total_h}", "-pix_fmt", "bgr24", "-r", str(FPS),
@@ -273,10 +345,13 @@ def main():
 
     for f in range(n_frames):
         t = f / FPS
-        idx = int(t // step)
-        if idx >= n_segments - 1:
-            idx = n_segments - 2
-        frac = (t - idx * step) / step
+        # bisect, not floor division by a uniform step - seg_times isn't
+        # evenly spaced whenever the export skipped a column (see this
+        # module's own docstring).
+        idx = bisect.bisect_right(seg_times, t) - 1
+        idx = max(0, min(idx, n_segments - 2))
+        seg_start, seg_end = seg_times[idx], seg_times[idx + 1]
+        frac = (t - seg_start) / (seg_end - seg_start) if seg_end > seg_start else 0.0
         a_page, b_page = seg_page[idx], seg_page[idx + 1]
         ax, ay = seg_px[idx]
         bx, by = seg_px[idx + 1]
@@ -317,23 +392,31 @@ def main():
     proc.stdin.close()
     proc.wait()
     if proc.returncode != 0:
+        os.remove(silent_mp4)
         print(f"error: ffmpeg frame encode exited {proc.returncode}", file=sys.stderr)
         sys.exit(1)
     print(f"wrote silent video {silent_mp4}", flush=True)
 
-    # Mux with the real rendered audio. -shortest is a safety margin
-    # only - step was derived from this exact audio's own duration
-    # above, so video and audio should already match to within a frame,
-    # but this guards against ffmpeg's own container-level rounding
-    # ever producing a trailing silent/frozen tail either direction.
-    mux_cmd = [
-        "ffmpeg", "-y",
-        "-i", silent_mp4,
-        "-i", args.audio_wav,
-        "-c:v", "copy", "-c:a", "aac", "-shortest",
-        args.out_mp4,
-    ]
-    subprocess.run(mux_cmd, check=True)
+    try:
+        # Mux with the real rendered audio. -shortest is a safety margin
+        # only - seg_times above was scaled against this exact audio's
+        # own duration, so video and audio should already match to
+        # within a frame, but this guards against ffmpeg's own
+        # container-level rounding ever producing a trailing silent/
+        # frozen tail either direction.
+        mux_cmd = [
+            "ffmpeg", "-y",
+            "-i", silent_mp4,
+            "-i", args.audio_wav,
+            "-c:v", "copy", "-c:a", "aac", "-shortest",
+            args.out_mp4,
+        ]
+        subprocess.run(mux_cmd, check=True)
+    finally:
+        # A temp file (this module's own docstring on OUT_MP4), never
+        # left behind next to the real output for an artifact-upload
+        # glob to pick up by accident.
+        os.remove(silent_mp4)
     print(f"done {args.out_mp4}", flush=True)
 
 
