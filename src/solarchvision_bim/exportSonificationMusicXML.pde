@@ -147,16 +147,24 @@ String sonificationXMLEscapeText (String text) {
 // on-page duplicate without dropping the caption itself -
 // render_sonification_video.py's own extract_movement_title() reads it
 // back out of here now, by that same field name, for the title bar it
-// draws into the rendered video. MusicXML's own element order
+// draws into the rendered video. No <rights>/acknowledgement element
+// of any kind belongs here - this .musicxml is purely solarchvision_bim's
+// own output, written straight from this project's own data with no
+// MuseScore or FFmpeg involvement at any point in producing it (both
+// only come into play later, downstream, when the video-rendering
+// workflow plays this file back and encodes the result - see
+// ACKNOWLEDGEMENTS.md and render_sonification_video.py's own credit
+// line for where that belongs instead). MusicXML's own element order
 // (score-partwise's own work?/movement-number?/movement-title?/
 // identification?/defaults?/credit*/part-list/part*) puts this ahead
-// of every <credit>, including sonificationMusicXMLCreditImage()'s own
-// header-image one below; <creator> must come before <miscellaneous>
-// within <identification> itself (identification's own child order).
-// Always returns the composer credit; the caption's own
-// <miscellaneous-field> is left out entirely for a null/empty title,
-// the same "degrade gracefully" fallback sonificationMusicXMLCreditImage()
-// below already uses for a missing header image.
+// of every <credit>, including sonificationMusicXMLCreditImage()'s
+// own header-image one below; <creator> must come before
+// <miscellaneous> within <identification> itself (identification's
+// own child order). Always returns the composer credit; the caption's
+// own <miscellaneous-field> is left out entirely for a null/empty
+// title, the same "degrade gracefully" fallback
+// sonificationMusicXMLCreditImage() below already uses for a missing
+// header image.
 String sonificationMusicXMLIdentification (String title) {
   String xml = "  <identification>\n"
     + "    <creator type=\"composer\">Mojtaba Samimi (solarchvision)</creator>\n";

@@ -131,16 +131,35 @@ GREEN = (0, 200, 0)
 
 # The title bar's own height (pixels, at TARGET_W=1080), font, and
 # colors - a plain white strip between the header banner and the score
-# pages, carrying extract_movement_title()'s own short caption. Only
-# ever appears when a title was actually found; a video built from an
-# older export with no <movement-title> gets no bar at all, not a blank
-# one.
+# pages, carrying extract_movement_title()'s own short caption. The
+# title line itself only ever appears when a title was actually found;
+# a video built from an older export with no title metadata at all just
+# skips that line, not the whole bar - see CREDIT_TEXT below, which
+# always appears regardless.
 TITLE_BAR_H = 56
 TITLE_FONT = cv2.FONT_HERSHEY_SIMPLEX
 TITLE_FONT_SCALE = 0.9
 TITLE_FONT_THICKNESS = 2
 TITLE_TEXT_COLOR = (40, 40, 40)
 TITLE_BG_COLOR = (255, 255, 255)
+
+# A small, fixed, always-shown thank-you line, in the same bar as the
+# title but its own smaller/muted style - MuseScore and FFmpeg play no
+# part in producing the exported .musicxml/.mid (solarchvision_bim
+# writes those directly - see exportSonificationMusicXML.pde's own
+# comment on why no acknowledgement of either belongs in that file),
+# but this rendered video itself is built on both throughout: MuseScore
+# renders the score pages, cursor-position data, and audio this script
+# reads, and FFmpeg does the compositing/encoding right here - so the
+# credit belongs on the one output that actually depends on them.
+# Unlike TITLE_TEXT (extract_movement_title()'s own per-export result),
+# this is a constant, never None - the bar always carries this line,
+# whether or not a title was also found.
+CREDIT_TEXT = "With thanks to the MuseScore and FFmpeg projects"
+CREDIT_FONT_SCALE = 0.45
+CREDIT_FONT_THICKNESS = 1
+CREDIT_TEXT_COLOR = (130, 130, 130)
+CREDIT_LINE_H = 26
 
 # Scaled pixel x (at TARGET_W=1080) where the piano-roll's own plot data
 # begins, past its piano-key/axis labels - a fixed property of how
@@ -720,22 +739,28 @@ def main():
     ref_img = cv2.resize(ref_img_raw, (TARGET_W, ref_h), interpolation=cv2.INTER_AREA)
 
     # Built once, not per-frame (it never changes across the whole
-    # video) - a plain white strip with the score's own <movement-title>
-    # centered on it, or no bar at all (title_bar_h stays 0, total_h
-    # drops it entirely) when extract_movement_title() found nothing.
+    # video) - a plain white strip carrying the score's own title (if
+    # extract_movement_title() found one - that part of the bar is
+    # skipped otherwise, not replaced with a blank line) and, always,
+    # CREDIT_TEXT's own smaller, muted acknowledgement line underneath
+    # it (or alone, in a slimmer bar, when there's no title to go above
+    # it) - the bar itself is never skipped, since the credit isn't
+    # per-export data the way the title is.
     title_text = extract_movement_title(args.musicxml_path)
+    title_bar_h = (TITLE_BAR_H if title_text else 0) + CREDIT_LINE_H
+    title_bar = np.full((title_bar_h, TARGET_W, 3), TITLE_BG_COLOR, dtype=np.uint8)
     if title_text:
         print(f"title: {title_text!r}", flush=True)
-        title_bar = np.full((TITLE_BAR_H, TARGET_W, 3), TITLE_BG_COLOR, dtype=np.uint8)
         (text_w, text_h), _ = cv2.getTextSize(title_text, TITLE_FONT, TITLE_FONT_SCALE, TITLE_FONT_THICKNESS)
         text_x = max(0, (TARGET_W - text_w) // 2)
         text_y = (TITLE_BAR_H + text_h) // 2
         cv2.putText(title_bar, title_text, (text_x, text_y), TITLE_FONT, TITLE_FONT_SCALE, TITLE_TEXT_COLOR, TITLE_FONT_THICKNESS, cv2.LINE_AA)
-        title_bar_h = TITLE_BAR_H
     else:
-        print("title: none found in musicxml, no title bar", flush=True)
-        title_bar = None
-        title_bar_h = 0
+        print("title: none found in musicxml, no title line", flush=True)
+    (credit_w, credit_h), _ = cv2.getTextSize(CREDIT_TEXT, TITLE_FONT, CREDIT_FONT_SCALE, CREDIT_FONT_THICKNESS)
+    credit_x = max(0, (TARGET_W - credit_w) // 2)
+    credit_y = (TITLE_BAR_H if title_text else 0) + (CREDIT_LINE_H + credit_h) // 2
+    cv2.putText(title_bar, CREDIT_TEXT, (credit_x, credit_y), TITLE_FONT, CREDIT_FONT_SCALE, CREDIT_TEXT_COLOR, CREDIT_FONT_THICKNESS, cv2.LINE_AA)
     score_y0 = ref_h + title_bar_h
 
     total_h = ref_h + title_bar_h + score_h
@@ -792,8 +817,9 @@ def main():
         cv2.line(top, (gx, 0), (gx, ref_h), GREEN, 3, cv2.LINE_AA)
         frame[0:ref_h, :, :] = top
 
-        if title_bar is not None:
-            frame[ref_h:score_y0, :, :] = title_bar
+        # Always drawn now - title_bar always has at least CREDIT_TEXT's
+        # own line on it, title_bar_h>0 unconditionally.
+        frame[ref_h:score_y0, :, :] = title_bar
 
         bottom = pages_scaled[cur_page].copy()
         y0, y1 = int(band[0]), int(band[1])

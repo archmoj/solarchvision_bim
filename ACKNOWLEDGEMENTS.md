@@ -154,6 +154,18 @@ more on that work and its continuation.
   `image-tests.yml`, and the import workflows all run on it, free of
   charge for a public repository.
 
+- **[MuseScore](https://musescore.org/)**, the free and open-source
+  notation software the `naefs-sonification-video.yml` workflow's own
+  sonification scores are engraved and rendered through end to end —
+  every exported `.musicxml`'s notated page images, rendered audio, and
+  cursor-position data all come from its command-line interface.
+
+- **[FFmpeg](https://ffmpeg.org/)**, the free and open-source
+  multimedia framework that same workflow's own video assembly runs
+  on throughout — compositing the animated score and audio into the
+  final sonification video, and analyzing that audio to keep the
+  video's own timing accurate.
+
 - And everyone who's filed an issue, opened a pull request, starred the
   repository, or just used SOLARCHVISION-BIM and shared feedback — an
   open-source project like this one keeps going because people care
