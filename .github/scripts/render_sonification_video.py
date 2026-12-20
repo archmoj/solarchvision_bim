@@ -137,15 +137,23 @@ GREEN = (0, 200, 0)
 # script is based on (gen_frames2.py's own identical comment).
 PLOT_START_X = 152.887
 
-# detect_staff_rows() below: a pixel row counts as part of a staff line
-# only if at least this fraction of it, across the staff's own
-# near-full-width span, is darker than this threshold (0-255,
-# composite-on-white grayscale) - tuned to catch an engraved staff
-# line's own thin, continuous, near-full-width stroke while rejecting a
-# note head, stem, beam, or ledger line, all of which only darken a
-# narrow x-range rather than spanning the system.
+# detect_staff_rows() below: a pixel row counts as (part of) a staff
+# line only if it has a SINGLE CONTIGUOUS run of pixels darker than
+# this threshold (0-255, composite-on-white grayscale) at least this
+# fraction of the staff's own near-full-width span long - tuned to
+# catch an engraved staff line's own one unbroken stroke running the
+# whole system while rejecting a note head, stem, beam, or ledger line.
+# A row's TOTAL dark-pixel fraction (this module's first version, which
+# this replaced) cannot tell those apart: this sonification's own
+# melody repeats a similar shape over and over, so a ledger line for
+# one recurring extreme note lands at the same height, measure after
+# measure, across a whole system - each instance only a notehead's own
+# width (confirmed directly, ~3% of the staff's span), but enough of
+# them at once sum to the same >50%-of-the-row darkness a real line
+# has, with no single run anywhere near that long. Requiring one
+# continuous run, not a sum of scattered short ones, tells them apart.
 STAFF_LINE_DARK_THRESHOLD = 140
-STAFF_LINE_ROW_DARK_FRACTION = 0.5
+STAFF_LINE_ROW_RUN_FRACTION = 0.6
 
 # How far past the real, pixel-detected top/bottom staff line the
 # highlighted band extends, as a fraction of the detected 5-line
@@ -243,6 +251,45 @@ def ffprobe_duration_seconds(path):
     return float(out)
 
 
+def detect_trailing_silence_start(audio_path, duration):
+    """The real second into audio_path where it goes silent and stays
+    silent through the end of the file (ffmpeg's own silencedetect
+    filter) - or None if no such trailing silence was found, or if the
+    one found doesn't actually reach the end of the file (a legitimate
+    musical rest somewhere in the middle, never trusted as "the end").
+
+    mscore3's own rendered WAV can carry a release/decay tail after the
+    very last note's own onset - confirmed directly against a real
+    render here, about 1.3s of near-silence after the last audible
+    note. The caller's own tick-to-seconds scale (main(), below) is
+    calibrated by matching the exported .mid's own LAST onset tick to a
+    real second in this audio; matching it to the raw file duration
+    (this tail included) stretches that scale by the tail's own share
+    of the whole piece, and - since the stretch is proportional, not a
+    one-off offset - every onset drifts a little later than it really
+    is, worst by the end: the user's own reported "shows last line on
+    silence" (the video, now running proportionally behind, is still
+    sweeping toward where the final notes are drawn well after the real
+    audio has already gone quiet). Anchoring the scale to this
+    function's own result instead - the moment real content actually
+    stops - removes that drift at its source."""
+    try:
+        out = subprocess.run(
+            ["ffmpeg", "-i", audio_path, "-af", "silencedetect=noise=-50dB:d=0.3",
+             "-f", "null", "-"],
+            capture_output=True, text=True,
+        ).stderr
+    except OSError:
+        return None
+    starts = [float(m) for m in re.findall(r"silence_start:\s*([\d.]+)", out)]
+    if not starts:
+        return None
+    last_start = starts[-1]
+    if duration - last_start > 5.0:
+        return None
+    return last_start
+
+
 def composite_on_white(img):
     if img.shape[2] == 4:
         bgr = img[:, :, :3].astype(np.float32)
@@ -252,43 +299,81 @@ def composite_on_white(img):
     return img
 
 
-def detect_staff_rows(gray_page, y_lo, y_hi):
-    """The real on-page top/bottom row of the 5-line staff somewhere in
-    [y_lo, y_hi) of gray_page (one already-resized-to-score_h page,
-    grayscale, white background) - or None if no row in that window
-    looks like a staff line.
+def longest_dark_run_per_row(bool_rows):
+    """bool_rows: a 2D boolean array (rows x cols), already thresholded
+    to "darker than STAFF_LINE_DARK_THRESHOLD". Returns a 1D array, one
+    entry per row, of that row's own LONGEST single contiguous run of
+    True values - not its total count, which is what detect_staff_rows()
+    below needs to tell a real staff line (one unbroken stroke spanning
+    almost the whole row) apart from a row that merely happens to have
+    a lot of total dark pixels scattered across many short, separate
+    spans (several ledger lines, for a recurring extreme note, lined up
+    at the same height across a whole system - see detect_staff_rows()'s
+    own docstring)."""
+    rows, cols = bool_rows.shape
+    padded = np.zeros((rows, cols + 2), dtype=np.int8)
+    padded[:, 1:-1] = bool_rows
+    diff = np.diff(padded, axis=1)
+    out = np.zeros(rows, dtype=np.int32)
+    for r in range(rows):
+        starts = np.nonzero(diff[r] == 1)[0]
+        ends = np.nonzero(diff[r] == -1)[0]
+        if starts.size:
+            out[r] = (ends - starts).max()
+    return out
 
-    mpos's own per-measure "y" (band_for() below) is a bounding-box
-    corner, not the staff's own true vertical extent - it does not say
-    where the 5 lines actually start or end on the page, only roughly
-    where this measure's slot begins. Centering a band on the real
-    lines, with equal padding above and below, means finding those
-    lines directly: a staff line is a thin stroke that stays dark
-    across nearly the whole width of the system, unlike a note head,
-    stem, beam, or ledger line, each of which only darkens a narrow
-    x-range - so a qualifying row here is one where at least
-    STAFF_LINE_ROW_DARK_FRACTION of its pixels (over the staff's own
+
+def detect_staff_rows(gray_page_fullres, fullres_scale, y_lo, y_hi):
+    """The real on-page top/bottom row of the 5-line staff somewhere in
+    [y_lo, y_hi) - coordinates in the already-resized-to-score_h page
+    space the rest of this module works in - or None if no row in that
+    window looks like a staff line.
+
+    Runs on gray_page_fullres, the page's own ORIGINAL, un-resized
+    raster (fullres_scale = gray_page_fullres's own height / score_h,
+    so the caller's y_lo/y_hi convert into it and the result converts
+    back), not on the already-shrunk-to-score_h image the rest of this
+    module draws on - confirmed directly against a real render that
+    resizing a 2480x3508 page down to TARGET_W's own ~1080px-wide space
+    can split a single hairline staff-line stroke across two output
+    rows (ordinary antialiasing from the downscale), diluting both below
+    any reasonable darkness cutoff - 2 of this render's own real 5
+    lines were invisible to this test at the resized resolution and
+    present, sharp and fully continuous, at the source resolution.
+
+    A staff line is one continuous stroke running almost the entire
+    width of the system - unlike a note head, stem, beam, or ledger
+    line, each of which only darkens a narrow x-range - so a qualifying
+    row here is one whose LONGEST SINGLE CONTIGUOUS run of pixels
+    darker than STAFF_LINE_DARK_THRESHOLD (over the staff's own
     near-full-width central span, to stay clear of a left-margin
-    instrument-name label) are darker than STAFF_LINE_DARK_THRESHOLD.
-    The topmost and bottommost such rows anywhere in the window are the
-    staff's own real top and bottom - callers are expected to pass a
-    window already narrowed to one system (band_for() uses the midpoint
-    to each neighboring system), so there is nothing else in it for this
-    to mistake for a staff line."""
-    y_lo = max(0, int(round(y_lo)))
-    y_hi = min(gray_page.shape[0], int(round(y_hi)))
-    if y_hi <= y_lo:
+    instrument-name label) reaches at least STAFF_LINE_ROW_RUN_FRACTION
+    of that span - the "longest run" requirement (not a plain total-
+    darkness fraction, this function's first version) is what rejects a
+    row of several short, separate ledger-line segments that happen to
+    sum past the same fraction without any one of them being remotely
+    staff-line length. The topmost and bottommost such rows anywhere in
+    the window are the staff's own real top and bottom - callers are
+    expected to pass a window already narrowed to one system (band_for()
+    uses the midpoint to each neighboring system), so there is nothing
+    else in it for this to mistake for a staff line."""
+    h_full = gray_page_fullres.shape[0]
+    y_lo_full = max(0, int(round(y_lo * fullres_scale)))
+    y_hi_full = min(h_full, int(round(y_hi * fullres_scale)))
+    if y_hi_full <= y_lo_full:
         return None
-    w = gray_page.shape[1]
+    w = gray_page_fullres.shape[1]
     x0, x1 = int(w * 0.12), int(w * 0.88)
-    strip = gray_page[y_lo:y_hi, x0:x1]
+    strip = gray_page_fullres[y_lo_full:y_hi_full, x0:x1] < STAFF_LINE_DARK_THRESHOLD
     if strip.size == 0:
         return None
-    dark_frac = (strip < STAFF_LINE_DARK_THRESHOLD).mean(axis=1)
-    rows = np.nonzero(dark_frac > STAFF_LINE_ROW_DARK_FRACTION)[0]
+    run_frac = longest_dark_run_per_row(strip) / float(x1 - x0)
+    rows = np.nonzero(run_frac > STAFF_LINE_ROW_RUN_FRACTION)[0]
     if rows.size == 0:
         return None
-    return y_lo + int(rows[0]), y_lo + int(rows[-1])
+    top_full = y_lo_full + int(rows[0])
+    bot_full = y_lo_full + int(rows[-1])
+    return top_full / fullres_scale, bot_full / fullres_scale
 
 
 def main():
@@ -316,6 +401,14 @@ def main():
 
     audio_duration = ffprobe_duration_seconds(args.audio_wav)
 
+    # The real second where the rendered audio's own content ends (as
+    # opposed to the raw file's own, possibly-longer duration - see
+    # detect_trailing_silence_start()'s own docstring for why that
+    # matters for the scale below). Falls back to the raw file duration
+    # itself if no trailing silence was found at all.
+    content_end = detect_trailing_silence_start(args.audio_wav, audio_duration)
+    anchor_duration = content_end if content_end is not None else audio_duration
+
     # Real per-segment times, from the .mid's own tick positions - see
     # this module's own docstring for why a single uniform step (this
     # script's own first version) drifts out of sync whenever the
@@ -327,13 +420,24 @@ def main():
     # crashing outright.
     onset_ticks = load_note_onset_ticks(args.midi_path)
     if len(onset_ticks) == n_segments and onset_ticks[-1] > 0:
-        scale = audio_duration / onset_ticks[-1]
+        scale = anchor_duration / onset_ticks[-1]
         seg_times = [tick * scale for tick in onset_ticks]
-        print(f"segments={n_segments} audio_duration={audio_duration:.3f}s -> timed from {args.midi_path}'s own {n_segments} note onsets", flush=True)
+        if content_end is not None:
+            print(f"segments={n_segments} audio_duration={audio_duration:.3f}s real_content_end={content_end:.3f}s (trailing {audio_duration - content_end:.3f}s decay tail excluded from timing) -> timed from {args.midi_path}'s own {n_segments} note onsets", flush=True)
+        else:
+            print(f"segments={n_segments} audio_duration={audio_duration:.3f}s (no trailing silence detected) -> timed from {args.midi_path}'s own {n_segments} note onsets", flush=True)
     else:
         print(f"warning: {args.midi_path} has {len(onset_ticks)} unique note-onset tick(s), expected {n_segments} to match {args.media_json}'s own sposXML - falling back to uniform spacing (timing may drift if any column was skipped)", file=sys.stderr)
-        step = audio_duration / n_segments
+        step = anchor_duration / n_segments
         seg_times = [i * step for i in range(n_segments)]
+    # The video's own total length still spans the FULL audio file, tail
+    # included, so the audio is never truncated - only the onset-to-
+    # second scale above is anchored to the real content end. Once t
+    # passes the last segment's own (now earlier, tail-excluded) time,
+    # the frame loop below clamps frac to 1.0 rather than extrapolating
+    # the cursor past the final notehead: the cursor simply holds there
+    # for whatever of the tail remains, which is exactly what a decaying
+    # final note visually should look like, not an overshoot.
     duration = audio_duration
 
     page_paths = sorted(glob.glob(args.page_png_glob))
@@ -377,7 +481,7 @@ def main():
         return (e["x"] / 10.0) * sx_scale, (e["y"] / 10.0) * sy_scale
 
     pages_scaled = []
-    pages_gray = []
+    pages_gray_fullres = []
     for path in page_paths:
         img_raw = cv2.imread(path, cv2.IMREAD_UNCHANGED)
         if img_raw is None:
@@ -386,7 +490,10 @@ def main():
         img = composite_on_white(img_raw)
         img_small = cv2.resize(img, (TARGET_W, score_h), interpolation=cv2.INTER_AREA)
         pages_scaled.append(img_small)
-        pages_gray.append(cv2.cvtColor(img_small, cv2.COLOR_BGR2GRAY))
+        # Kept at full source resolution, not resized like pages_scaled
+        # above - detect_staff_rows()'s own docstring explains why
+        # staff-line detection needs this instead of the shrunk image.
+        pages_gray_fullres.append(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY))
 
     systems = []
     seen = {}
@@ -402,6 +509,9 @@ def main():
     for p in page_system_ys:
         page_system_ys[p].sort()
 
+    fullres_scale = [gray.shape[0] / score_h for gray in pages_gray_fullres]
+    band_cache = {}
+
     def band_for(page, y_raw):
         # mpos's own y is one measure's bounding-box corner, not the
         # staff's own true top/bottom - it only pins down roughly where
@@ -414,9 +524,17 @@ def main():
         # system, not the raw anchors themselves, so a slot that starts
         # or ends with extra padding never lets detection bleed into a
         # neighboring system's own staff), and the band is built
-        # symmetrically around exactly what it finds.
+        # symmetrically around exactly what it finds. Cached per system
+        # (idx), not per note - every note in a system gets the exact
+        # same band, and re-running the full-resolution scan for each of
+        # a system's own several notes individually would be wasted
+        # work.
         ys = page_system_ys[page]
         idx = min(range(len(ys)), key=lambda i: abs(ys[i] - y_raw))
+        cache_key = (page, idx)
+        if cache_key in band_cache:
+            return band_cache[cache_key]
+
         y_anchor_px = (ys[idx] / 10.0) * sy_scale
         y_next_px = (ys[idx + 1] / 10.0) * sy_scale if idx + 1 < len(ys) else score_h
         y_prev_px = (ys[idx - 1] / 10.0) * sy_scale if idx > 0 else 0.0
@@ -424,20 +542,23 @@ def main():
         search_lo = (y_prev_px + y_anchor_px) / 2.0
         search_hi = (y_anchor_px + y_next_px) / 2.0 if idx + 1 < len(ys) else score_h
 
-        detected = detect_staff_rows(pages_gray[page], search_lo, search_hi)
+        detected = detect_staff_rows(pages_gray_fullres[page], fullres_scale[page], search_lo, search_hi)
         if detected is not None:
             staff_top_px, staff_bot_px = detected
             pad = max(1.0, (staff_bot_px - staff_top_px) * STAFF_BAND_PAD_FRACTION)
-            return max(0, staff_top_px - pad), min(score_h, staff_bot_px + pad)
+            band = max(0, staff_top_px - pad), min(score_h, staff_bot_px + pad)
+        else:
+            # Fallback for a window where nothing looked like a staff
+            # line (a faint/compressed render below detect_staff_rows()'s
+            # own threshold, say) - same symmetric-padding intent as the
+            # detected case above, just against the slot's own anchors
+            # rather than the real lines, since there is nothing more
+            # precise to center on here.
+            margin = (y_next_px - y_anchor_px) * 0.15
+            band = max(0, y_anchor_px + margin), min(score_h, y_next_px - margin)
 
-        # Fallback for a window where nothing looked like a staff line
-        # (a faint/compressed render below detect_staff_rows()'s own
-        # threshold, say) - same symmetric-padding intent as the
-        # detected case above, just against the slot's own anchors
-        # rather than the real lines, since there is nothing more
-        # precise to center on here.
-        margin = (y_next_px - y_anchor_px) * 0.15
-        return max(0, y_anchor_px + margin), min(score_h, y_next_px - margin)
+        band_cache[cache_key] = band
+        return band
 
     seg_px = [to_px(e) for e in spos]
     seg_page = [e["page"] for e in spos]
@@ -475,6 +596,14 @@ def main():
         idx = max(0, min(idx, n_segments - 2))
         seg_start, seg_end = seg_times[idx], seg_times[idx + 1]
         frac = (t - seg_start) / (seg_end - seg_start) if seg_end > seg_start else 0.0
+        # t can run past seg_times[-1] now that it's anchored to the
+        # real content end rather than the raw (possibly longer, tail-
+        # included) file duration - see main()'s own comment on
+        # anchor_duration/duration above. Without this clamp, frac keeps
+        # growing past 1.0 for the remainder of the clip and the cursor
+        # extrapolates straight past the final notehead instead of
+        # holding there.
+        frac = max(0.0, min(1.0, frac))
         a_page, b_page = seg_page[idx], seg_page[idx + 1]
         ax, ay = seg_px[idx]
         bx, by = seg_px[idx + 1]
