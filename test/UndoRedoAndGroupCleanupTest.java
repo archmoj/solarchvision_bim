@@ -5,8 +5,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Arrays;
 
-// Closes out the remaining rows of the Undo/Redo matrix (UR-04, UR-06)
-// and the Group/Ungroup matrix (GRP-10, GRP-11), each verified against
+// Closes out the remaining rows of the Undo/Redo matrix (UR-04, UR-06,
+// UR-11) and the Group/Ungroup matrix (GRP-10, GRP-11), each verified against
 // the actual compiled sketch first - not against the test-plan doc's own
 // one-line descriptions, which turned out to describe UR-04/UR-06
 // differently than their actual rows do (corrected while investigating
@@ -238,5 +238,59 @@ class UndoRedoAndGroupCleanupTest {
     assertEquals(1, app.allGroups.num, "the empty second group is now cleaned up");
     assertArrayEquals(new int[]{0, 5}, app.allGroups.Faces[0], "the remaining group keeps its original range");
     assertEquals(12, app.allFaces.nodes.length, "Delete Scene Empty Groups only removes the empty group record, never any faces");
+  }
+
+  // ===== UR-11: undo across a Delete-then-recreate sequence (DEL-06) =====
+
+  @Test
+  void undoTwice_afterDeletingAMiddleGroupThenCreatingANewOne_reversesEachStepCleanly () {
+    // Same 5-groups-of-6-faces setup DEL-06 already uses.
+    for (int i = 0; i < 5; i++) {
+      app.runScriptLine("BeginNewGroup x:0 y:0 z:0 sx:1 sy:1 sz:1 rx:0 ry:0 rz:0");
+      app.runScriptLine("Box m:0 tes:0 lyr:0 x:" + (i * 20) + " y:0 z:0 dx:8 dy:8 dz:8 r:0");
+    }
+    assertEquals(5, app.allGroups.num, "setup check");
+    assertEquals(30, app.allFaces.nodes.length, "setup check");
+    int[][] originalRanges = {{0, 5}, {6, 11}, {12, 17}, {18, 23}, {24, 29}};
+    for (int i = 0; i < 5; i++) assertArrayEquals(originalRanges[i], app.allGroups.Faces[i], "setup check g" + i);
+
+    // Delete the middle group (index 2, DEL-06's own scenario).
+    app.runScriptLine("Select nothing");
+    app.runScriptLine("Select groups");
+    app.Select3D.groupSelection = new int[]{2};
+    app.runScriptLine("Delete selection");
+
+    assertEquals(4, app.allGroups.num, "the middle group's record is removed, survivors renumbered cleanly");
+    assertEquals(24, app.allFaces.nodes.length, "the middle group's own 6 faces are gone");
+    assertArrayEquals(new int[]{0, 5}, app.allGroups.Faces[0]);
+    assertArrayEquals(new int[]{6, 11}, app.allGroups.Faces[1]);
+    assertArrayEquals(new int[]{12, 17}, app.allGroups.Faces[2], "the renumbered former group 3 keeps its own original 6-face range");
+    assertArrayEquals(new int[]{18, 23}, app.allGroups.Faces[3], "the renumbered former group 4 keeps its own original 6-face range");
+
+    // Create a new object - joins the now-last group (DEL-06's own finding).
+    app.runScriptLine("Select groups last");
+    app.runScriptLine("Box m:0 tes:0 lyr:0 x:100 y:0 z:0 dx:8 dy:8 dz:8 r:0");
+
+    assertEquals(4, app.allGroups.num, "the new box joins the existing last group rather than creating a new one");
+    assertEquals(30, app.allFaces.nodes.length);
+    assertArrayEquals(new int[]{18, 29}, app.allGroups.Faces[3], "the last group's range extends to absorb the new box's own 6 faces");
+
+    // Undo #1 should reverse ONLY the create, landing back at the
+    // post-delete state exactly.
+    app.runScriptLine("Undo Scene3D Change");
+    assertEquals(4, app.allGroups.num, "undo #1 doesn't remove or restore any group record");
+    assertEquals(24, app.allFaces.nodes.length, "undo #1 removes exactly the new box's own 6 faces");
+    assertArrayEquals(new int[]{0, 5}, app.allGroups.Faces[0]);
+    assertArrayEquals(new int[]{6, 11}, app.allGroups.Faces[1]);
+    assertArrayEquals(new int[]{12, 17}, app.allGroups.Faces[2]);
+    assertArrayEquals(new int[]{18, 23}, app.allGroups.Faces[3], "undo #1 restores the last group's range to exactly its pre-create state");
+
+    // Undo #2 should reverse the delete, restoring all 5 original groups
+    // with their exact original face ranges and index order - no collision,
+    // no corruption.
+    app.runScriptLine("Undo Scene3D Change");
+    assertEquals(5, app.allGroups.num, "undo #2 restores the deleted middle group's record");
+    assertEquals(30, app.allFaces.nodes.length, "undo #2 restores the deleted group's own 6 faces");
+    for (int i = 0; i < 5; i++) assertArrayEquals(originalRanges[i], app.allGroups.Faces[i], "undo #2 restores g" + i + " to its exact original range");
   }
 }
