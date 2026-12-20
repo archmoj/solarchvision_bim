@@ -44,17 +44,26 @@ two ways that matter:
           audio literally plays the QUANTIZED tick positions, not the
           real onsets - using --real-timing against a quantized
           soundtrack would drift the cursor out of sync with what is
-          actually heard.
+          actually heard. THIS IS THE DEFAULT (see below) since the
+          usual workflow renders the clean MIDI playback, not the raw
+          recording, as the video's soundtrack.
 
     Both a "real audio" video (--real-timing) and a "clean MIDI
     playback" video (--midi-timing) of the SAME transcription can be
     rendered side by side this way, from the same MUSICXML_PATH/
     PAGE_PNG_GLOB/MEDIA_JSON - only AUDIO_WAV and the timing flag
-    change between the two runs.
+    change between the two runs. Neither flag is required: with
+    neither given, this defaults to --midi-timing, deriving MIDI_PATH
+    by swapping MUSICXML_PATH's own extension for .mid (the same
+    basename transcribe_performance_audio.py's own .mid/.musicxml pair
+    always share) - pass --real-timing explicitly to render the real-
+    recording-audio version instead.
 
 Usage:
   render_performance_video.py MEDIA_JSON MUSICXML_PATH PAGE_PNG_GLOB \\
-      AUDIO_WAV OUT_MP4 (--real-timing TIMING_JSON | --midi-timing MIDI_PATH)
+      AUDIO_WAV OUT_MP4 [--real-timing TIMING_JSON | --midi-timing MIDI_PATH]
+  (with neither flag, defaults to --midi-timing using MUSICXML_PATH's
+  own .mid sibling file)
 
   MEDIA_JSON     mscore3 --score-media output for the transcribed
                  .musicxml - used here for its sposXML/mposXML cursor-
@@ -79,7 +88,9 @@ Usage:
                  exclusive with --midi-timing.
   --midi-timing MIDI_PATH     transcribe_performance_audio.py's own
                  .mid (quantized tick positions). Mutually exclusive
-                 with --real-timing.
+                 with --real-timing. THIS IS THE DEFAULT: if neither
+                 flag is given, this is used, with MIDI_PATH derived
+                 from MUSICXML_PATH (same basename, .mid extension).
   OUT_MP4        Where to write the final, audio-muxed video.
 """
 import argparse
@@ -383,10 +394,27 @@ def main():
     parser.add_argument("page_png_glob")
     parser.add_argument("audio_wav")
     parser.add_argument("out_mp4")
-    timing_group = parser.add_mutually_exclusive_group(required=True)
+    timing_group = parser.add_mutually_exclusive_group(required=False)
     timing_group.add_argument("--real-timing", metavar="TIMING_JSON", help="transcribe_performance_audio.py's real per-note onset seconds - use when audio_wav is the real recording")
-    timing_group.add_argument("--midi-timing", metavar="MIDI_PATH", help="transcribe_performance_audio.py's .mid - use when audio_wav is an mscore3-rendered playback of musicxml_path")
+    timing_group.add_argument("--midi-timing", metavar="MIDI_PATH", help="transcribe_performance_audio.py's .mid - use when audio_wav is an mscore3-rendered playback of musicxml_path. DEFAULT if neither flag is given (MIDI_PATH is then derived from musicxml_path)")
     args = parser.parse_args()
+
+    if not args.real_timing and not args.midi_timing:
+        # Default to MIDI timing, the usual workflow (clean MIDI
+        # playback as the soundtrack) - derive the sibling .mid path
+        # from musicxml_path rather than requiring it spelled out every
+        # time, since transcribe_performance_audio.py always writes
+        # both under the same basename.
+        derived_midi_path = os.path.splitext(args.musicxml_path)[0] + ".mid"
+        if not os.path.exists(derived_midi_path):
+            print(
+                f"error: no --real-timing/--midi-timing given and the derived default "
+                f"{derived_midi_path} doesn't exist - pass --midi-timing MIDI_PATH "
+                f"(or --real-timing TIMING_JSON) explicitly", file=sys.stderr,
+            )
+            sys.exit(1)
+        print(f"no timing flag given - defaulting to --midi-timing {derived_midi_path}", flush=True)
+        args.midi_timing = derived_midi_path
 
     print(f"loading {args.media_json}...", flush=True)
     d = rsv.load_media_json(args.media_json)
