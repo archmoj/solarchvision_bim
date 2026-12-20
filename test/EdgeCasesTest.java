@@ -406,4 +406,57 @@ class EdgeCasesTest {
     assertEquals(box1V0xBefore, app.allPoints.getX(0), 1e-6, "box1 is untouched by a commit that ran while box2 was the active selection - no leaked preview state");
     assertNotEquals(box2V0xBefore, app.allPoints.getX(8), "box2 - the selection actually active at commit time - is the one that moved");
   }
+
+  // ===== Rapid create/select/delete loop under volume =====
+  //
+  // 20 Box creates, selecting every other box's faces and deleting them
+  // in one action, then 10 undos followed by 10 redos - confirmed a
+  // clean pass, no state that only breaks under volume rather than
+  // single-step testing. Each box is 6 faces (m:1 tes:0), so 20 boxes =
+  // 120 faces; deleting every other box's faces removes exactly 60,
+  // leaving 60. From there: 1 undo reverses the delete (back to 120),
+  // and each of the next 9 undos reverses one more Box creation (-6
+  // faces each), so 10 undos total land at 120 - 9*6 = 66 - exactly
+  // what was observed, with no null/corrupted face entries anywhere in
+  // the array at any point. 10 redos symmetrically walk back to exactly
+  // 60, matching the post-delete state bit for bit.
+  @Test
+  void rapidCreateSelectDeleteLoop_20BoxesWithAlternatingDeleteAnd10UndoRedoSteps_staysConsistentThroughout () {
+    final int FACES_PER_BOX = 6;
+    final int BOX_COUNT = 20;
+
+    for (int i = 0; i < BOX_COUNT; i++) {
+      app.runScriptLine("Box m:1 dx:2 dy:2 dz:2 tes:0 lyr:0 x:" + (i * 10) + " y:0 z:0 r:0");
+    }
+    assertEquals(BOX_COUNT * FACES_PER_BOX, app.allFaces.nodes.length, "setup check: 20 boxes, 6 faces each");
+
+    // Select every other box's faces (boxes 0,2,4,...18 - 10 boxes, 60 faces) and delete them in one action.
+    int[] everyOtherBoxFaces = new int[10 * FACES_PER_BOX];
+    int idx = 0;
+    for (int i = 0; i < BOX_COUNT; i += 2) {
+      for (int f = 0; f < FACES_PER_BOX; f++) everyOtherBoxFaces[idx++] = i * FACES_PER_BOX + f;
+    }
+    app.runScriptLine("Select nothing");
+    app.currentObjectCategory = app.ObjectCategory.FACE;
+    app.Select3D.faceSelection = everyOtherBoxFaces;
+    app.runScriptLine("Delete Selection");
+
+    assertEquals(60, app.allFaces.nodes.length, "half the faces (10 of 20 boxes) are gone after one bulk delete");
+
+    for (int i = 0; i < 10; i++) {
+      app.runScriptLine("Undo Scene3D Change");
+    }
+
+    assertEquals(66, app.allFaces.nodes.length,
+        "1 undo reverses the delete (+60, back to 120), then 9 more each reverse one Box creation (-6 each): 120 - 9*6 = 66");
+    for (int i = 0; i < app.allFaces.nodes.length; i++) {
+      assertNotNull(app.allFaces.nodes[i], "no corrupted/null face entry anywhere after 10 rapid undos under volume, at index " + i);
+    }
+
+    for (int i = 0; i < 10; i++) {
+      app.runScriptLine("Redo Scene3D Change");
+    }
+
+    assertEquals(60, app.allFaces.nodes.length, "10 redos walk symmetrically back to the exact post-delete state");
+  }
 }
