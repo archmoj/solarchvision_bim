@@ -188,7 +188,7 @@ PLOT_START_X = 152.887
 # same overlay. Adjust this if a differently-shaped overlay (a different
 # client, a different Instagram layout) needs a wider or narrower
 # margin.
-REF_IMG_RIGHT_MARGIN_FRACTION = 0.10
+REF_IMG_RIGHT_MARGIN_FRACTION = 0.05
 
 # detect_staff_rows() below: a pixel row counts as (part of) a staff
 # line only if it has a SINGLE CONTIGUOUS run of pixels darker than
