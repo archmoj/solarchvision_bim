@@ -137,6 +137,24 @@ GREEN = (0, 200, 0)
 # script is based on (gen_frames2.py's own identical comment).
 PLOT_START_X = 152.887
 
+# detect_staff_rows() below: a pixel row counts as part of a staff line
+# only if at least this fraction of it, across the staff's own
+# near-full-width span, is darker than this threshold (0-255,
+# composite-on-white grayscale) - tuned to catch an engraved staff
+# line's own thin, continuous, near-full-width stroke while rejecting a
+# note head, stem, beam, or ledger line, all of which only darken a
+# narrow x-range rather than spanning the system.
+STAFF_LINE_DARK_THRESHOLD = 140
+STAFF_LINE_ROW_DARK_FRACTION = 0.5
+
+# How far past the real, pixel-detected top/bottom staff line the
+# highlighted band extends, as a fraction of the detected 5-line
+# staff's own height - applied equally above and below so the band is
+# centered on the staff rather than (as mpos's own per-measure bounding-
+# box y previously left it, see band_for()'s own comment) biased toward
+# one side of it.
+STAFF_BAND_PAD_FRACTION = 0.6
+
 
 def load_media_json(path):
     """mscore3's own --score-media JSON can embed raw control characters
@@ -234,6 +252,45 @@ def composite_on_white(img):
     return img
 
 
+def detect_staff_rows(gray_page, y_lo, y_hi):
+    """The real on-page top/bottom row of the 5-line staff somewhere in
+    [y_lo, y_hi) of gray_page (one already-resized-to-score_h page,
+    grayscale, white background) - or None if no row in that window
+    looks like a staff line.
+
+    mpos's own per-measure "y" (band_for() below) is a bounding-box
+    corner, not the staff's own true vertical extent - it does not say
+    where the 5 lines actually start or end on the page, only roughly
+    where this measure's slot begins. Centering a band on the real
+    lines, with equal padding above and below, means finding those
+    lines directly: a staff line is a thin stroke that stays dark
+    across nearly the whole width of the system, unlike a note head,
+    stem, beam, or ledger line, each of which only darkens a narrow
+    x-range - so a qualifying row here is one where at least
+    STAFF_LINE_ROW_DARK_FRACTION of its pixels (over the staff's own
+    near-full-width central span, to stay clear of a left-margin
+    instrument-name label) are darker than STAFF_LINE_DARK_THRESHOLD.
+    The topmost and bottommost such rows anywhere in the window are the
+    staff's own real top and bottom - callers are expected to pass a
+    window already narrowed to one system (band_for() uses the midpoint
+    to each neighboring system), so there is nothing else in it for this
+    to mistake for a staff line."""
+    y_lo = max(0, int(round(y_lo)))
+    y_hi = min(gray_page.shape[0], int(round(y_hi)))
+    if y_hi <= y_lo:
+        return None
+    w = gray_page.shape[1]
+    x0, x1 = int(w * 0.12), int(w * 0.88)
+    strip = gray_page[y_lo:y_hi, x0:x1]
+    if strip.size == 0:
+        return None
+    dark_frac = (strip < STAFF_LINE_DARK_THRESHOLD).mean(axis=1)
+    rows = np.nonzero(dark_frac > STAFF_LINE_ROW_DARK_FRACTION)[0]
+    if rows.size == 0:
+        return None
+    return y_lo + int(rows[0]), y_lo + int(rows[-1])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("media_json")
@@ -320,6 +377,7 @@ def main():
         return (e["x"] / 10.0) * sx_scale, (e["y"] / 10.0) * sy_scale
 
     pages_scaled = []
+    pages_gray = []
     for path in page_paths:
         img_raw = cv2.imread(path, cv2.IMREAD_UNCHANGED)
         if img_raw is None:
@@ -328,6 +386,7 @@ def main():
         img = composite_on_white(img_raw)
         img_small = cv2.resize(img, (TARGET_W, score_h), interpolation=cv2.INTER_AREA)
         pages_scaled.append(img_small)
+        pages_gray.append(cv2.cvtColor(img_small, cv2.COLOR_BGR2GRAY))
 
     systems = []
     seen = {}
@@ -344,17 +403,41 @@ def main():
         page_system_ys[p].sort()
 
     def band_for(page, y_raw):
+        # mpos's own y is one measure's bounding-box corner, not the
+        # staff's own true top/bottom - it only pins down roughly where
+        # this system's own slot starts, not where the 5 lines actually
+        # sit inside it (a measure's bbox commonly reaches a bit above
+        # and/or below the staff itself, for stems, dynamics, or just
+        # engraving padding). y_anchor/next_anchor below delimit that
+        # slot; detect_staff_rows() then finds the real lines inside the
+        # middle portion of it (the midpoints to each neighboring
+        # system, not the raw anchors themselves, so a slot that starts
+        # or ends with extra padding never lets detection bleed into a
+        # neighboring system's own staff), and the band is built
+        # symmetrically around exactly what it finds.
         ys = page_system_ys[page]
         idx = min(range(len(ys)), key=lambda i: abs(ys[i] - y_raw))
-        y_top_raw = ys[idx]
-        y_top_px = (y_top_raw / 10.0) * sy_scale
-        if idx + 1 < len(ys):
-            y_bot_px = (ys[idx + 1] / 10.0) * sy_scale
-        else:
-            y_bot_px = score_h
-        margin = (y_bot_px - y_top_px) * 0.15
-        y_top_px = max(0, y_top_px - margin)
-        return y_top_px, y_bot_px
+        y_anchor_px = (ys[idx] / 10.0) * sy_scale
+        y_next_px = (ys[idx + 1] / 10.0) * sy_scale if idx + 1 < len(ys) else score_h
+        y_prev_px = (ys[idx - 1] / 10.0) * sy_scale if idx > 0 else 0.0
+
+        search_lo = (y_prev_px + y_anchor_px) / 2.0
+        search_hi = (y_anchor_px + y_next_px) / 2.0 if idx + 1 < len(ys) else score_h
+
+        detected = detect_staff_rows(pages_gray[page], search_lo, search_hi)
+        if detected is not None:
+            staff_top_px, staff_bot_px = detected
+            pad = max(1.0, (staff_bot_px - staff_top_px) * STAFF_BAND_PAD_FRACTION)
+            return max(0, staff_top_px - pad), min(score_h, staff_bot_px + pad)
+
+        # Fallback for a window where nothing looked like a staff line
+        # (a faint/compressed render below detect_staff_rows()'s own
+        # threshold, say) - same symmetric-padding intent as the
+        # detected case above, just against the slot's own anchors
+        # rather than the real lines, since there is nothing more
+        # precise to center on here.
+        margin = (y_next_px - y_anchor_px) * 0.15
+        return max(0, y_anchor_px + margin), min(score_h, y_next_px - margin)
 
     seg_px = [to_px(e) for e in spos]
     seg_page = [e["page"] for e in spos]
