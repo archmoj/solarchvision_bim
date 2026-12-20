@@ -2,10 +2,14 @@ name: NAEFS Sonification Videos (solarchvision_bim)
 
 # Turns "Export Sonification > Well-Tempered Variations" (command/
 # commands.json) into narrated .mp4s, one per city per sonification
-# mode, using each city's own live NAEFS ensemble forecast
-# (downloadNAEFS.pde - this repo's own standalone download, separate
-# from the vendor/grib2_solarchvision multi-model XML-export pipeline
-# xml-export.yml/render_sample_building.py cover).
+# mode, using one of 3 data sources per the "data_source" input below -
+# each city's own live NAEFS ensemble forecast (downloadNAEFS.pde - this
+# repo's own standalone download, separate from the vendor/
+# grib2_solarchvision multi-model XML-export pipeline xml-export.yml/
+# render_sample_building.py cover), or one of that city's own bundled
+# CWEEDS (climate-engineering) or TMY/CWEC (climate-typical-year)
+# station files (input/climate/CWEEDS/, input/climate/TMYEPW/ - no
+# download at all for either).
 #
 # Manual-dispatch only for now (no schedule, no push trigger) - this is
 # a new, not-yet-battle-tested pipeline (MuseScore 3's own CLI quirks,
@@ -21,6 +25,10 @@ name: NAEFS Sonification Videos (solarchvision_bim)
 # for a convenient, already-chosen set of 3 real Canadian cities, not
 # because this workflow shares any of that pipeline's own XML-export
 # machinery (NAEFS's own download is independent, downloadNAEFS.pde).
+# Each city's own cweeds/tmy matrix fields are that same real station's
+# nearest bundled CWEEDS/TMY-CWEC file (its own main international
+# airport, in every case here) - see render_sonification_export.py's
+# own module docstring for what each filename is passed into.
 #
 # One job PER CITY, not a city x mode matrix: all 5 sonification modes
 # for a city are produced sequentially inside that one job, from a
@@ -31,21 +39,36 @@ name: NAEFS Sonification Videos (solarchvision_bim)
 # log to read per city, one artifact per city holding all 5 videos)
 # over fifteen much smaller parallel jobs.
 #
-# Forecast freshness: NAEFS_HOUR below is pinned to 00Z, and the
-# "day" input (same pattern as xml-export.yml's own identical input -
-# see that workflow's header comment for the full story) lets a manual
-# run pin which day's 00Z cycle to use. With no override, this
-# workflow defaults to YESTERDAY's 00Z cycle rather than today's -
-# mirroring xml-export.yml's own reasoning that a cycle has to be
-# several hours old to be reliably published, and a manual dispatch can
-# fire at any time of day, unlike that workflow's own fixed 09:00 UTC
-# schedule which is always safely 9h past 00Z. Pass "day" explicitly to
-# target a different (also already-published) day instead.
+# Forecast freshness (data_source "naefs_forecast" only): NAEFS_HOUR
+# below is pinned to 00Z, and the "day" input (same pattern as xml-
+# export.yml's own identical input - see that workflow's header comment
+# for the full story) lets a manual run pin which day's 00Z cycle to
+# use. With no override, this workflow defaults to YESTERDAY's 00Z
+# cycle rather than today's - mirroring xml-export.yml's own reasoning
+# that a cycle has to be several hours old to be reliably published, and
+# a manual dispatch can fire at any time of day, unlike that workflow's
+# own fixed 09:00 UTC schedule which is always safely 9h past 00Z. Pass
+# "day" explicitly to target a different (also already-published) day
+# instead. Ignored for the two climate data_source values - their own
+# scene date is always pinned to December 21, the Northern Hemisphere's
+# winter solstice (the year's longest night), regardless of "day" - see
+# render_sonification_export.py's own module docstring for why neither
+# climate dataset has a "today" of its own the way a forecast cycle
+# does.
 on:
   workflow_dispatch:
     inputs:
+      data_source:
+        description: 'Which data source to sonify'
+        required: false
+        type: choice
+        options:
+          - naefs_forecast
+          - climate_engineering
+          - climate_typical_year
+        default: naefs_forecast
       day:
-        description: 'Day-of-month for the NAEFS 00Z cycle and the rendered scene date (UTC, same month/year as today) - leave blank to use yesterday (the default "most recent published 00Z cycle" policy)'
+        description: 'Day-of-month for the NAEFS 00Z cycle and the rendered scene date (UTC, same month/year as today) - leave blank to use yesterday (the default "most recent published 00Z cycle" policy). Ignored when data_source is climate_engineering or climate_typical_year (their own scene date is always December 21, the winter solstice).'
         required: false
         default: ''
 
@@ -65,10 +88,16 @@ jobs:
       matrix:
         city:
           # Exact copy of xml-export.yml's own render-sample-building
-          # matrix - see this workflow's own header comment for why.
-          - { name: Toronto, lat: 43.677222, lon: -79.630556 }
-          - { name: Montreal, lat: 45.466667, lon: -73.75 }
-          - { name: Vancouver, lat: 49.195, lon: -123.181944 }
+          # matrix's own name/lat/lon - see this workflow's own header
+          # comment for why - plus this workflow's own cweeds/tmy
+          # fields, each city's own bundled CWEEDS/TMY-CWEC station
+          # filename (no extension - render_sonification_export.py's
+          # own CLIMATE_FILENAME, passed through untouched to
+          # SetClimateEngineeringFilename/SetClimateTypicalYearFilename),
+          # used only when "data_source" is the matching climate value.
+          - { name: Toronto, lat: 43.677222, lon: -79.630556, cweeds: 'CAN_ON_TORONTO-INTL-A_6158731_CWEEDS2011_1998-2017', tmy: 'CAN_ON_Toronto.716240_CWEC' }
+          - { name: Montreal, lat: 45.466667, lon: -73.75, cweeds: 'CAN_QC_MONTREAL-INTL-A_7025251_CWEEDS2011_1998-2017', tmy: 'CAN_PQ_Montreal.Intl.AP.716270_CWEC' }
+          - { name: Vancouver, lat: 49.195, lon: -123.181944, cweeds: 'CAN_BC_VANCOUVER-INTL-A_1108395_CWEEDS2011_1998-2017', tmy: 'CAN_BC_Vancouver.718920_CWEC' }
 
     steps:
     - name: Checkout Code
@@ -118,6 +147,11 @@ jobs:
         sudo apt-get install -y musescore3 xvfb fluidsynth timgm6mb-soundfont ffmpeg
 
     - name: Resolve NAEFS cycle day
+      # Only meaningful for data_source "naefs_forecast" (picking which
+      # NAEFS cycle to use) - still runs unconditionally for the two
+      # climate data_source values too, since it's cheap and harmless;
+      # render_sonification_export.py ignores its own TEST_DAY argument
+      # entirely for those (see that script's own module docstring).
       id: naefs-day
       run: |
         # Default to yesterday (UTC) - see this workflow's own header
@@ -136,10 +170,20 @@ jobs:
         max_attempts: 2
         timeout_minutes: 15
         command: |
+          # Only one of these two matrix fields is ever actually used,
+          # picked by data_source - render_sonification_export.py's own
+          # CLIMATE_FILENAME argument is ignored entirely for
+          # "naefs_forecast" (left blank here in that case).
+          CLIMATE_FILENAME=""
+          case "${{ inputs.data_source }}" in
+            climate_engineering) CLIMATE_FILENAME="${{ matrix.city.cweeds }}" ;;
+            climate_typical_year) CLIMATE_FILENAME="${{ matrix.city.tmy }}" ;;
+          esac
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" \
           python3 .github/scripts/render_sonification_export.py \
           "${{ matrix.city.name }}" "${{ matrix.city.lat }}" "${{ matrix.city.lon }}" \
-          export/${{ matrix.city.name }} "${{ steps.naefs-day.outputs.day }}"
+          export/${{ matrix.city.name }} "${{ steps.naefs-day.outputs.day }}" "" \
+          "${{ inputs.data_source }}" "$CLIMATE_FILENAME"
 
     # Uploaded right after the export step, before the video rendering
     # below, rather than at the end of the job - the underlying "Export
@@ -158,7 +202,7 @@ jobs:
     - name: Upload Sonification Export Files (${{ matrix.city.name }})
       uses: actions/upload-artifact@v6
       with:
-        name: naefs-sonification-export-${{ matrix.city.name }}
+        name: ${{ inputs.data_source }}-sonification-export-${{ matrix.city.name }}
         path: |
           export/${{ matrix.city.name }}/*.mid
           export/${{ matrix.city.name }}/*.musicxml
@@ -218,7 +262,7 @@ jobs:
     - name: Upload Videos (${{ matrix.city.name }})
       uses: actions/upload-artifact@v6
       with:
-        name: naefs-sonification-videos-${{ matrix.city.name }}
+        name: ${{ inputs.data_source }}-sonification-videos-${{ matrix.city.name }}
         path: videos/${{ matrix.city.name }}/*.mp4
         if-no-files-found: error
         retention-days: 2
