@@ -449,7 +449,7 @@ class STUDYTest {
   @Test
   void handleCtrlCodedKey_onLayout9_cyclesSonificationModeForwardAndWraps_insteadOfGraphIndex () {
     app.STUDY.plotLayoutIndex = 9;
-    app.STUDY.sonificationMode = app.SONIFICATION_MODE_OVERLAPPED; // at the top end
+    app.STUDY.sonificationMode = app.SONIFICATION_MODE_CHORD5; // at the top end
     app.STUDY.impactGraphIndex = 3;
 
     app.keyCode = app.RIGHT;
@@ -468,7 +468,7 @@ class STUDYTest {
     app.keyCode = app.LEFT;
     app.STUDY.handleCtrlCodedKey(noShiftKeyEvent());
 
-    assertEquals(app.SONIFICATION_MODE_OVERLAPPED, app.STUDY.sonificationMode); // wrapped back to Overlapped
+    assertEquals(app.SONIFICATION_MODE_CHORD5, app.STUDY.sonificationMode); // wrapped back to Chord5, now the top end
     assertEquals(3, app.STUDY.impactGraphIndex); // untouched
   }
 

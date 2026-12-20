@@ -6,7 +6,7 @@
 // as MusicXML scores (exportSonificationMusicXML.pde, for real
 // engraved sheet music in notation software), both built from this
 // exact same pitch data so they're always two renderings of the same
-// music, never two independently-computed ones. Five modes, chosen per
+// music, never two independently-computed ones. Seven modes, chosen per
 // export, decide which of the 5 reference stats sound and how they're
 // placed in time and pitch:
 //
@@ -75,6 +75,32 @@
 //   measure exactly, the same "notes-per-step divide the measure
 //   evenly" rule Absolute/Normalized/Overlaid's own 8 eighth notes
 //   already follow, just at half the step count.
+//
+//   Chord3: Chord's own "3 middle lanes, sounded together rather than
+//   swept" idea, but placed with Option B/Absolute's shared-scale pitch
+//   mapping instead of Option A/Normalized's per-lane one - a
+//   combination this feature deliberately left out when it only had the
+//   3 middle lanes to offer (Chord was always built on Option A, since
+//   Option B's whole point is a shared scale across ALL 5 stats, and 3
+//   of them placed on that shared scale without Min/Max alongside them
+//   to anchor the ends would read as an arbitrary slice of it rather
+//   than a deliberate chord). Same lanes, same simultaneous whole-note
+//   chord as Chord (SONIFICATION_CHORD_LANE_ORDER above, one voice,
+//   <chord/>-marked notes after the first) - the only difference from
+//   Chord is which pitch-mapping option places them.
+//
+//   Chord5: Chord3's own "Option B instead of Option A" idea, but all 5
+//   reference stats at once (SONIFICATION_CHORD5_LANE_ORDER below, Min
+//   through Max in ascending order) rather than just the 3 middle ones -
+//   the combination Chord/Chord3 both leave out Min/Max for. Where
+//   Chord leaves Min/Max out because Option A's own per-lane placement
+//   already pins them to a fixed floor/floor+octave regardless of the
+//   data (comment on Chord above), that reasoning doesn't carry over to
+//   Option B: on its one shared scale, Min and Max land wherever the
+//   data actually puts them, same as every other note, so leaving them
+//   out here would lose real information rather than skip a redundant
+//   one. Still one simultaneous whole-note chord, same as Chord/Chord3 -
+//   just 5 notes instead of 3.
 //
 // Both melodic options share the same underlying keyboard: C0 (MIDI 12) to C8 (MIDI
 // 108), 8 octaves. C2-C7 (the middle 5 octaves) is the "normal" window
@@ -167,50 +193,88 @@ int[] SONIFICATION_CHORD_LANE_ORDER = {1, 2, 3};
 // returns to its own starting lane).
 int[] SONIFICATION_OVERLAPPED_LANE_ORDER = {1, 2, 3, 2};
 
+// Chord5's own simultaneous set - all 5 reference stats
+// (SONIFICATION_STAT_ORDER's own indices 0-4: Min, Leaning Low,
+// Well-tempered, Leaning High, Max), in ascending lane order, read the
+// same unswept way SONIFICATION_CHORD_LANE_ORDER's own 3 lanes are for
+// Chord/Chord3 - ascending order here is likewise purely for
+// readability, not a sweep direction.
+int[] SONIFICATION_CHORD5_LANE_ORDER = {0, 1, 2, 3, 4};
+
 // One sonification "mode" bundles a few independent choices together -
-// which lanes sound (all 5 swept, just the middle 3 swept, or just the
-// middle 3 together), which pitch-mapping option places them (Option
-// A/per-lane-per-interval vs. Option B/one shared scale, or both at
-// once), and how many simultaneous notes each step carries
-// (sonificationVoicesPerStep() below) - but not every combination is
-// actually offered as a mode: a Chord/Option-B combination would mean
-// the same stat lands on whichever shared pitch the data happens to
-// put it at, overlapping unpredictably with its neighbors - the
-// opposite of what a deliberate 3-note chord is for. STUDY.
+// which lanes sound (all 5 swept, just the middle 3 swept, just the
+// middle 3 together, or all 5 together), which pitch-mapping option
+// places them (Option A/per-lane-per-interval vs. Option B/one shared
+// scale, or both at once), and how many simultaneous notes each step
+// carries (sonificationVoicesPerStep() below). A Chord/Option-B
+// combination was left out of the original 5 modes for exactly 3
+// lanes - the same stat landing on whichever shared pitch the data
+// happens to put it at, overlapping unpredictably with its neighbors,
+// is the opposite of what a deliberate 3-note chord is for without
+// Min/Max alongside it to anchor the ends. Chord3/Chord5 below are that
+// combination, deliberately reconsidered rather than ruled out for
+// good: Chord3 keeps Chord's own exact 3 lanes for a direct side-by-side
+// comparison of the two pitch-mapping options on the same notes, and
+// Chord5 sidesteps the original objection entirely by bringing Min/Max
+// back in, where Option B's shared scale gives them real, non-redundant
+// positions instead of Option A's fixed floor/floor+octave. STUDY.
 // sonificationMode (viewport2D.pde) and exportSonificationMidi()'s own
-// mode parameter are both one of these five ints, replacing the plain
-// useOptionA boolean this feature started with (now that there are 5
+// mode parameter are both one of these seven ints, replacing the plain
+// useOptionA boolean this feature started with (now that there are 7
 // modes, not 2).
 int SONIFICATION_MODE_ABSOLUTE = 0;
 int SONIFICATION_MODE_NORMALIZED = 1;
 int SONIFICATION_MODE_CHORD = 2;
 int SONIFICATION_MODE_OVERLAID = 3;
 int SONIFICATION_MODE_OVERLAPPED = 4;
-int SONIFICATION_MODE_COUNT = 5;
+int SONIFICATION_MODE_CHORD3 = 5;
+int SONIFICATION_MODE_CHORD5 = 6;
+int SONIFICATION_MODE_COUNT = 7;
 
 // Which lane order (and therefore how many notes, and in what shape) a
 // given mode sounds - SONIFICATION_MELODY_LANE_ORDER's own 8-step
 // up-and-back-down sweep for Absolute/Normalized/Overlaid,
 // SONIFICATION_OVERLAPPED_LANE_ORDER's own 4-step sweep for Overlapped,
-// or SONIFICATION_CHORD_LANE_ORDER's own 3 simultaneous lanes for
-// Chord. Both callers that need to know a mode's own lane shape
+// SONIFICATION_CHORD_LANE_ORDER's own 3 simultaneous lanes for
+// Chord/Chord3 (same lanes, differing only in which pitch-mapping option
+// sonificationColumnPitches() below places them with), or
+// SONIFICATION_CHORD5_LANE_ORDER's own 5 simultaneous lanes for Chord5.
+// Every caller that needs to know a mode's own lane shape
 // (sonificationColumnPitches() below and plotMusicSheet()'s own piano-
-// roll, viewport2D.pde) go through this single function, so the two
+// roll, viewport2D.pde) goes through this single function, so they all
 // stay in sync automatically rather than each hardcoding its own
 // mode-to-lane-order mapping.
 int[] sonificationLaneOrderForMode (int mode) {
-  if (mode == SONIFICATION_MODE_CHORD) return SONIFICATION_CHORD_LANE_ORDER;
+  if (mode == SONIFICATION_MODE_CHORD || mode == SONIFICATION_MODE_CHORD3) return SONIFICATION_CHORD_LANE_ORDER;
+  if (mode == SONIFICATION_MODE_CHORD5) return SONIFICATION_CHORD5_LANE_ORDER;
   if (mode == SONIFICATION_MODE_OVERLAPPED) return SONIFICATION_OVERLAPPED_LANE_ORDER;
   return SONIFICATION_MELODY_LANE_ORDER;
+}
+
+// True for every mode whose own lanes sound together as one simultaneous
+// chord rather than being swept one step at a time - Chord, Chord3, and
+// Chord5 (sonification.pde's own header comment on each explains what
+// tells them apart: which lanes, and which pitch-mapping option places
+// them). Every place that used to single out Chord mode alone for its
+// "simultaneous, not swept" timing/notation now goes through this one
+// predicate instead (exportSonificationMidi.pde's own sonificationNote
+// OnTick()/sonificationNoteOffTick(), exportSonificationMusicXML.pde's
+// own sonificationMusicXMLNoteDuration()/sonificationMusicXMLNoteType()/
+// sonificationMusicXMLMeasure(), and plotMusicSheet()'s own piano-roll
+// x-position, viewport2D.pde) - adding a future chord-like mode only
+// means adding it here, not re-finding and updating every one of those
+// call sites by hand again.
+boolean sonificationModeIsChordLike (int mode) {
+  return mode == SONIFICATION_MODE_CHORD || mode == SONIFICATION_MODE_CHORD3 || mode == SONIFICATION_MODE_CHORD5;
 }
 
 // How many simultaneous notes each of a mode's own steps carries - 1
 // for every mode but Overlaid/Overlapped (one note per step, same as
 // this feature has always had: Absolute/Normalized each sweep one note
-// per step, Chord sounds its 3 lanes together but still one note per
-// "step" in sonificationColumnPitches()'s own flat pitches array), 2
-// for Overlaid/Overlapped (Option B's note and Option A's note for
-// that exact same step's lane/value, stacked rather than swept
+// per step, Chord/Chord3/Chord5 sound their own lanes together but still
+// one note per "step" in sonificationColumnPitches()'s own flat pitches
+// array), 2 for Overlaid/Overlapped (Option B's note and Option A's note
+// for that exact same step's lane/value, stacked rather than swept
 // separately - the two modes differ only in which/how-many lanes are
 // swept, sonificationLaneOrderForMode() above, not in this).
 // sonificationColumnPitches() below multiplies its own pitches array
@@ -233,6 +297,8 @@ String sonificationModeName (int mode) {
   if (mode == SONIFICATION_MODE_OVERLAPPED) return "overlapped";
   if (mode == SONIFICATION_MODE_CHORD) return "chord";
   if (mode == SONIFICATION_MODE_OVERLAID) return "overlaid";
+  if (mode == SONIFICATION_MODE_CHORD3) return "chord3";
+  if (mode == SONIFICATION_MODE_CHORD5) return "chord5";
   return "absolute";
 }
 

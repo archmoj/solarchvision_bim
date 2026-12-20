@@ -3536,7 +3536,7 @@ class STUDY {
           float columnStartX = (j + i / 24.0) * sx_Plot;
 
           for (int step = 0; step < stepsPerColumn; step++) {
-            float x = (this.sonificationMode == SONIFICATION_MODE_CHORD) ? columnStartX + 0.5 * columnWidth : columnStartX + (step + 0.5) * stepWidth;
+            float x = sonificationModeIsChordLike(this.sonificationMode) ? columnStartX + 0.5 * columnWidth : columnStartX + (step + 0.5) * stepWidth;
             int lane = laneOrder[step];
             float[] COL = PAINT.getColorStyle(currentColorStyle, float(lane) / (laneCount - 1));
 

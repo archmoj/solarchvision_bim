@@ -54,6 +54,12 @@ class ExportSonificationMusicXMLTest {
   }
 
   @Test
+  void noteDuration_chord3AndChord5_alsoWholeNotes_sameAsChord () {
+    assertEquals(8, app.sonificationMusicXMLNoteDuration(app.SONIFICATION_MODE_CHORD3, 2));
+    assertEquals(8, app.sonificationMusicXMLNoteDuration(app.SONIFICATION_MODE_CHORD5, 2));
+  }
+
+  @Test
   void noteDuration_overlapped_isAQuarterNote_fourFillingTheMeasure () {
     assertEquals(2, app.sonificationMusicXMLNoteDuration(app.SONIFICATION_MODE_OVERLAPPED, 2));
   }
@@ -65,6 +71,8 @@ class ExportSonificationMusicXMLTest {
     assertEquals("eighth", app.sonificationMusicXMLNoteType(app.SONIFICATION_MODE_OVERLAID));
     assertEquals("quarter", app.sonificationMusicXMLNoteType(app.SONIFICATION_MODE_OVERLAPPED));
     assertEquals("whole", app.sonificationMusicXMLNoteType(app.SONIFICATION_MODE_CHORD));
+    assertEquals("whole", app.sonificationMusicXMLNoteType(app.SONIFICATION_MODE_CHORD3));
+    assertEquals("whole", app.sonificationMusicXMLNoteType(app.SONIFICATION_MODE_CHORD5));
   }
 
   @Test
@@ -153,6 +161,32 @@ class ExportSonificationMusicXMLTest {
     assertEquals(3, countOccurrences(xml, "<duration>8</duration>"));
     assertEquals(2, countOccurrences(xml, "<chord/>"), "every note but the chord's first should carry <chord/>");
     assertEquals(3, countOccurrences(xml, "<voice>1</voice>"), "a block chord is one voice, not one per note");
+    assertEquals(0, countOccurrences(xml, "<backup>"));
+  }
+
+  @Test
+  void measure_chord3_writesOneWholeNoteChord_sameShapeAsChord_justDifferentPitches () {
+    int[] pitches = app.sonificationColumnPitches(syntheticNormals(), app.SONIFICATION_MODE_CHORD3, -30, 40);
+    String xml = app.sonificationMusicXMLMeasure(1, pitches, app.SONIFICATION_MODE_CHORD3, 2, true);
+
+    assertEquals(3, countOccurrences(xml, "<note>"));
+    assertEquals(3, countOccurrences(xml, "<type>whole</type>"));
+    assertEquals(3, countOccurrences(xml, "<duration>8</duration>"));
+    assertEquals(2, countOccurrences(xml, "<chord/>"), "every note but the chord's first should carry <chord/>");
+    assertEquals(3, countOccurrences(xml, "<voice>1</voice>"), "a block chord is one voice, not one per note");
+    assertEquals(0, countOccurrences(xml, "<backup>"));
+  }
+
+  @Test
+  void measure_chord5_writesOneWholeNoteChord_fiveNotesIncludingMinAndMax () {
+    int[] pitches = app.sonificationColumnPitches(syntheticNormals(), app.SONIFICATION_MODE_CHORD5, -30, 40);
+    String xml = app.sonificationMusicXMLMeasure(1, pitches, app.SONIFICATION_MODE_CHORD5, 2, true);
+
+    assertEquals(5, countOccurrences(xml, "<note>"));
+    assertEquals(5, countOccurrences(xml, "<type>whole</type>"));
+    assertEquals(5, countOccurrences(xml, "<duration>8</duration>"));
+    assertEquals(4, countOccurrences(xml, "<chord/>"), "every note but the chord's first should carry <chord/>");
+    assertEquals(5, countOccurrences(xml, "<voice>1</voice>"), "a block chord is one voice, not one per note");
     assertEquals(0, countOccurrences(xml, "<backup>"));
   }
 

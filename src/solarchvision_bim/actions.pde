@@ -1612,16 +1612,16 @@ void build_allActions() {
     exportTopojson();
   });
 
-  // One combined command rather than fifteen separate ones - all 5
+  // One combined command rather than twenty-one separate ones - all 7
   // modes (sonification.pde's own SONIFICATION_MODE_ABSOLUTE/
-  // _NORMALIZED/_CHORD/_OVERLAID/_OVERLAPPED), in three outputs now
-  // (exportSonificationMidi.pde's own Standard MIDI Files for
+  // _NORMALIZED/_CHORD/_OVERLAID/_OVERLAPPED/_CHORD3/_CHORD5), in three
+  // outputs now (exportSonificationMidi.pde's own Standard MIDI Files for
   // playback, exportSonificationMusicXML.pde's own MusicXML scores for
   // real engraved sheet music, and - new - a PNG of that mode's own
   // piano-roll/hourly-chart panel, embedded as the MusicXML's own
   // title-page <credit-image> so the printed score carries a picture
   // of the very data it's made from) are cheap to produce and someone
-  // comparing them would otherwise have to run this five times by hand
+  // comparing them would otherwise have to run this seven times by hand
   // (switching view/mode each time) anyway, so a single action
   // produces every file in one go.
   //
@@ -1709,8 +1709,11 @@ void build_allActions() {
     exportSonificationMidi(mode);
     exportSonificationMusicXML(mode, headerImageFilename);
 
-    // On the LAST mode only (Overlapped, SONIFICATION_MODE_COUNT-1):
-    // every "Save PNG Time Graph" in this sequence briefly bumps
+    // On the LAST mode only (Chord5, SONIFICATION_MODE_COUNT-1 - Chord3/
+    // Chord5 were appended after Overlapped rather than inserted earlier
+    // in the cycle, so Chord5 is now the one this comment's own "last
+    // mode" means, not Overlapped): every "Save PNG Time Graph" in this
+    // sequence briefly bumps
     // STUDY.ImageScale to 2 for its own capture frame
     // (updateImageScale(), viewport2D.pde), which already calls
     // reviseAll() itself - "only when we need to redraw these due to
@@ -3549,10 +3552,11 @@ void build_allActions() {
     requestStudyRedraw();
   });
 
-  // A 5-way cycle (Absolute -> Normalized -> Chord -> Overlaid ->
-  // Overlapped -> Absolute -> ...), now that sonification.pde has 5
-  // modes (SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/_CHORD/_OVERLAID/
-  // _OVERLAPPED). Both directions are kept as their
+  // A 7-way cycle (Absolute -> Normalized -> Chord -> Overlaid ->
+  // Overlapped -> Chord3 -> Chord5 -> Absolute -> ...), now that
+  // sonification.pde has 7 modes (SONIFICATION_MODE_ABSOLUTE/
+  // _NORMALIZED/_CHORD/_OVERLAID/_OVERLAPPED/_CHORD3/_CHORD5). Both
+  // directions are kept as their
   // own named actions, reachable from the command line/scripts (e.g.
   // command/test/sonification_piano_roll.svs's own 2 capture-cycles)
   // and from Ctrl+Right/Left (handleCtrlCodedKey(), viewport2D.pde,

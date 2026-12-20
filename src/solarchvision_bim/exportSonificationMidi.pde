@@ -28,26 +28,29 @@
 // own lane order for mode, sonification.pde - the 8-step up-from-Min-
 // to-Max-and-back-down melody sweep for SONIFICATION_MODE_ABSOLUTE/
 // _NORMALIZED/_OVERLAID, the 4-step Min/Max-free sweep for
-// SONIFICATION_MODE_OVERLAPPED, or the 3 simultaneous "middle" lanes
-// for SONIFICATION_MODE_CHORD) from this interval's own 9 NORMAL()-
-// computed stats (normals, STAT_N_* indexed, normal.pde) and the
-// currently selected layer's own chart-axis bounds (layerRangeLow/
-// layerRangeHigh - sonificationLayerRange(), sonification.pde). Every
-// mode but Absolute uses Option A's per-lane/per-interval pitch math
-// (Normalized, Chord, and Overlapped's own Option-A voice are all built
-// on it, differing only in which lanes sound and whether they're swept
-// or simultaneous - see sonification.pde's own header comment);
-// Absolute uses Option B's single shared scale; Overlaid/Overlapped use
-// BOTH, one note each, for every step (sonificationVoicesPerStep()
-// above returns 2 for those two alone) - the returned array is
-// laneOrder.length * sonificationVoicesPerStep(mode) long, step s's own
-// voices sitting at indices [s*voicesPerStep, s*voicesPerStep+
-// voicesPerStep), Option B first then Option A for Overlaid/Overlapped
-// specifically, so a caller that only wants one of those two modes' own
-// "Absolute voice" can still find it at the same relative offset every
-// step. Pure - takes already-computed values, no reading of live
-// STUDY/LAYER state itself - same split sonification.pde's own
-// functions already use, so this is unit-testable the same way.
+// SONIFICATION_MODE_OVERLAPPED, the 3 simultaneous "middle" lanes for
+// SONIFICATION_MODE_CHORD/_CHORD3, or all 5 simultaneous lanes for
+// SONIFICATION_MODE_CHORD5) from this interval's own 9 NORMAL()-computed
+// stats (normals, STAT_N_* indexed, normal.pde) and the currently
+// selected layer's own chart-axis bounds (layerRangeLow/layerRangeHigh -
+// sonificationLayerRange(), sonification.pde). Normalized and Chord use
+// Option A's per-lane/per-interval pitch math (Overlapped's own Option-A
+// voice is built on it too, differing only in which lanes sound and
+// whether they're swept or simultaneous - see sonification.pde's own
+// header comment); Absolute, Chord3, and Chord5 all use Option B's
+// single shared scale instead (Chord3/Chord5 are exactly Chord's own
+// idea of simultaneous lanes, just placed with Option B rather than
+// Option A - sonification.pde's own header comment on each explains
+// why); Overlaid/Overlapped use BOTH, one note each, for every step
+// (sonificationVoicesPerStep() above returns 2 for those two alone) -
+// the returned array is laneOrder.length * sonificationVoicesPerStep(mode)
+// long, step s's own voices sitting at indices [s*voicesPerStep,
+// s*voicesPerStep+voicesPerStep), Option B first then Option A for
+// Overlaid/Overlapped specifically, so a caller that only wants one of
+// those two modes' own "Absolute voice" can still find it at the same
+// relative offset every step. Pure - takes already-computed values, no
+// reading of live STUDY/LAYER state itself - same split sonification.pde's
+// own functions already use, so this is unit-testable the same way.
 int[] sonificationColumnPitches (float[] normals, int mode, float layerRangeLow, float layerRangeHigh) {
   int[] laneOrder = sonificationLaneOrderForMode(mode);
   int voicesPerStep = sonificationVoicesPerStep(mode);
@@ -55,6 +58,8 @@ int[] sonificationColumnPitches (float[] normals, int mode, float layerRangeLow,
 
   float intervalMin = normals[STAT_N_Min];
   float intervalMax = normals[STAT_N_Max];
+
+  boolean usesSharedScale = (mode == SONIFICATION_MODE_ABSOLUTE || mode == SONIFICATION_MODE_CHORD3 || mode == SONIFICATION_MODE_CHORD5);
 
   for (int step = 0; step < laneOrder.length; step++) {
     int lane = laneOrder[step];
@@ -64,7 +69,7 @@ int[] sonificationColumnPitches (float[] normals, int mode, float layerRangeLow,
     if (voicesPerStep == 2) {
       pitches[base] = sonifyPitchOptionB(value, layerRangeLow, layerRangeHigh);
       pitches[base + 1] = sonifyPitchOptionA(lane, value, intervalMin, intervalMax);
-    } else if (mode == SONIFICATION_MODE_ABSOLUTE) {
+    } else if (usesSharedScale) {
       pitches[base] = sonifyPitchOptionB(value, layerRangeLow, layerRangeHigh);
     } else {
       pitches[base] = sonifyPitchOptionA(lane, value, intervalMin, intervalMax);
@@ -101,23 +106,24 @@ int sonificationMelodyStepTicks (int ticksPerQuarterNote, int stepCount) {
 
 // This step's own note-on tick within columnStartTick's column -
 // Absolute/Normalized stagger each of their 8 steps stepTicks apart in
-// turn (the melody sweep); Chord mode has no subdivisions of its own
-// (sonification.pde's own header comment) - every one of its notes
-// starts together, right at the column's own start, regardless of
-// step. Split out (like sonificationColumnStartTick()/
+// turn (the melody sweep); a chord-like mode (Chord/Chord3/Chord5 -
+// sonificationModeIsChordLike(), sonification.pde) has no subdivisions of
+// its own (sonification.pde's own header comment on each) - every one of
+// its notes starts together, right at the column's own start, regardless
+// of step. Split out (like sonificationColumnStartTick()/
 // sonificationMelodyStepTicks() above) purely so the tick arithmetic is
 // unit-testable without building an actual javax.sound.midi.Sequence.
 int sonificationNoteOnTick (int mode, int step, int columnStartTick, int stepTicks) {
-  return (mode == SONIFICATION_MODE_CHORD) ? columnStartTick : columnStartTick + (step * stepTicks);
+  return sonificationModeIsChordLike(mode) ? columnStartTick : columnStartTick + (step * stepTicks);
 }
 
 // This note's own note-off tick, given its own onTick - Absolute/
-// Normalized each note lasts exactly one step (stepTicks); Chord mode's
-// notes instead each sustain for the column's own full quarter note
-// (ticksPerQuarterNote), since they're sounded together rather than
+// Normalized each note lasts exactly one step (stepTicks); a chord-like
+// mode's notes instead each sustain for the column's own full quarter
+// note (ticksPerQuarterNote), since they're sounded together rather than
 // swept.
 int sonificationNoteOffTick (int mode, int onTick, int stepTicks, int ticksPerQuarterNote) {
-  return (mode == SONIFICATION_MODE_CHORD) ? onTick + ticksPerQuarterNote : onTick + stepTicks;
+  return sonificationModeIsChordLike(mode) ? onTick + ticksPerQuarterNote : onTick + stepTicks;
 }
 
 // Live counterpart to NORMAL() (normal.pde): gathers every defined

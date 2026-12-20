@@ -24,16 +24,17 @@
 // Absolute/Normalized/Overlaid's own 8-step melody (8 eighths fill a
 // 4/4 measure exactly), a quarter note (divisions) for every step of
 // Overlapped's own 4-step sweep (4 quarters fill the same 4/4 measure,
-// one per beat), or one whole note (divisions*4) for Chord's single
-// simultaneous event, since a Chord column has no steps of its own to
-// spread across the column's own measure (sonification.pde's own
-// header comment) - one column is one full 4/4 measure every mode
-// either way. Pure - takes divisions as a parameter rather than reading
-// a global, the same "unit-testable without building the real thing"
-// split exportSonificationMidi.pde's own sonificationMelodyStepTicks()
-// uses.
+// one per beat), or one whole note (divisions*4) for a chord-like mode's
+// (Chord/Chord3/Chord5 - sonificationModeIsChordLike(), sonification.pde)
+// single simultaneous event, since a chord-like column has no steps of
+// its own to spread across the column's own measure (sonification.pde's
+// own header comment on each) - one column is one full 4/4 measure every
+// mode either way. Pure - takes divisions as a parameter rather than
+// reading a global, the same "unit-testable without building the real
+// thing" split exportSonificationMidi.pde's own
+// sonificationMelodyStepTicks() uses.
 int sonificationMusicXMLNoteDuration (int mode, int divisions) {
-  if (mode == SONIFICATION_MODE_CHORD) return divisions * 4;
+  if (sonificationModeIsChordLike(mode)) return divisions * 4;
   if (mode == SONIFICATION_MODE_OVERLAPPED) return divisions;
   return divisions / 2;
 }
@@ -43,7 +44,7 @@ int sonificationMusicXMLNoteDuration (int mode, int divisions) {
 // duration number) since MusicXML spells duration as a note-type name,
 // not a number, and only these three values are ever produced here.
 String sonificationMusicXMLNoteType (int mode) {
-  if (mode == SONIFICATION_MODE_CHORD) return "whole";
+  if (sonificationModeIsChordLike(mode)) return "whole";
   if (mode == SONIFICATION_MODE_OVERLAPPED) return "quarter";
   return "eighth";
 }
@@ -201,9 +202,11 @@ String sonificationMusicXMLCreditImage (String headerImageFilename) {
     + "  </credit>\n";
 }
 
-// One column's own <measure> - Chord mode writes its laneOrder.length
-// (3) pitches as one simultaneous whole-note chord, first note plain
-// then the rest marked <chord/>; every other mode writes
+// One column's own <measure> - a chord-like mode (Chord/Chord3/Chord5 -
+// sonificationModeIsChordLike(), sonification.pde) writes its own
+// laneOrder.length pitches (3 for Chord/Chord3, 5 for Chord5) as one
+// simultaneous whole-note chord, first note plain then the rest marked
+// <chord/>; every other mode writes
 // sonificationVoicesPerStep(mode) independent voices (eighth notes for
 // Absolute/Normalized/Overlaid's own 8-step sweep, quarter notes for
 // Overlapped's own 4-step sweep), each one sonificationColumnPitches()'s
@@ -237,7 +240,7 @@ String sonificationMusicXMLMeasure (int measureNumber, int[] pitches, int mode, 
     xml.append("      </attributes>\n");
   }
 
-  if (mode == SONIFICATION_MODE_CHORD) {
+  if (sonificationModeIsChordLike(mode)) {
     for (int lane = 0; lane < stepCount; lane++) {
       xml.append(sonificationMusicXMLNoteElement(pitches[lane], duration, type, 1, lane > 0));
     }

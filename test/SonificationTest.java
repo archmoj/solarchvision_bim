@@ -145,10 +145,10 @@ class SonificationTest {
   }
 
   @Test
-  void modeConstants_areFiveDistinctValuesZeroToFour () {
-    assertEquals(5, app.SONIFICATION_MODE_COUNT);
-    int[] modes = {app.SONIFICATION_MODE_ABSOLUTE, app.SONIFICATION_MODE_NORMALIZED, app.SONIFICATION_MODE_CHORD, app.SONIFICATION_MODE_OVERLAID, app.SONIFICATION_MODE_OVERLAPPED};
-    assertArrayEquals(new int[]{0, 1, 2, 3, 4}, modes);
+  void modeConstants_areSevenDistinctValuesZeroToSix () {
+    assertEquals(7, app.SONIFICATION_MODE_COUNT);
+    int[] modes = {app.SONIFICATION_MODE_ABSOLUTE, app.SONIFICATION_MODE_NORMALIZED, app.SONIFICATION_MODE_CHORD, app.SONIFICATION_MODE_OVERLAID, app.SONIFICATION_MODE_OVERLAPPED, app.SONIFICATION_MODE_CHORD3, app.SONIFICATION_MODE_CHORD5};
+    assertArrayEquals(new int[]{0, 1, 2, 3, 4, 5, 6}, modes);
   }
 
   @Test
@@ -159,8 +159,15 @@ class SonificationTest {
   }
 
   @Test
-  void laneOrderForMode_chord_usesTheChordLaneOrder () {
+  void laneOrderForMode_chordAndChord3_bothUseTheChordLaneOrder () {
     assertSame(app.SONIFICATION_CHORD_LANE_ORDER, app.sonificationLaneOrderForMode(app.SONIFICATION_MODE_CHORD));
+    assertSame(app.SONIFICATION_CHORD_LANE_ORDER, app.sonificationLaneOrderForMode(app.SONIFICATION_MODE_CHORD3));
+  }
+
+  @Test
+  void laneOrderForMode_chord5_usesAllFiveLanesAscending () {
+    assertSame(app.SONIFICATION_CHORD5_LANE_ORDER, app.sonificationLaneOrderForMode(app.SONIFICATION_MODE_CHORD5));
+    assertArrayEquals(new int[]{0, 1, 2, 3, 4}, app.SONIFICATION_CHORD5_LANE_ORDER);
   }
 
   @Test
@@ -175,6 +182,8 @@ class SonificationTest {
     assertEquals("chord", app.sonificationModeName(app.SONIFICATION_MODE_CHORD));
     assertEquals("overlaid", app.sonificationModeName(app.SONIFICATION_MODE_OVERLAID));
     assertEquals("overlapped", app.sonificationModeName(app.SONIFICATION_MODE_OVERLAPPED));
+    assertEquals("chord3", app.sonificationModeName(app.SONIFICATION_MODE_CHORD3));
+    assertEquals("chord5", app.sonificationModeName(app.SONIFICATION_MODE_CHORD5));
   }
 
   @Test
@@ -184,6 +193,19 @@ class SonificationTest {
     assertEquals(1, app.sonificationVoicesPerStep(app.SONIFICATION_MODE_CHORD));
     assertEquals(2, app.sonificationVoicesPerStep(app.SONIFICATION_MODE_OVERLAID));
     assertEquals(2, app.sonificationVoicesPerStep(app.SONIFICATION_MODE_OVERLAPPED));
+    assertEquals(1, app.sonificationVoicesPerStep(app.SONIFICATION_MODE_CHORD3));
+    assertEquals(1, app.sonificationVoicesPerStep(app.SONIFICATION_MODE_CHORD5));
+  }
+
+  @Test
+  void modeIsChordLike_trueOnlyForChordChord3Chord5 () {
+    assertTrue(app.sonificationModeIsChordLike(app.SONIFICATION_MODE_CHORD));
+    assertTrue(app.sonificationModeIsChordLike(app.SONIFICATION_MODE_CHORD3));
+    assertTrue(app.sonificationModeIsChordLike(app.SONIFICATION_MODE_CHORD5));
+    assertFalse(app.sonificationModeIsChordLike(app.SONIFICATION_MODE_ABSOLUTE));
+    assertFalse(app.sonificationModeIsChordLike(app.SONIFICATION_MODE_NORMALIZED));
+    assertFalse(app.sonificationModeIsChordLike(app.SONIFICATION_MODE_OVERLAID));
+    assertFalse(app.sonificationModeIsChordLike(app.SONIFICATION_MODE_OVERLAPPED));
   }
 
   @Test

@@ -61,6 +61,40 @@ class ExportSonificationMidiTest {
   }
 
   @Test
+  void columnPitches_chord3_sameThreeMiddleLanesAsChord_butOptionBNotOptionA () {
+    // Same SONIFICATION_CHORD_LANE_ORDER {1,2,3} lanes Chord mode uses,
+    // but placed with Option B/Absolute's shared scale instead of Option
+    // A/Normalized's per-lane one - so Chord3's own pitches equal the
+    // Absolute melody sweep's own steps 1-3, not Chord's own pitches.
+    float[] normals = syntheticNormals();
+    int[] absolutePitches = app.sonificationColumnPitches(normals, app.SONIFICATION_MODE_ABSOLUTE, -30, 40);
+    int[] chord3Pitches = app.sonificationColumnPitches(normals, app.SONIFICATION_MODE_CHORD3, -30, 40);
+    int[] chordPitches = app.sonificationColumnPitches(normals, app.SONIFICATION_MODE_CHORD, -30, 40);
+
+    for (int lane = 1; lane <= 3; lane++) {
+      float value = normals[app.SONIFICATION_STAT_ORDER[lane]];
+      assertEquals(app.sonifyPitchOptionB(value, -30, 40), chord3Pitches[lane - 1], "lane " + lane);
+    }
+    assertArrayEquals(new int[]{absolutePitches[1], absolutePitches[2], absolutePitches[3]}, chord3Pitches);
+    assertFalse(java.util.Arrays.equals(chordPitches, chord3Pitches), "Chord3 must use Option B, not reproduce Chord's own Option A pitches");
+  }
+
+  @Test
+  void columnPitches_chord5_allFiveLanesAscending_usingOptionB () {
+    // All 5 reference stats, ascending lane order (SONIFICATION_CHORD5_
+    // LANE_ORDER == {0,1,2,3,4}), each placed with Option B - unlike
+    // Chord/Chord3, Min and Max are included here since Option B's
+    // shared scale gives them real, non-redundant positions.
+    float[] normals = syntheticNormals();
+    int[] chord5Pitches = app.sonificationColumnPitches(normals, app.SONIFICATION_MODE_CHORD5, -30, 40);
+    assertEquals(5, chord5Pitches.length);
+    for (int lane = 0; lane <= 4; lane++) {
+      float value = normals[app.SONIFICATION_STAT_ORDER[lane]];
+      assertEquals(app.sonifyPitchOptionB(value, -30, 40), chord5Pitches[lane], "lane " + lane);
+    }
+  }
+
+  @Test
   void columnPitches_overlaid_isTwiceAsLong_pairingOptionBThenOptionAPerStep () {
     // Overlaid is sonificationVoicesPerStep()==2, so its own pitches
     // array is laneOrder.length*2 long - one pair per melody step, each
@@ -133,6 +167,15 @@ class ExportSonificationMidiTest {
   }
 
   @Test
+  void noteOnTick_chord3AndChord5_alsoAlwaysStartAtTheColumnsOwnStartTick () {
+    // Same "no subdivisions of its own" timing as Chord - chord-like
+    // modes differ only in which lanes sound and which pitch-mapping
+    // option places them, never in timing (sonificationModeIsChordLike()).
+    assertEquals(100, app.sonificationNoteOnTick(app.SONIFICATION_MODE_CHORD3, 2, 100, 12));
+    assertEquals(100, app.sonificationNoteOnTick(app.SONIFICATION_MODE_CHORD5, 4, 100, 12));
+  }
+
+  @Test
   void noteOffTick_absoluteAndNormalized_lastsExactlyOneStep () {
     assertEquals(112, app.sonificationNoteOffTick(app.SONIFICATION_MODE_ABSOLUTE, 100, 12, 96));
     assertEquals(112, app.sonificationNoteOffTick(app.SONIFICATION_MODE_NORMALIZED, 100, 12, 96));
@@ -141,6 +184,12 @@ class ExportSonificationMidiTest {
   @Test
   void noteOffTick_chord_lastsTheFullQuarterNote () {
     assertEquals(196, app.sonificationNoteOffTick(app.SONIFICATION_MODE_CHORD, 100, 12, 96));
+  }
+
+  @Test
+  void noteOffTick_chord3AndChord5_alsoLastTheFullQuarterNote () {
+    assertEquals(196, app.sonificationNoteOffTick(app.SONIFICATION_MODE_CHORD3, 100, 12, 96));
+    assertEquals(196, app.sonificationNoteOffTick(app.SONIFICATION_MODE_CHORD5, 100, 12, 96));
   }
 
   @Test
