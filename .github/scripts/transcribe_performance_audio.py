@@ -88,12 +88,21 @@ SAMPLE_RATE = 22050
 TICKS_PER_BEAT = 480
 
 # Quantization grid: 1 = quarter-note grid, 2 = eighth-note grid,
-# 4 = sixteenth-note grid (quarter-note / this many). Sixteenth is fine
-# enough to keep a moderately fast, note-dense performance (the first
-# uploaded sample: ~2-5 note-attacks/sec depending on how overlapping
-# harmonics are counted) from being flattened into identical durations,
-# while still coarse enough to engrave cleanly.
-QUANTIZE_DIVISION = 4
+# 4 = sixteenth-note grid (quarter-note / this many). Coarsened from 4
+# (sixteenth) to 2 (eighth) after feedback that the sixteenth grid,
+# combined with this recording's own hand-alternating, pedal-tone-heavy
+# texture (see suppress_harmonic_overtones()'s and quantize_notes()'s
+# own docstrings - confirmed directly: mostly one note at a time, not
+# real chords, with a recurring pedal/anchor tone and wide register
+# jumps between notes), produced a score with no readable musical
+# "form" - lots of small, busy note values with no clear shape. An
+# eighth-note grid snaps nearby onsets together more aggressively and
+# rounds durations to simpler, rounder values, which reads as plainer
+# phrasing even though it doesn't change which notes were detected or
+# separate them by register/hand - see this repo's own delivery notes
+# for the register-split and single-melody-line alternatives that were
+# considered and set aside in favor of this simpler fix.
+QUANTIZE_DIVISION = 2
 
 MIDI_VELOCITY = 80
 
