@@ -575,6 +575,7 @@ class UI_rollout {
     vm.overallScale(0);
     vm.faceToSectionLift(0);
     vm.plotLayoutIndex(0);
+    vm.sonificationHourInterval(0);
     vm.verticalUnitScale(0);
     vm.showRawLines(0);
     vm.showStatisticalRanges(0);
@@ -1161,6 +1162,7 @@ class UI_rollout {
 
       if (this.child == CHILD_ILLUSTRATION_2D_LAYERS) {
         STUDY.plotLayoutIndex = vm.plotLayoutIndex(1);
+        STUDY.sonificationHourInterval = vm.sonificationHourInterval(1);
         STUDY.verticalUnitScale = vm.verticalUnitScale(1);
         STUDY.showRawLines = vm.showRawLines(1);
         STUDY.showStatisticalRanges = vm.showStatisticalRanges(1);

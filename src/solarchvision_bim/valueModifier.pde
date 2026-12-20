@@ -4919,6 +4919,33 @@ class ValueModifier {
     }
     return out;
   }
+  // Bounded to 1-4 on purpose (see STUDY.sonificationHourInterval's own
+  // comment, viewport2D.pde) rather than Probability Width Interval's
+  // wider 1-24 below - every value in 1-4 divides 24 evenly, and a
+  // coarser interval than 4 would start leaving entire hours'-worth of
+  // melody out between sparse, hard-to-follow columns.
+  int sonificationHourInterval (int created) {
+    int u1 = 1; // updateSTUDY
+    int u2 = 0; // updateWIN3D
+    int u3 = 0; // updateWORLD
+
+    int s1 = 1; //start
+    int s2 = 4; //stop
+    int s3 = 1; //step
+
+    int out = 0;
+    String command = "Sonification Hour Interval";
+    if (created == 0) {
+      putValueAction(command,
+        () -> (float) STUDY.sonificationHourInterval,
+        (v) -> { STUDY.sonificationHourInterval = int(v); },
+        s1, s2, s3,
+        u1, u2, u3);
+    } else {
+      out = UI_rollout.Spinner(X_control, Y_control, u1, u2, u3, command, STUDY.sonificationHourInterval, s1, s2, s3);
+    }
+    return out;
+  }
   int probabilityWidthInterval (int created) {
     int u1 = 1; // updateSTUDY
     int u2 = 0; // updateWIN3D

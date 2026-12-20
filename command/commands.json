@@ -2530,6 +2530,10 @@
       "summary": "Layout preset used for the multi-panel diagram view (-3: project schedule/Gantt plot; -2/-1: YC-book-style annual cycle diagram; 0-8: weather/impact layouts)",
       "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
     },
+    "Sonification Hour Interval": {
+      "summary": "Spacing (hours) between the columns sonified for Layout 9's piano-roll and the MIDI/MusicXML export (1 = every hour, 3 = every third hour, the default)",
+      "doc": "docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis"
+    },
     "Wind Roses Plane Size": {
       "summary": "Display scale of the wind-rose diagram",
       "doc": "docs/spinner-and-toggle-commands.md#wind-roses-and-wind-flow"

@@ -246,7 +246,7 @@ void exportSonificationMusicXML (int mode, String headerImageFilename) {
   int measureNumber = 0;
 
   for (int j = STUDY.startDay; j < STUDY.endDay; j++) {
-    for (int i = 0; i < 24; i++) {
+    for (int i = 0; i < 24; i += STUDY.sonificationHourInterval) {
       float[] normals = sonificationGatherNormals(i, j, currentLayerId);
 
       if (is_defined(normals[STAT_N_Min])) {

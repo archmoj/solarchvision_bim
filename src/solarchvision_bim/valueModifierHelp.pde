@@ -349,6 +349,7 @@ void build_valueModifierHelp () {
 
   // --- Study results display/plotting ---
   valueModifierHelp.put("Plot Layout Index", "Which layout/arrangement the study's own results plot uses.");
+  valueModifierHelp.put("Sonification Hour Interval", "The spacing (in hours, 1-4) between the columns swept by Layout 9's piano-roll and the MIDI/MusicXML sonification export - 1 sonifies every hour, 3 (the default) every third hour.");
   valueModifierHelp.put("Vertical Unit Scale", "A scale factor applied to the current layer's own vertical (value) axis in the results plot.");
   valueModifierHelp.put("Show Raw Lines", "Toggles showing the raw, unprocessed sampled-day lines in the results plot.");
   valueModifierHelp.put("Show Statistical Ranges", "Toggles showing shaded statistical-range bands in the results plot.");

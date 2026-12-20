@@ -244,6 +244,27 @@ class STUDY {
   // without needing a UI control of its own beyond that one action.
   int sonificationMode = SONIFICATION_MODE_ABSOLUTE;
 
+  // How many hours apart the sonification/piano-roll column loop steps
+  // (plotMusicSheet() below, exportSonificationMidi()/
+  // exportSonificationMusicXML()) - 1 sonifies every hour (0, 1, 2, ...,
+  // 23, the original/default-feeling behavior), 3 (the default here)
+  // every third (0, 3, 6, ..., 21), etc. Deliberately restricted to 1-4
+  // (the Spinner's own s1/s2 bounds, valueModifier.pde) rather than a
+  // wider range: every value in that range divides 24 evenly, so the
+  // loop below (`for (int i = 0; i < 24; i += this.
+  // sonificationHourInterval)`) always lands back on hour 0 for the
+  // next day with no leftover remainder hour, and - just as
+  // importantly - skipped hours are skipped by the loop itself, never
+  // visited at all, so they don't reserve any silent gap the way a
+  // missing/undefined normals reading already does (exportSonificationMidi.
+  // pde's own columnIndex, exportSonificationMusicXML.pde's own
+  // measureNumber): a kept hour's own column always sits right next to
+  // the previous kept hour's column, packed tight, not spaced out across
+  // the hours in between. A UI/script change here is live, not
+  // persisted with the project (same as sonificationMode above) - it's
+  // a how-you're-currently-listening setting, not scene data.
+  int sonificationHourInterval = 3;
+
   int probabilityWidthInterval = 2;
   float probabilityHeightInterval = 8;
 
@@ -3507,7 +3528,7 @@ class STUDY {
     float[] previousY = new float[voicesPerStep];
 
     for (int j = this.startDay; j < this.endDay; j++) {
-      for (int i = 0; i < 24; i++) {
+      for (int i = 0; i < 24; i += this.sonificationHourInterval) {
         float[] normals = sonificationGatherNormals(i, j, currentLayerId);
 
         if (is_defined(normals[STAT_N_Min])) {

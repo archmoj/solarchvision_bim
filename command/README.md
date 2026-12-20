@@ -93,7 +93,7 @@ is before opening it:
   - [Views](docs/core-commands.md#views) - 7 lines
   - [Shading and rendering](docs/core-commands.md#shading-and-rendering) - 26 lines
   - [Undo and redo](docs/core-commands.md#undo-and-redo) - 17 lines
-- [Spinner and toggle value commands](docs/spinner-and-toggle-commands.md) - 420 lines
+- [Spinner and toggle value commands](docs/spinner-and-toggle-commands.md) - 421 lines
   - [Date](docs/spinner-and-toggle-commands.md#date) - 10 lines
   - [Analysis window](docs/spinner-and-toggle-commands.md#analysis-window) - 10 lines
   - [Sampling and forecast sources](docs/spinner-and-toggle-commands.md#sampling-and-forecast-sources) - 17 lines
@@ -107,7 +107,7 @@ is before opening it:
   - [Land](docs/spinner-and-toggle-commands.md#land) - 23 lines
   - [Sky, sun, moon and atmosphere](docs/spinner-and-toggle-commands.md#sky-sun-moon-and-atmosphere) - 30 lines
   - [Shading colour palettes](docs/spinner-and-toggle-commands.md#shading-colour-palettes) - 41 lines
-  - [Solid and solar impact analysis](docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis) - 39 lines
+  - [Solid and solar impact analysis](docs/spinner-and-toggle-commands.md#solid-and-solar-impact-analysis) - 40 lines
   - [Wind roses and wind flow](docs/spinner-and-toggle-commands.md#wind-roses-and-wind-flow) - 10 lines
   - [Other Display toggles](docs/spinner-and-toggle-commands.md#other-display--toggles) - 13 lines
   - [Miscellaneous](docs/spinner-and-toggle-commands.md#miscellaneous) - 12 lines
