@@ -347,4 +347,63 @@ class EdgeCasesTest {
     assertArrayEquals(new int[]{0, 5}, app.allGroups.Faces[0], "with its original Faces range intact (the UR-06 fix)");
     assertArrayEquals(new int[]{0, 0}, app.allGroups.Polylines[0], "and its original Polylines range intact too - the fix is category-agnostic, since it wraps the whole function rather than one category's own mutation");
   }
+
+  // ===== Select/Modify while a deform modifier has a nonzero, uncommitted value =====
+  //
+  // Investigated and confirmed a clean pass, no bug found - by design,
+  // not by accident. Two things make a "stale preview" impossible here:
+  //   1. User3D's modifier fields (modifierTwistZ etc.) are a persistent
+  //      TOOL SETTING, not a per-selection in-progress transaction -
+  //      nothing is applied to any geometry merely by setting them
+  //      nonzero. A real commit (Twist/Skew/Bend Selected Vertices)
+  //      always reads Select3D.vertexSelection (via
+  //      Modify3D.selectVertices_fromCurrentSelection(), called at its
+  //      own top - see this file's own GroupPivotViewportAndEdgeCasesTest
+  //      sibling test's header comment) at the MOMENT it runs, so
+  //      switching the selection first and committing after always
+  //      affects only the new selection, never a leftover one.
+  //   2. The overlay gizmo's own bounding-box preview (overlay3D.pde,
+  //      Select3D.vertexIdsExtents()) is a pure, stateless function of
+  //      whichever vertexSelection array is passed to it - recomputed
+  //      fresh every single frame, with nothing cached between frames.
+  //      It only even draws at all while currentObjectCategory is
+  //      VERTEX, so switching category away from VERTEX hides it
+  //      outright, and switching the selection while staying in VERTEX
+  //      recomputes its box from the new selection's own extents on the
+  //      very next frame - there is no stale state for either switch to
+  //      leave behind.
+
+  @Test
+  void settingADeformModifierNonzero_thenSwitchingSelectionBeforeCommitting_affectsOnlyTheSelectionActiveAtCommitTime () {
+    app.runScriptLine("Box m:1 dx:4 dy:4 dz:4 tes:0 lyr:0 x:0 y:0 z:0 r:0"); // box1: faces [0,5], points 0..7
+    app.runScriptLine("Box m:1 dx:4 dy:4 dz:4 tes:0 lyr:0 x:50 y:0 z:0 r:0"); // box2: faces [6,11], points 8..15
+
+    float box1V0xBefore = app.allPoints.getX(0);
+    float box2V0xBefore = app.allPoints.getX(8);
+
+    // Select box1 and set a nonzero Twist value WITHOUT ever committing -
+    // this is the "mid-preview" state: a nonzero modifier field sitting
+    // uncommitted while box1 is selected.
+    app.runScriptLine("Select nothing");
+    app.currentObjectCategory = app.ObjectCategory.FACE;
+    app.Select3D.faceSelection = new int[]{0, 1, 2, 3, 4, 5};
+    app.User3D.modifierTwistZ = 45;
+
+    assertEquals(box1V0xBefore, app.allPoints.getX(0), 1e-6, "merely setting the modifier field changes nothing - no commit has happened yet");
+
+    // Switch the selection to box2 - the modifier field is still 45,
+    // nothing has been committed in between.
+    app.runScriptLine("Select nothing");
+    app.currentObjectCategory = app.ObjectCategory.FACE;
+    app.Select3D.faceSelection = new int[]{6, 7, 8, 9, 10, 11};
+
+    assertEquals(box1V0xBefore, app.allPoints.getX(0), 1e-6, "switching the selection away from box1 still applies nothing to it");
+
+    // Commit now, with the selection on box2 and the modifier value
+    // carried over unchanged from box1's own "preview" session.
+    app.runScriptLine("Twist Selected Vertices");
+
+    assertEquals(box1V0xBefore, app.allPoints.getX(0), 1e-6, "box1 is untouched by a commit that ran while box2 was the active selection - no leaked preview state");
+    assertNotEquals(box2V0xBefore, app.allPoints.getX(8), "box2 - the selection actually active at commit time - is the one that moved");
+  }
 }
