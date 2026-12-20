@@ -74,7 +74,7 @@ assuming the prototype's own numbers still hold elsewhere:
     not anything in this feature's own MusicXML output. media.json is
     still used for its sposXML/mposXML cursor-position data (unaffected
     by this bug) - only the page images themselves are sourced
-    elsewhere. See this directory's own naefs-sonification-video.yml
+    elsewhere. See this directory's own sonification-exports-and-videos.yml
     step comments for the exact two mscore3 invocations this implies.
 
 Usage:

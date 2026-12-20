@@ -155,7 +155,7 @@ more on that work and its continuation.
   charge for a public repository.
 
 - **[MuseScore](https://musescore.org/)**, the free and open-source
-  notation software the `naefs-sonification-video.yml` workflow's own
+  notation software the `sonification-exports-and-videos.yml` workflow's own
   sonification scores are engraved and rendered through end to end —
   every exported `.musicxml`'s notated page images, rendered audio, and
   cursor-position data all come from its command-line interface.

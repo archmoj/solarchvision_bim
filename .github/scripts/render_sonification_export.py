@@ -48,7 +48,7 @@ actual source, not guessed):
     leading segment (sonificationExportFilenameStem(),
     exportSonificationMidi.pde). Blanking it here means this script's
     own filenames stay keyed off exactly the things that make them
-    distinct for naefs-sonification-video.yml's own purposes - data
+    distinct for sonification-exports-and-videos.yml's own purposes - data
     source, station, layer, mode, day - rather than carrying a run
     timestamp that's otherwise meaningless once this script's own
     marker_time/export_files_since() below has already done the actual
@@ -180,9 +180,9 @@ SCRATCH_DIR = os.path.join(REPO_ROOT, "command", "sonification-export")
 # the way there would be running two cities back to back on one
 # checkout (this script is not safe to call twice in a row against the
 # same checkout without clearing projects/model-01/export/ between
-# calls, for that same reason - the naefs-sonification-video.yml
-# workflow that drives this script takes care of that between modes/
-# cities itself).
+# calls, for that same reason - the
+# sonification-exports-and-videos.yml workflow that drives this script
+# takes care of that between modes/cities itself).
 EXPORT_ROOTS = [
     os.path.join(REPO_ROOT, "projects", "model-01", "export"),
     os.path.join(REPO_ROOT, "src", "solarchvision_bim", "projects", "model-01", "export"),
