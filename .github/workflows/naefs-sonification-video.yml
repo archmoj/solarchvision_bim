@@ -141,6 +141,31 @@ jobs:
           "${{ matrix.city.name }}" "${{ matrix.city.lat }}" "${{ matrix.city.lon }}" \
           export/${{ matrix.city.name }} "${{ steps.naefs-day.outputs.day }}"
 
+    # Uploaded right after the export step, before the video rendering
+    # below, rather than at the end of the job - the underlying "Export
+    # Sonification > Well-Tempered Variations" files (actions.pde)
+    # themselves (the .mid/.musicxml a notation program can open
+    # directly, and each mode's own header .png) are otherwise only
+    # ever written into this runner's own workspace and lost when it's
+    # torn down. MuseScore's own CLI (the next step) is the newer, less
+    # battle-tested half of this pipeline (see render_sonification_
+    # video.py's own module docstring on its quirks) - if it fails
+    # partway through, or errors out entirely, these are still uploaded
+    # rather than lost along with the video job. Its own separate
+    # artifact (not bundled into the videos one below) also means
+    # someone who only wants the videos doesn't have to download the
+    # raw export data too.
+    - name: Upload Sonification Export Files (${{ matrix.city.name }})
+      uses: actions/upload-artifact@v6
+      with:
+        name: naefs-sonification-export-${{ matrix.city.name }}
+        path: |
+          export/${{ matrix.city.name }}/*.mid
+          export/${{ matrix.city.name }}/*.musicxml
+          export/${{ matrix.city.name }}/*.png
+        if-no-files-found: error
+        retention-days: 14
+
     - name: Render one video per sonification mode (${{ matrix.city.name }})
       run: |
         set -euo pipefail
@@ -194,23 +219,5 @@ jobs:
       with:
         name: naefs-sonification-videos-${{ matrix.city.name }}
         path: videos/${{ matrix.city.name }}/*.mp4
-        if-no-files-found: error
-        retention-days: 14
-
-    # The underlying "Export Sonification > Well-Tempered Variations"
-    # files (actions.pde) themselves - the .mid/.musicxml a notation
-    # program can open directly, and each mode's own header .png - are
-    # otherwise only ever written into this runner's own workspace and
-    # lost when it's torn down. Uploaded as their own separate artifact,
-    # not bundled into the videos one above, so someone who only wants
-    # the videos doesn't have to download the raw export data too.
-    - name: Upload Sonification Export Files (${{ matrix.city.name }})
-      uses: actions/upload-artifact@v6
-      with:
-        name: naefs-sonification-export-${{ matrix.city.name }}
-        path: |
-          export/${{ matrix.city.name }}/*.mid
-          export/${{ matrix.city.name }}/*.musicxml
-          export/${{ matrix.city.name }}/*.png
         if-no-files-found: error
         retention-days: 14
