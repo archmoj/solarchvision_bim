@@ -161,13 +161,34 @@ CREDIT_FONT_THICKNESS = 1
 CREDIT_TEXT_COLOR = (130, 130, 130)
 CREDIT_LINE_H = 26
 
-# Scaled pixel x (at TARGET_W=1080) where the piano-roll's own plot data
+# Scaled pixel x (at TARGET_W=1080, with no right margin applied - see
+# REF_IMG_RIGHT_MARGIN_FRACTION below, which scales this down along with
+# everything else in the banner) where the piano-roll's own plot data
 # begins, past its piano-key/axis labels - a fixed property of how
 # plotMusicSheet() (viewport2D.pde) lays out every mode's own header PNG
 # capture, not something that varies by mode, city, or forecast data, so
 # it stays a constant here exactly as it was in the prototype this
 # script is based on (gen_frames2.py's own identical comment).
 PLOT_START_X = 152.887
+
+# The exported header PNG (ref_image) used to be stretched edge to edge
+# across the full TARGET_W, so the chart's own rightmost column - the
+# most recent day - landed flush against the frame's own right edge,
+# with zero margin. Reported directly against a real posted video: on
+# Instagram's own Reels player that rightmost column ends up under the
+# platform's own right-edge UI chrome (its like/comment/share icon
+# column), effectively cropping it from view even though the pixels are
+# still in the file. Scaling the banner down to this fraction of
+# TARGET_W and left-aligning it (composite_header_banner() below) frees
+# a plain, title-bar-colored margin down the right side wide enough to
+# clear that overlay, while leaving every pixel of the chart itself
+# intact and simply smaller, not actually cropped. The score panel below
+# it is untouched - it isn't a left-to-right timeline the way the banner
+# is, so it was never the one losing its own "most recent" edge to the
+# same overlay. Adjust this if a differently-shaped overlay (a different
+# client, a different Instagram layout) needs a wider or narrower
+# margin.
+REF_IMG_RIGHT_MARGIN_FRACTION = 0.10
 
 # detect_staff_rows() below: a pixel row counts as (part of) a staff
 # line only if it has a SINGLE CONTIGUOUS run of pixels darker than
@@ -733,10 +754,24 @@ def main():
 
     ref_img_raw = composite_on_white(cv2.imread(args.ref_image, cv2.IMREAD_UNCHANGED))
     ref_h0, ref_w0 = ref_img_raw.shape[:2]
-    ref_h = int(round(TARGET_W * ref_h0 / ref_w0))
+    # The banner is scaled to ref_w (narrower than TARGET_W - see
+    # REF_IMG_RIGHT_MARGIN_FRACTION's own comment above) and left-aligned
+    # in a full-TARGET_W canvas, rather than stretched edge to edge the
+    # way it used to be - this is what actually "moves the png image to
+    # the left", freeing a plain margin down the right side instead of
+    # letting the chart's own most recent day sit flush against the
+    # frame's edge. PLOT_START_X and the cursor's own right-hand travel
+    # limit are scaled down by the same ref_w/TARGET_W factor just below
+    # (gx's own comment), since they're pixel positions within this same
+    # now-narrower banner, not within the full frame.
+    ref_w = int(round(TARGET_W * (1.0 - REF_IMG_RIGHT_MARGIN_FRACTION)))
+    ref_h = int(round(ref_w * ref_h0 / ref_w0))
     if ref_h % 2 == 1:
         ref_h += 1
-    ref_img = cv2.resize(ref_img_raw, (TARGET_W, ref_h), interpolation=cv2.INTER_AREA)
+    ref_img_small = cv2.resize(ref_img_raw, (ref_w, ref_h), interpolation=cv2.INTER_AREA)
+    ref_img = np.full((ref_h, TARGET_W, 3), TITLE_BG_COLOR, dtype=np.uint8)
+    ref_img[:, :ref_w, :] = ref_img_small
+    plot_start_x = PLOT_START_X * ref_w / TARGET_W
 
     # Built once, not per-frame (it never changes across the whole
     # video) - a plain white strip carrying the score's own title (if
@@ -812,8 +847,12 @@ def main():
         frame = np.empty((total_h, TARGET_W, 3), dtype=np.uint8)
 
         top = ref_img.copy()
-        gx = int(round(PLOT_START_X + (TARGET_W - 1 - PLOT_START_X) * (min(t, duration) / duration)))
-        gx = max(0, min(gx, TARGET_W - 1))
+        # Travels from plot_start_x to the banner's own right edge
+        # (ref_w - 1), not TARGET_W - 1 - past ref_w is this banner's own
+        # blank right margin (REF_IMG_RIGHT_MARGIN_FRACTION), which has
+        # no chart data for the playhead to point at.
+        gx = int(round(plot_start_x + (ref_w - 1 - plot_start_x) * (min(t, duration) / duration)))
+        gx = max(0, min(gx, ref_w - 1))
         cv2.line(top, (gx, 0), (gx, ref_h), GREEN, 3, cv2.LINE_AA)
         frame[0:ref_h, :, :] = top
 
