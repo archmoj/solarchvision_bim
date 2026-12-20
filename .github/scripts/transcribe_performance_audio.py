@@ -319,36 +319,128 @@ def quantize_notes(notes, tempo_bpm):
     return quantized
 
 
-def write_midi(notes, tempo_bpm, out_path):
-    """A single MIDI track holding every note, including genuinely
-    overlapping ones - MIDI itself has no notion of "voices", only a
-    stream of note_on/note_off events in time order, so a chord is just
-    several note_on messages at the same tick followed (whenever each
-    pitch's own duration ends) by their note_off messages - nothing
-    special to do here for polyphony beyond building that single sorted
-    event stream, which this already did even in this script's own
-    first, monophonic-only version."""
+# --- Hand/voice separation (added after feedback that a single-staff
+# score, however simplified rhythmically, still reads as "no form"
+# because mscore3's own MIDI import voice-splitting is based purely on
+# LOCAL temporal overlap, not on which hand actually played a note - on
+# a texture where the performer's two hands each jump by a full octave
+# internally (confirmed directly from the user's own description of the
+# first uploaded recording: left hand alternates two notes an octave
+# apart, right hand alternates two notes an octave apart, e.g. Bb2/Bb4/
+# Bb3/Bb5 repeating with the right hand's own upper note stepping down
+# each cycle), mscore3's overlap-based splitter has no way to tell "a
+# big leap because the SAME hand jumped an octave" from "a big leap
+# because the OTHER hand just played" - both look identical from local
+# timing alone, and empirically it picks essentially at random,
+# producing the clef hopping a single-staff render showed. Pitch alone
+# is genuinely ambiguous here too (confirmed directly: in this
+# recording the left hand's own internal octave (46->58) and the gap
+# between hands (58->70) are exactly the same size, 12 semitones), so
+# neither "same voice = small time gap" nor "same voice = small pitch
+# gap" works as a GLOBAL rule. What does work, confirmed directly
+# against the real recording (see this function's own module-level
+# delivery notes/test output): tracking a single ROLLING register
+# boundary between the two hands, re-estimated from a wide local window
+# of nearby notes (wide enough, +/-30 notes here, to still contain both
+# hands' own notes even though each hand's own notes are sparse - a
+# narrower +/-10 window flickered between the within-hand octave gap
+# and the between-hands gap, since both are the same size locally) and
+# smoothed heavily over time (so one ambiguous window doesn't yank the
+# boundary - this is what makes the earlier single-staff version's
+# per-note instability go away). This still isn't a perfect oracle (a
+# boundary note sitting exactly on the gap can go either way), but it
+# is stable, which is what "form" actually needed.
+HAND_SPLIT_WINDOW = 30
+HAND_SPLIT_MIN_GAP_SEMITONES = 5
+HAND_SPLIT_SMOOTHING = 0.05
+
+
+def separate_hands(quantized_notes):
+    """Splits quantize_notes()'s own output into two lists (left_hand,
+    right_hand) by a smoothed, locally-re-estimated register boundary -
+    see this module's own delivery notes above for why a fixed global
+    threshold or a per-note nearest-pitch/nearest-time rule both fail on
+    a texture where each hand spans a full octave on its own. Returns
+    (left_hand_notes, right_hand_notes), each a list of the same dicts
+    quantize_notes() produced (unmodified, just partitioned)."""
+    flat = sorted(quantized_notes, key=lambda n: (n["start_tick"], n["midi_note"]))
+    if not flat:
+        return [], []
+
+    # Seed the rolling boundary from the OPENING of the recording alone
+    # (its own median pitch) rather than a hardcoded value - keeps this
+    # general-purpose across recordings in different registers/keys,
+    # confirmed to give the identical split on the real sample as a
+    # hand-picked seed did.
+    seed_window = flat[:min(60, len(flat))]
+    seed_pitches = sorted(n["midi_note"] for n in seed_window)
+    boundary = seed_pitches[len(seed_pitches) // 2]
+
+    left_hand, right_hand = [], []
+    for i, note in enumerate(flat):
+        lo = max(0, i - HAND_SPLIT_WINDOW)
+        hi = min(len(flat), i + HAND_SPLIT_WINDOW + 1)
+        window_pitches = sorted(set(n["midi_note"] for n in flat[lo:hi]))
+        candidates = [
+            (a + b) / 2
+            for a, b in zip(window_pitches, window_pitches[1:])
+            if b - a >= HAND_SPLIT_MIN_GAP_SEMITONES
+        ]
+        if candidates:
+            # Prefer whichever candidate gap is closest to the CURRENT
+            # boundary (continuity) rather than always the single
+            # biggest gap - on this texture the within-hand octave gap
+            # and the between-hands gap are often the same size, so
+            # "biggest gap" alone would flip-flop between them; biasing
+            # toward continuity keeps the boundary parked on whichever
+            # gap it started on.
+            nearest = min(candidates, key=lambda c: abs(c - boundary))
+            boundary += HAND_SPLIT_SMOOTHING * (nearest - boundary)
+        (left_hand if note["midi_note"] < boundary else right_hand).append(note)
+
+    return left_hand, right_hand
+
+
+def write_midi(notes, tempo_bpm, out_path, second_track_notes=None):
+    """Writes a MIDI file with one track (if second_track_notes is
+    None) or two tracks (one per hand, from separate_hands() above).
+    Within a single track, MIDI itself has no notion of "voices", only
+    a stream of note_on/note_off events in time order, so a chord is
+    just several note_on messages at the same tick followed (whenever
+    each pitch's own duration ends) by their note_off messages. Two
+    tracks matters for engraving, not for MIDI semantics as such:
+    confirmed directly that mscore3's own MIDI import merges two tracks
+    of the same recording into ONE piano part with two STABLE staves
+    (one per track) rather than re-splitting voices by its own overlap
+    heuristic within a track - which is the whole point, see
+    separate_hands()'s own docstring for why that heuristic was
+    unreliable on this texture."""
     mid = mido.MidiFile(ticks_per_beat=TICKS_PER_BEAT)
-    track = mido.MidiTrack()
-    mid.tracks.append(track)
-    track.append(mido.MetaMessage("set_tempo", tempo=mido.bpm2tempo(tempo_bpm), time=0))
 
-    events = []
-    for note in notes:
-        on_tick = note["start_tick"]
-        off_tick = note["start_tick"] + note["duration_ticks"]
-        events.append((on_tick, 1, mido.Message("note_on", note=note["midi_note"], velocity=MIDI_VELOCITY, time=0)))
-        events.append((off_tick, 0, mido.Message("note_off", note=note["midi_note"], velocity=0, time=0)))
-    # note_off (sort key 0) before note_on (sort key 1) at the same tick
-    # - lets a same-pitch rearticulation's off/on pair land back to back
-    # without momentarily overlapping itself.
-    events.sort(key=lambda e: (e[0], e[1]))
+    def build_track(track_notes, with_tempo):
+        track = mido.MidiTrack()
+        mid.tracks.append(track)
+        if with_tempo:
+            track.append(mido.MetaMessage("set_tempo", tempo=mido.bpm2tempo(tempo_bpm), time=0))
+        events = []
+        for note in track_notes:
+            on_tick = note["start_tick"]
+            off_tick = note["start_tick"] + note["duration_ticks"]
+            events.append((on_tick, 1, mido.Message("note_on", note=note["midi_note"], velocity=MIDI_VELOCITY, time=0)))
+            events.append((off_tick, 0, mido.Message("note_off", note=note["midi_note"], velocity=0, time=0)))
+        # note_off (sort key 0) before note_on (sort key 1) at the same
+        # tick - lets a same-pitch rearticulation's off/on pair land
+        # back to back without momentarily overlapping itself.
+        events.sort(key=lambda e: (e[0], e[1]))
+        prev_tick = 0
+        for tick, _, msg in events:
+            msg.time = tick - prev_tick
+            track.append(msg)
+            prev_tick = tick
 
-    prev_tick = 0
-    for tick, _, msg in events:
-        msg.time = tick - prev_tick
-        track.append(msg)
-        prev_tick = tick
+    build_track(notes, with_tempo=True)
+    if second_track_notes is not None:
+        build_track(second_track_notes, with_tempo=False)
 
     mid.save(out_path)
 
@@ -397,7 +489,10 @@ def main():
         quantized = quantize_notes(notes, tempo)
         print(f"quantized to {len(quantized)} notes on a 1/{QUANTIZE_DIVISION}-beat grid at {tempo:.1f} BPM ({len(notes) - len(quantized)} dropped as zero-length after same-pitch overlap clipping)", flush=True)
 
-        write_midi(quantized, tempo, args.out_midi)
+        left_hand, right_hand = separate_hands(quantized)
+        print(f"split into 2 hands/staves: {len(left_hand)} left-hand notes, {len(right_hand)} right-hand notes", flush=True)
+
+        write_midi(left_hand, tempo, args.out_midi, second_track_notes=right_hand)
         print(f"wrote {args.out_midi}", flush=True)
 
         timing = {
