@@ -17,29 +17,44 @@ two ways that matter:
     render_sonification_video.py's own banner already uses, just with a
     different image.
 
-  - The cursor's own timing is NOT derived from the exported score's
-    tempo/tick positions the way render_sonification_video.py derives
-    it (compute_timing_scale() there exists only because the
-    sonification case has no ground truth beyond the synthetic export
-    itself). Here, transcribe_performance_audio.py already recorded the
-    REAL, un-quantized onset second for every note it detected - far
-    more accurate than reconstructing time from the quantized,
-    engraved approximation. build_segment_times() below maps those real
-    onsets onto every rendered notehead position (not just the ones
-    that happen to start a new attack - see its own docstring for why
-    MuseScore's own MIDI import routinely splits one real note into
-    several tied noteheads, and how the positions in between are
-    handled).
+  - The cursor's own timing can come from either of two sources,
+    picked with --real-timing or --midi-timing (exactly one required):
 
-  - The audio muxed into the final video is the REAL recording (ffmpeg-
-    extracted straight from the user's own uploaded file), not an
-    mscore3-rendered soundfont playback - the whole point of this
-    feature is capturing what was actually played, not a robotic
-    quantized approximation of it.
+      --real-timing TIMING_JSON  transcribe_performance_audio.py
+          already recorded the REAL, un-quantized onset second for
+          every note it detected - far more accurate than
+          reconstructing time from the quantized, engraved
+          approximation, so this is the right choice whenever the
+          video's own soundtrack is the REAL recording (AUDIO_WAV
+          should then be that real recording's own extracted audio).
+          build_segment_times() maps those real onsets onto every
+          rendered notehead position (not just the ones that happen to
+          start a new attack - see its own docstring for why
+          MuseScore's own MIDI import routinely splits one real note
+          into several tied noteheads, and how the positions in
+          between are handled).
+
+      --midi-timing MIDI_PATH  reuses render_sonification_video.py's
+          own tick-based compute_timing_scale()/load_note_onset_ticks()
+          machinery instead (see build_segment_times_from_midi()) -
+          the right choice whenever the video's own soundtrack is an
+          mscore3-RENDERED playback of the transcribed MIDI/MusicXML
+          (AUDIO_WAV should then be that rendered WAV, e.g. from
+          `mscore3 TRANSCRIBED.musicxml -o audio.wav`), since that
+          audio literally plays the QUANTIZED tick positions, not the
+          real onsets - using --real-timing against a quantized
+          soundtrack would drift the cursor out of sync with what is
+          actually heard.
+
+    Both a "real audio" video (--real-timing) and a "clean MIDI
+    playback" video (--midi-timing) of the SAME transcription can be
+    rendered side by side this way, from the same MUSICXML_PATH/
+    PAGE_PNG_GLOB/MEDIA_JSON - only AUDIO_WAV and the timing flag
+    change between the two runs.
 
 Usage:
-  render_performance_video.py MEDIA_JSON MUSICXML_PATH TIMING_JSON \\
-      PAGE_PNG_GLOB AUDIO_WAV OUT_MP4
+  render_performance_video.py MEDIA_JSON MUSICXML_PATH PAGE_PNG_GLOB \\
+      AUDIO_WAV OUT_MP4 (--real-timing TIMING_JSON | --midi-timing MIDI_PATH)
 
   MEDIA_JSON     mscore3 --score-media output for the transcribed
                  .musicxml - used here for its sposXML/mposXML cursor-
@@ -48,18 +63,23 @@ Usage:
   MUSICXML_PATH  The transcribed .musicxml (mscore3's own MIDI-import
                  output, converted from transcribe_performance_audio.
                  py's own .mid) - read here to recover each rendered
-                 notehead's tie structure and duration, matched against
-                 TIMING_JSON's real onsets (see build_segment_times()).
-  TIMING_JSON    transcribe_performance_audio.py's own output: the real,
-                 un-quantized onset second (and quantized start tick)
-                 for every note it wrote to the .mid.
+                 notehead's tie structure and duration (--real-timing)
+                 or its tempo/divisions (--midi-timing).
   PAGE_PNG_GLOB  Glob matching the transcribed score's own page images
                  (mscore3 MUSICXML_PATH -o PREFIX.png), same convention
                  as render_sonification_video.py.
-  AUDIO_WAV      The REAL recording's own extracted audio (ffmpeg -i
-                 ORIGINAL -vn ... out.wav) - used both to draw the
+  AUDIO_WAV      The audio actually heard in the final video - the real
+                 recording's own extracted audio for --real-timing, or
+                 mscore3's own rendered playback of MUSICXML_PATH for
+                 --midi-timing (see above). Used both to draw the
                  waveform banner and as the final video's own
-                 soundtrack.
+                 soundtrack - the banner always matches what's heard.
+  --real-timing TIMING_JSON   transcribe_performance_audio.py's own
+                 output (real per-note onset seconds). Mutually
+                 exclusive with --midi-timing.
+  --midi-timing MIDI_PATH     transcribe_performance_audio.py's own
+                 .mid (quantized tick positions). Mutually exclusive
+                 with --real-timing.
   OUT_MP4        Where to write the final, audio-muxed video.
 """
 import argparse
@@ -186,6 +206,45 @@ def build_segment_times(musicxml_path, timing_json_path, n_spos):
     return seg_times
 
 
+def build_segment_times_from_midi(musicxml_path, midi_path, audio_wav, n_segments):
+    """Returns n_segments real second values, one per sposXML element,
+    derived the same way render_sonification_video.py's own main()
+    derives them for its synthetic weather case: from the .mid's own
+    real note-onset tick positions, scaled against the ACTUAL rendered
+    audio's real duration via the exported .musicxml's own tempo/
+    divisions (rsv.compute_timing_scale()), falling back to a silence-
+    anchored uniform scale if that's unavailable, and to plain uniform
+    spacing if the onset-tick count doesn't match sposXML's own segment
+    count - identical fallback chain to rsv.main()'s own, reused here
+    rather than re-derived, since AUDIO_WAV here is an mscore3-rendered
+    MIDI/MusicXML playback (--midi-timing's own use case - see this
+    module's own docstring), the exact situation that logic was written
+    for in the first place, not the real-recording case
+    build_segment_times() above instead handles."""
+    audio_duration = rsv.ffprobe_duration_seconds(audio_wav)
+    onset_ticks = rsv.load_note_onset_ticks(midi_path)
+    content_end = rsv.detect_trailing_silence_start(audio_wav, audio_duration)
+
+    scale = None
+    if len(onset_ticks) == n_segments and onset_ticks[-1] > 0:
+        scale = rsv.compute_timing_scale(musicxml_path, onset_ticks)
+
+    if scale is not None:
+        seg_times = [tick * scale for tick in onset_ticks]
+        print(f"segments={n_segments} audio_duration={audio_duration:.3f}s scale={scale:.6f}s/tick (from {musicxml_path}'s own tempo/note-duration) -> last onset at {seg_times[-1]:.3f}s", flush=True)
+    elif len(onset_ticks) == n_segments and onset_ticks[-1] > 0:
+        anchor_duration = content_end if content_end is not None else audio_duration
+        scale = anchor_duration / onset_ticks[-1]
+        seg_times = [tick * scale for tick in onset_ticks]
+        print(f"segments={n_segments} audio_duration={audio_duration:.3f}s ({musicxml_path}'s own tempo/divisions unavailable - falling back to a silence-anchored scale, anchor={anchor_duration:.3f}s)", flush=True)
+    else:
+        print(f"warning: {midi_path} has {len(onset_ticks)} unique note-onset tick(s), expected {n_segments} to match sposXML - falling back to uniform spacing (timing may drift)", file=sys.stderr)
+        anchor_duration = content_end if content_end is not None else audio_duration
+        step = anchor_duration / n_segments
+        seg_times = [i * step for i in range(n_segments)]
+    return seg_times
+
+
 def generate_waveform_banner(audio_wav, out_png, width, height):
     """A plain, classic waveform thumbnail (per-pixel-column min/max
     envelope of the real recorded audio, centered, muted blue on white)
@@ -223,10 +282,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("media_json")
     parser.add_argument("musicxml_path")
-    parser.add_argument("timing_json")
     parser.add_argument("page_png_glob")
     parser.add_argument("audio_wav")
     parser.add_argument("out_mp4")
+    timing_group = parser.add_mutually_exclusive_group(required=True)
+    timing_group.add_argument("--real-timing", metavar="TIMING_JSON", help="transcribe_performance_audio.py's real per-note onset seconds - use when audio_wav is the real recording")
+    timing_group.add_argument("--midi-timing", metavar="MIDI_PATH", help="transcribe_performance_audio.py's .mid - use when audio_wav is an mscore3-rendered playback of musicxml_path")
     args = parser.parse_args()
 
     print(f"loading {args.media_json}...", flush=True)
@@ -241,9 +302,12 @@ def main():
         print(f"error: only {n_segments} segment(s) in {args.media_json} - nothing to animate", file=sys.stderr)
         sys.exit(1)
 
-    seg_times = build_segment_times(args.musicxml_path, args.timing_json, n_segments)
+    if args.real_timing:
+        seg_times = build_segment_times(args.musicxml_path, args.real_timing, n_segments)
+    else:
+        seg_times = build_segment_times_from_midi(args.musicxml_path, args.midi_timing, args.audio_wav, n_segments)
     duration = rsv.ffprobe_duration_seconds(args.audio_wav)
-    print(f"segments={n_segments} real-onset-derived last cue at {seg_times[-1]:.3f}s, audio duration {duration:.3f}s", flush=True)
+    print(f"segments={n_segments} last cue at {seg_times[-1]:.3f}s, audio duration {duration:.3f}s", flush=True)
 
     page_paths = sorted(glob.glob(args.page_png_glob))
     if not page_paths:
