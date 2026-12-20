@@ -1614,7 +1614,7 @@ void build_allActions() {
 
   // One combined command rather than twenty-one separate ones - all 7
   // modes (sonification.pde's own SONIFICATION_MODE_ABSOLUTE/
-  // _NORMALIZED/_CHORD/_OVERLAID/_OVERLAPPED/_CHORD3/_CHORD5), in three
+  // _NORMALIZED/_OVERLAID/_OVERLAPPED/_CHORD/_CHORD3/_CHORD5), in three
   // outputs now (exportSonificationMidi.pde's own Standard MIDI Files for
   // playback, exportSonificationMusicXML.pde's own MusicXML scores for
   // real engraved sheet music, and - new - a PNG of that mode's own
@@ -1709,10 +1709,10 @@ void build_allActions() {
     exportSonificationMidi(mode);
     exportSonificationMusicXML(mode, headerImageFilename);
 
-    // On the LAST mode only (Chord5, SONIFICATION_MODE_COUNT-1 - Chord3/
-    // Chord5 were appended after Overlapped rather than inserted earlier
-    // in the cycle, so Chord5 is now the one this comment's own "last
-    // mode" means, not Overlapped): every "Save PNG Time Graph" in this
+    // On the LAST mode only (Chord5, SONIFICATION_MODE_COUNT-1 - the
+    // cycle runs Absolute/Normalized/Overlaid/Overlapped then
+    // Chord/Chord3/Chord5, so Chord5 is the one this comment's own
+    // "last mode" means): every "Save PNG Time Graph" in this
     // sequence briefly bumps
     // STUDY.ImageScale to 2 for its own capture frame
     // (updateImageScale(), viewport2D.pde), which already calls
@@ -3552,10 +3552,12 @@ void build_allActions() {
     requestStudyRedraw();
   });
 
-  // A 7-way cycle (Absolute -> Normalized -> Chord -> Overlaid ->
-  // Overlapped -> Chord3 -> Chord5 -> Absolute -> ...), now that
+  // A 7-way cycle (Absolute -> Normalized -> Overlaid -> Overlapped ->
+  // Chord -> Chord3 -> Chord5 -> Absolute -> ...), now that
   // sonification.pde has 7 modes (SONIFICATION_MODE_ABSOLUTE/
-  // _NORMALIZED/_CHORD/_OVERLAID/_OVERLAPPED/_CHORD3/_CHORD5). Both
+  // _NORMALIZED/_OVERLAID/_OVERLAPPED/_CHORD/_CHORD3/_CHORD5 - the 4
+  // swept-melody modes grouped first, then the 3 simultaneous-block-
+  // chord modes, per sonificationModeIsChordLike()). Both
   // directions are kept as their
   // own named actions, reachable from the command line/scripts (e.g.
   // command/test/sonification_piano_roll.svs's own 2 capture-cycles)

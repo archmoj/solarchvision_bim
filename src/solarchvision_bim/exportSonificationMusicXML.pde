@@ -283,7 +283,8 @@ void exportSonificationMusicXML (int mode) {
 // score-partwise document (a <part> with no <measure> at all isn't)
 // rather than silently producing nothing. mode selects one of
 // sonification.pde's own SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/
-// _CHORD/_OVERLAID/_OVERLAPPED - a plain parameter, independent of Layout 9's own
+// _OVERLAID/_OVERLAPPED/_CHORD/_CHORD3/_CHORD5 - a plain parameter,
+// independent of Layout 9's own
 // STUDY.sonificationMode visualization toggle (viewport2D.pde), since
 // "Export Sonification > Well-Tempered Variations" (actions.pde) calls
 // this once per mode in the same run that also calls

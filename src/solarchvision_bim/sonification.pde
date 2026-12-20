@@ -30,16 +30,6 @@
 //   octave above its own lane's floor (the same pitch class, by
 //   construction, since Max's actual value IS that interval's max).
 //
-//   Chord: the 3 "middle" reference stats only (Leaning Low,
-//   Well-tempered, Leaning High - SONIFICATION_CHORD_LANE_ORDER below;
-//   Min/Max are left out, since Normalized's own per-lane placement
-//   already pins those two to a fixed floor/floor+12 wherever the data
-//   moves, so a chord built from them would add nothing Normalized's
-//   own melody doesn't already show), sounded together as one
-//   simultaneous block chord spanning the whole interval rather than
-//   swept sequentially - same per-lane octave placement as Normalized
-//   (sonifyPitchOptionA() below), just no melody and no per-step delay.
-//
 //   Overlaid: Absolute and Normalized's own melodies, both at once -
 //   the same 8-step Min-to-Max-and-back sweep as those two
 //   (SONIFICATION_MELODY_LANE_ORDER below), but every step sounds BOTH
@@ -58,13 +48,13 @@
 //   Overlapped: Overlaid's own two-readings-at-once idea, but swept
 //   across a shorter, Min/Max-free shape instead of the full 8-step
 //   sweep - just the 3 "middle" lanes (Leaning Low, Well-tempered,
-//   Leaning High - the same lanes Chord mode uses, SONIFICATION_
-//   CHORD_LANE_ORDER above), visited Leaning Low -> Well-tempered ->
+//   Leaning High - the same lanes Chord mode (below) uses, SONIFICATION_
+//   CHORD_LANE_ORDER below), visited Leaning Low -> Well-tempered ->
 //   Leaning High -> Well-tempered (SONIFICATION_OVERLAPPED_LANE_ORDER
 //   below) - 4 steps, not symmetric: unlike every other sweep here it
 //   does NOT return all the way back down to where it started, ending
 //   on Well-tempered instead of Leaning Low. Min/Max are left out for
-//   the same reason Chord leaves them out (comment above). Every step
+//   the same reason Chord leaves them out (comment below). Every step
 //   still sounds both Option B/Absolute's and Option A/Normalized's
 //   own pitch together, exactly like Overlaid (sonificationVoicesPerStep()
 //   below returns 2 for this mode too) - the difference from Overlaid
@@ -75,6 +65,16 @@
 //   measure exactly, the same "notes-per-step divide the measure
 //   evenly" rule Absolute/Normalized/Overlaid's own 8 eighth notes
 //   already follow, just at half the step count.
+//
+//   Chord: the 3 "middle" reference stats only (Leaning Low,
+//   Well-tempered, Leaning High - SONIFICATION_CHORD_LANE_ORDER below;
+//   Min/Max are left out, since Normalized's own per-lane placement
+//   already pins those two to a fixed floor/floor+12 wherever the data
+//   moves, so a chord built from them would add nothing Normalized's
+//   own melody doesn't already show), sounded together as one
+//   simultaneous block chord spanning the whole interval rather than
+//   swept sequentially - same per-lane octave placement as Normalized
+//   (sonifyPitchOptionA() below), just no melody and no per-step delay.
 //
 //   Chord3: Chord's own "3 middle lanes, sounded together rather than
 //   swept" idea, but placed with Option B/Absolute's shared-scale pitch
@@ -224,9 +224,9 @@ int[] SONIFICATION_CHORD5_LANE_ORDER = {0, 1, 2, 3, 4};
 // modes, not 2).
 int SONIFICATION_MODE_ABSOLUTE = 0;
 int SONIFICATION_MODE_NORMALIZED = 1;
-int SONIFICATION_MODE_CHORD = 2;
-int SONIFICATION_MODE_OVERLAID = 3;
-int SONIFICATION_MODE_OVERLAPPED = 4;
+int SONIFICATION_MODE_OVERLAID = 2;
+int SONIFICATION_MODE_OVERLAPPED = 3;
+int SONIFICATION_MODE_CHORD = 4;
 int SONIFICATION_MODE_CHORD3 = 5;
 int SONIFICATION_MODE_CHORD5 = 6;
 int SONIFICATION_MODE_COUNT = 7;

@@ -386,9 +386,11 @@ class STUDYActionsTest {
   // re-selecting "Sonification Piano-Roll and Hourly Climate/Weather
   // Plots" from the menu while already on that layout (its own comment,
   // actions.pde, explains the delegation - covered separately below). A
-  // 7-way cycle (SONIFICATION_MODE_ABSOLUTE -> _NORMALIZED -> _CHORD ->
-  // _OVERLAID -> _OVERLAPPED -> _CHORD3 -> _CHORD5 -> _ABSOLUTE -> ...),
-  // not a flip, since sonification.pde now has 7 modes rather than 2.
+  // 7-way cycle (SONIFICATION_MODE_ABSOLUTE -> _NORMALIZED -> _OVERLAID ->
+  // _OVERLAPPED -> _CHORD -> _CHORD3 -> _CHORD5 -> _ABSOLUTE -> ...), the 4
+  // swept-melody modes grouped first and the 3 simultaneous-block-chord
+  // modes last (sonificationModeIsChordLike(), sonification.pde) - not a
+  // flip, since sonification.pde now has 7 modes rather than 2.
   @Test
   void cyclesSonificationVisualizationModeThroughAllSevenModesAndWrapsAround () {
     app.STUDY.sonificationMode = app.SONIFICATION_MODE_ABSOLUTE;
@@ -399,13 +401,13 @@ class STUDYActionsTest {
     assertTrue(app.STUDY.update);
 
     app.runScriptLine("Next Sonification Visualization Mode");
-    assertEquals(app.SONIFICATION_MODE_CHORD, app.STUDY.sonificationMode);
-
-    app.runScriptLine("Next Sonification Visualization Mode");
     assertEquals(app.SONIFICATION_MODE_OVERLAID, app.STUDY.sonificationMode);
 
     app.runScriptLine("Next Sonification Visualization Mode");
     assertEquals(app.SONIFICATION_MODE_OVERLAPPED, app.STUDY.sonificationMode);
+
+    app.runScriptLine("Next Sonification Visualization Mode");
+    assertEquals(app.SONIFICATION_MODE_CHORD, app.STUDY.sonificationMode);
 
     app.runScriptLine("Next Sonification Visualization Mode");
     assertEquals(app.SONIFICATION_MODE_CHORD3, app.STUDY.sonificationMode);

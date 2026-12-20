@@ -263,10 +263,10 @@ String sonificationExportFilenameStem (int mode) {
 // entirely, rather than writing a meaningless melody/chord built from
 // whatever stale/zero values would otherwise result. mode selects one
 // of sonification.pde's own SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/
-// _CHORD/_OVERLAID/_OVERLAPPED - a plain parameter, independent of
-// Layout 9's own STUDY.sonificationMode visualization toggle
-// (viewport2D.pde), since "Export Sonification > Well-Tempered
-// Variations" (actions.pde) calls this once per mode (all five),
+// _OVERLAID/_OVERLAPPED/_CHORD/_CHORD3/_CHORD5 - a plain parameter,
+// independent of Layout 9's own STUDY.sonificationMode visualization
+// toggle (viewport2D.pde), since "Export Sonification > Well-Tempered
+// Variations" (actions.pde) calls this once per mode (all seven),
 // alongside exportSonificationMusicXML() (exportSonificationMusicXML.
 // pde) once per mode too, regardless of whichever mode the piano roll
 // currently happens to be showing.
