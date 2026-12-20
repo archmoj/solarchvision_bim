@@ -247,8 +247,8 @@ class STUDY {
   // How many hours apart the sonification/piano-roll column loop steps
   // (plotMusicSheet() below, exportSonificationMidi()/
   // exportSonificationMusicXML()) - 1 sonifies every hour (0, 1, 2, ...,
-  // 23, the original/default-feeling behavior), 3 (the default here)
-  // every third (0, 3, 6, ..., 21), etc. Deliberately restricted to 1-4
+  // 23, the original/default-feeling behavior), 4 (the default here)
+  // every fourth (0, 4, 8, ..., 20), etc. Deliberately restricted to 1-4
   // (the Spinner's own s1/s2 bounds, valueModifier.pde) rather than a
   // wider range: every value in that range divides 24 evenly, so the
   // loop below (`for (int i = 0; i < 24; i += this.
@@ -263,7 +263,7 @@ class STUDY {
   // the hours in between. A UI/script change here is live, not
   // persisted with the project (same as sonificationMode above) - it's
   // a how-you're-currently-listening setting, not scene data.
-  int sonificationHourInterval = 3;
+  int sonificationHourInterval = 4;
 
   int probabilityWidthInterval = 2;
   float probabilityHeightInterval = 8;
