@@ -236,9 +236,19 @@ def extract_movement_title(musicxml_path):
     """The exported score's own short, plain-language caption - "<city>
     <layer> Forecasts/Observations <date>" or "<city> <layer> Climate
     Patterns" (sonificationTitle(), exportSonificationMidi.pde) - read
-    back out of the .musicxml's own <movement-title> element, or None if
-    that element is missing or empty (an older export made before this
-    feature existed, or a plain score some other tool produced). The
+    back out of the .musicxml's own
+    identification/miscellaneous/miscellaneous-field[@name=
+    "solarchvision-video-title"] element (sonificationMusicXMLIdentification(),
+    exportSonificationMusicXML.pde), or None if that field is missing or
+    empty (an older export made before this feature existed, or a plain
+    score some other tool produced). The caption lives there rather
+    than in <movement-title> - this feature's own first attempt -
+    because MuseScore renders <movement-title> as a large page heading
+    of its own, a visible duplicate of the caption this function feeds
+    into the video's own title bar; <miscellaneous-field> carries the
+    exact same text with no page rendering at all. A pre-dated export
+    that still only has the old <movement-title> element is still read
+    (falling back to it) rather than silently losing its caption. The
     DOCTYPE's external DTD reference (score-partwise's own standard
     preamble) is never fetched over the network here - ET.fromstring()
     parses the raw text without resolving it, same as every other XML
@@ -252,7 +262,9 @@ def extract_movement_title(musicxml_path):
         root = ET.fromstring(text)
     except ET.ParseError:
         return None
-    el = root.find("movement-title")
+    el = root.find(".//miscellaneous-field[@name='solarchvision-video-title']")
+    if el is None or not el.text:
+        el = root.find("movement-title")
     if el is None or not el.text:
         return None
     title = el.text.strip()

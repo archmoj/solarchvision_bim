@@ -129,18 +129,44 @@ String sonificationXMLEscapeText (String text) {
   return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
 }
 
-// One <movement-title> element carrying sonificationTitle()'s own short,
-// plain-language caption (exportSonificationMidi.pde) - MusicXML's own
-// element order (score-partwise's own work?/movement-number?/
-// movement-title?/identification?/defaults?/credit*/part-list/part*)
-// puts this ahead of every <credit>, including sonificationMusicXMLCreditImage()'s
-// own header-image one below. Returns "" for a null/empty title, the
-// same "degrade to the plain score this export always wrote" fallback
-// sonificationMusicXMLCreditImage() below already uses for a missing
-// header image.
-String sonificationMusicXMLMovementTitle (String title) {
-  if (title == null || title.isEmpty()) return "";
-  return "  <movement-title>" + sonificationXMLEscapeText(title) + "</movement-title>\n";
+// One <identification> block carrying two unrelated things that happen
+// to share this one element: a plain, fixed composer credit (visible -
+// MuseScore renders <creator type="composer"> in its own default
+// composer-credit position, top-right of page 1, no custom <credit>
+// positioning needed) and sonificationTitle()'s own short, plain-
+// language caption (exportSonificationMidi.pde), tucked into
+// <miscellaneous> instead of a <movement-title>. <movement-title> was
+// this feature's own first attempt at carrying that caption, but
+// MuseScore renders it too - as a large, centered page heading, right
+// on top of render_sonification_video.py's own identically-worded
+// caption bar below the header PNG, a visible duplicate the composer
+// credit here replaces. <miscellaneous-field> carries arbitrary named
+// text with no rendering of its own at all (MusicXML has no other
+// element built to hold data meant for a reader of the file rather
+// than a page of the score), so moving the caption there drops the
+// on-page duplicate without dropping the caption itself -
+// render_sonification_video.py's own extract_movement_title() reads it
+// back out of here now, by that same field name, for the title bar it
+// draws into the rendered video. MusicXML's own element order
+// (score-partwise's own work?/movement-number?/movement-title?/
+// identification?/defaults?/credit*/part-list/part*) puts this ahead
+// of every <credit>, including sonificationMusicXMLCreditImage()'s own
+// header-image one below; <creator> must come before <miscellaneous>
+// within <identification> itself (identification's own child order).
+// Always returns the composer credit; the caption's own
+// <miscellaneous-field> is left out entirely for a null/empty title,
+// the same "degrade gracefully" fallback sonificationMusicXMLCreditImage()
+// below already uses for a missing header image.
+String sonificationMusicXMLIdentification (String title) {
+  String xml = "  <identification>\n"
+    + "    <creator type=\"composer\">Mojtaba Samimi (solarchvision)</creator>\n";
+  if (title != null && !title.isEmpty()) {
+    xml += "    <miscellaneous>\n"
+      + "      <miscellaneous-field name=\"solarchvision-video-title\">" + sonificationXMLEscapeText(title) + "</miscellaneous-field>\n"
+      + "    </miscellaneous>\n";
+  }
+  xml += "  </identification>\n";
+  return xml;
 }
 
 // One <credit> block placing headerImageFilename (a bare filename -
@@ -285,15 +311,15 @@ void exportSonificationMusicXML (int mode, String headerImageFilename) {
     measures.append(sonificationMusicXMLMeasure(1, new int[0], mode, divisions, true));
   }
 
-  // movement-title (if any) comes before credit, which comes before
-  // part-list - score-partwise's own element order (work?/movement-
-  // number?/movement-title?/identification?/defaults?/credit*/
-  // part-list/part*) puts both ahead of the part list, not inside or
-  // after it.
+  // identification (composer credit + the caption's own invisible
+  // metadata field) comes before credit, which comes before part-list -
+  // score-partwise's own element order (work?/movement-number?/
+  // movement-title?/identification?/defaults?/credit*/part-list/part*)
+  // puts both ahead of the part list, not inside or after it.
   String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
     + "<!DOCTYPE score-partwise PUBLIC \"-//Recordare//DTD MusicXML 3.1 Partwise//EN\" \"http://www.musicxml.org/dtds/partwise.dtd\">\n"
     + "<score-partwise version=\"3.1\">\n"
-    + sonificationMusicXMLMovementTitle(sonificationTitle(currentDataSource, TIME.year))
+    + sonificationMusicXMLIdentification(sonificationTitle(currentDataSource, TIME.year))
     + sonificationMusicXMLCreditImage(headerImageFilename)
     + "  <part-list>\n"
     + "    <score-part id=\"P1\">\n"
