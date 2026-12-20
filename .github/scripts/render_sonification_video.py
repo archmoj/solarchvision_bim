@@ -129,6 +129,19 @@ RED = (0, 0, 230)
 YELLOW = (0, 230, 255)
 GREEN = (0, 200, 0)
 
+# The title bar's own height (pixels, at TARGET_W=1080), font, and
+# colors - a plain white strip between the header banner and the score
+# pages, carrying extract_movement_title()'s own short caption. Only
+# ever appears when a title was actually found; a video built from an
+# older export with no <movement-title> gets no bar at all, not a blank
+# one.
+TITLE_BAR_H = 56
+TITLE_FONT = cv2.FONT_HERSHEY_SIMPLEX
+TITLE_FONT_SCALE = 0.9
+TITLE_FONT_THICKNESS = 2
+TITLE_TEXT_COLOR = (40, 40, 40)
+TITLE_BG_COLOR = (255, 255, 255)
+
 # Scaled pixel x (at TARGET_W=1080) where the piano-roll's own plot data
 # begins, past its piano-key/axis labels - a fixed property of how
 # plotMusicSheet() (viewport2D.pde) lays out every mode's own header PNG
@@ -217,6 +230,33 @@ def parse_elements(xml_str):
         })
     els.sort(key=lambda e: e["id"])
     return els
+
+
+def extract_movement_title(musicxml_path):
+    """The exported score's own short, plain-language caption - "<city>
+    <layer> Forecasts/Observations <date>" or "<city> <layer> Climate
+    Patterns" (sonificationTitle(), exportSonificationMidi.pde) - read
+    back out of the .musicxml's own <movement-title> element, or None if
+    that element is missing or empty (an older export made before this
+    feature existed, or a plain score some other tool produced). The
+    DOCTYPE's external DTD reference (score-partwise's own standard
+    preamble) is never fetched over the network here - ET.fromstring()
+    parses the raw text without resolving it, same as every other XML
+    parse in this module already does for sposXML/mposXML."""
+    try:
+        with open(musicxml_path, "r", encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return None
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError:
+        return None
+    el = root.find("movement-title")
+    if el is None or not el.text:
+        return None
+    title = el.text.strip()
+    return title if title else None
 
 
 def load_note_onset_ticks(midi_path):
@@ -380,6 +420,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("media_json")
     parser.add_argument("midi_path")
+    parser.add_argument("musicxml_path")
     parser.add_argument("page_png_glob")
     parser.add_argument("ref_image")
     parser.add_argument("audio_wav")
@@ -571,8 +612,27 @@ def main():
         ref_h += 1
     ref_img = cv2.resize(ref_img_raw, (TARGET_W, ref_h), interpolation=cv2.INTER_AREA)
 
-    total_h = ref_h + score_h
-    print(f"reference banner {TARGET_W}x{ref_h}, total frame {TARGET_W}x{total_h}", flush=True)
+    # Built once, not per-frame (it never changes across the whole
+    # video) - a plain white strip with the score's own <movement-title>
+    # centered on it, or no bar at all (title_bar_h stays 0, total_h
+    # drops it entirely) when extract_movement_title() found nothing.
+    title_text = extract_movement_title(args.musicxml_path)
+    if title_text:
+        print(f"title: {title_text!r}", flush=True)
+        title_bar = np.full((TITLE_BAR_H, TARGET_W, 3), TITLE_BG_COLOR, dtype=np.uint8)
+        (text_w, text_h), _ = cv2.getTextSize(title_text, TITLE_FONT, TITLE_FONT_SCALE, TITLE_FONT_THICKNESS)
+        text_x = max(0, (TARGET_W - text_w) // 2)
+        text_y = (TITLE_BAR_H + text_h) // 2
+        cv2.putText(title_bar, title_text, (text_x, text_y), TITLE_FONT, TITLE_FONT_SCALE, TITLE_TEXT_COLOR, TITLE_FONT_THICKNESS, cv2.LINE_AA)
+        title_bar_h = TITLE_BAR_H
+    else:
+        print("title: none found in musicxml, no title bar", flush=True)
+        title_bar = None
+        title_bar_h = 0
+    score_y0 = ref_h + title_bar_h
+
+    total_h = ref_h + title_bar_h + score_h
+    print(f"reference banner {TARGET_W}x{ref_h}, title bar {title_bar_h}px, total frame {TARGET_W}x{total_h}", flush=True)
 
     n_frames = int(np.ceil(duration * FPS))
     print(f"rendering {n_frames} frames...", flush=True)
@@ -625,6 +685,9 @@ def main():
         cv2.line(top, (gx, 0), (gx, ref_h), GREEN, 3, cv2.LINE_AA)
         frame[0:ref_h, :, :] = top
 
+        if title_bar is not None:
+            frame[ref_h:score_y0, :, :] = title_bar
+
         bottom = pages_scaled[cur_page].copy()
         y0, y1 = int(band[0]), int(band[1])
         y0 = max(0, min(y0, score_h - 1))
@@ -635,7 +698,7 @@ def main():
         cxi = int(round(cx))
         cxi = max(0, min(cxi, TARGET_W - 1))
         cv2.line(bottom, (cxi, y0), (cxi, y1), RED, 3, cv2.LINE_AA)
-        frame[ref_h:ref_h + score_h, :, :] = bottom
+        frame[score_y0:score_y0 + score_h, :, :] = bottom
 
         proc.stdin.write(frame.tobytes())
         if f % 900 == 0:

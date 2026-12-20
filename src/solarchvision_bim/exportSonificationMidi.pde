@@ -192,6 +192,41 @@ String sonificationFirstDayStamp (float firstDayGenericIndex, int dataSource, in
   return stamp;
 }
 
+// A short, plain-language title - "<city> <layer> Forecasts <date>",
+// "<city> <layer> Observations <date>", or "<city> <layer> Climate
+// Patterns" (no date) - for whoever opens a sonification export without
+// the context the filename's own technical tag list assumes (days/step/
+// merged/interval, sonificationExportFilenameStem() below). Deliberately
+// much less detailed than that filename: just enough to say what city,
+// what's being measured, and whether it's a real-dated forecast/
+// observation or one of the three sources with no single real year
+// (dataID_climateEngineering and the two dataIDs above it,
+// sonificationFirstDayStamp()'s own comment on the same split) -
+// nothing about the exact day range, step, or hour interval, which stay
+// in the filename for whoever needs them. Spliced into the exported
+// MusicXML as <movement-title> (exportSonificationMusicXML.pde) and
+// read back out of it by render_sonification_video.py (.github/scripts)
+// to caption the rendered video - not meant to be unique the way the
+// filename is (every mode/run under the same city-layer-source-date
+// shares one title), just legible at a glance.
+String sonificationTitle (int dataSource, int year) {
+  String verb;
+  if (dataSource == dataID_ensembleForecast) {
+    verb = "Forecasts";
+  } else if (dataSource == dataID_ensembleObservation) {
+    verb = "Observations";
+  } else {
+    verb = "Climate Patterns";
+  }
+
+  String title = STATION.getCity() + " " + CurrentLayer_descriptions[Language_EN] + " " + verb;
+  if (dataSource < dataID_climateEngineering) {
+    String firstDayStamp = sonificationFirstDayStamp(STUDY.startDay * STUDY.dayIncrement + 286 + TIME.beginDay, dataSource, year);
+    title += " " + firstDayStamp;
+  }
+  return title;
+}
+
 // Shared file-name stem (Folder_Export's own path, no extension) for
 // this mode's own sonification exports - exportSonificationMidi()/
 // exportSonificationMusicXML() below each just append their own

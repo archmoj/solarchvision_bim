@@ -119,6 +119,30 @@ String sonificationHeaderPngFilename (int mode) {
   return new File(destinationPath).getName();
 }
 
+// Escapes the 3 characters MusicXML's own element text content can't
+// carry literally (&, <, > - unlike an attribute value, a quote needs
+// no escaping here) - sonificationTitle()'s own city/layer-name text is
+// always plain ASCII in practice, but this is cheap insurance against a
+// station name that isn't (an ampersand in a city name, say) producing
+// an invalid document instead of a merely odd-looking title.
+String sonificationXMLEscapeText (String text) {
+  return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+}
+
+// One <movement-title> element carrying sonificationTitle()'s own short,
+// plain-language caption (exportSonificationMidi.pde) - MusicXML's own
+// element order (score-partwise's own work?/movement-number?/
+// movement-title?/identification?/defaults?/credit*/part-list/part*)
+// puts this ahead of every <credit>, including sonificationMusicXMLCreditImage()'s
+// own header-image one below. Returns "" for a null/empty title, the
+// same "degrade to the plain score this export always wrote" fallback
+// sonificationMusicXMLCreditImage() below already uses for a missing
+// header image.
+String sonificationMusicXMLMovementTitle (String title) {
+  if (title == null || title.isEmpty()) return "";
+  return "  <movement-title>" + sonificationXMLEscapeText(title) + "</movement-title>\n";
+}
+
 // One <credit> block placing headerImageFilename (a bare filename -
 // sonificationHeaderPngFilename() below's own return value - resolved
 // relative to the .musicxml file sitting right next to it in
@@ -261,13 +285,15 @@ void exportSonificationMusicXML (int mode, String headerImageFilename) {
     measures.append(sonificationMusicXMLMeasure(1, new int[0], mode, divisions, true));
   }
 
-  // <credit> (if any) comes before <part-list> - score-partwise's own
-  // element order (work?/movement-number?/movement-title?/
-  // identification?/defaults?/credit*/part-list/part*) puts every
-  // page-level credit ahead of the part list, not inside or after it.
+  // movement-title (if any) comes before credit, which comes before
+  // part-list - score-partwise's own element order (work?/movement-
+  // number?/movement-title?/identification?/defaults?/credit*/
+  // part-list/part*) puts both ahead of the part list, not inside or
+  // after it.
   String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
     + "<!DOCTYPE score-partwise PUBLIC \"-//Recordare//DTD MusicXML 3.1 Partwise//EN\" \"http://www.musicxml.org/dtds/partwise.dtd\">\n"
     + "<score-partwise version=\"3.1\">\n"
+    + sonificationMusicXMLMovementTitle(sonificationTitle(currentDataSource, TIME.year))
     + sonificationMusicXMLCreditImage(headerImageFilename)
     + "  <part-list>\n"
     + "    <score-part id=\"P1\">\n"

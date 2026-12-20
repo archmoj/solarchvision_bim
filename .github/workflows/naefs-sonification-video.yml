@@ -208,6 +208,7 @@ jobs:
           python3 .github/scripts/render_sonification_video.py \
             "$WORK_DIR/$stem.media.json" \
             "$EXPORT_DIR/$stem.mid" \
+            "$musicxml" \
             "$WORK_DIR/$stem-*.png" \
             "$png" \
             "$WORK_DIR/$stem.wav" \
