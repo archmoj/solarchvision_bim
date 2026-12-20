@@ -263,4 +263,88 @@ class EdgeCasesTest {
     assertArrayEquals(new int[]{0}, app.Select3D.model1DSelection,
         "and the tree - squarely inside the box - is actually selected, not just silently skipped");
   }
+
+  // ===== Group containing mixed categories (Faces + Polylines) =====
+  //
+  // Confirmed via a dedicated probe before writing this: creating a
+  // Polyline while a group is still "open" (BeginNewGroup, no Group
+  // Selection/End yet) joins that group's own Polylines range the exact
+  // same way a Face-creating command (Box, House1, ...) already does for
+  // Faces - this is a general property of every category's own create()
+  // path when a group is open, not something special-cased per category.
+  // Clean pass, no bug found: Move/Scale/Delete/Undo/Ungroup+Undo all
+  // kept both categories in sync in every scenario tried.
+
+  @Test
+  void groupWithBothFacesAndPolylines_bothCategoriesStayInSyncThroughMoveAndItsUndo () {
+    app.runScriptLine("BeginNewGroup x:0 y:0 z:0 sx:1 sy:1 sz:1 rx:0 ry:0 rz:0");
+    app.runScriptLine("Box m:1 dx:4 dy:4 dz:4 tes:0 lyr:0 x:0 y:0 z:0 r:0"); // Faces [0,5]
+    app.runScriptLine("Polyline m:7 tes:0 lyr:0 vsb:1 wgt:0 clz:0 0,0,0 10,0,0 10,10,0"); // Polylines [0,0]
+
+    assertEquals(1, app.allGroups.num, "setup check");
+    assertArrayEquals(new int[]{0, 5}, app.allGroups.Faces[0], "setup check: the group holds the box's 6 faces");
+    assertArrayEquals(new int[]{0, 0}, app.allGroups.Polylines[0], "setup check: the group ALSO holds the polyline created while it was still open");
+
+    int polylineVertex = app.allPolylines.nodes[0][0];
+    float faceXBefore = app.allPoints.getX(0);
+    float polylineXBefore = app.allPoints.getX(polylineVertex);
+
+    app.runScriptLine("Select nothing");
+    app.runScriptLine("Select groups last");
+    app.runScriptLine("Move Selection dx:5 dy:0 dz:0");
+
+    assertEquals(faceXBefore + 5, app.allPoints.getX(0), 1e-4, "the Face member moved by the Move command's own delta");
+    assertEquals(polylineXBefore + 5, app.allPoints.getX(polylineVertex), 1e-4, "the Polyline member moved by the SAME delta, in the same group-level Move");
+
+    app.runScriptLine("Undo Scene3D Change");
+
+    assertEquals(faceXBefore, app.allPoints.getX(0), 1e-4, "undo reverses the Face member's move");
+    assertEquals(polylineXBefore, app.allPoints.getX(polylineVertex), 1e-4, "undo reverses the Polyline member's move too, in the same single undo step");
+  }
+
+  @Test
+  void groupWithBothFacesAndPolylines_bothCategoriesStayInSyncThroughDeleteAndItsUndo () {
+    app.runScriptLine("BeginNewGroup x:0 y:0 z:0 sx:1 sy:1 sz:1 rx:0 ry:0 rz:0");
+    app.runScriptLine("Box m:1 dx:4 dy:4 dz:4 tes:0 lyr:0 x:0 y:0 z:0 r:0");
+    app.runScriptLine("Polyline m:7 tes:0 lyr:0 vsb:1 wgt:0 clz:0 0,0,0 10,0,0 10,10,0");
+    assertEquals(6, app.allFaces.nodes.length, "setup check");
+    assertEquals(1, app.allPolylines.nodes.length, "setup check");
+
+    app.runScriptLine("Select nothing");
+    app.runScriptLine("Select groups last");
+    app.runScriptLine("Delete Selection");
+
+    assertEquals(0, app.allGroups.num, "the group itself is gone");
+    assertEquals(0, app.allFaces.nodes.length, "deleting the group deletes its Face member(s) too");
+    assertEquals(0, app.allPolylines.nodes.length, "deleting the group deletes its Polyline member(s) too, not just the Faces");
+
+    app.runScriptLine("Undo Scene3D Change");
+
+    assertEquals(1, app.allGroups.num, "undo restores the group record");
+    assertEquals(6, app.allFaces.nodes.length, "undo restores the Face member(s)");
+    assertEquals(1, app.allPolylines.nodes.length, "undo restores the Polyline member(s) too");
+    assertArrayEquals(new int[]{0, 5}, app.allGroups.Faces[0], "the restored group's Faces range is exactly the original");
+    assertArrayEquals(new int[]{0, 0}, app.allGroups.Polylines[0], "the restored group's Polylines range is exactly the original too - same UR-06 fix covers mixed-category groups, not just single-category ones");
+  }
+
+  @Test
+  void groupWithBothFacesAndPolylines_bothCategoriesStayLinkedThroughUngroupAndItsUndo () {
+    app.runScriptLine("BeginNewGroup x:0 y:0 z:0 sx:1 sy:1 sz:1 rx:0 ry:0 rz:0");
+    app.runScriptLine("Box m:1 dx:4 dy:4 dz:4 tes:0 lyr:0 x:0 y:0 z:0 r:0");
+    app.runScriptLine("Polyline m:7 tes:0 lyr:0 vsb:1 wgt:0 clz:0 0,0,0 10,0,0 10,10,0");
+
+    app.runScriptLine("Select nothing");
+    app.runScriptLine("Select groups last");
+    app.runScriptLine("Ungroup Selection");
+
+    assertEquals(0, app.allGroups.num, "Ungroup removes the (now-empty) group record");
+    assertEquals(6, app.allFaces.nodes.length, "Ungroup never deletes the Faces themselves");
+    assertEquals(1, app.allPolylines.nodes.length, "Ungroup never deletes the Polylines themselves either");
+
+    app.runScriptLine("Undo Scene3D Change");
+
+    assertEquals(1, app.allGroups.num, "undo of Ungroup restores the group record");
+    assertArrayEquals(new int[]{0, 5}, app.allGroups.Faces[0], "with its original Faces range intact (the UR-06 fix)");
+    assertArrayEquals(new int[]{0, 0}, app.allGroups.Polylines[0], "and its original Polylines range intact too - the fix is category-agnostic, since it wraps the whole function rather than one category's own mutation");
+  }
 }
