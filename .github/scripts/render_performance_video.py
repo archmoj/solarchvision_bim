@@ -95,6 +95,7 @@ import xml.etree.ElementTree as ET
 
 import cv2
 import librosa
+import mido
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -113,6 +114,78 @@ def pitch_element_to_midi(pitch_el):
     octave = int(pitch_el.findtext("octave"))
     alter = int(float(pitch_el.findtext("alter", default="0")))
     return 12 * (octave + 1) + PITCH_STEP_SEMITONE[step] + alter
+
+
+def extract_segment_ticks(musicxml_path, ticks_per_beat):
+    """Walks the transcribed .musicxml's single part as MEASURE CHILDREN
+    in document order (not just <note> elements), across every voice,
+    honoring <backup>/<forward> - a polyphonic import routinely writes
+    voice 1's notes for a measure, then a <backup> that rewinds the
+    shared time cursor back to the measure's own start, then voice 2's
+    notes for that SAME measure, and so on; ignoring backup/forward
+    would silently sum every voice's own duration together instead of
+    recognizing they share the same real time.
+
+    Returns (sorted_ticks, tick_candidates):
+      sorted_ticks     every distinct tick position (any voice, any
+                       staff) in ascending order - the union of every
+                       voice's own note-start ticks is exactly the
+                       score's own set of rhythmic SEGMENTS, which is
+                       what sposXML itself is one entry per (see
+                       build_segment_times()'s own docstring for why
+                       that is NOT the same as one entry per notehead
+                       once more than one voice/staff is involved).
+      tick_candidates  {tick: [midi_pitch, ...]} for every note at that
+                       tick that is a real attack (has a pitch, is not a
+                       tie-continuation or a grace note) - a chord
+                       member counts, even though it shares its own
+                       onset with another note in the same chord.
+    """
+    root = ET.parse(musicxml_path).getroot()
+    parts = root.findall(".//part")
+    if len(parts) != 1:
+        print(f"warning: expected exactly 1 part in {musicxml_path}, found {len(parts)} - using the first", file=sys.stderr)
+
+    cum_quarters = 0.0
+    divisions = 1.0
+    tick_candidates = {}
+    all_ticks = set()
+    for measure in parts[0].findall("./measure"):
+        for child in measure:
+            if child.tag == "attributes":
+                div_el = child.find("divisions")
+                if div_el is not None:
+                    try:
+                        divisions = float(div_el.text)
+                    except (TypeError, ValueError):
+                        pass
+            elif child.tag == "backup":
+                duration_el = child.find("duration")
+                if duration_el is not None:
+                    cum_quarters -= float(duration_el.text) / divisions
+            elif child.tag == "forward":
+                duration_el = child.find("duration")
+                if duration_el is not None:
+                    cum_quarters += float(duration_el.text) / divisions
+            elif child.tag == "note":
+                note = child
+                duration_el = note.find("duration")
+                duration_q = (float(duration_el.text) / divisions) if duration_el is not None else 0.0
+                is_grace = note.find("grace") is not None
+                is_chord = note.find("chord") is not None
+                pitch_el = note.find("pitch")
+                tie_stop = any(t.get("type") == "stop" for t in note.findall("tie"))
+                tick_here = int(round(cum_quarters * ticks_per_beat))
+                all_ticks.add(tick_here)
+                # A chord member (simultaneous with the previous note,
+                # in the SAME voice) is still a real, independent attack
+                # - only a tie-continuation or a rest is not.
+                if pitch_el is not None and not tie_stop and not is_grace:
+                    tick_candidates.setdefault(tick_here, []).append(pitch_element_to_midi(pitch_el))
+                if not is_chord:  # a chord note sounds simultaneously with the previous one, consumes no extra time
+                    cum_quarters += duration_q
+
+    return sorted(all_ticks), tick_candidates
 
 
 def build_segment_times(musicxml_path, timing_json_path, n_spos):
@@ -167,51 +240,8 @@ def build_segment_times(musicxml_path, timing_json_path, n_spos):
     ticks_per_beat = timing["ticks_per_beat"]
     onset_lookup = {(n["start_tick"], n["midi_note"]): n["onset_sec"] for n in timing["notes"]}
 
-    root = ET.parse(musicxml_path).getroot()
-    parts = root.findall(".//part")
-    if len(parts) != 1:
-        print(f"warning: expected exactly 1 part in {musicxml_path}, found {len(parts)} - using the first", file=sys.stderr)
+    sorted_ticks, tick_candidates = extract_segment_ticks(musicxml_path, ticks_per_beat)
 
-    cum_quarters = 0.0
-    divisions = 1.0
-    tick_candidates = {}  # tick -> list of (midi_pitch) for every real-attack note landing there, any voice
-    all_ticks = set()
-    for measure in parts[0].findall("./measure"):
-        for child in measure:
-            if child.tag == "attributes":
-                div_el = child.find("divisions")
-                if div_el is not None:
-                    try:
-                        divisions = float(div_el.text)
-                    except (TypeError, ValueError):
-                        pass
-            elif child.tag == "backup":
-                duration_el = child.find("duration")
-                if duration_el is not None:
-                    cum_quarters -= float(duration_el.text) / divisions
-            elif child.tag == "forward":
-                duration_el = child.find("duration")
-                if duration_el is not None:
-                    cum_quarters += float(duration_el.text) / divisions
-            elif child.tag == "note":
-                note = child
-                duration_el = note.find("duration")
-                duration_q = (float(duration_el.text) / divisions) if duration_el is not None else 0.0
-                is_grace = note.find("grace") is not None
-                is_chord = note.find("chord") is not None
-                pitch_el = note.find("pitch")
-                tie_stop = any(t.get("type") == "stop" for t in note.findall("tie"))
-                tick_here = int(round(cum_quarters * ticks_per_beat))
-                all_ticks.add(tick_here)
-                # A chord member (simultaneous with the previous note,
-                # in the SAME voice) is still a real, independent attack
-                # - only a tie-continuation or a rest is not.
-                if pitch_el is not None and not tie_stop and not is_grace:
-                    tick_candidates.setdefault(tick_here, []).append(pitch_element_to_midi(pitch_el))
-                if not is_chord:  # a chord note sounds simultaneously with the previous one, consumes no extra time
-                    cum_quarters += duration_q
-
-    sorted_ticks = sorted(all_ticks)
     anchor_times = {}  # index into sorted_ticks -> real onset second
     unmatched_ticks = 0
     for idx, tick in enumerate(sorted_ticks):
@@ -258,40 +288,58 @@ def build_segment_times(musicxml_path, timing_json_path, n_spos):
 
 def build_segment_times_from_midi(musicxml_path, midi_path, audio_wav, n_segments):
     """Returns n_segments real second values, one per sposXML element,
-    derived the same way render_sonification_video.py's own main()
-    derives them for its synthetic weather case: from the .mid's own
-    real note-onset tick positions, scaled against the ACTUAL rendered
-    audio's real duration via the exported .musicxml's own tempo/
-    divisions (rsv.compute_timing_scale()), falling back to a silence-
-    anchored uniform scale if that's unavailable, and to plain uniform
-    spacing if the onset-tick count doesn't match sposXML's own segment
-    count - identical fallback chain to rsv.main()'s own, reused here
-    rather than re-derived, since AUDIO_WAV here is an mscore3-rendered
-    MIDI/MusicXML playback (--midi-timing's own use case - see this
-    module's own docstring), the exact situation that logic was written
-    for in the first place, not the real-recording case
-    build_segment_times() above instead handles."""
-    audio_duration = rsv.ffprobe_duration_seconds(audio_wav)
-    onset_ticks = rsv.load_note_onset_ticks(midi_path)
-    content_end = rsv.detect_trailing_silence_start(audio_wav, audio_duration)
+    for the --midi-timing case (AUDIO_WAV is mscore3's own rendered
+    playback of MUSICXML_PATH, which was itself mscore3's own MIDI
+    import of MIDI_PATH).
 
-    scale = None
-    if len(onset_ticks) == n_segments and onset_ticks[-1] > 0:
-        scale = rsv.compute_timing_scale(musicxml_path, onset_ticks)
+    This function's own first version reused render_sonification_video.
+    py's compute_timing_scale()/load_note_onset_ticks() - machinery
+    built for a DIFFERENT problem that doesn't apply here: the
+    sonification pipeline's own .mid and .musicxml deliberately carry
+    two DIFFERENT tempos (see compute_timing_scale()'s own docstring),
+    so it has to reverse-engineer the real scale from the exported
+    score's own written note duration. transcribe_performance_audio.py
+    does no such thing - its own .mid and the .musicxml mscore3 imports
+    from it share the exact same tempo (mscore3's MIDI import preserves
+    the tempo meta-message straight into the exported score's own
+    <sound tempo="...">), so the real seconds-per-tick ratio is just
+    60/(tempo_bpm * ticks_per_beat), read directly off MIDI_PATH's own
+    tempo meta-message - no heuristic, no silence-detection, no
+    median-tick-gap estimate needed (confirmed directly: the previous,
+    reused-machinery version mismatched badly on a real polyphonic
+    sample - 502 unique note-onset ticks in the .mid vs 838 segments in
+    the score, since several simultaneous voices/rests contribute extra
+    segments with no note_on of their own at all - and silently fell
+    back to uniform spacing for the whole piece).
 
-    if scale is not None:
-        seg_times = [tick * scale for tick in onset_ticks]
-        print(f"segments={n_segments} audio_duration={audio_duration:.3f}s scale={scale:.6f}s/tick (from {musicxml_path}'s own tempo/note-duration) -> last onset at {seg_times[-1]:.3f}s", flush=True)
-    elif len(onset_ticks) == n_segments and onset_ticks[-1] > 0:
-        anchor_duration = content_end if content_end is not None else audio_duration
-        scale = anchor_duration / onset_ticks[-1]
-        seg_times = [tick * scale for tick in onset_ticks]
-        print(f"segments={n_segments} audio_duration={audio_duration:.3f}s ({musicxml_path}'s own tempo/divisions unavailable - falling back to a silence-anchored scale, anchor={anchor_duration:.3f}s)", flush=True)
-    else:
-        print(f"warning: {midi_path} has {len(onset_ticks)} unique note-onset tick(s), expected {n_segments} to match sposXML - falling back to uniform spacing (timing may drift)", file=sys.stderr)
-        anchor_duration = content_end if content_end is not None else audio_duration
-        step = anchor_duration / n_segments
-        seg_times = [i * step for i in range(n_segments)]
+    extract_segment_ticks() (shared with build_segment_times() above)
+    gives the exact same tick positions this transcription's own
+    .musicxml would be matched against in the real-timing case - here,
+    scaled directly rather than anchored to real per-note onsets, since
+    the quantized tick grid IS the ground truth for what MIDI_PATH's own
+    rendered audio actually plays."""
+    mid = mido.MidiFile(midi_path)
+    ticks_per_beat = mid.ticks_per_beat
+    tempo_bpm = 120.0
+    for msg in mid.tracks[0]:
+        if msg.type == "set_tempo":
+            tempo_bpm = mido.tempo2bpm(msg.tempo)
+            break
+
+    sorted_ticks, _ = extract_segment_ticks(musicxml_path, ticks_per_beat)
+    if not sorted_ticks:
+        print(f"error: no segments found in {musicxml_path}", file=sys.stderr)
+        sys.exit(1)
+    if len(sorted_ticks) != n_segments:
+        print(f"warning: {len(sorted_ticks)} segments parsed from {musicxml_path} but {n_segments} sposXML elements - padding/truncating to match", file=sys.stderr)
+        if len(sorted_ticks) < n_segments:
+            sorted_ticks = sorted_ticks + [sorted_ticks[-1]] * (n_segments - len(sorted_ticks))
+        else:
+            sorted_ticks = sorted_ticks[:n_segments]
+
+    scale = 60.0 / (tempo_bpm * ticks_per_beat)
+    seg_times = [tick * scale for tick in sorted_ticks]
+    print(f"segments={n_segments} tempo={tempo_bpm:.1f} BPM ticks_per_beat={ticks_per_beat} scale={scale:.6f}s/tick -> last segment at {seg_times[-1]:.3f}s", flush=True)
     return seg_times
 
 
