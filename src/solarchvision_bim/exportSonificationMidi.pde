@@ -209,7 +209,7 @@ String sonificationFirstDayStamp (float firstDayGenericIndex, int dataSource, in
 String sonificationExportFilenameStem (int mode) {
   String firstDayStamp = sonificationFirstDayStamp(STUDY.startDay * STUDY.dayIncrement + 286 + TIME.beginDay, currentDataSource, TIME.year);
   return Folder_Export + "/" + ProjectName + "_" + databaseString[currentDataSource] + "_" + STATION.getCity() + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + sonificationModeName(mode)
-    + "_from_" + firstDayStamp + "_days" + STUDY.startDay + "-" + STUDY.endDay + "_step" + nf(STUDY.dayIncrement, 0, 1) + "_merged" + STUDY.daysMergedCount;
+    + "_from_" + firstDayStamp + "_days" + STUDY.startDay + "-" + STUDY.endDay + "_step" + nf(STUDY.dayIncrement, 0, 1) + "_merged" + STUDY.daysMergedCount + "_interval" + STUDY.sonificationHourInterval;
 }
 
 // Writes one Standard MIDI File (type 1 - one tempo track plus one note

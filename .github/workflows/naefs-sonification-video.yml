@@ -164,7 +164,7 @@ jobs:
           export/${{ matrix.city.name }}/*.musicxml
           export/${{ matrix.city.name }}/*.png
         if-no-files-found: error
-        retention-days: 14
+        retention-days: 2
 
     - name: Render one video per sonification mode (${{ matrix.city.name }})
       run: |
@@ -220,4 +220,4 @@ jobs:
         name: naefs-sonification-videos-${{ matrix.city.name }}
         path: videos/${{ matrix.city.name }}/*.mp4
         if-no-files-found: error
-        retention-days: 14
+        retention-days: 2
