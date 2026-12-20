@@ -165,9 +165,29 @@ class UndoRedoAndGroupCleanupTest {
   }
 
   // ===== UR-06: undo an Ungroup Selection =====
+  //
+  // Was a real, confirmed bug, not a hypothetical: ungroup_Selection()
+  // (groups.pde) used to blank a group's [start,stop] range arrays
+  // directly, with no begin/end pair of its own around that mutation -
+  // the trailing Delete3D.selection() call at the end of the function
+  // was the first TOP-LEVEL beginScene3DChange() to fire during the
+  // whole Ungroup operation, so by the time beginUndoableScene3DEdit()
+  // took its "current state" snapshot to refresh the pre-edit history
+  // entry, the live range had already been blanked - permanently
+  // losing the original range from undo history. A later undo of the
+  // Ungroup brought the group record and its faces back, but with an
+  // empty {0,-1} range instead of the original {0,8}, rather than
+  // reversing the operation cleanly. Fixed by wrapping the WHOLE
+  // function (the range-blanking loop together with the trailing
+  // Delete3D.selection() call) in its own outer beginScene3DChange()/
+  // endScene3DChange() pair, so the pre-edit snapshot is taken - with
+  // the range still intact - before any of it runs; scene3DChangeDepth
+  // nesting (beginScene3DChange()'s own comment) keeps this collapsed
+  // to the same single undo step as before, since Delete3D.selection()'s
+  // own inner begin/end now just nests inside this outer one.
 
   @Test
-  void undoAnUngroup_bringsTheGroupRecordAndItsFacesBack_butTheGroupsOwnMembershipRangeComesBackEmpty () {
+  void undoAnUngroup_bringsBackTheGroupRecordWithItsOriginalMembershipRangeIntact () {
     app.runScriptLine("BeginNewGroup x:0 y:0 z:0 sx:1 sy:1 sz:1 rx:0 ry:0 rz:0");
     app.runScriptLine("House1 m:1 tes:0 lyr:0 x:0 y:0 z:0 dx:8 dy:8 dz:6 h:3 r:0");
     assertEquals(1, app.allGroups.num, "setup check");
@@ -182,18 +202,14 @@ class UndoRedoAndGroupCleanupTest {
 
     app.runScriptLine("Undo Scene3D Change");
 
-    assertEquals(1, app.allGroups.num, "the group RECORD does come back after undo");
+    assertEquals(1, app.allGroups.num, "the group RECORD comes back after undo");
     assertEquals(9, app.allFaces.nodes.length, "the 9 faces are all still present after undo (they were never deleted)");
-    // This is the confirmed, reproducible gap: the restored group's own
-    // [start,stop] face range comes back EMPTY, not the original [0,8] -
-    // see this file's own header comment for the exact root cause
-    // (beginUndoableScene3DEdit()'s pre-edit history-entry replacement
-    // firing only once Delete3D.selection()'s own begin call runs,
-    // which is after ungroup_Selection() has already blanked the live
-    // range in place).
-    assertArrayEquals(new int[]{0, -1}, app.allGroups.Faces[0],
-        "KNOWN GAP: undo of Ungroup restores the group record but not its original membership range - "
-      + "the faces exist again but are no longer linked back to the restored group");
+    // Fixed: the restored group's own [start,stop] range now comes back
+    // as the original {0,8}, not the empty {0,-1} it used to regress to -
+    // the faces are correctly linked back to the restored group, and one
+    // undo cleanly reverses the whole Ungroup, as it always should have.
+    assertArrayEquals(new int[]{0, 8}, app.allGroups.Faces[0],
+        "fixed: undo of Ungroup restores the group record with its original membership range intact");
   }
 
   // ===== GRP-10: Group Selection with nothing selected =====

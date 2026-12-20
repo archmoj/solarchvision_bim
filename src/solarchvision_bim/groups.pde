@@ -619,6 +619,29 @@ class Groups {
 
     if (currentObjectCategory == ObjectCategory.GROUP) {
 
+      // This whole function used to have no begin/end pair of its own:
+      // the range-blanking loop below ran unwrapped, and the trailing
+      // Delete3D.selection() call was the first TOP-LEVEL
+      // beginScene3DChange() to fire during the whole Ungroup
+      // operation. By the time beginUndoableScene3DEdit() took its
+      // "current state" snapshot to refresh the pre-edit history entry,
+      // these groups' own [start,stop] ranges had already been blanked
+      // here - permanently losing the original range from undo history
+      // (a later undo of the Ungroup brought the group record and its
+      // faces back, but with an empty {0,-1} range instead of the
+      // original one, rather than reversing the operation cleanly).
+      //
+      // Wrapping the FULL function (loop + Delete3D.selection()) in its
+      // own outer pair, rather than just the loop, is what keeps this a
+      // single undo step the same way it always was: scene3DChangeDepth
+      // only acts on the outermost 0->1/1->0 transition (see
+      // beginScene3DChange()'s own comment), so Delete3D.selection()'s
+      // own inner begin/end just nests inside this one instead of
+      // starting a second, separate undoable edit. The outer begin is
+      // now the first one to fire, so the pre-edit snapshot is taken -
+      // with the range still intact - before any of this runs.
+      beginScene3DChange();
+
       Select3D.groupSelection = sort(Select3D.groupSelection);
 
 
@@ -643,6 +666,8 @@ class Groups {
       }
 
       Delete3D.selection();
+
+      endScene3DChange();
     }
   }
 
