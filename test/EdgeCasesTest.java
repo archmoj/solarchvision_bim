@@ -459,4 +459,45 @@ class EdgeCasesTest {
 
     assertEquals(60, app.allFaces.nodes.length, "10 redos walk symmetrically back to the exact post-delete state");
   }
+
+  // ===== Undo immediately after a RUN.SCRIPT batch =====
+  //
+  // Resolved, clean pass. runScriptLines() (runScript.pde) simply loops
+  // over the script's lines, calling _runScriptLine() for each one
+  // exactly as if it had been typed on the live command line one at a
+  // time - there is no begin/endScene3DChange() pair of its own wrapping
+  // the whole batch into a single undo step. This test exercises the
+  // real RUN.SCRIPT path end to end (a real temp .svs file via
+  // _fileSelected_RunScript(), queued and then drained by
+  // runPendingScriptLines() the same way a real draw() frame would -
+  // same convention as FileSelectedTest.java's own RUN.SCRIPT test),
+  // confirming a script of 3 Box creates becomes 3 SEPARATE undo-history
+  // entries, and a single "Undo Scene3D Change" afterward reverts only
+  // the LAST command in the script (18 faces -> 12), not the whole batch
+  // at once (which would have gone to 0) - exactly the behavior the
+  // test-plan's own edge-case note was checking for, not assuming.
+  @Test
+  void undoImmediatelyAfterARunScriptBatch_revertsOnlyTheScriptsLastCommand_notTheWholeBatchAtOnce () throws IOException {
+    int historyBefore = app.scene3DHistory.size();
+
+    java.nio.file.Path scriptFile = Files.createTempFile("undo-after-runscript-test", ".svs");
+    Files.writeString(scriptFile, """
+        Box m:1 dx:2 dy:2 dz:2 tes:0 lyr:0 x:0 y:0 z:0 r:0
+        Box m:1 dx:2 dy:2 dz:2 tes:0 lyr:0 x:10 y:0 z:0 r:0
+        Box m:1 dx:2 dy:2 dz:2 tes:0 lyr:0 x:20 y:0 z:0 r:0
+        """
+    );
+
+    app._fileSelected_RunScript(scriptFile.toFile());
+    app.runPendingScriptLines(); // stands in for the real draw() frame that drains the queue
+
+    assertEquals(historyBefore + 3, app.scene3DHistory.size(),
+        "the 3-command script produced 3 separate undo-history entries, not 1 collapsed batch entry");
+    assertEquals(18, app.allFaces.nodes.length, "setup check: 3 boxes, 6 faces each");
+
+    app.runScriptLine("Undo Scene3D Change");
+
+    assertEquals(12, app.allFaces.nodes.length,
+        "one Undo reverts only the script's own LAST command (back to 2 boxes), not the whole 3-command script at once (which would be 0)");
+  }
 }
