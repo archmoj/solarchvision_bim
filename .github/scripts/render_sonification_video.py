@@ -259,6 +259,89 @@ def extract_movement_title(musicxml_path):
     return title if title else None
 
 
+def compute_timing_scale(musicxml_path, onset_ticks):
+    """The real seconds-per-MIDI-tick ratio, derived directly and
+    deterministically from the .musicxml's own written note durations
+    and tempo - never from the rendered audio. This matters because
+    the rendered .wav comes from mscore3 playing the .musicxml, not
+    the .mid: the two deliberately carry the exact same pitch sequence
+    at very different paces (exportSonificationMusicXML.pde's own
+    comment on this - the .mid's own fast ~32nd-note-equivalent pacing
+    is tuned around its own SONIFICATION_TEMPO_BPM=60 tempo meta event,
+    purely for anyone who opens the .mid directly; the .musicxml's own
+    much slower, legible eighth/quarter/whole-note pacing carries NO
+    tempo marking of its own at all, so mscore3 falls back to its own
+    documented default of quarter=120 when rendering it). A prior
+    version of this function tried to recover the ratio by calibrating
+    against where the rendered audio goes silent - fragile, and
+    systematically wrong by one note's own natural decay/reverb tail,
+    since a soundfont piano doesn't stop sounding the instant its
+    note's own written duration elapses: that dragged every onset's
+    computed time later than it really is, worst at the very end (the
+    user's own reported "last line on silence", still present after an
+    earlier attempt at this same fix - see this module's own git log).
+    Reading the .musicxml's own <divisions>/tempo/first-note-<duration>
+    instead sidesteps the whole decay question: every step within one
+    mode's own export shares one uniform written duration
+    (exportSonificationMusicXML.pde never mixes note values within a
+    single mode's score), so the first note found is representative of
+    every one of them, and multiplying that by the real inter-onset
+    MIDI tick gap (the median, not the mean, so the rare larger gap
+    left by a skipped column doesn't skew it) gives an exact
+    seconds-per-tick ratio with no audio analysis at all.
+
+    Returns None - letting the caller fall back to a less precise
+    method - if the file can't be parsed, or no divisions/note-duration
+    pair or usable tick gap is found."""
+    try:
+        with open(musicxml_path, "r", encoding="utf-8") as f:
+            root = ET.fromstring(f.read())
+    except (OSError, ET.ParseError):
+        return None
+
+    tempo_bpm = 120.0
+    for sound in root.iter("sound"):
+        t = sound.get("tempo")
+        if t:
+            try:
+                tempo_bpm = float(t)
+            except ValueError:
+                pass
+            break
+
+    divisions = None
+    note_duration = None
+    for el in root.iter():
+        if el.tag == "divisions" and divisions is None:
+            try:
+                divisions = float(el.text)
+            except (TypeError, ValueError):
+                divisions = None
+        elif el.tag == "note" and note_duration is None:
+            dur_el = el.find("duration")
+            if dur_el is not None and dur_el.text:
+                try:
+                    note_duration = float(dur_el.text)
+                except ValueError:
+                    note_duration = None
+        if divisions and note_duration:
+            break
+
+    if not divisions or not note_duration:
+        return None
+
+    real_seconds_per_step = note_duration * (60.0 / tempo_bpm) / divisions
+
+    diffs = sorted(b - a for a, b in zip(onset_ticks, onset_ticks[1:]) if b > a)
+    if not diffs:
+        return None
+    midi_ticks_per_step = diffs[len(diffs) // 2]
+    if midi_ticks_per_step <= 0:
+        return None
+
+    return real_seconds_per_step / midi_ticks_per_step
+
+
 def load_note_onset_ticks(midi_path):
     """Every unique note-on tick in the given Standard MIDI File, sorted
     ascending. Overlaid/Overlapped modes write 2 simultaneous notes per
@@ -442,14 +525,6 @@ def main():
 
     audio_duration = ffprobe_duration_seconds(args.audio_wav)
 
-    # The real second where the rendered audio's own content ends (as
-    # opposed to the raw file's own, possibly-longer duration - see
-    # detect_trailing_silence_start()'s own docstring for why that
-    # matters for the scale below). Falls back to the raw file duration
-    # itself if no trailing silence was found at all.
-    content_end = detect_trailing_silence_start(args.audio_wav, audio_duration)
-    anchor_duration = content_end if content_end is not None else audio_duration
-
     # Real per-segment times, from the .mid's own tick positions - see
     # this module's own docstring for why a single uniform step (this
     # script's own first version) drifts out of sync whenever the
@@ -460,25 +535,45 @@ def main():
     # against animating from a mismatched/stale pair of files instead of
     # crashing outright.
     onset_ticks = load_note_onset_ticks(args.midi_path)
+
+    # The real second where the rendered audio's own content ends - used
+    # below only to log how much natural decay/reverb tail follows the
+    # last timed onset (and as a last-resort anchor if the exact method
+    # fails), never to calibrate the scale itself anymore - see
+    # compute_timing_scale()'s own docstring for why that drifted.
+    content_end = detect_trailing_silence_start(args.audio_wav, audio_duration)
+
+    scale = None
     if len(onset_ticks) == n_segments and onset_ticks[-1] > 0:
-        scale = anchor_duration / onset_ticks[-1]
+        scale = compute_timing_scale(args.musicxml_path, onset_ticks)
+
+    if scale is not None:
         seg_times = [tick * scale for tick in onset_ticks]
         if content_end is not None:
-            print(f"segments={n_segments} audio_duration={audio_duration:.3f}s real_content_end={content_end:.3f}s (trailing {audio_duration - content_end:.3f}s decay tail excluded from timing) -> timed from {args.midi_path}'s own {n_segments} note onsets", flush=True)
+            tail = f", {content_end - seg_times[-1]:.3f}s of natural decay/reverb tail follows it"
         else:
-            print(f"segments={n_segments} audio_duration={audio_duration:.3f}s (no trailing silence detected) -> timed from {args.midi_path}'s own {n_segments} note onsets", flush=True)
+            tail = ""
+        print(f"segments={n_segments} audio_duration={audio_duration:.3f}s scale={scale:.6f}s/tick (from {args.musicxml_path}'s own tempo/note-duration) -> last onset at {seg_times[-1]:.3f}s{tail}", flush=True)
+    elif len(onset_ticks) == n_segments and onset_ticks[-1] > 0:
+        anchor_duration = content_end if content_end is not None else audio_duration
+        scale = anchor_duration / onset_ticks[-1]
+        seg_times = [tick * scale for tick in onset_ticks]
+        print(f"segments={n_segments} audio_duration={audio_duration:.3f}s ({args.musicxml_path}'s own tempo/divisions/duration unavailable - falling back to a silence-anchored scale, anchor={anchor_duration:.3f}s) -> timed from {args.midi_path}'s own {n_segments} note onsets", flush=True)
     else:
         print(f"warning: {args.midi_path} has {len(onset_ticks)} unique note-onset tick(s), expected {n_segments} to match {args.media_json}'s own sposXML - falling back to uniform spacing (timing may drift if any column was skipped)", file=sys.stderr)
+        anchor_duration = content_end if content_end is not None else audio_duration
         step = anchor_duration / n_segments
         seg_times = [i * step for i in range(n_segments)]
+
     # The video's own total length still spans the FULL audio file, tail
     # included, so the audio is never truncated - only the onset-to-
-    # second scale above is anchored to the real content end. Once t
-    # passes the last segment's own (now earlier, tail-excluded) time,
-    # the frame loop below clamps frac to 1.0 rather than extrapolating
-    # the cursor past the final notehead: the cursor simply holds there
-    # for whatever of the tail remains, which is exactly what a decaying
-    # final note visually should look like, not an overshoot.
+    # second scale above stops short of it, at the real last onset. Once
+    # t passes the last segment's own time, the frame loop below clamps
+    # frac to 1.0 rather than extrapolating the cursor past the final
+    # notehead: the cursor simply holds there for whatever of the tail
+    # (that note's own natural decay/reverb) remains, which is exactly
+    # what a decaying final note visually should look like, not an
+    # overshoot.
     duration = audio_duration
 
     page_paths = sorted(glob.glob(args.page_png_glob))
