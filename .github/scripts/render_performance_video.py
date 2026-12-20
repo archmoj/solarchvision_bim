@@ -101,95 +101,145 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import render_sonification_video as rsv  # noqa: E402  (see sys.path.insert above)
 
 
+PITCH_STEP_SEMITONE = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+
+
+def pitch_element_to_midi(pitch_el):
+    """Converts a MusicXML <pitch> element (<step>, optional <alter>,
+    <octave>) to its MIDI note number, using the same formula
+    transcribe_performance_audio.py's own notes implicitly use (standard
+    MIDI/scientific-pitch convention: C4 = MIDI 60)."""
+    step = pitch_el.findtext("step")
+    octave = int(pitch_el.findtext("octave"))
+    alter = int(float(pitch_el.findtext("alter", default="0")))
+    return 12 * (octave + 1) + PITCH_STEP_SEMITONE[step] + alter
+
+
 def build_segment_times(musicxml_path, timing_json_path, n_spos):
-    """Returns a list of n_spos real second values, one per rendered
-    notehead/rest in the transcribed score, in document order (which is
-    the same order sposXML's own element ids sort into - confirmed by
-    both counts matching exactly for the first uploaded sample: 636
-    <note> elements including rests, 636 sposXML elements).
+    """Returns a list of n_spos real second values, one per sposXML
+    element - which, confirmed directly against a real polyphonic
+    sample, is NOT one per rendered notehead/rest once more than one
+    voice or staff is involved. sposXML entries are one per musical
+    SEGMENT: a single rhythmic time-slice across EVERY voice and staff
+    of the part at once (confirmed by its own "sy" (y-extent) spanning
+    a whole grand staff's height, not one staff's - and by the element
+    count, 838, falling well short of the part's own 1321 raw <note>
+    elements for the same sample, since several voices' own
+    simultaneous notes/rests collapse into one shared segment). This
+    function's own first version assumed one sposXML element per <note>
+    - true only by coincidence for a single-voice, single-staff score,
+    where every segment happens to hold exactly one note.
 
-    mscore3's own MIDI import routinely splits one real, quantized note
-    into several TIED noteheads when its own duration crosses a beat or
-    measure boundary - completely normal notation behavior for a
-    syncopated, human-timed melody (confirmed directly: the first
-    uploaded sample's 346 transcribed notes became 617 pitched
-    noteheads, 271 of them tie-continuations, plus 19 rests = 636 total
-    - not a bug, just what correct engraving of real timing looks like).
-    Only the FIRST notehead of each tied group (or an untied note) is a
-    real attack with a real onset second from TIMING_JSON's own queue;
-    every other element (a tie-continuation, or a rest) gets no entry
-    there at all, since neither is a new attack.
+    Built in two passes:
 
-    Those in-between elements are assigned a time by linear interpolation
-    between the two real onsets bracketing them, proportional to how far
-    into that span their own cumulative duration (in quarter-note units,
-    tracked across the whole part) falls - not by re-deriving a tempo-
-    based tick-to-second scale (render_sonification_video.py's own
-    compute_timing_scale() does that only because it has no better
-    ground truth; this script has real per-note onsets to anchor to
-    directly, which is strictly more accurate for a real, humanly-timed
-    performance than trusting the quantized grid's own nominal tempo).
+      1. Walk the MusicXML as MEASURE CHILDREN in document order (not
+         just <note> elements) across every voice, honoring <backup>/
+         <forward> (a polyphonic import routinely writes voice 1's
+         notes for a measure, then a <backup> that rewinds the shared
+         time cursor back to the measure's own start, then voice 2's
+         notes for that SAME measure - ignoring backup/forward would
+         silently sum every voice's own duration together instead of
+         recognizing they share the same real time). Every note (any
+         voice, any staff) is grouped by its own rounded tick position -
+         the union of every voice's own note-start ticks is exactly the
+         score's own set of segment positions.
+
+      2. For each distinct tick (in ascending order, one per segment),
+         if ANY note sounding there is a real attack (has a pitch, is
+         not a tie-continuation - a chord member counts, even though it
+         shares its onset with another note) whose (tick, MIDI pitch)
+         exactly matches an entry in TIMING_JSON, that real onset second
+         anchors this segment (a chord's several members at the same
+         tick only ever anchor to the same real time anyway, since
+         transcribe_performance_audio.py's own quantize_notes() groups
+         them into one block-chord event up front). A segment with no
+         such match (every note there is a tie-continuation, every note
+         there is a rest, or - defensively - an unexpected import drift)
+         falls back to linear interpolation between the two anchored
+         segments bracketing it, proportional to tick distance (not
+         cumulative note duration, this function's own first version's
+         approach - no longer needed now that interpolation works
+         between whole segments rather than within one tied note's own
+         span).
     """
     with open(timing_json_path, "r", encoding="utf-8") as f:
         timing = json.load(f)
-    onset_queue = [n["onset_sec"] for n in timing["notes"]]
+    ticks_per_beat = timing["ticks_per_beat"]
+    onset_lookup = {(n["start_tick"], n["midi_note"]): n["onset_sec"] for n in timing["notes"]}
 
     root = ET.parse(musicxml_path).getroot()
     parts = root.findall(".//part")
     if len(parts) != 1:
         print(f"warning: expected exactly 1 part in {musicxml_path}, found {len(parts)} - using the first", file=sys.stderr)
-    notes = parts[0].findall("./measure/note")
 
-    # anchor_idx[i] / anchor_cum[i]: for each element i in document
-    # order that IS a fresh attack, which onset_queue entry it consumes
-    # and its own cumulative-quarter-note position at that point.
     cum_quarters = 0.0
     divisions = 1.0
-    elements = []  # (is_fresh, cum_quarters_at_start, duration_quarters)
-    for note in notes:
-        div_el = note.find("../attributes/divisions")
-        # <attributes> (with its own <divisions>) can appear at the
-        # start of ANY measure, not just the first - re-read per note
-        # via the note's own parent measure rather than assuming the
-        # very first value holds for the whole piece.
-        if div_el is not None:
-            try:
-                divisions = float(div_el.text)
-            except (TypeError, ValueError):
-                pass
-        duration_el = note.find("duration")
-        duration_q = (float(duration_el.text) / divisions) if duration_el is not None else 0.0
-        is_grace = note.find("grace") is not None
-        is_chord = note.find("chord") is not None
-        has_pitch = note.find("pitch") is not None
-        tie_stop = any(t.get("type") == "stop" for t in note.findall("tie"))
-        is_fresh = has_pitch and not tie_stop and not is_grace and not is_chord
-        elements.append({"is_fresh": is_fresh, "cum_start": cum_quarters, "duration_q": duration_q})
-        if not is_chord:  # a chord note sounds simultaneously with the previous one, consumes no extra time
-            cum_quarters += duration_q
+    tick_candidates = {}  # tick -> list of (midi_pitch) for every real-attack note landing there, any voice
+    all_ticks = set()
+    for measure in parts[0].findall("./measure"):
+        for child in measure:
+            if child.tag == "attributes":
+                div_el = child.find("divisions")
+                if div_el is not None:
+                    try:
+                        divisions = float(div_el.text)
+                    except (TypeError, ValueError):
+                        pass
+            elif child.tag == "backup":
+                duration_el = child.find("duration")
+                if duration_el is not None:
+                    cum_quarters -= float(duration_el.text) / divisions
+            elif child.tag == "forward":
+                duration_el = child.find("duration")
+                if duration_el is not None:
+                    cum_quarters += float(duration_el.text) / divisions
+            elif child.tag == "note":
+                note = child
+                duration_el = note.find("duration")
+                duration_q = (float(duration_el.text) / divisions) if duration_el is not None else 0.0
+                is_grace = note.find("grace") is not None
+                is_chord = note.find("chord") is not None
+                pitch_el = note.find("pitch")
+                tie_stop = any(t.get("type") == "stop" for t in note.findall("tie"))
+                tick_here = int(round(cum_quarters * ticks_per_beat))
+                all_ticks.add(tick_here)
+                # A chord member (simultaneous with the previous note,
+                # in the SAME voice) is still a real, independent attack
+                # - only a tie-continuation or a rest is not.
+                if pitch_el is not None and not tie_stop and not is_grace:
+                    tick_candidates.setdefault(tick_here, []).append(pitch_element_to_midi(pitch_el))
+                if not is_chord:  # a chord note sounds simultaneously with the previous one, consumes no extra time
+                    cum_quarters += duration_q
 
-    fresh_positions = [i for i, e in enumerate(elements) if e["is_fresh"]]
-    if len(fresh_positions) != len(onset_queue):
-        print(f"warning: {len(fresh_positions)} fresh-attack noteheads in {musicxml_path} but {len(onset_queue)} real onsets in {timing_json_path} - real-time sync may be approximate past the first mismatch", file=sys.stderr)
+    sorted_ticks = sorted(all_ticks)
+    anchor_times = {}  # index into sorted_ticks -> real onset second
+    unmatched_ticks = 0
+    for idx, tick in enumerate(sorted_ticks):
+        matches = [onset_lookup[(tick, p)] for p in tick_candidates.get(tick, []) if (tick, p) in onset_lookup]
+        if matches:
+            anchor_times[idx] = sum(matches) / len(matches)
+        elif tick in tick_candidates:
+            unmatched_ticks += 1
+    if unmatched_ticks:
+        print(f"warning: {unmatched_ticks} segment(s) in {musicxml_path} had a real attack with no exact (tick, pitch) match in {timing_json_path} - those fall back to interpolated timing", file=sys.stderr)
+    if not anchor_times:
+        print(f"error: no segment in {musicxml_path} matched any real onset in {timing_json_path} - timing would be entirely interpolated/wrong", file=sys.stderr)
+        sys.exit(1)
 
-    anchor_times = {}
-    for rank, elem_idx in enumerate(fresh_positions):
-        anchor_times[elem_idx] = onset_queue[rank] if rank < len(onset_queue) else onset_queue[-1]
-
-    seg_times = [0.0] * len(elements)
+    seg_times = [0.0] * len(sorted_ticks)
     sorted_anchor_idxs = sorted(anchor_times.keys())
-    for k, elem_idx in enumerate(sorted_anchor_idxs):
-        seg_times[elem_idx] = anchor_times[elem_idx]
-        next_idx = sorted_anchor_idxs[k + 1] if k + 1 < len(sorted_anchor_idxs) else len(elements)
-        next_time = anchor_times[sorted_anchor_idxs[k + 1]] if k + 1 < len(sorted_anchor_idxs) else anchor_times[elem_idx]
-        span_q = elements[next_idx - 1]["cum_start"] + elements[next_idx - 1]["duration_q"] - elements[elem_idx]["cum_start"] if next_idx > elem_idx else 0.0
-        for j in range(elem_idx + 1, next_idx):
-            frac = (elements[j]["cum_start"] - elements[elem_idx]["cum_start"]) / span_q if span_q > 0 else 0.0
-            seg_times[j] = anchor_times[elem_idx] + frac * (next_time - anchor_times[elem_idx])
+    for k, idx in enumerate(sorted_anchor_idxs):
+        seg_times[idx] = anchor_times[idx]
+        next_idx = sorted_anchor_idxs[k + 1] if k + 1 < len(sorted_anchor_idxs) else len(sorted_ticks)
+        next_time = anchor_times[sorted_anchor_idxs[k + 1]] if k + 1 < len(sorted_anchor_idxs) else anchor_times[idx]
+        tick_span = sorted_ticks[next_idx - 1] - sorted_ticks[idx] if next_idx > idx else 0
+        for j in range(idx + 1, next_idx):
+            frac = (sorted_ticks[j] - sorted_ticks[idx]) / tick_span if tick_span > 0 else 0.0
+            seg_times[j] = anchor_times[idx] + frac * (next_time - anchor_times[idx])
 
-    # Any leading elements before the very first fresh attack (an
+    # Any leading segments before the very first anchored one (an
     # opening rest the transcriber correctly didn't invent an onset
-    # for) get that first attack's own time - they occupy real time
+    # for) get that first anchor's own time - they occupy real time
     # before the performance's first detected note, but there is no
     # earlier real onset to interpolate from.
     if sorted_anchor_idxs:
@@ -198,7 +248,7 @@ def build_segment_times(musicxml_path, timing_json_path, n_spos):
             seg_times[j] = first_time
 
     if len(seg_times) != n_spos:
-        print(f"warning: {len(seg_times)} notes/rests parsed from {musicxml_path} but {n_spos} sposXML elements - padding/truncating to match, timing may be approximate near the end", file=sys.stderr)
+        print(f"warning: {len(seg_times)} segments parsed from {musicxml_path} but {n_spos} sposXML elements - padding/truncating to match, timing may be approximate near the end", file=sys.stderr)
         if len(seg_times) < n_spos:
             seg_times += [seg_times[-1] if seg_times else 0.0] * (n_spos - len(seg_times))
         else:

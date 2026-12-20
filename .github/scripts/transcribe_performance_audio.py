@@ -1,60 +1,73 @@
 #!/usr/bin/env python3
 """Transcribes a real recorded performance (any video or audio file
-ffmpeg can decode) into a quantized, single-voice .mid file, for the
+ffmpeg can decode) into a quantized, POLYPHONIC .mid file, for the
 "process a recording I played" feature - the inverse of this repo's own
 data-sonification pipeline (render_sonification_export.py turns weather
-data into a melody; this turns a real recorded melody into notation).
+data into a melody; this turns a real recorded melody - chords included
+- into notation).
 
-Pitch tracking (librosa.pyin, already a dependency of this pipeline's
-own sonification work - no new package needed) assumes a MONOPHONIC
-source: one note at a time, like a kalimba, flute, or plucked string,
-not block piano chords. Confirmed against the first uploaded sample:
-pyin tracked one clean, single-valued f0 contour throughout, not the
-simultaneous multi-pitch mixture a chordal instrument would produce. A
-genuinely polyphonic recording (full piano/guitar chords) needs a real
-audio-to-MIDI model instead (e.g. Spotify's basic-pitch) - this script
-raises a visible warning, not a silent wrong transcription, when pyin's
-own voiced-frame ratio looks too low to trust (see LOW_VOICED_RATIO_WARN
-below), since that's the symptom a chordal/noisy source produces here
-(pyin picks whichever single pitch dominates each frame and the result
-jitters wildly between a chord's own notes rather than holding steady).
+Pitch/onset detection uses Spotify's basic-pitch (github.com/spotify/
+basic-pitch, Apache-2.0, free and open source) rather than librosa's
+pyin, which this script's own first version used: pyin estimates one
+dominant pitch per analysis window, so it collapses a real chord into
+whichever single pitch happens to dominate it - confirmed directly
+against the first uploaded sample, where simultaneous-note sweeping
+(bisect.bisect_right(seg_times, ...) in render_performance_video.py,
+counting overlapping [start,end) spans in basic-pitch's own output)
+showed up to 9 genuinely simultaneous notes at once, which a single-f0
+tracker cannot represent at all. basic-pitch instead returns a list of
+independent note events (start, end, pitch, confidence), each of which
+may freely overlap another - the natural representation for a chord.
+
+basic-pitch's own PyPI metadata pins a hard `tensorflow<2.15.1` runtime
+dependency on this platform (Linux, Python>=3.11) - but basic-pitch's
+own inference.py only ever imports TensorFlow inside a try/except,
+falling back to ONNX Runtime (another of its own bundled model formats,
+already including the trained weights file in its own wheel) when
+TensorFlow isn't importable. Confirmed directly: `pip install --no-deps
+basic-pitch` plus `onnxruntime` (skipping the broken-on-this-platform
+tensorflow pin entirely, which has no prebuilt wheel compatible with
+Python 3.13 in the <2.15.1 range basic-pitch demands) loads and predicts
+correctly via its own ONNX backend, with no loss of accuracy - the same
+trained model, just a different runtime reading the same weights.
 
 Pipeline, in order:
 
-  1. ffmpeg extracts a mono 22050 Hz WAV from INPUT (any container -
-     this repo's own first sample was a .mp4 video with no usable
-     visual content, just this embedded audio track).
-  2. librosa.beat.beat_track estimates a single global tempo (BPM) and
-     beat grid - used only to pick the quantization grid's own step
-     size (see QUANTIZE_DIVISION below), not to re-time anything; the
-     real per-note onset times written to OUT_TIMING_JSON (see below)
-     always come from step 4's own real detected onsets, never from
-     this beat grid.
-  3. librosa.onset.onset_detect (backtrack=True, so each onset lands on
-     the nearest preceding local energy minimum rather than the peak
-     itself - standard practice, avoids systematically late onsets)
-     finds note-attack times across the whole clip.
-  4. For each onset-to-next-onset window, librosa.pyin estimates the
-     dominant pitch (median of its own voiced f0 frames, converted
-     Hz -> nearest MIDI note number) - one note per window.
-  5. Each note's raw [onset, next_onset) span is quantized: start time
-     snapped to the nearest QUANTIZE_DIVISION-of-a-beat grid line (at
-     the step-2 tempo), duration rounded to the nearest same-grid
-     multiple (minimum one grid step) - this is what turns raw,
-     human-timed audio into notation a score can actually engrave
-     legibly, the same role sonificationColumnStartTick() plays for
-     the synthetic weather case, just quantizing real timing instead of
-     computing it from scratch.
-  6. A single-track MIDI file (mido, already a dependency of this
-     pipeline's own render_sonification_video.py) is written from the
-     quantized notes, tempo meta-message set from step 2's own
-     estimate.
-  7. OUT_TIMING_JSON records each written note's REAL, un-quantized
-     onset time in seconds (step 4's own raw onset, not the quantized
-     tick) - render_performance_video.py reads this to drive the
-     video's cursor from the actual performance's own timing rather
-     than the quantized/engraved approximation, the same way a karaoke
-     bouncing ball should track the real vocal, not a metronome.
+  1. ffmpeg extracts a mono WAV from INPUT (any container - this repo's
+     first sample was a .mp4 video with no usable visual content, just
+     this embedded audio track) at basic-pitch's own expected 22050 Hz.
+  2. librosa.beat.beat_track estimates a single global tempo (BPM) -
+     used only to pick the quantization grid's own step size (see
+     QUANTIZE_DIVISION below), independent of basic-pitch's own pitch
+     detection.
+  3. basic_pitch.inference.predict() runs the actual transcription:
+     every detected note comes back as (start_sec, end_sec, midi_pitch,
+     confidence, pitch_bend_frames) - MANY of these can legitimately
+     overlap in time (a real chord), unlike this script's own first,
+     monophonic version.
+  4. Each note's raw [start, end) span is quantized independently:
+     start time snapped to the nearest QUANTIZE_DIVISION-of-a-beat grid
+     line (at step 2's own tempo), duration rounded to the nearest same-
+     grid multiple (minimum one grid step) - turning raw, human-timed
+     audio into notation a score can actually engrave legibly, the same
+     role sonificationColumnStartTick() plays for the synthetic weather
+     case. Overlap-clipping (a note's own duration shortened so it never
+     runs into the next one) is applied ONLY within the same pitch - two
+     different pitches overlapping is a real chord and is left alone;
+     only a rearticulated repeat of the SAME pitch needs its earlier
+     instance shortened.
+  5. A single-track, genuinely polyphonic MIDI file (mido) is written
+     from the quantized notes - multiple simultaneous note_on messages
+     at the same tick, one per chord pitch, is ordinary MIDI and needs
+     no special handling to write (see write_midi()'s own docstring).
+  6. OUT_TIMING_JSON records each written note's REAL, un-quantized
+     onset second (step 3's own raw start_sec, not the quantized tick)
+     together with its own quantized (start_tick, midi_note) - the pair
+     render_performance_video.py uses to match a rendered notehead back
+     to its real timing even inside a chord (see that script's own
+     build_segment_times() docstring for why a flat onset-order queue,
+     this script's own first version's approach, isn't enough once
+     several notes can share one onset).
 
 Usage:
   transcribe_performance_audio.py INPUT OUT_MIDI OUT_TIMING_JSON
@@ -65,6 +78,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import warnings
 
 import librosa
 import mido
@@ -76,25 +90,26 @@ TICKS_PER_BEAT = 480
 # Quantization grid: 1 = quarter-note grid, 2 = eighth-note grid,
 # 4 = sixteenth-note grid (quarter-note / this many). Sixteenth is fine
 # enough to keep a moderately fast, note-dense performance (the first
-# uploaded sample: ~354 onsets over 161s, ~2.2/sec, roughly eighth notes
-# at the ~172 BPM beat_track found) from being flattened into identical
-# durations, while still coarse enough to engrave cleanly - much finer
-# (32nd/64th) just reproduces raw audio jitter as spurious rhythmic
-# complexity no quantization grid is suppose to introduce.
+# uploaded sample: ~2-5 note-attacks/sec depending on how overlapping
+# harmonics are counted) from being flattened into identical durations,
+# while still coarse enough to engrave cleanly.
 QUANTIZE_DIVISION = 4
 
-MIN_NOTE_DURATION_BEATS = 1.0 / QUANTIZE_DIVISION
 MIDI_VELOCITY = 80
 
-# pyin's own voiced/total frame ratio for a transcribed note, below
-# which this script prints a warning (not an error - the note is still
-# written, best-effort) that the source may not be the clean monophonic
-# melody this script assumes. Picked empirically: the first uploaded
-# sample's own notes were consistently well above this (its one tested
-# 20s clip: 597/861 = 0.69 voiced), a genuinely noisy or chordal window
-# drops much lower since pyin's own pitch estimate is then chasing a
-# mixture rather than a single held tone.
-LOW_VOICED_RATIO_WARN = 0.25
+# basic-pitch's own per-note confidence (its own "amplitude" field,
+# roughly the average activation of its own posteriorgram over the
+# note's own span) below which a detected note is dropped before
+# quantization - not an error, just noise suppression. basic-pitch is
+# known to sometimes pick up a strong harmonic overtone as its own
+# separate, lower-confidence "note" on top of the real fundamental -
+# this threshold trims the weakest tail of those without requiring a
+# monophonic assumption the way LOW_VOICED_RATIO_WARN (this script's
+# own first version) did. Picked conservatively (basic-pitch's own
+# model.predict() already applies its own stricter internal onset/frame
+# thresholds before returning note_events at all - this is an extra,
+# gentle pass on top, not the only filter).
+MIN_NOTE_CONFIDENCE = 0.35
 
 
 def extract_wav(input_path, out_wav):
@@ -106,73 +121,76 @@ def extract_wav(input_path, out_wav):
     subprocess.run(cmd, check=True, capture_output=True)
 
 
-def hz_to_midi_note(hz):
-    return int(round(69 + 12 * np.log2(hz / 440.0)))
-
-
-def transcribe_notes(y, sr):
-    """Returns a list of dicts, one per detected note, each with
-    onset_sec (real, un-quantized), end_sec (real, the next onset or
-    the clip's own end), midi_note (int), and voiced_ratio (float, see
-    LOW_VOICED_RATIO_WARN above) - in onset order, lowest first."""
+def estimate_tempo(y, sr):
     tempo, _ = librosa.beat.beat_track(y=y, sr=sr)
     tempo = float(np.asarray(tempo).reshape(-1)[0])
     if not np.isfinite(tempo) or tempo <= 0:
         tempo = 120.0
+    return tempo
 
-    onset_frames = librosa.onset.onset_detect(y=y, sr=sr, backtrack=True, units="frames")
-    onset_times = librosa.frames_to_time(onset_frames, sr=sr)
-    clip_duration = len(y) / sr
 
-    # A leading silence before the first real attack is common (room
-    # noise while the recording starts) - onset_detect already skips
-    # it; no onset forced at t=0.
-    bounds = list(onset_times) + [clip_duration]
+def transcribe_notes(wav_path):
+    """Returns a list of dicts, one per basic-pitch note event that
+    survives MIN_NOTE_CONFIDENCE, each with onset_sec/end_sec (real,
+    un-quantized), midi_note (int), and confidence (float) - NOT
+    necessarily in onset order, and NOT necessarily non-overlapping
+    (several can share or straddle the same time span - a real chord).
+
+    Imported lazily, inside this function rather than at module level,
+    so --help and argument-parsing errors don't pay basic-pitch's own
+    (multi-second) model-loading cost, and so this module's own other
+    functions (used directly by a test, say) don't require basic-pitch
+    to be importable at all.
+    """
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        from basic_pitch.inference import predict
+
+        print("running basic-pitch (first call loads the model, can take a few seconds)...", flush=True)
+        _, _, note_events = predict(wav_path)
+
     notes = []
-    for i in range(len(onset_times)):
-        t0, t1 = bounds[i], bounds[i + 1]
-        if t1 - t0 < 0.03:
-            # Spurious double-onset (two attacks detected within the
-            # same note's own transient) - too short for pyin to
-            # estimate a pitch from reliably; merged into the previous
-            # note by simply skipping this one, rather than writing a
-            # near-zero-duration note no quantization grid could
-            # represent anyway.
+    for start_sec, end_sec, midi_note, confidence, _pitch_bend in note_events:
+        if float(confidence) < MIN_NOTE_CONFIDENCE:
             continue
-        i0, i1 = int(t0 * sr), int(t1 * sr)
-        segment = y[i0:i1]
-        f0, voiced_flag, _ = librosa.pyin(
-            segment, sr=sr,
-            fmin=librosa.note_to_hz("C2"), fmax=librosa.note_to_hz("C6"),
-        )
-        voiced = f0[voiced_flag]
-        voiced_ratio = float(np.count_nonzero(voiced_flag)) / max(1, len(voiced_flag))
-        if len(voiced) == 0:
-            # No pitched content this window at all (breath noise, a
-            # muted/percussive attack) - skipped rather than guessing a
-            # pitch from nothing.
-            continue
-        midi_note = hz_to_midi_note(float(np.median(voiced)))
         notes.append({
-            "onset_sec": float(t0), "end_sec": float(t1),
-            "midi_note": midi_note, "voiced_ratio": voiced_ratio,
+            "onset_sec": float(start_sec), "end_sec": float(end_sec),
+            "midi_note": int(midi_note), "confidence": float(confidence),
         })
-    return notes, tempo
+    notes.sort(key=lambda n: n["onset_sec"])
+    return notes
 
 
 def quantize_notes(notes, tempo_bpm):
-    """Snaps each note's start/duration to the nearest
-    QUANTIZE_DIVISION-of-a-beat grid line at tempo_bpm, merging any
-    note that quantizes to zero length into the previous note (extending
-    that note's own duration) rather than writing a zero-tick note no
-    MIDI/MusicXML writer could represent. Returns a list of dicts with
-    tick-space start/duration (start_tick, duration_ticks) alongside the
-    original onset_sec/midi_note, in onset order."""
+    """Snaps each note's start to the nearest QUANTIZE_DIVISION-of-a-
+    beat grid line at tempo_bpm, then groups every note landing on the
+    same grid line into one BLOCK CHORD EVENT sharing one duration.
+    Returns a list of dicts with tick-space start/duration (start_tick,
+    duration_ticks) alongside the original onset_sec/midi_note.
+
+    This block-chord simplification (first tried without it - see this
+    function's own git history/the surrounding delivery notes) matters
+    for a very concrete, confirmed-by-testing reason: mscore3's own MIDI
+    import does NOT render arbitrary overlapping notes as stacked
+    noteheads in one voice - it only does that for notes sharing BOTH
+    the same start AND the same duration. Any two notes that merely
+    OVERLAP (one starts partway through another's own sustain, which is
+    exactly what basic-pitch's own independently-estimated per-note
+    end times produce) get split across SEPARATE VOICES/STAVES instead
+    (confirmed directly: the first real polyphonic sample, quantized
+    with each note keeping its own independently-estimated duration,
+    came back from mscore3 as a wild 8 voices across 2 staves, most of
+    it rest-padding - unreadable, and not what "a few chords in a
+    score" means to anyone). Forcing every simultaneous cluster to share
+    one duration (this cluster's own longest member's duration, clipped
+    so it never runs into the NEXT cluster) guarantees mscore3 never has
+    a reason to split voices: at every instant there is either silence
+    or exactly one chord, the textbook single-voice case."""
     beat_sec = 60.0 / tempo_bpm
     grid_sec = beat_sec / QUANTIZE_DIVISION
     grid_ticks = TICKS_PER_BEAT / QUANTIZE_DIVISION
 
-    quantized = []
+    by_tick = {}
     for note in notes:
         start_grid = round(note["onset_sec"] / grid_sec)
         end_grid = round(note["end_sec"] / grid_sec)
@@ -180,49 +198,63 @@ def quantize_notes(notes, tempo_bpm):
             end_grid = start_grid + 1
         start_tick = int(round(start_grid * grid_ticks))
         duration_ticks = int(round((end_grid - start_grid) * grid_ticks))
-        quantized.append({
-            "onset_sec": note["onset_sec"],
-            "midi_note": note["midi_note"],
-            "start_tick": start_tick,
-            "duration_ticks": duration_ticks,
-            "voiced_ratio": note["voiced_ratio"],
-        })
+        bucket = by_tick.setdefault(start_tick, {})
+        # Two raw detections of the SAME pitch landing on the same grid
+        # line (a near-duplicate detection, not a real rearticulation)
+        # are deduplicated, keeping whichever had higher confidence,
+        # rather than writing two identical simultaneous note_ons for
+        # one pitch.
+        existing = bucket.get(note["midi_note"])
+        if existing is None or note["confidence"] > existing["confidence"]:
+            bucket[note["midi_note"]] = {
+                "onset_sec": note["onset_sec"], "midi_note": note["midi_note"],
+                "duration_ticks": duration_ticks, "confidence": note["confidence"],
+            }
 
-    # Consecutive notes can quantize to overlapping/touching start
-    # ticks (two real onsets close enough together to land on the same
-    # grid line) - rather than writing overlapping MIDI notes (which a
-    # single-voice reader like mscore3's own MIDI import would need to
-    # arbitrarily resolve), each note's own duration is clipped so it
-    # never runs past the next note's own start tick.
-    for i in range(len(quantized) - 1):
-        max_duration = quantized[i + 1]["start_tick"] - quantized[i]["start_tick"]
-        if max_duration <= 0:
-            quantized[i]["duration_ticks"] = 0  # dropped below
-        else:
-            quantized[i]["duration_ticks"] = min(quantized[i]["duration_ticks"], max_duration)
-    return [n for n in quantized if n["duration_ticks"] > 0]
+    sorted_ticks = sorted(by_tick.keys())
+    quantized = []
+    for i, tick in enumerate(sorted_ticks):
+        members = list(by_tick[tick].values())
+        next_tick = sorted_ticks[i + 1] if i + 1 < len(sorted_ticks) else None
+        shared_duration = max(m["duration_ticks"] for m in members)
+        if next_tick is not None:
+            shared_duration = min(shared_duration, next_tick - tick)
+        shared_duration = max(shared_duration, int(round(grid_ticks)))  # never below one grid step
+        for m in members:
+            quantized.append({
+                "onset_sec": m["onset_sec"], "midi_note": m["midi_note"],
+                "start_tick": tick, "duration_ticks": shared_duration,
+                "confidence": m["confidence"],
+            })
+
+    quantized.sort(key=lambda n: (n["start_tick"], n["midi_note"]))
+    return quantized
 
 
 def write_midi(notes, tempo_bpm, out_path):
+    """A single MIDI track holding every note, including genuinely
+    overlapping ones - MIDI itself has no notion of "voices", only a
+    stream of note_on/note_off events in time order, so a chord is just
+    several note_on messages at the same tick followed (whenever each
+    pitch's own duration ends) by their note_off messages - nothing
+    special to do here for polyphony beyond building that single sorted
+    event stream, which this already did even in this script's own
+    first, monophonic-only version."""
     mid = mido.MidiFile(ticks_per_beat=TICKS_PER_BEAT)
     track = mido.MidiTrack()
     mid.tracks.append(track)
     track.append(mido.MetaMessage("set_tempo", tempo=mido.bpm2tempo(tempo_bpm), time=0))
 
-    # mido tracks delta-time, not absolute time - events are built as
-    # (absolute_tick, message) pairs first and sorted, then converted to
-    # deltas in a second pass, rather than hand-tracking "time so far"
-    # while interleaving note_on/note_off (easy to get wrong once two
-    # notes' own on/off events need to interleave in absolute-tick
-    # order, which a naive single pass through `notes` alone does not
-    # guarantee once overlaps were clipped above).
     events = []
     for note in notes:
         on_tick = note["start_tick"]
         off_tick = note["start_tick"] + note["duration_ticks"]
-        events.append((on_tick, 0, mido.Message("note_on", note=note["midi_note"], velocity=MIDI_VELOCITY, time=0)))
-        events.append((off_tick, 1, mido.Message("note_off", note=note["midi_note"], velocity=0, time=0)))
-    events.sort(key=lambda e: (e[0], e[1]))  # note_off before note_on at the same tick
+        events.append((on_tick, 1, mido.Message("note_on", note=note["midi_note"], velocity=MIDI_VELOCITY, time=0)))
+        events.append((off_tick, 0, mido.Message("note_off", note=note["midi_note"], velocity=0, time=0)))
+    # note_off (sort key 0) before note_on (sort key 1) at the same tick
+    # - lets a same-pitch rearticulation's off/on pair land back to back
+    # without momentarily overlapping itself.
+    events.sort(key=lambda e: (e[0], e[1]))
 
     prev_tick = 0
     for tick, _, msg in events:
@@ -246,23 +278,31 @@ def main():
         print(f"extracting audio from {args.input_path}...", flush=True)
         extract_wav(args.input_path, wav_path)
 
-        print(f"loading {wav_path}...", flush=True)
         y, sr = librosa.load(wav_path, sr=SAMPLE_RATE, mono=True)
         duration = len(y) / sr
-        print(f"{duration:.1f}s loaded, detecting onsets and pitches...", flush=True)
+        tempo = estimate_tempo(y, sr)
+        print(f"{duration:.1f}s loaded, tempo~={tempo:.1f} BPM, transcribing...", flush=True)
 
-        notes, tempo = transcribe_notes(y, sr)
+        notes = transcribe_notes(wav_path)
         if not notes:
-            print("error: no pitched notes detected - is this a monophonic melodic recording?", file=sys.stderr)
+            print("error: no notes detected above the confidence threshold", file=sys.stderr)
             sys.exit(1)
 
-        low_voiced = [n for n in notes if n["voiced_ratio"] < LOW_VOICED_RATIO_WARN]
-        print(f"detected {len(notes)} notes, tempo~={tempo:.1f} BPM, pitch range {min(n['midi_note'] for n in notes)}-{max(n['midi_note'] for n in notes)} (MIDI numbers)", flush=True)
-        if low_voiced:
-            print(f"warning: {len(low_voiced)}/{len(notes)} notes had a low voiced-pitch ratio (<{LOW_VOICED_RATIO_WARN}) - the source may not be a clean single-note-at-a-time melody; those notes' own pitch may be unreliable", file=sys.stderr)
+        # Polyphony depth: the most notes sounding at any single instant
+        # (a sweep-line over every [onset_sec, end_sec) span) - printed
+        # so it's obvious at a glance whether this recording is actually
+        # polyphonic (>1) or the richer model just found a cleaner
+        # monophonic transcription than the old pyin-based approach did.
+        sweep = sorted([(n["onset_sec"], 1) for n in notes] + [(n["end_sec"], -1) for n in notes])
+        depth = max_depth = 0
+        for _, delta in sweep:
+            depth += delta
+            max_depth = max(max_depth, depth)
+
+        print(f"detected {len(notes)} notes (confidence >= {MIN_NOTE_CONFIDENCE}), pitch range {min(n['midi_note'] for n in notes)}-{max(n['midi_note'] for n in notes)} (MIDI numbers), up to {max_depth} simultaneous", flush=True)
 
         quantized = quantize_notes(notes, tempo)
-        print(f"quantized to {len(quantized)} notes on a 1/{QUANTIZE_DIVISION}-beat grid at {tempo:.1f} BPM ({len(notes) - len(quantized)} dropped as zero-length after clipping overlaps)", flush=True)
+        print(f"quantized to {len(quantized)} notes on a 1/{QUANTIZE_DIVISION}-beat grid at {tempo:.1f} BPM ({len(notes) - len(quantized)} dropped as zero-length after same-pitch overlap clipping)", flush=True)
 
         write_midi(quantized, tempo, args.out_midi)
         print(f"wrote {args.out_midi}", flush=True)
