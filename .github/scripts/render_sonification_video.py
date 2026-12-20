@@ -113,6 +113,7 @@ import bisect
 import glob
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -145,6 +146,35 @@ def load_media_json(path):
     False rather than assuming a plain json.load() will work."""
     with open(path, "r", encoding="utf-8") as f:
         return json.loads(f.read(), strict=False)
+
+
+def parse_svg_page_size(svg_xml_str):
+    """The declared pixel width/height of mscore3's own --score-media
+    SVG for one page (the <svg width="...px" height="...px" ...> tag) -
+    the coordinate space sposXML/mposXML's own x/y/sx/sy values (after
+    dividing by 10, see to_px() below) are actually expressed in, which
+    is NOT the same coordinate space as that same page's "-o out.png"
+    pixel dimensions (confirmed directly: a real page export here came
+    back as 2976.38x4209.45 SVG units vs 2480x3508 PNG pixels for the
+    very same page - a ~1.2x ratio, i.e. mscore3 rendering the SVG at a
+    different internal DPI, 360, than the PNG export's own default,
+    300). Scaling spos/mpos positions against the PNG's own pixel
+    dimensions instead of this SVG-declared size - this script's own
+    first version did, inherited from the uploaded prototype's
+    gen_frames2.py, and never caught because its one sample file never
+    exercised the mismatch visibly - inflates every y position by that
+    same ~1.2x: harmless by itself (a uniform rescale), but band_for()
+    below sizes a system's own highlighted band from the gap between
+    that system's y and the NEXT system's y, so the same 1.2x inflation
+    makes every band taller than the real on-page gap between systems -
+    just enough, confirmed against a real sparser export (fewer,
+    wider-spaced systems after Sonification Hour Interval dropped the
+    measure count - viewport2D.pde), to visibly overrun into the next
+    system's own staff rather than stopping at this one's."""
+    m = re.search(r'<svg[^>]*\bwidth="([\d.]+)px"[^>]*\bheight="([\d.]+)px"', svg_xml_str)
+    if not m:
+        return None
+    return float(m.group(1)), float(m.group(2))
 
 
 def parse_elements(xml_str):
@@ -256,12 +286,19 @@ def main():
     n_pages = len(page_paths)
     print(f"decoding {n_pages} pages from {args.page_png_glob}...", flush=True)
 
-    # Page size comes from the first page image's own real pixel
-    # dimensions, not from media.json's own "svgs" width/height text -
-    # this script's own module docstring explains why page images are
-    # sourced from the direct "-o out.png" export rather than
-    # media.json's own (page-0-corrupted) "pngs" array; the "svgs"
-    # dimensions aren't needed once the real page images are in hand.
+    # The displayed panel's own size (and the aspect ratio used to
+    # derive it) comes from the first page image's own real pixel
+    # dimensions - page images are sourced from the direct "-o out.png"
+    # export rather than media.json's own (page-0-corrupted) "pngs"
+    # array, see this module's own docstring - but spos/mpos's own x/y
+    # positions must NOT be scaled against these same PNG pixel
+    # dimensions (this script's own first version did, inherited from
+    # the uploaded prototype): see parse_svg_page_size()'s own docstring
+    # for why that silently inflates every position by a wrong, fixed
+    # ratio. They're scaled against the SVG's own declared page size
+    # instead (same media.json, "svgs" - read only for this text header,
+    # never for the page raster the rest of this module's docstring
+    # already explains why to avoid).
     first_page_raw = cv2.imread(page_paths[0], cv2.IMREAD_UNCHANGED)
     if first_page_raw is None:
         print(f"error: could not decode {page_paths[0]}", file=sys.stderr)
@@ -273,8 +310,11 @@ def main():
         score_h += 1
     print(f"page size: {svg_w0}x{svg_h0} -> score panel {TARGET_W}x{score_h}", flush=True)
 
-    sx_scale = TARGET_W / svg_w0
-    sy_scale = score_h / svg_h0
+    svg_page_w, svg_page_h = parse_svg_page_size(base64.b64decode(d["svgs"][0]).decode("utf-8", errors="replace"))
+    print(f"svg page size (spos/mpos coordinate space): {svg_page_w}x{svg_page_h}", flush=True)
+
+    sx_scale = TARGET_W / svg_page_w
+    sy_scale = score_h / svg_page_h
 
     def to_px(e):
         return (e["x"] / 10.0) * sx_scale, (e["y"] / 10.0) * sy_scale
