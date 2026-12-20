@@ -100,16 +100,95 @@ MIDI_VELOCITY = 80
 # basic-pitch's own per-note confidence (its own "amplitude" field,
 # roughly the average activation of its own posteriorgram over the
 # note's own span) below which a detected note is dropped before
-# quantization - not an error, just noise suppression. basic-pitch is
-# known to sometimes pick up a strong harmonic overtone as its own
-# separate, lower-confidence "note" on top of the real fundamental -
-# this threshold trims the weakest tail of those without requiring a
-# monophonic assumption the way LOW_VOICED_RATIO_WARN (this script's
-# own first version) did. Picked conservatively (basic-pitch's own
-# model.predict() already applies its own stricter internal onset/frame
-# thresholds before returning note_events at all - this is an extra,
-# gentle pass on top, not the only filter).
-MIN_NOTE_CONFIDENCE = 0.35
+# quantization - not an error, just noise suppression. Raised from this
+# script's own first-cut value (0.35) after measuring the actual
+# confidence spread on a real piano sample: it's a smooth, unimodal
+# distribution with no natural gap to threshold on (median ~0.46, max
+# only ~0.77 - even the "good" detections aren't highly confident), so
+# this alone was never going to cleanly separate real notes from noise;
+# suppress_harmonic_overtones() below targets the much larger, more
+# specific source of clutter directly. This threshold is just a gentle
+# backstop for the weakest tail left after that.
+MIN_NOTE_CONFIDENCE = 0.45
+
+# Intervals (in semitones) a note can sit above another note and still
+# plausibly BE that note's own harmonic overtone rather than an
+# independent pitch - the acoustic overtone series above a fundamental
+# f: 2f (+12, octave), 3f (+19, octave+fifth), 4f (+24, two octaves),
+# 5f (+28, two octaves + major third), 6f (+31, two octaves + fifth). A
+# bare fifth or third (+7, +4, with no octave) is deliberately left out
+# - those are extremely common as genuinely PLAYED intervals on a piano
+# (a fifth or third struck as its own two-note interval), so including
+# them would risk suppressing real music, not just noise; the octave-
+# anchored intervals above are a much more specific harmonic-series
+# signature.
+HARMONIC_OVERTONE_INTERVALS = {12, 19, 24, 28, 31}
+
+# How much weaker (as a fraction of the lower note's own confidence) an
+# upper note at a harmonic interval must be before it's treated as that
+# note's own overtone rather than a real, independently struck note.
+# Deliberately NOT "any weaker at all": on piano, playing two notes an
+# octave apart together (a very common voicing - bass octaves,
+# octave-doubled melody lines) is completely ordinary, and both notes
+# of a genuinely played octave are typically struck with comparable
+# force and so land at comparable confidence; it's specifically a
+# LARGE, lopsided confidence gap - the overtone is a faint shadow of
+# the real note, not a second note of its own - that marks it as bleed
+# rather than an intentional doubling.
+HARMONIC_OVERTONE_CONFIDENCE_RATIO = 0.6
+
+# How close (seconds) a candidate overtone's own onset must land to the
+# fundamental's own onset to be suppressed. A genuine overtone rings out
+# starting at the exact same instant the fundamental is struck (it's
+# the same physical string); a real second note that merely happens to
+# land at a harmonic-series interval from an earlier note, but attacks
+# noticeably later, is almost certainly its own deliberate attack, not
+# decay noise, and is left alone.
+HARMONIC_OVERTONE_ONSET_TOLERANCE_SEC = 0.06
+
+
+def suppress_harmonic_overtones(notes):
+    """Drops notes that look like a harmonic overtone of another,
+    stronger, simultaneous note rather than an independently played
+    pitch - see HARMONIC_OVERTONE_INTERVALS/_CONFIDENCE_RATIO/
+    _ONSET_TOLERANCE_SEC above for exactly what qualifies.
+
+    This exists because basic-pitch's own model, run on a real acoustic
+    recording (as opposed to a clean synthesized/MIDI-rendered one),
+    measurably picks up a note's own natural overtones as separate note
+    events: checked directly on the first real sample, 61% of its own
+    772 raw detections were an overlapping, weaker note sitting at one
+    of these harmonic-series intervals above some other, stronger note
+    - consistent with overtone bleed, not a performance that's
+    genuinely two-thirds harmony. Left unfiltered, this is what made an
+    early rendered score look implausibly dense and cluttered rather
+    than reflecting what was actually played."""
+    notes = sorted(notes, key=lambda n: n["onset_sec"])
+    dropped = set()
+    for i, a in enumerate(notes):
+        if i in dropped:
+            continue
+        for j in range(i + 1, len(notes)):
+            b = notes[j]
+            if b["onset_sec"] > a["onset_sec"] + HARMONIC_OVERTONE_ONSET_TOLERANCE_SEC:
+                break  # notes are onset-sorted - nothing further out can still be within tolerance
+            if j in dropped:
+                continue
+            if abs(b["onset_sec"] - a["onset_sec"]) > HARMONIC_OVERTONE_ONSET_TOLERANCE_SEC:
+                continue
+            interval = b["midi_note"] - a["midi_note"]
+            if interval < 0:
+                lower, upper, lower_idx, upper_idx = b, a, j, i
+                interval = -interval
+            else:
+                lower, upper, lower_idx, upper_idx = a, b, i, j
+            if interval not in HARMONIC_OVERTONE_INTERVALS:
+                continue
+            if upper["confidence"] < lower["confidence"] * HARMONIC_OVERTONE_CONFIDENCE_RATIO:
+                dropped.add(upper_idx)
+                if upper_idx == i:
+                    break  # a itself was just dropped - nothing left to compare it against
+    return [n for i, n in enumerate(notes) if i not in dropped]
 
 
 def extract_wav(input_path, out_wav):
@@ -283,9 +362,14 @@ def main():
         tempo = estimate_tempo(y, sr)
         print(f"{duration:.1f}s loaded, tempo~={tempo:.1f} BPM, transcribing...", flush=True)
 
-        notes = transcribe_notes(wav_path)
-        if not notes:
+        raw_notes = transcribe_notes(wav_path)
+        if not raw_notes:
             print("error: no notes detected above the confidence threshold", file=sys.stderr)
+            sys.exit(1)
+        notes = suppress_harmonic_overtones(raw_notes)
+        print(f"detected {len(raw_notes)} raw notes (confidence >= {MIN_NOTE_CONFIDENCE}), suppressed {len(raw_notes) - len(notes)} as likely harmonic overtones -> {len(notes)} notes", flush=True)
+        if not notes:
+            print("error: every detected note was suppressed as a harmonic overtone - nothing left to transcribe", file=sys.stderr)
             sys.exit(1)
 
         # Polyphony depth: the most notes sounding at any single instant
@@ -299,7 +383,7 @@ def main():
             depth += delta
             max_depth = max(max_depth, depth)
 
-        print(f"detected {len(notes)} notes (confidence >= {MIN_NOTE_CONFIDENCE}), pitch range {min(n['midi_note'] for n in notes)}-{max(n['midi_note'] for n in notes)} (MIDI numbers), up to {max_depth} simultaneous", flush=True)
+        print(f"pitch range {min(n['midi_note'] for n in notes)}-{max(n['midi_note'] for n in notes)} (MIDI numbers), up to {max_depth} simultaneous after overtone suppression", flush=True)
 
         quantized = quantize_notes(notes, tempo)
         print(f"quantized to {len(quantized)} notes on a 1/{QUANTIZE_DIVISION}-beat grid at {tempo:.1f} BPM ({len(notes) - len(quantized)} dropped as zero-length after same-pitch overlap clipping)", flush=True)
