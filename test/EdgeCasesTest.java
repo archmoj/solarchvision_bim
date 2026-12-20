@@ -182,43 +182,85 @@ class EdgeCasesTest {
   // ===== Cross-category RectSelect while the active category changes =====
 
   @Test
-  void rectSelect_withModel1DCategoryActive_throwsNPE_unlessAFrameWasAlreadyDrawn () {
+  void rectSelect_withModel1DCategoryActive_noLongerThrowsNPE_evenWithoutAFrameEverBeingDrawn () {
+    // Same camera setup SelectRectTest.java's own @BeforeEach already
+    // establishes as the known-good baseline for calculate_Perspective_
+    // Internally()-based selection math (projectionTypeIndex/scale/
+    // overallScale included - without them the projected corners both
+    // collapse toward the origin and nothing is ever inside the rect).
+    app.WIN3D.projectionTypeIndex = 1; // perspective
+    app.WIN3D.scale = 1;
     app.WIN3D.cameraFieldOfView = (float) Math.toRadians(60);
     app.WIN3D.rotationX = 0;
     app.WIN3D.rotationZ = 0;
     app.WIN3D.cameraX = 0;
     app.WIN3D.cameraY = 0;
     app.WIN3D.cameraZ = 10;
+    app.overallScale = 1;
 
     app.runScriptLine("Tree1 m:1 seed:1 degree:3 x:0 y:0 z:0 h:5 r:0.2 tilt:20 twist:30 ratio:0.7 base:0.3 trunk:0.3 leaf:0.3");
     assertNull(app.allModel1Ds.Faces, "setup check: Model1Ds.Faces/Vertices are a render-time cache, built only inside draw(int), never at creation time");
 
-    float[] p1 = app.WIN3D.calculate_Perspective_Internally(-5, -5, 0);
-    float[] p2 = app.WIN3D.calculate_Perspective_Internally(5, 5, 0);
+    // isInside() (globalFunctions.pde) requires its two corners already
+    // sorted (x1<x2, y1<y2) - RectSelect's own real mouse-drag path gets
+    // that for free from normalizeClickRegion() (mouseReleased.pde)
+    // before the command string is ever built. Screen Y is flipped
+    // relative to world Y, so projecting world (-5,-5,0)/(5,5,0)
+    // directly would NOT come out pre-sorted on Y - min()/max() here do
+    // the same sorting normalizeClickRegion() would have done.
+    float[] projA = app.WIN3D.calculate_Perspective_Internally(-5, -5, 0);
+    float[] projB = app.WIN3D.calculate_Perspective_Internally(5, 5, 0);
+    float[] p1 = {Math.min(projA[0], projB[0]), Math.min(projA[1], projB[1])};
+    float[] p2 = {Math.max(projA[0], projB[0]), Math.max(projA[1], projB[1])};
 
     app.runScriptLine("Select nothing");
     app.runScriptLine("Select model1ds");
+    app.mouseButton = app.LEFT; // window mode - RectSelect's own real mouse-drag path never passes mode:, so this is set directly, same convention SelectRectTest.java already uses
 
-    // KNOWN BUG: RectSelect against the MODEL1D category crashes with an
-    // NPE here, because its own selectRect() branch (select3D.pde)
-    // unconditionally reads allModel1Ds.Faces/Vertices without checking
-    // whether a frame has ever actually been drawn since the Model1D
-    // was created. In the live interactive app this never surfaces,
-    // because draw() runs every single frame before any mouse-driven
-    // RectSelect could happen - but it IS a real, reachable crash from
-    // any headless/scripted context (a .svs script, or USER=AUTO
-    // RUN=script.svs) that creates a Tree1 and rect-selects it in the
-    // same breath, with no frame drawn in between.
-    assertThrows(NullPointerException.class, () -> {
-      app.runScriptLine(String.format(java.util.Locale.ROOT, "RectSelect x1:%f y1:%f x2:%f y2:%f", p1[0], p1[1], p2[0], p2[1]));
-    });
-
-    // Confirmed workaround/root cause: calling the class's own draw() once
-    // (its render-time cache build, safely callable without a live PGraphics
-    // surface) first makes the identical RectSelect succeed.
-    app.allModel1Ds.draw(0);
+    // Was a real, confirmed bug, not a hypothetical: RectSelect against
+    // the MODEL1D category used to crash with an NPE here, because its
+    // own selectRect() branch (select3D.pde) unconditionally read
+    // allModel1Ds.Faces/Vertices without checking whether a frame had
+    // ever actually been drawn since the Model1D was created. In the
+    // live interactive app this never surfaced, because draw() runs
+    // every single frame before any mouse-driven RectSelect could
+    // happen - but it was a real, reachable crash from any headless/
+    // scripted context (a .svs script, or USER=AUTO RUN=script.svs)
+    // that creates a Tree1 and rect-selects it in the same breath, with
+    // no frame drawn in between. Fixed by lazily building the cache
+    // (allModel1Ds.draw(0), the same render-time cache build a normal
+    // frame would trigger anyway) the first time selectRect()'s/
+    // selectBox()'s own MODEL1D branch finds it still null, so this now
+    // behaves exactly like the always-rendered-first interactive path.
     assertDoesNotThrow(() -> {
       app.runScriptLine(String.format(java.util.Locale.ROOT, "RectSelect x1:%f y1:%f x2:%f y2:%f", p1[0], p1[1], p2[0], p2[1]));
     });
+
+    assertNotNull(app.allModel1Ds.Faces, "the fix's own lazy build should have populated the cache as a side effect");
+    assertArrayEquals(new int[]{0}, app.Select3D.model1DSelection,
+        "and the tree - squarely inside the rectangle - is actually selected, not just silently skipped");
+  }
+
+  // ===== Same bug, BoxSelect's own identical MODEL1D branch =====
+
+  @Test
+  void boxSelect_withModel1DCategoryActive_noLongerThrowsNPE_evenWithoutAFrameEverBeingDrawn () {
+    app.runScriptLine("Tree1 m:1 seed:1 degree:3 x:0 y:0 z:0 h:5 r:0.2 tilt:20 twist:30 ratio:0.7 base:0.3 trunk:0.3 leaf:0.3");
+    assertNull(app.allModel1Ds.Faces, "setup check: same never-rendered state as the RectSelect test above");
+
+    app.runScriptLine("Select nothing");
+    app.runScriptLine("Select model1ds");
+    app.mouseButton = app.LEFT; // window mode, same reasoning as the RectSelect test above
+
+    // BoxSelect's own MODEL1D branch (select3D.pde) reads
+    // allModel1Ds.Faces/Vertices the exact same unguarded way
+    // selectRect()'s does - same root cause, same fix, same lazy build.
+    assertDoesNotThrow(() -> {
+      app.runScriptLine("BoxSelect x1=-5 y1=-5 z1=-5 x2=5 y2=5 z2=5");
+    });
+
+    assertNotNull(app.allModel1Ds.Faces, "the fix's own lazy build should have populated the cache as a side effect");
+    assertArrayEquals(new int[]{0}, app.Select3D.model1DSelection,
+        "and the tree - squarely inside the box - is actually selected, not just silently skipped");
   }
 }

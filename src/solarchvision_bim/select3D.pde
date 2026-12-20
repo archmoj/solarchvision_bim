@@ -1647,6 +1647,19 @@ class Select3D {
 
     if (currentObjectCategory == ObjectCategory.MODEL1D) {
 
+      // allModel1Ds.Faces/Vertices (model1Ds.pde) are populated only
+      // inside Model1Ds.draw(int), a render-time cache build - never at
+      // object creation. In the live interactive app this never
+      // surfaces, since draw() always runs at least once every frame
+      // before any mouse-driven RectSelect could happen, but it was a
+      // real, reachable NullPointerException from any headless/scripted
+      // context (a .svs script, USER=AUTO RUN=script.svs, or a JUnit
+      // test) that creates a Model1D and RectSelects it in this category
+      // without an intervening frame. Lazily building the cache here,
+      // the same way the next normal frame would, makes this path
+      // behave identically to the always-rendered-first interactive one.
+      if (allModel1Ds.Faces == null) allModel1Ds.draw(0);
+
       for (int OBJ_ID = 0; OBJ_ID < allModel1Ds.Faces.length; OBJ_ID++) {
 
         int break_loops = 0;
@@ -2090,6 +2103,11 @@ class Select3D {
 
 
     if (currentObjectCategory == ObjectCategory.MODEL1D) {
+
+      // Same lazy-build guard as selectRect()'s own MODEL1D branch above
+      // (see its comment) - allModel1Ds.Faces/Vertices are only ever
+      // populated inside Model1Ds.draw(int), never at creation.
+      if (allModel1Ds.Faces == null) allModel1Ds.draw(0);
 
       for (int OBJ_ID = 0; OBJ_ID < allModel1Ds.Faces.length; OBJ_ID++) {
 
