@@ -1,4 +1,4 @@
-name: NAEFS Sonification Videos (solarchvision_bim)
+name: Sonification Exports & Videos (solarchvision_bim)
 
 # Turns "Export Sonification > Well-Tempered Variations" (command/
 # commands.json) into narrated .mp4s, one per city per sonification
