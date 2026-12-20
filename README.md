@@ -873,37 +873,41 @@ Seven modes are available, picked per export, and cyclable on the piano-roll pan
 
 <table align="center">
 <tr>
-<td width="25%">
+<td width="50%">
   <img src="test/image/baseline/sonification_piano_roll_absolute.png" width="100%" alt="Layout 9's piano-roll panel in absolute mode: a vertical C0-C8 keyboard with a melodic contour tracing a year's worth of temperature data on one shared scale">
   <p align="center"><sub>Absolute mode (<code>sonification_piano_roll_absolute</code>).</sub></p>
 </td>
-<td width="25%">
+<td width="50%">
   <img src="test/image/baseline/sonification_piano_roll_normalized.png" width="100%" alt="The same panel in normalized mode: each of the five reference statistics confined to its own fixed octave lane, hour by hour">
   <p align="center"><sub>Normalized mode (<code>sonification_piano_roll_normalized</code>).</sub></p>
 </td>
-<td width="25%">
+</tr>
+<tr>
+<td width="50%">
   <img src="test/image/baseline/sonification_piano_roll_overlaid.png" width="100%" alt="The same panel in overlaid mode: the absolute and normalized melodies drawn together, a filled dot and line for the absolute reading and a hollow ring and thinner line for the normalized reading at every step">
   <p align="center"><sub>Overlaid mode (<code>sonification_piano_roll_overlaid</code>).</sub></p>
 </td>
-<td width="25%">
+<td width="50%">
   <img src="test/image/baseline/sonification_piano_roll_overlapped.png" width="100%" alt="The same panel in overlapped mode: the same filled-dot and hollow-ring pairing as overlaid, but swept across a narrower, asymmetric four-step shape built only from the three middle reference statistics">
   <p align="center"><sub>Overlapped mode (<code>sonification_piano_roll_overlapped</code>).</sub></p>
 </td>
 </tr>
 <tr>
-<td width="25%">
+<td width="50%">
   <img src="test/image/baseline/sonification_piano_roll_chord.png" width="100%" alt="The same panel in chord mode: just the three middle reference statistics, stacked at a single x position each hour instead of swept, forming a row of vertical posts">
   <p align="center"><sub>Chord mode (<code>sonification_piano_roll_chord</code>).</sub></p>
 </td>
-<td width="25%">
+<td width="50%">
   <img src="test/image/baseline/sonification_piano_roll_chord3.png" width="100%" alt="The same panel in chord3 mode: the same three middle reference statistics as chord mode, but placed on the shared scale instead of fixed per-lane octaves, so the whole chord rides up and down with the season">
   <p align="center"><sub>Chord3 mode (<code>sonification_piano_roll_chord3</code>).</sub></p>
 </td>
-<td width="25%">
+</tr>
+<tr>
+<td width="50%">
   <img src="test/image/baseline/sonification_piano_roll_chord5.png" width="100%" alt="The same panel in chord5 mode: the same shared-scale chord idea as chord3, but over all five reference statistics including Min and Max">
   <p align="center"><sub>Chord5 mode (<code>sonification_piano_roll_chord5</code>).</sub></p>
 </td>
-<td width="25%"></td>
+<td width="50%"></td>
 </tr>
 </table>
 
@@ -918,7 +922,7 @@ All three files' own names carry a `_from_<first day>` stamp (e.g. `_from_Januar
 A GitHub Actions workflow (`.github/scripts/render_sonification_video.py`) can turn one mode's own `.mid`/`.musicxml`/`.png` trio into a single finished, social-media-ready vertical video—audio rendered from the `.mid` through a soundfont, the score's pages turned in sync with it, and the `.png` header animated as a scrolling chart with a playhead tracking the current note—captioned with the score's own title and credit line:
 
 <p align="center">
-  <img src="docs/images/sonification_rendered_example.png" width="360" alt="A single frame from a rendered sonification video: a scrolling Surface Air Temperature chart with a green playhead, the title 'Toronto Surface Air Temperature Climate Patterns' and composer credit, and the animated score beneath it with a red cursor on the currently sounding chord">
+  <img src="docs/images/sonification_rendered_example.png" width="700" alt="A single frame from a rendered sonification video: a scrolling Surface Air Temperature chart with a green playhead, the title 'Toronto Surface Air Temperature Climate Patterns' and composer credit, and the animated score beneath it with a red cursor on the currently sounding chord">
 </p>
 
 <p align="center"><sub>One frame from a rendered Chord mode export, posted as an Instagram Reel—not a reproducible test baseline like the panels above, just an example of what the finished pipeline actually produces.</sub></p>
