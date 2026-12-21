@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""Tests for transcribe_performance_audio.py - added after a real,
+confirmed correctness bug (estimate_tempo(), which ran librosa's own
+beat-tracker on the raw audio waveform, misjudged a mechanically regular
+60 BPM source as 95.7 BPM, which fed directly into quantize_notes()'s
+own grid size and corrupted even basic-pitch's own near-perfect raw
+detections - 93-96% correct before quantization - down to as little as
+19% correct after). That bug was only caught because a KNOWN ground-
+truth MIDI (this repo's own climate-sonification export, which is
+generated FROM a score rather than performed, so every "correct" note
+is known exactly) was fed back through the transcription pipeline and
+compared against its own source - a real piano recording has no such
+ground truth to check against, so a similar bug there would be
+invisible. These tests exist so the next change to this area has
+something to fail against instead of relying on eyeballing a rendered
+score again.
+
+Two tiers, deliberately kept in one file rather than split by speed,
+since this repo has no existing pytest/unittest convention to fit
+either style into (see the other plain, assert-based scripts in this
+same directory and in scripts/ at the repo root) - this follows that
+same plain style rather than introducing a new test framework
+dependency for one file:
+
+  - FAST, pure-Python unit tests (no audio, no ML model, no mscore3) for
+    estimate_onset_grid() and quantize_notes() against small, synthetic,
+    hand-built note lists - always run, in well under a second total.
+
+  - One SLOWER integration test that round-trips a real, bundled ground-
+    truth MIDI (testdata/climate_sonification_ground_truth.mid - the
+    actual file this bug was found and fixed against, trimmed from this
+    repo's own sonification-export pipeline's "Absolute" mode, chosen
+    specifically because it is monophonic, has an exactly known tempo
+    (60 BPM) and note grid (0.125s), and - unlike a real performance -
+    has no timing or pitch ambiguity at all: every "correct" answer is
+    exactly known) through mscore3 (to render it to audio) and this
+    script's own transcribe_notes()/basic-pitch, then checks the
+    transcribed result against the known original. Skipped (not failed)
+    if mscore3 or basic-pitch aren't available in this environment,
+    since CI/dev machines that only touch the quantization logic itself
+    shouldn't need either installed just to run the fast tests above.
+
+Usage:
+  python3 -I test_transcribe_performance_audio.py [--skip-integration]
+
+Exits 0 if every test (that ran) passed, 1 otherwise. --skip-integration
+runs only the fast unit tests (useful for a quick check while iterating
+on quantize_notes()/estimate_onset_grid() themselves, without paying
+basic-pitch's own model-load cost).
+"""
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import transcribe_performance_audio as tpa
+
+THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonification_ground_truth.mid")
+
+FAILURES = []
+
+
+def check(label, condition, detail=""):
+    status = "ok" if condition else "FAIL"
+    print(f"  [{status}] {label}" + (f" - {detail}" if detail and not condition else ""))
+    if not condition:
+        FAILURES.append(label)
+
+
+# --- Fast unit tests ---------------------------------------------------
+
+def test_estimate_onset_grid_recovers_regular_grid():
+    print("estimate_onset_grid: regular, noise-free onsets")
+    # 200 onsets exactly 0.125s apart (the climate-sonification bug's
+    # own real grid size) - the simplest possible case.
+    onsets = [i * 0.125 for i in range(200)]
+    grid = tpa.estimate_onset_grid(onsets)
+    check("recovers 0.125s within 1%", abs(grid - 0.125) < 0.00125, f"got {grid:.5f}")
+
+
+def test_estimate_onset_grid_tolerates_jitter():
+    print("estimate_onset_grid: regular onsets with realistic detector jitter")
+    import random
+    random.seed(0)
+    # +/-15ms jitter - roughly basic-pitch's own observed onset-timing
+    # noise on clean material (confirmed directly: ~10-20ms residual at
+    # the correct grid on the bundled ground-truth fixture).
+    onsets = [i * 0.125 + random.uniform(-0.015, 0.015) for i in range(200)]
+    grid = tpa.estimate_onset_grid(onsets)
+    check("still recovers ~0.125s despite jitter", abs(grid - 0.125) < 0.01, f"got {grid:.5f}")
+
+
+def test_estimate_onset_grid_does_not_pick_a_coarser_multiple():
+    print("estimate_onset_grid: must not land on 2x/3x the real grid (the original bug's own failure mode)")
+    onsets = [i * 0.125 for i in range(200)]
+    grid = tpa.estimate_onset_grid(onsets)
+    check("not ~0.25s (2x too coarse)", abs(grid - 0.25) > 0.02, f"got {grid:.5f}")
+    check("not ~0.375s (3x too coarse)", abs(grid - 0.375) > 0.02, f"got {grid:.5f}")
+
+
+def test_estimate_onset_grid_prefers_coarsest_acceptable_candidate():
+    print("estimate_onset_grid: must not land on 1/2 or 1/3 of the real grid either (Occam's-razor check)")
+    onsets = [i * 0.125 for i in range(200)]
+    grid = tpa.estimate_onset_grid(onsets)
+    check("not ~0.0625s (1/2 too fine)", abs(grid - 0.0625) > 0.01, f"got {grid:.5f}")
+    check("not ~0.0417s (1/3 too fine)", abs(grid - 0.0417) > 0.01, f"got {grid:.5f}")
+
+
+def test_estimate_onset_grid_handles_real_piano_density():
+    print("estimate_onset_grid: sparser, real-recording-like spacing (~172 BPM eighth notes)")
+    onsets = [i * 0.1744 for i in range(100)]
+    grid = tpa.estimate_onset_grid(onsets)
+    check("recovers ~0.1744s within 5%", abs(grid - 0.1744) < 0.1744 * 0.05, f"got {grid:.5f}")
+
+
+def test_estimate_onset_grid_degenerate_inputs():
+    print("estimate_onset_grid: degenerate inputs don't crash")
+    check("empty list returns a positive fallback", tpa.estimate_onset_grid([]) > 0)
+    check("single onset returns a positive fallback", tpa.estimate_onset_grid([1.23]) > 0)
+    check("all-identical onsets returns a positive fallback", tpa.estimate_onset_grid([1.0, 1.0, 1.0]) > 0)
+
+
+def _note(onset_sec, end_sec, midi_note, confidence=0.9):
+    return {"onset_sec": onset_sec, "end_sec": end_sec, "midi_note": midi_note, "confidence": confidence}
+
+
+def test_quantize_notes_snaps_to_grid():
+    print("quantize_notes: snaps onsets to the given grid")
+    grid_sec = 0.125
+    notes = [_note(0.0, 0.1, 60), _note(0.124, 0.22, 62), _note(0.251, 0.37, 64)]
+    quantized = tpa.quantize_notes(notes, grid_sec)
+    ticks = sorted(n["start_tick"] for n in quantized)
+    grid_ticks = tpa.TICKS_PER_BEAT / tpa.NOTATED_STEPS_PER_BEAT
+    expected = [0, round(grid_ticks), round(2 * grid_ticks)]
+    check("3 distinct quantized start ticks", len(ticks) == 3, f"got {ticks}")
+    check("ticks land on successive grid steps", ticks == expected, f"got {ticks}, expected {expected}")
+
+
+def test_quantize_notes_groups_simultaneous_notes_into_one_chord_event():
+    print("quantize_notes: same-tick notes share one duration (mscore3 single-voice chord requirement)")
+    grid_sec = 0.125
+    # Two notes landing on the same grid line with DIFFERENT raw
+    # durations - must come back sharing one duration (see
+    # quantize_notes()'s own docstring for why: mscore3 only draws a
+    # clean chord when start AND duration both match).
+    notes = [_note(0.0, 0.1, 60), _note(0.01, 0.3, 64)]
+    quantized = tpa.quantize_notes(notes, grid_sec)
+    same_tick = [n for n in quantized if n["start_tick"] == 0]
+    check("both notes land on tick 0", len(same_tick) == 2, f"got {len(quantized)} notes at tick 0")
+    durations = {n["duration_ticks"] for n in same_tick}
+    check("both share exactly one duration", len(durations) == 1, f"got durations {durations}")
+
+
+def test_quantize_notes_dedupes_same_pitch_same_tick():
+    print("quantize_notes: two detections of the same pitch at the same tick keep only the higher-confidence one")
+    grid_sec = 0.125
+    notes = [_note(0.0, 0.1, 60, confidence=0.5), _note(0.005, 0.12, 60, confidence=0.9)]
+    quantized = tpa.quantize_notes(notes, grid_sec)
+    check("exactly one note written", len(quantized) == 1, f"got {len(quantized)}")
+    if quantized:
+        check("kept the higher-confidence detection", quantized[0]["confidence"] == 0.9)
+
+
+def run_fast_tests():
+    print("=== fast unit tests ===")
+    test_estimate_onset_grid_recovers_regular_grid()
+    test_estimate_onset_grid_tolerates_jitter()
+    test_estimate_onset_grid_does_not_pick_a_coarser_multiple()
+    test_estimate_onset_grid_prefers_coarsest_acceptable_candidate()
+    test_estimate_onset_grid_handles_real_piano_density()
+    test_estimate_onset_grid_degenerate_inputs()
+    test_quantize_notes_snaps_to_grid()
+    test_quantize_notes_groups_simultaneous_notes_into_one_chord_event()
+    test_quantize_notes_dedupes_same_pitch_same_tick()
+
+
+# --- Slower integration test --------------------------------------------
+
+def _tool_available(name):
+    return shutil.which(name) is not None
+
+
+def _run_mscore3(args):
+    # mscore3 needs a display even for headless file conversion; this
+    # sandbox (and, per the repo's other scripts, CI) has no real one,
+    # so every other invocation of mscore3 in this repo goes through
+    # xvfb-run with LIBGL_ALWAYS_SOFTWARE=1 - do the same here rather
+    # than assuming a display is present.
+    env = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1")
+    if _tool_available("xvfb-run"):
+        cmd = ["xvfb-run", "--auto-servernum", "mscore3"] + args
+    else:
+        cmd = ["mscore3"] + args
+    subprocess.run(cmd, check=True, capture_output=True, env=env)
+
+
+def _basic_pitch_available():
+    try:
+        import basic_pitch.inference  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+def _load_midi_notes_seconds(path):
+    import mido
+    mid = mido.MidiFile(path)
+    tpb = mid.ticks_per_beat
+    tempo = 500000
+    raw = []
+    for track in mid.tracks:
+        t = 0
+        for msg in track:
+            t += msg.time
+            if msg.type == "set_tempo":
+                tempo = msg.tempo
+            if msg.type == "note_on" and msg.velocity > 0:
+                raw.append((t, msg.note))
+    sec_per_tick = tempo / 1_000_000 / tpb
+    return sorted((t * sec_per_tick, p) for t, p in raw)
+
+
+def test_round_trip_against_known_ground_truth():
+    print("=== integration test: round-trip the bundled ground-truth MIDI through the real pipeline ===")
+    if not os.path.exists(GROUND_TRUTH_MIDI):
+        print(f"  SKIPPED - fixture not found: {GROUND_TRUTH_MIDI}")
+        return
+    if not _tool_available("mscore3"):
+        print("  SKIPPED - mscore3 not available (needed to render the ground-truth MIDI to audio)")
+        return
+    if not _basic_pitch_available():
+        print("  SKIPPED - basic-pitch not importable (see this module's own docstring for the install workaround)")
+        return
+
+    tmp_dir = tempfile.mkdtemp(prefix="transcribe_test_")
+    try:
+        audio_wav = os.path.join(tmp_dir, "ground_truth.wav")
+        _run_mscore3([GROUND_TRUTH_MIDI, "-o", audio_wav])
+
+        raw_notes = tpa.transcribe_notes(audio_wav)
+        notes = tpa.suppress_harmonic_overtones(raw_notes)
+        grid_sec = tpa.estimate_onset_grid([n["onset_sec"] for n in notes])
+        print(f"  estimated grid: {grid_sec*1000:.1f}ms/step (true grid is 125.0ms/step)")
+        check("grid within 5% of the known true 0.125s grid", abs(grid_sec - 0.125) < 0.00625, f"got {grid_sec:.5f}")
+
+        quantized = tpa.quantize_notes(notes, grid_sec)
+        out_midi = os.path.join(tmp_dir, "transcribed.mid")
+        tpa.write_midi(quantized, 60.0 / (grid_sec * tpa.NOTATED_STEPS_PER_BEAT), out_midi)
+
+        truth = _load_midi_notes_seconds(GROUND_TRUTH_MIDI)
+        got = _load_midi_notes_seconds(out_midi)
+
+        TOL = 0.05
+        truth_used = [False] * len(truth)
+        exact = 0
+        for gt, gp in got:
+            best = None
+            for ti, (tt, tp) in enumerate(truth):
+                if truth_used[ti]:
+                    continue
+                if abs(tt - gt) <= TOL and (best is None or abs(tt - gt) < abs(truth[best][0] - gt)):
+                    best = ti
+            if best is not None:
+                truth_used[best] = True
+                if truth[best][1] == gp:
+                    exact += 1
+        recall = sum(truth_used) / len(truth)
+        precision_among_matched = exact / max(1, sum(truth_used))
+        print(f"  recall={recall*100:.1f}% exact-pitch-among-matched={precision_among_matched*100:.1f}% "
+              f"(n_truth={len(truth)}, n_got={len(got)})")
+        # Thresholds set well below what was actually measured (~96%
+        # recall, ~98.5% exact pitch) when this test was written, to
+        # leave headroom for basic-pitch model/version drift while still
+        # catching a regression anywhere near the old bug's ~19-75%.
+        check("recall >= 85%", recall >= 0.85, f"got {recall*100:.1f}%")
+        check("exact-pitch-among-matched >= 90%", precision_among_matched >= 0.90, f"got {precision_among_matched*100:.1f}%")
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--skip-integration", action="store_true", help="run only the fast unit tests")
+    args = parser.parse_args()
+
+    run_fast_tests()
+    if not args.skip_integration:
+        test_round_trip_against_known_ground_truth()
+
+    print()
+    if FAILURES:
+        print(f"{len(FAILURES)} check(s) FAILED:")
+        for f in FAILURES:
+            print(f"  - {f}")
+        sys.exit(1)
+    print("all checks passed")
+
+
+if __name__ == "__main__":
+    main()

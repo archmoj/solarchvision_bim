@@ -36,21 +36,25 @@ Pipeline, in order:
   1. ffmpeg extracts a mono WAV from INPUT (any container - this repo's
      first sample was a .mp4 video with no usable visual content, just
      this embedded audio track) at basic-pitch's own expected 22050 Hz.
-  2. librosa.beat.beat_track estimates a single global tempo (BPM) -
-     used only to pick the quantization grid's own step size (see
-     QUANTIZE_DIVISION below), independent of basic-pitch's own pitch
-     detection.
-  3. basic_pitch.inference.predict() runs the actual transcription:
+  2. basic_pitch.inference.predict() runs the actual transcription:
      every detected note comes back as (start_sec, end_sec, midi_pitch,
      confidence, pitch_bend_frames) - MANY of these can legitimately
      overlap in time (a real chord), unlike this script's own first,
      monophonic version.
+  3. estimate_onset_grid() looks at those same detected notes' own
+     onsets and works out the quantization grid's own step size directly
+     from them (see its own docstring for why this REPLACED an earlier
+     version that instead ran librosa.beat.beat_track on the raw audio
+     waveform - confirmed directly to badly misjudge non-percussive,
+     mechanically regular material, which corrupted quantization badly
+     enough to turn basic-pitch's own 93-96%-accurate raw detections
+     into as little as 19% correct).
   4. Each note's raw [start, end) span is quantized independently:
-     start time snapped to the nearest QUANTIZE_DIVISION-of-a-beat grid
-     line (at step 2's own tempo), duration rounded to the nearest same-
-     grid multiple (minimum one grid step) - turning raw, human-timed
-     audio into notation a score can actually engrave legibly, the same
-     role sonificationColumnStartTick() plays for the synthetic weather
+     start time snapped to the nearest multiple of step 3's own grid
+     size, duration rounded to the nearest same-grid multiple (minimum
+     one grid step) - turning raw, human-timed audio into notation a
+     score can actually engrave legibly, the same role
+     sonificationColumnStartTick() plays for the synthetic weather
      case. Overlap-clipping (a note's own duration shortened so it never
      runs into the next one) is applied ONLY within the same pitch - two
      different pitches overlapping is a real chord and is left alone;
@@ -61,7 +65,7 @@ Pipeline, in order:
      at the same tick, one per chord pitch, is ordinary MIDI and needs
      no special handling to write (see write_midi()'s own docstring).
   6. OUT_TIMING_JSON records each written note's REAL, un-quantized
-     onset second (step 3's own raw start_sec, not the quantized tick)
+     onset second (step 2's own raw start_sec, not the quantized tick)
      together with its own quantized (start_tick, midi_note) - the pair
      render_performance_video.py uses to match a rendered notehead back
      to its real timing even inside a chord (see that script's own
@@ -87,22 +91,24 @@ import numpy as np
 SAMPLE_RATE = 22050
 TICKS_PER_BEAT = 480
 
-# Quantization grid: 1 = quarter-note grid, 2 = eighth-note grid,
-# 4 = sixteenth-note grid (quarter-note / this many). Coarsened from 4
-# (sixteenth) to 2 (eighth) after feedback that the sixteenth grid,
-# combined with this recording's own hand-alternating, pedal-tone-heavy
-# texture (see suppress_harmonic_overtones()'s and quantize_notes()'s
-# own docstrings - confirmed directly: mostly one note at a time, not
-# real chords, with a recurring pedal/anchor tone and wide register
-# jumps between notes), produced a score with no readable musical
-# "form" - lots of small, busy note values with no clear shape. An
-# eighth-note grid snaps nearby onsets together more aggressively and
-# rounds durations to simpler, rounder values, which reads as plainer
-# phrasing even though it doesn't change which notes were detected or
-# separate them by register/hand - see this repo's own delivery notes
-# for the register-split and single-melody-line alternatives that were
-# considered and set aside in favor of this simpler fix.
-QUANTIZE_DIVISION = 2
+# NOTE ON QUANTIZATION GRID SIZE: this used to be a fixed constant here
+# (QUANTIZE_DIVISION, "N steps per beat" at a separately librosa-
+# estimated tempo) - removed entirely, not just retuned, after it was
+# confirmed to be the root cause of a real correctness bug: a bad tempo
+# estimate (librosa.beat.beat_track, built for human-tapping-tempo in
+# percussive music, badly misjudges a mechanically regular, non-
+# percussive source - confirmed directly: 95.7 BPM guessed against an
+# exact, known 60 BPM on this repo's own climate-sonification export)
+# produced a quantization grid several times coarser than the music's
+# own real note spacing, silently smearing distinct notes onto the same
+# tick even though basic-pitch's own raw detection was 93-96% accurate
+# before that quantization step corrupted it. See
+# estimate_onset_grid()'s own docstring for the replacement: the grid
+# size is now estimated directly from the actual detected note onsets,
+# with no separate "tempo" detour at all. NOTATED_STEPS_PER_BEAT below
+# (used only for the written tempo label/how fine noteheads look, not
+# for correctness) is this file's only remaining fixed constant in this
+# area.
 
 MIDI_VELOCITY = 80
 
@@ -209,12 +215,107 @@ def extract_wav(input_path, out_wav):
     subprocess.run(cmd, check=True, capture_output=True)
 
 
-def estimate_tempo(y, sr):
-    tempo, _ = librosa.beat.beat_track(y=y, sr=sr)
-    tempo = float(np.asarray(tempo).reshape(-1)[0])
-    if not np.isfinite(tempo) or tempo <= 0:
-        tempo = 120.0
-    return tempo
+# How many quantization grid steps make up one notated quarter-note
+# beat, for ENGRAVING/display purposes only (the written tempo-BPM
+# label and how fine the noteheads look) - no longer used to derive the
+# grid itself (see estimate_onset_grid()'s own docstring for why that
+# used to be backwards and is the whole reason this existed). 4 = the
+# grid is notated as sixteenth notes.
+NOTATED_STEPS_PER_BEAT = 4
+
+# A note-onset-grid candidate is accepted if its mean absolute residual
+# (real seconds, not normalized by the candidate's own size) is below
+# this budget - representing basic-pitch's own intrinsic onset-timing
+# jitter, confirmed directly (see estimate_onset_grid()'s own docstring)
+# to sit around 10-20ms on clean synthetic material; comfortably above
+# that but still tight enough to reject a grid several times too coarse
+# for the data (which gives residuals an order of magnitude larger,
+# confirmed directly too).
+GRID_RESIDUAL_BUDGET_SEC = 0.02
+
+
+def estimate_onset_grid(onset_times_sec):
+    """Replaces this script's own first version's estimate_tempo(y, sr)
+    (librosa.beat.beat_track on the raw audio waveform) with an
+    estimator that works directly off basic-pitch's OWN detected note
+    onsets instead - confirmed directly to be necessary, not just a
+    style preference: beat_track is built to find a human-tapping-along
+    tempo in real, percussively-accented music, and on a non-percussive,
+    mechanically regular source (this repo's own climate-sonification
+    export, played back as a clean MIDI rendering) it mis-estimated 95.7
+    BPM against a real, exact 60 BPM - not a small error, almost a 3:2
+    ratio off. Because quantize_notes()'s own grid size used to be
+    DERIVED from that tempo (grid = 60/(tempo*QUANTIZE_DIVISION)) rather
+    than estimated on its own merits, a bad tempo guess directly became
+    a bad, too-coarse quantization grid - confirmed directly to corrupt
+    even basic-pitch's own near-perfect raw detections (93-96% correct
+    within 30-80ms before quantization) down to as low as 19% exact
+    matches after, because distinct, closely-spaced real notes (0.125s
+    apart in that sample - 8 notes per beat) were landing on the same or
+    an adjacent tick of a grid sized for a beat nearly 60% too fast.
+
+    This function instead treats the grid itself as the thing to find
+    directly from the note data, with no "tempo" detour: it searches a
+    dense, log-spaced set of candidate grid step sizes (from ~30ms up to
+    a bit past the shorter onset-to-onset gaps actually observed) and,
+    for each, snaps every onset to the nearest multiple of that step
+    (from a fixed anchor at t=0 - a single global anchor, not a running
+    sum, specifically to AVOID compounding rounding error note-by-note
+    over a long piece; confirmed directly that a running/local-
+    accumulation version compounds a single bad rounding into a
+    permanent drift, while anchoring every note independently against
+    the same fixed origin does not), and measures the mean ABSOLUTE
+    residual (real seconds, not divided by the candidate's own size -
+    confirmed directly that a normalized/relative residual is a broken
+    metric here, since it trivially favors arbitrarily fine candidates:
+    residual shrinks roughly in step with the candidate itself even when
+    the candidate is a meaningless sub-fraction of the real grid, so
+    dividing by it erases the very signal being measured). Among every
+    candidate whose mean absolute residual is within
+    GRID_RESIDUAL_BUDGET_SEC, it returns the LARGEST (coarsest) one
+    (Occam's razor - an exact integer fraction of the true grid, like
+    1/2 or 1/3 of it, ALSO fits the data acceptably well by construction,
+    so the search would otherwise drift to an arbitrarily fine, overly-
+    fussy grid for no benefit; a true multiple of the real grid, like 2x
+    or 3x it, fails outright, since half the real notes would then sit
+    squarely between grid lines - confirmed directly on the climate-
+    sonification sample: candidates within 0.5% of the true 0.125s grid
+    stood out with a residual 2-3x lower than their immediate neighbors,
+    and the chosen candidate landed within 0.05% of the true value).
+
+    Falls back to the single best (lowest-residual) candidate if none
+    meet the budget (e.g. too few/too irregular onsets to pin down a
+    grid confidently), and to a fixed, musically unremarkable default
+    (0.25s - a 120 BPM quarter note) if there's not even enough data for
+    that (fewer than 2 distinct onsets)."""
+    events = []
+    for t in sorted(onset_times_sec):
+        # Collapse near-simultaneous onsets (a chord) into one event
+        # time - they constrain the SAME grid line, not two data points
+        # 10ms apart.
+        if not events or t - events[-1] > 0.01:
+            events.append(t)
+    if len(events) < 2:
+        return 0.25
+
+    events = np.asarray(events, dtype=float)
+    rel = events - events[0]
+
+    iois = np.diff(events)
+    iois = iois[iois > 0.02]
+    shortest_typical_ioi = np.percentile(iois, 10) if len(iois) else 0.25
+
+    candidates = np.geomspace(0.03, max(shortest_typical_ioi * 2.2, 0.08), 600)
+
+    def mean_abs_residual(grid_sec):
+        snapped = np.round(rel / grid_sec) * grid_sec
+        return float(np.mean(np.abs(rel - snapped)))
+
+    scored = [(g, mean_abs_residual(g)) for g in candidates]
+    within_budget = [g for g, residual in scored if residual < GRID_RESIDUAL_BUDGET_SEC]
+    if within_budget:
+        return max(within_budget)
+    return min(scored, key=lambda gr: gr[1])[0]
 
 
 def transcribe_notes(wav_path):
@@ -249,12 +350,15 @@ def transcribe_notes(wav_path):
     return notes
 
 
-def quantize_notes(notes, tempo_bpm):
-    """Snaps each note's start to the nearest QUANTIZE_DIVISION-of-a-
-    beat grid line at tempo_bpm, then groups every note landing on the
-    same grid line into one BLOCK CHORD EVENT sharing one duration.
-    Returns a list of dicts with tick-space start/duration (start_tick,
-    duration_ticks) alongside the original onset_sec/midi_note.
+def quantize_notes(notes, grid_sec):
+    """Snaps each note's start to the nearest multiple of grid_sec (as
+    estimated directly from the notes' own onsets by
+    estimate_onset_grid() - see its own docstring for why this no
+    longer goes through a separately-estimated "tempo" at all), then
+    groups every note landing on the same grid line into one BLOCK CHORD
+    EVENT sharing one duration. Returns a list of dicts with tick-space
+    start/duration (start_tick, duration_ticks) alongside the original
+    onset_sec/midi_note.
 
     This block-chord simplification (first tried without it - see this
     function's own git history/the surrounding delivery notes) matters
@@ -274,9 +378,7 @@ def quantize_notes(notes, tempo_bpm):
     so it never runs into the NEXT cluster) guarantees mscore3 never has
     a reason to split voices: at every instant there is either silence
     or exactly one chord, the textbook single-voice case."""
-    beat_sec = 60.0 / tempo_bpm
-    grid_sec = beat_sec / QUANTIZE_DIVISION
-    grid_ticks = TICKS_PER_BEAT / QUANTIZE_DIVISION
+    grid_ticks = TICKS_PER_BEAT / NOTATED_STEPS_PER_BEAT
 
     by_tick = {}
     for note in notes:
@@ -460,8 +562,7 @@ def main():
 
         y, sr = librosa.load(wav_path, sr=SAMPLE_RATE, mono=True)
         duration = len(y) / sr
-        tempo = estimate_tempo(y, sr)
-        print(f"{duration:.1f}s loaded, tempo~={tempo:.1f} BPM, transcribing...", flush=True)
+        print(f"{duration:.1f}s loaded, transcribing...", flush=True)
 
         raw_notes = transcribe_notes(wav_path)
         if not raw_notes:
@@ -472,6 +573,17 @@ def main():
         if not notes:
             print("error: every detected note was suppressed as a harmonic overtone - nothing left to transcribe", file=sys.stderr)
             sys.exit(1)
+
+        # Grid estimated from these SAME detected notes' own onsets (see
+        # estimate_onset_grid()'s own docstring) - not from the raw
+        # audio waveform, and not until after overtone suppression so a
+        # dropped spurious note doesn't skew it. tempo_bpm here is a
+        # DISPLAY/engraving label derived from the grid (see
+        # NOTATED_STEPS_PER_BEAT), not an independent estimate feeding
+        # back into the grid - the bug this replaced had that backwards.
+        grid_sec = estimate_onset_grid([n["onset_sec"] for n in notes])
+        tempo_bpm = 60.0 / (grid_sec * NOTATED_STEPS_PER_BEAT)
+        print(f"estimated onset grid: {grid_sec*1000:.1f}ms/step ({tempo_bpm:.1f} BPM at {NOTATED_STEPS_PER_BEAT} steps/beat)", flush=True)
 
         # Polyphony depth: the most notes sounding at any single instant
         # (a sweep-line over every [onset_sec, end_sec) span) - printed
@@ -486,17 +598,17 @@ def main():
 
         print(f"pitch range {min(n['midi_note'] for n in notes)}-{max(n['midi_note'] for n in notes)} (MIDI numbers), up to {max_depth} simultaneous after overtone suppression", flush=True)
 
-        quantized = quantize_notes(notes, tempo)
-        print(f"quantized to {len(quantized)} notes on a 1/{QUANTIZE_DIVISION}-beat grid at {tempo:.1f} BPM ({len(notes) - len(quantized)} dropped as zero-length after same-pitch overlap clipping)", flush=True)
+        quantized = quantize_notes(notes, grid_sec)
+        print(f"quantized to {len(quantized)} notes ({len(notes) - len(quantized)} dropped as zero-length after same-pitch overlap clipping)", flush=True)
 
         left_hand, right_hand = separate_hands(quantized)
         print(f"split into 2 hands/staves: {len(left_hand)} left-hand notes, {len(right_hand)} right-hand notes", flush=True)
 
-        write_midi(left_hand, tempo, args.out_midi, second_track_notes=right_hand)
+        write_midi(left_hand, tempo_bpm, args.out_midi, second_track_notes=right_hand)
         print(f"wrote {args.out_midi}", flush=True)
 
         timing = {
-            "tempo_bpm": tempo,
+            "tempo_bpm": tempo_bpm,
             "ticks_per_beat": TICKS_PER_BEAT,
             "source_duration_sec": duration,
             "notes": [{"onset_sec": n["onset_sec"], "start_tick": n["start_tick"], "midi_note": n["midi_note"]} for n in quantized],
