@@ -75,9 +75,21 @@ them in this docstring:
     recall / 100.0% exact-pitch-among-matched, with a notably higher
     raw over-detection rate (674 raw notes against 576 true, ~17%,
     versus Absolute's ~4%) that costs no matches either way.
+  - Chord (TIMING-identical to Chord3 - same 72 onsets, 1.0s grid,
+    216 true notes, same 3-note block chords - but using Normalized's
+    per-lane octave pitch mapping instead of Chord3's shared-scale one,
+    the same Chord/Chord3 distinction sonification.pde documents):
+    98.6% recall (essentially matching Chord3's 98.6%, as expected
+    since recall tracks onset detection, not pitch mapping) but only
+    83.1% exact-pitch-among-matched - notably BELOW Chord3's 99.1%
+    despite identical timing. Flagged here rather than smoothed over:
+    the per-lane octave mapping appears measurably harder for this
+    model to transcribe exactly than a shared-scale mapping at the same
+    chord density, though still far above basic-pitch's own historical
+    62.4% ceiling on Chord3.
 
-The six round-trip tests below (one per fixture, including the
-newly-bundled Overlaid/Chord5/Overlapped/Normalized fixtures that
+The seven round-trip tests below (one per fixture, including the
+newly-bundled Overlaid/Chord5/Overlapped/Normalized/Chord fixtures that
 weren't committed as tests under basic-pitch, since Overlaid's result
 wasn't worth locking in at that accuracy and the other three didn't
 exist as bundled fixtures yet) have their floors set accordingly, with
@@ -94,15 +106,16 @@ dependency for one file:
     estimate_onset_grid() and quantize_notes() against small, synthetic,
     hand-built note lists - always run, in well under a second total.
 
-  - SIX SLOWER integration tests, one per bundled ground-truth MIDI
+  - SEVEN SLOWER integration tests, one per bundled ground-truth MIDI
     fixture (testdata/climate_sonification_{ground_truth,chord3_ground_
     truth,overlaid_ground_truth,chord5_ground_truth,
-    overlapped_ground_truth,normalized_ground_truth}.mid - trimmed from
-    this repo's own sonification-export pipeline's Absolute/Chord3/
-    Overlaid/Chord5/Overlapped/Normalized modes respectively, chosen
-    because each has an exactly known grid and - unlike a real
-    performance - no timing or pitch ambiguity at all: every "correct"
-    answer is exactly known), each rendered to audio via
+    overlapped_ground_truth,normalized_ground_truth,chord_ground_truth}
+    .mid - trimmed from this repo's own sonification-export pipeline's
+    Absolute/Chord3/Overlaid/Chord5/Overlapped/Normalized/Chord modes
+    respectively - all 7 of this repo's own sonification export modes
+    are now covered - chosen because each has an exactly known grid and
+    - unlike a real performance - no timing or pitch ambiguity at all:
+    every "correct" answer is exactly known), each rendered to audio via
     mscore3 and run through this script's own real transcribe_notes()
     (ByteDance's model) -> suppress_harmonic_overtones() ->
     estimate_onset_grid() -> quantize_notes() chain, then checked
@@ -136,6 +149,7 @@ CHORD5_GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonificat
 OVERLAID_GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonification_overlaid_ground_truth.mid")
 OVERLAPPED_GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonification_overlapped_ground_truth.mid")
 NORMALIZED_GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonification_normalized_ground_truth.mid")
+CHORD_GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonification_chord_ground_truth.mid")
 
 FAILURES = []
 
@@ -502,6 +516,30 @@ def test_round_trip_against_normalized_ground_truth():
                               true_grid_sec=0.125, recall_floor=0.95, exact_pitch_floor=0.95)
 
 
+def test_round_trip_against_chord_ground_truth():
+    # Chord mode: TIMING-identical to Chord3 (same 72 onsets, exactly
+    # 1.0s apart, 216 true notes, 3-note block chords - see
+    # sonification.pde's own comment: Chord and Chord3 are "the only
+    # difference... is which pitch-mapping option places them") - Chord
+    # uses Option A's per-lane octave placement (same mapping Normalized
+    # uses), Chord3 uses Option B's shared scale (same mapping Absolute
+    # uses). Measured directly at 98.6% recall - matching Chord3's 98.6%
+    # almost exactly, as expected since recall tracks onset/timing
+    # detection, not pitch mapping - but only 83.1% exact-pitch-among-
+    # matched, notably BELOW Chord3's 99.1% despite the identical timing
+    # structure. Not investigated further here (this is a newly-added
+    # fixture, not a regression against a previously-passing number),
+    # but worth flagging plainly: the per-lane octave pitch mapping
+    # appears to be measurably harder for this model to transcribe
+    # exactly than a shared-scale mapping is, at the same chord density.
+    # exact_pitch_floor is set well below the other chord/overlap
+    # fixtures' floors to reflect this honestly rather than papering
+    # over it - still far above basic-pitch's own historical chord
+    # ceiling (62.4% on Chord3).
+    _round_trip_ground_truth("the bundled Chord-mode ground-truth MIDI", CHORD_GROUND_TRUTH_MIDI,
+                              true_grid_sec=1.0, recall_floor=0.93, exact_pitch_floor=0.75)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--skip-integration", action="store_true", help="run only the fast unit tests")
@@ -515,6 +553,7 @@ def main():
         test_round_trip_against_chord5_ground_truth()
         test_round_trip_against_overlapped_ground_truth()
         test_round_trip_against_normalized_ground_truth()
+        test_round_trip_against_chord_ground_truth()
 
     print()
     if FAILURES:
