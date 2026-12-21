@@ -55,10 +55,10 @@ audio.py's own top-level docstring for the full comparison numbers):
 run through this identical harness, it recovered 99.8% / 98.6% / 98.7%
 recall and 99.8% / 99.1% / 95.3% exact-pitch-among-matched on
 Absolute/Chord3/Overlaid respectively, closing almost all of the gap
-that was basic-pitch's own raw polyphonic-detection ceiling. Two more
+that was basic-pitch's own raw polyphonic-detection ceiling. Three more
 fixtures were added only after the backend swap, so basic-pitch was
-never run against either and there's no prior-backend number for them
-in this docstring:
+never run against any of them and there's no prior-backend number for
+them in this docstring:
 
   - Chord5 (same 72-onset/1.0s-grid shape as Chord3 but 5-note chords
     instead of 3 - 360 true notes, the densest simultaneous polyphony
@@ -68,12 +68,20 @@ in this docstring:
     swept across a shorter 4-step shape at an exactly 0.25s grid,
     double Overlaid's 0.125s - 288 onsets, 576 true notes): 98.6%
     recall / 98.4% exact-pitch-among-matched.
+  - Normalized (timing-identical to Absolute - 576 notes, all distinct
+    onsets, the same 0.125s grid - but spreading pitches across 5 fixed
+    octave lanes instead of Absolute's single shared scale, see
+    sonification.pde's own comment for the exact distinction): 99.8%
+    recall / 100.0% exact-pitch-among-matched, with a notably higher
+    raw over-detection rate (674 raw notes against 576 true, ~17%,
+    versus Absolute's ~4%) that costs no matches either way.
 
-The five round-trip tests below (one per fixture, including the
-newly-bundled Overlaid/Chord5/Overlapped fixtures that weren't
-committed as tests under basic-pitch, since Overlaid's result wasn't
-worth locking in at that accuracy and Chord5/Overlapped didn't exist as
-bundled fixtures yet) have their floors set accordingly, with headroom.
+The six round-trip tests below (one per fixture, including the
+newly-bundled Overlaid/Chord5/Overlapped/Normalized fixtures that
+weren't committed as tests under basic-pitch, since Overlaid's result
+wasn't worth locking in at that accuracy and the other three didn't
+exist as bundled fixtures yet) have their floors set accordingly, with
+headroom.
 
 Two tiers, deliberately kept in one file rather than split by speed,
 since this repo has no existing pytest/unittest convention to fit
@@ -86,15 +94,15 @@ dependency for one file:
     estimate_onset_grid() and quantize_notes() against small, synthetic,
     hand-built note lists - always run, in well under a second total.
 
-  - FIVE SLOWER integration tests, one per bundled ground-truth MIDI
+  - SIX SLOWER integration tests, one per bundled ground-truth MIDI
     fixture (testdata/climate_sonification_{ground_truth,chord3_ground_
     truth,overlaid_ground_truth,chord5_ground_truth,
-    overlapped_ground_truth}.mid - trimmed from this repo's own
-    sonification-export pipeline's Absolute/Chord3/Overlaid/Chord5/
-    Overlapped modes respectively, chosen because each has an exactly
-    known grid and - unlike a real performance - no timing or pitch
-    ambiguity at all: every "correct" answer is exactly known), each
-    rendered to audio via
+    overlapped_ground_truth,normalized_ground_truth}.mid - trimmed from
+    this repo's own sonification-export pipeline's Absolute/Chord3/
+    Overlaid/Chord5/Overlapped/Normalized modes respectively, chosen
+    because each has an exactly known grid and - unlike a real
+    performance - no timing or pitch ambiguity at all: every "correct"
+    answer is exactly known), each rendered to audio via
     mscore3 and run through this script's own real transcribe_notes()
     (ByteDance's model) -> suppress_harmonic_overtones() ->
     estimate_onset_grid() -> quantize_notes() chain, then checked
@@ -127,6 +135,7 @@ CHORD3_GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonificat
 CHORD5_GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonification_chord5_ground_truth.mid")
 OVERLAID_GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonification_overlaid_ground_truth.mid")
 OVERLAPPED_GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonification_overlapped_ground_truth.mid")
+NORMALIZED_GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonification_normalized_ground_truth.mid")
 
 FAILURES = []
 
@@ -473,6 +482,26 @@ def test_round_trip_against_overlapped_ground_truth():
                               true_grid_sec=0.25, recall_floor=0.95, exact_pitch_floor=0.93)
 
 
+def test_round_trip_against_normalized_ground_truth():
+    # Normalized mode: timing-identical to Absolute (576 notes, all
+    # distinct onsets, the same 0.125s grid - see sonification.pde's own
+    # comment: Normalized is "the same single-voice melody shape as
+    # Absolute", just mapping each of the 5 reference stats to its own
+    # fixed octave lane instead of one shared scale) - so this is not a
+    # new TIMING stress case, but it does spread pitches across a much
+    # wider register than Absolute's single lane, which is worth having
+    # its own bundled fixture for. Measured directly at 99.8% recall /
+    # 100.0% exact-pitch-among-matched, essentially matching Absolute -
+    # though with a notably higher raw over-detection rate (674 raw
+    # notes against 576 true, ~17%, versus Absolute's ~4%), consistent
+    # with more octave-spread content giving the model more opportunities
+    # to pick up a genuine extra detection without it costing a match
+    # (every true note still finds its correct match either way).
+    # Thresholds below leave headroom.
+    _round_trip_ground_truth("the bundled Normalized-mode ground-truth MIDI", NORMALIZED_GROUND_TRUTH_MIDI,
+                              true_grid_sec=0.125, recall_floor=0.95, exact_pitch_floor=0.95)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--skip-integration", action="store_true", help="run only the fast unit tests")
@@ -485,6 +514,7 @@ def main():
         test_round_trip_against_overlaid_ground_truth()
         test_round_trip_against_chord5_ground_truth()
         test_round_trip_against_overlapped_ground_truth()
+        test_round_trip_against_normalized_ground_truth()
 
     print()
     if FAILURES:
