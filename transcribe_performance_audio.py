@@ -620,34 +620,43 @@ def quantize_notes(notes, grid_sec):
     return quantized
 
 
-# The user's own requirement: the engraved score should never show a
-# note finer than an eighth - no 16th, 32nd or 64th. quantize_notes()
-# above already floors every note to ITS OWN finest grid step (a 16th,
-# since grid_ticks = TICKS_PER_BEAT / NOTATED_STEPS_PER_BEAT = 480/4),
-# which is exactly why 16th notes (but nothing finer) got through
-# untouched on the real recording even with that floor in place. Trying
-# to control this through mscore3 itself (its -M/--midi-operations file,
-# and the io/midi/shortestNote QSettings key found in the binary) was
-# tested directly and confirmed to do nothing in headless "-o" convert
-# mode - traced with strace to show it never even opens a preferences
-# file in that mode - so this has to be enforced on OUR side of the MIDI
-# we hand mscore3, not mscore3's.
-# This second, coarser pass re-quantizes quantize_notes()'s own output
-# onto a grid TWICE as wide (one half beat/an eighth, not one quarter
-# beat/a 16th), so no onset or duration boundary - start or end - can
-# land anywhere finer than an eighth note. That's deliberately wider
-# than just flooring each note's own DURATION to an eighth: a note whose
-# START already sits on an off-16th position can still force mscore3 to
-# engrave a tied 16th-note fragment at the surrounding beat boundary even
-# once its duration alone is eighth-note-or-longer - re-snapping START
-# positions too, onto the same coarser grid, is what actually rules that
-# out.
-MIN_NOTATED_DURATION_TICKS = int(TICKS_PER_BEAT // 2)
+# The user's own requirement, raised in two steps: first that the
+# engraved score should never show a note finer than an eighth (no
+# 16th, 32nd or 64th - quantize_notes() above already floors every note
+# to ITS OWN finest grid step, a 16th, since grid_ticks = TICKS_PER_BEAT
+# / NOTATED_STEPS_PER_BEAT = 480/4, which is exactly why 16ths got
+# through untouched even with that floor in place), then - once that
+# was confirmed working - that eighth notes should go too, leaving
+# quarter-note-or-longer as the floor. Trying to control either of
+# these through mscore3 itself (its -M/--midi-operations file, and the
+# io/midi/shortestNote QSettings key found in the binary) was tested
+# directly and confirmed to do nothing in headless "-o" convert mode -
+# traced with strace to show it never even opens a preferences file in
+# that mode - so this has to be enforced on OUR side of the MIDI we
+# hand mscore3, not mscore3's.
+# This second pass re-quantizes quantize_notes()'s own output onto a
+# grid as wide as one full beat/a quarter note (not the quarter-beat/
+# 16th grid quantize_notes() itself used), so no onset or duration
+# boundary - start or end - can land anywhere finer than a quarter
+# note. That's deliberately wider than just flooring each note's own
+# DURATION: a note whose START already sits off the quarter grid can
+# still force mscore3 to engrave a tied eighth/16th fragment at the
+# surrounding beat boundary even once its duration alone is
+# quarter-note-or-longer - re-snapping START positions too, onto the
+# same coarser grid, is what actually rules that out. Confirmed this is
+# a real tradeoff, not a free cleanup: roughly 15% of the real
+# recording's notes are genuinely eighth-note length, and all of those
+# get stretched to a quarter, losing that finer rhythm rather than just
+# mopping up stray artifacts (which is what the previous, eighth-note
+# floor did - only ~2% of notes were affected there). Chosen
+# deliberately anyway, as a blanket floor rather than a more selective
+# same-pitch-only merge, per explicit confirmation.
+MIN_NOTATED_DURATION_TICKS = int(TICKS_PER_BEAT)
 
 
 def enforce_minimum_notated_duration(quantized_notes, min_ticks=MIN_NOTATED_DURATION_TICKS):
     """Re-quantizes quantize_notes()'s own output onto a grid `min_ticks`
-    wide (see this constant's own comment above for why eighth-note
+    wide (see this constant's own comment above for why quarter-note
     width specifically). Re-runs the exact same per-tick clustering
     quantize_notes() itself uses (same-pitch dedup by confidence, shared
     duration clipped to the next cluster, floored to one grid step) on
@@ -877,7 +886,7 @@ def main():
 
         before_min_duration = len(quantized)
         quantized = enforce_minimum_notated_duration(quantized)
-        print(f"merged onto an eighth-note-or-coarser grid: {before_min_duration} -> {len(quantized)} notes (no 16th/32nd/64th will be notated)", flush=True)
+        print(f"merged onto a quarter-note-or-coarser grid: {before_min_duration} -> {len(quantized)} notes (no 16th/32nd/64th/eighth will be notated)", flush=True)
 
         left_hand, right_hand = separate_hands(quantized)
         print(f"split into 2 hands/staves: {len(left_hand)} left-hand notes, {len(right_hand)} right-hand notes", flush=True)
