@@ -422,7 +422,7 @@ def _round_trip_ground_truth(label, ground_truth_midi, true_grid_sec, recall_flo
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
-def test_round_trip_against_known_ground_truth():
+def test_round_trip_against_absolute_ground_truth():
     # Thresholds set below what was actually measured with the ByteDance
     # backend (~99.8% recall, ~99.8% exact pitch - see this module's own
     # docstring), to leave headroom for model/version drift while still
@@ -547,7 +547,7 @@ def main():
 
     run_fast_tests()
     if not args.skip_integration:
-        test_round_trip_against_known_ground_truth()
+        test_round_trip_against_absolute_ground_truth()
         test_round_trip_against_chord3_ground_truth()
         test_round_trip_against_overlaid_ground_truth()
         test_round_trip_against_chord5_ground_truth()
