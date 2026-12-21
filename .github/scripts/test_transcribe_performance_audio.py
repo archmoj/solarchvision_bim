@@ -4,15 +4,17 @@ confirmed correctness bugs, both found the same way: by feeding this
 repo's own climate-sonification export (which is generated FROM a
 score rather than performed, so every "correct" note/time is known
 exactly, unlike a real performance) back through the transcription
-pipeline and comparing the result against its own known source.
+pipeline and comparing the result against its own known source. A third,
+non-bug finding (the backend swap below) was found the identical way.
 
   1. estimate_tempo() ran librosa's own beat-tracker on the raw audio
      waveform, misjudged a mechanically regular 60 BPM source as 95.7
      BPM, which fed directly into quantize_notes()'s own grid size and
-     corrupted even basic-pitch's own near-perfect raw detections -
-     93-96% correct before quantization - down to as little as 19%
-     correct after. Fixed by estimate_onset_grid(), which derives the
-     grid directly from the detected notes' own onsets instead.
+     corrupted even the backend's own (basic-pitch, at the time) near-
+     perfect raw detections - 93-96% correct before quantization - down
+     to as little as 19% correct after. Fixed by estimate_onset_grid(),
+     which derives the grid directly from the detected notes' own
+     onsets instead.
 
   2. estimate_onset_grid() itself, once introduced, still missed the
      true grid outright (not just imprecisely - by a wrong multiple
@@ -29,22 +31,35 @@ pipeline and comparing the result against its own known source.
      adaptive to the recording's own duration instead of fixed, with a
      chunked/vectorized residual computation to keep it fast.
 
-That fix also uncovered (not a bug fixed in this module, but a real
-interaction worth guarding against): lowering basic-pitch's own
-minimum_note_length below its 127.7ms default recovers real, previously
--dropped notes (confirmed directly on all three ground-truth fixtures),
-but push it too far and a handful of basic-pitch's own spurious extra
-detections are enough to flip estimate_onset_grid()'s result to exactly
-half the true grid on sparse material (the Chord3 fixture) - confirmed
-to appear abruptly between minimum_note_length=70 (correct) and 60
-(wrong). MIN_NOTE_LENGTH_MS is set to 90 for comfortable margin above
-that cliff; test_round_trip_against_chord3_ground_truth() is what
-originally caught it and is there to catch it again.
-
 Both of the numbered bugs were invisible on a real piano recording,
 which has no ground truth to check against - these tests exist so the
 next change to this area has something to fail against instead of
 relying on eyeballing a rendered score again.
+
+A later, non-bug finding used this exact same ground-truth harness:
+after fixing both bugs above, this repo's then-backend (basic-pitch)
+still had a real, measured ceiling on genuinely stacked/overlapping
+material - 87.5% recall / 62.4% exact-pitch-among-matched on the
+Chord3 fixture and 78.5% / 74.0% on the Overlaid fixture, against a
+near-perfect 99.7% / 98.4% on the monophonic Absolute fixture, even
+after also tuning basic-pitch's own onset_threshold/frame_threshold/
+minimum_note_length parameters (a multi-round search, documented in
+this repo's own delivery history, that improved Absolute/Overlaid
+recall somewhat but never closed the Chord3/Overlaid gap and at one
+point nearly introduced a SECOND half-grid regression, caught only by
+running the full pipeline - including the exact-grid-value check below
+- rather than trusting isolated raw-detection stats). This is this
+module's SECOND backend swap (pyin -> basic-pitch -> ByteDance's
+piano-specialized transcription model, see transcribe_performance_
+audio.py's own top-level docstring for the full comparison numbers):
+run through this identical harness, it recovered 99.8% / 98.6% / 98.7%
+recall and 99.8% / 99.1% / 95.3% exact-pitch-among-matched on
+Absolute/Chord3/Overlaid respectively, closing almost all of the gap
+that was basic-pitch's own raw polyphonic-detection ceiling. The three
+round-trip tests below (one per fixture, including a newly-bundled
+Overlaid fixture that wasn't committed as a test under basic-pitch,
+since its result wasn't worth locking in at the time) have their
+floors set accordingly, with headroom.
 
 Two tiers, deliberately kept in one file rather than split by speed,
 since this repo has no existing pytest/unittest convention to fit
@@ -57,18 +72,19 @@ dependency for one file:
     estimate_onset_grid() and quantize_notes() against small, synthetic,
     hand-built note lists - always run, in well under a second total.
 
-  - One SLOWER integration test that round-trips a real, bundled ground-
-    truth MIDI (testdata/climate_sonification_ground_truth.mid - the
-    actual file this bug was found and fixed against, trimmed from this
-    repo's own sonification-export pipeline's "Absolute" mode, chosen
-    specifically because it is monophonic, has an exactly known tempo
-    (60 BPM) and note grid (0.125s), and - unlike a real performance -
-    has no timing or pitch ambiguity at all: every "correct" answer is
-    exactly known) through mscore3 (to render it to audio) and this
-    script's own transcribe_notes()/basic-pitch, then checks the
-    transcribed result against the known original. Skipped (not failed)
-    if mscore3 or basic-pitch aren't available in this environment,
-    since CI/dev machines that only touch the quantization logic itself
+  - THREE SLOWER integration tests, one per bundled ground-truth MIDI
+    fixture (testdata/climate_sonification_{ground_truth,chord3_ground_
+    truth,overlaid_ground_truth}.mid - trimmed from this repo's own
+    sonification-export pipeline's Absolute/Chord3/Overlaid modes
+    respectively, chosen because each has an exactly known grid and -
+    unlike a real performance - no timing or pitch ambiguity at all:
+    every "correct" answer is exactly known), each rendered to audio via
+    mscore3 and run through this script's own real transcribe_notes()
+    (ByteDance's model) -> suppress_harmonic_overtones() ->
+    estimate_onset_grid() -> quantize_notes() chain, then checked
+    against the known original. Skipped (not failed) if mscore3 or the
+    transcription model aren't available in this environment, since
+    CI/dev machines that only touch the quantization logic itself
     shouldn't need either installed just to run the fast tests above.
 
 Usage:
@@ -76,8 +92,8 @@ Usage:
 
 Exits 0 if every test (that ran) passed, 1 otherwise. --skip-integration
 runs only the fast unit tests (useful for a quick check while iterating
-on quantize_notes()/estimate_onset_grid() themselves, without paying
-basic-pitch's own model-load cost).
+on quantize_notes()/estimate_onset_grid() themselves, without paying the
+transcription model's own load/first-run-download cost).
 """
 import argparse
 import os
@@ -92,6 +108,7 @@ import transcribe_performance_audio as tpa
 THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonification_ground_truth.mid")
 CHORD3_GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonification_chord3_ground_truth.mid")
+OVERLAID_GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonification_overlaid_ground_truth.mid")
 
 FAILURES = []
 
@@ -263,9 +280,11 @@ def _run_mscore3(args):
     subprocess.run(cmd, check=True, capture_output=True, env=env)
 
 
-def _basic_pitch_available():
+def _transcription_model_available():
     try:
-        import basic_pitch.inference  # noqa: F401
+        import torch  # noqa: F401
+        import pretty_midi  # noqa: F401
+        import piano_transcription_inference  # noqa: F401
         return True
     except Exception:
         return False
@@ -295,7 +314,8 @@ def _round_trip_ground_truth(label, ground_truth_midi, true_grid_sec, recall_flo
     transcribe_notes() -> suppress_harmonic_overtones() ->
     estimate_onset_grid() -> quantize_notes() chain, and checks the
     result against the known original. Skips (doesn't fail) if mscore3
-    or basic-pitch aren't available."""
+    or the transcription model (torch/pretty_midi/
+    piano_transcription_inference) aren't available."""
     print(f"=== integration test: round-trip {label} through the real pipeline ===")
     if not os.path.exists(ground_truth_midi):
         print(f"  SKIPPED - fixture not found: {ground_truth_midi}")
@@ -303,8 +323,8 @@ def _round_trip_ground_truth(label, ground_truth_midi, true_grid_sec, recall_flo
     if not _tool_available("mscore3"):
         print("  SKIPPED - mscore3 not available (needed to render the ground-truth MIDI to audio)")
         return
-    if not _basic_pitch_available():
-        print("  SKIPPED - basic-pitch not importable (see this module's own docstring for the install workaround)")
+    if not _transcription_model_available():
+        print("  SKIPPED - transcription model not importable (torch/pretty_midi/piano_transcription_inference)")
         return
 
     tmp_dir = tempfile.mkdtemp(prefix="transcribe_test_")
@@ -318,10 +338,14 @@ def _round_trip_ground_truth(label, ground_truth_midi, true_grid_sec, recall_flo
         print(f"  estimated grid: {grid_sec*1000:.1f}ms/step (true grid is {true_grid_sec*1000:.1f}ms/step)")
         # A wide-ish tolerance (not a tiny fraction of a percent): what
         # matters here is landing on the TRUE grid rather than a wrong
-        # exact multiple/fraction of it (the failure mode this test
-        # guards against - see MIN_NOTE_LENGTH_MS's own comment for the
-        # concrete case this caught: a few extra basic-pitch detections
-        # flipped Chord3's estimate to exactly half the true grid).
+        # exact multiple/fraction of it - the failure mode a handful of
+        # a backend's own spurious extra detections can trigger on
+        # sparse material (confirmed directly under the previous
+        # basic-pitch backend: a few extra detections flipped Chord3's
+        # estimate to exactly half the true grid at low enough
+        # minimum_note_length values). estimate_onset_grid() itself is
+        # backend-agnostic, so this guard is kept regardless of which
+        # model is driving transcribe_notes().
         check(f"grid within 5% of the known true {true_grid_sec*1000:.1f}ms grid",
               abs(grid_sec - true_grid_sec) < true_grid_sec * 0.05, f"got {grid_sec:.5f}")
 
@@ -358,23 +382,42 @@ def _round_trip_ground_truth(label, ground_truth_midi, true_grid_sec, recall_flo
 
 
 def test_round_trip_against_known_ground_truth():
-    # Thresholds set well below what was actually measured (~99.7%
-    # recall, ~98.4% exact pitch) when this test was written, to leave
-    # headroom for basic-pitch model/version drift while still catching
-    # a regression anywhere near the original bug's ~19-75%.
+    # Thresholds set below what was actually measured with the ByteDance
+    # backend (~99.8% recall, ~99.8% exact pitch - see this module's own
+    # docstring), to leave headroom for model/version drift while still
+    # catching a regression anywhere near the original tempo-bug's
+    # ~19%, or a reversion to basic-pitch's own ~99.7%/98.4% (which
+    # would still pass here, since Absolute-mode was never basic-pitch's
+    # weak point - see the other two fixtures below for floors that
+    # specifically catch that).
     _round_trip_ground_truth("the bundled Absolute-mode ground-truth MIDI", GROUND_TRUTH_MIDI,
-                              true_grid_sec=0.125, recall_floor=0.85, exact_pitch_floor=0.90)
+                              true_grid_sec=0.125, recall_floor=0.95, exact_pitch_floor=0.95)
 
 
 def test_round_trip_against_chord3_ground_truth():
-    # Thresholds set below what was actually measured (~87.5% recall,
-    # ~62% exact pitch - basic-pitch's own raw detection ceiling on
-    # genuinely stacked chords is well below its monophonic ceiling, see
-    # this module's own docstring). The grid check is the important part
-    # of this particular test: this fixture is what caught MIN_NOTE_
-    # LENGTH_MS locking onto exactly half the true grid.
+    # Thresholds set below what was actually measured with the ByteDance
+    # backend (~98.6% recall, ~99.1% exact pitch) but well ABOVE
+    # basic-pitch's own best achieved here (~87.5%/~62.4%, even after
+    # its own minimum_note_length/onset_threshold/frame_threshold
+    # tuning) - specifically so a reversion to that backend fails this
+    # test, not just a silent accuracy regression. The grid check is
+    # still the other important part of this particular test: this
+    # fixture is what caught the half-grid regression under basic-pitch
+    # tuning (see the module docstring for the full history).
     _round_trip_ground_truth("the bundled Chord3-mode ground-truth MIDI", CHORD3_GROUND_TRUTH_MIDI,
-                              true_grid_sec=1.0, recall_floor=0.75, exact_pitch_floor=0.50)
+                              true_grid_sec=1.0, recall_floor=0.93, exact_pitch_floor=0.90)
+
+
+def test_round_trip_against_overlaid_ground_truth():
+    # Newly bundled alongside the ByteDance backend swap: Overlaid mode
+    # (two overlapping voices) was basic-pitch's OTHER weak fixture
+    # (~78.5% recall / ~74.0% exact pitch there) and wasn't worth
+    # locking in as a committed regression test at that accuracy level.
+    # ByteDance measured ~98.7% recall / ~95.3% exact pitch here;
+    # thresholds below leave headroom while still failing well above
+    # basic-pitch's own ceiling on this fixture.
+    _round_trip_ground_truth("the bundled Overlaid-mode ground-truth MIDI", OVERLAID_GROUND_TRUTH_MIDI,
+                              true_grid_sec=0.125, recall_floor=0.93, exact_pitch_floor=0.88)
 
 
 def main():
@@ -386,6 +429,7 @@ def main():
     if not args.skip_integration:
         test_round_trip_against_known_ground_truth()
         test_round_trip_against_chord3_ground_truth()
+        test_round_trip_against_overlaid_ground_truth()
 
     print()
     if FAILURES:

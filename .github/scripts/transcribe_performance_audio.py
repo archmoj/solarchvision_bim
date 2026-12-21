@@ -6,49 +6,86 @@ data-sonification pipeline (render_sonification_export.py turns weather
 data into a melody; this turns a real recorded melody - chords included
 - into notation).
 
-Pitch/onset detection uses Spotify's basic-pitch (github.com/spotify/
-basic-pitch, Apache-2.0, free and open source) rather than librosa's
-pyin, which this script's own first version used: pyin estimates one
+Pitch/onset detection uses ByteDance's high-resolution piano
+transcription model (github.com/bytedance/piano_transcription, MIT,
+free and open source - installed as the piano_transcription_inference
+PyPI package) rather than Spotify's basic-pitch, which this script used
+until this backend swap, or librosa's pyin, which an even earlier
+version used.
+
+This is the SECOND backend swap, not the first: pyin estimates one
 dominant pitch per analysis window, so it collapses a real chord into
 whichever single pitch happens to dominate it - confirmed directly
 against the first uploaded sample, where simultaneous-note sweeping
-(bisect.bisect_right(seg_times, ...) in render_performance_video.py,
-counting overlapping [start,end) spans in basic-pitch's own output)
 showed up to 9 genuinely simultaneous notes at once, which a single-f0
-tracker cannot represent at all. basic-pitch instead returns a list of
-independent note events (start, end, pitch, confidence), each of which
-may freely overlap another - the natural representation for a chord.
+tracker cannot represent at all. basic-pitch fixed that (independent,
+freely-overlapping note events - the natural representation for a
+chord), but had its own real, measured ceiling: confirmed directly by
+round-tripping this repo's own climate-sonification ground-truth
+exports back through the full pipeline and comparing against their own
+known source, basic-pitch (even after this module's own onset-grid and
+minimum_note_length fixes, both documented further down) recalled only
+87.5% of Chord3-mode's 3-note-chord ground truth (62.4% exact-pitch
+among matched) and 78.5% of Overlaid-mode's two-overlapping-voices
+ground truth (74.0% exact-pitch among matched), against a near-perfect
+99.7%/98.4% on monophonic Absolute-mode material in the same run - a
+general-purpose model's own raw polyphonic-detection ceiling on
+genuinely stacked/overlapping material, not a flaw in this module's own
+quantization logic (which was independently verified correct via the
+same ground truth - see estimate_onset_grid()'s own docstring).
+ByteDance's model is piano-specialized (trained and benchmarked
+specifically on the MAESTRO piano dataset) and, run through the exact
+same downstream pipeline against the same three ground-truth fixtures,
+recovered 99.8%/98.6%/98.7% recall and 99.8%/99.1%/95.3% exact-pitch-
+among-matched on Absolute/Chord3/Overlaid respectively - closing almost
+all of that gap, especially on the stacked/overlapping material that
+was basic-pitch's specific weak point. There is no fallback to
+basic-pitch left in this module; it was a strictly worse backend on
+every fixture tested.
 
-basic-pitch's own PyPI metadata pins a hard `tensorflow<2.15.1` runtime
-dependency on this platform (Linux, Python>=3.11) - but basic-pitch's
-own inference.py only ever imports TensorFlow inside a try/except,
-falling back to ONNX Runtime (another of its own bundled model formats,
-already including the trained weights file in its own wheel) when
-TensorFlow isn't importable. Confirmed directly: `pip install --no-deps
-basic-pitch` plus `onnxruntime` (skipping the broken-on-this-platform
-tensorflow pin entirely, which has no prebuilt wheel compatible with
-Python 3.13 in the <2.15.1 range basic-pitch demands) loads and predicts
-correctly via its own ONNX backend, with no loss of accuracy - the same
-trained model, just a different runtime reading the same weights.
+This model's pretrained checkpoint (~165MB, hosted on Zenodo by the
+paper's own authors: https://zenodo.org/records/4034264) predates
+PyTorch's current torch.load() default of weights_only=True (new as of
+PyTorch 2.6) - it isn't in the newer "zipfile" checkpoint format that
+default can safely unpickle, so loading it with today's PyTorch
+defaults raises an UnpicklingError. transcribe_notes() below works
+around this by patching torch.load to default to weights_only=False for
+the duration of the model-loading call only - safe here because this is
+the paper authors' own official, published research checkpoint, not
+arbitrary/untrusted input. piano_transcription_inference downloads and
+caches this checkpoint itself (to ~/piano_transcription_inference_data/)
+the first time PianoTranscription() is constructed, so the very first
+run of this script pays a one-time download on top of the model-load
+cost; every run after that is local. Inference runs on CPU by default
+(no GPU required) at roughly 0.5-0.6x real-time - confirmed directly:
+~42-44s to transcribe each of the three ~75s ground-truth fixtures used
+above.
 
 Pipeline, in order:
 
   1. ffmpeg extracts a mono WAV from INPUT (any container - this repo's
      first sample was a .mp4 video with no usable visual content, just
-     this embedded audio track) at basic-pitch's own expected 22050 Hz.
-  2. basic_pitch.inference.predict() runs the actual transcription:
-     every detected note comes back as (start_sec, end_sec, midi_pitch,
-     confidence, pitch_bend_frames) - MANY of these can legitimately
-     overlap in time (a real chord), unlike this script's own first,
-     monophonic version.
+     this embedded audio track) at SAMPLE_RATE (16000 Hz, this model's
+     own expected input rate).
+  2. transcribe_notes() runs the actual transcription (piano_
+     transcription_inference's PianoTranscription.transcribe(),
+     re-reading its own written MIDI output with pretty_midi): every
+     detected note comes back as (onset_sec, end_sec, midi_pitch,
+     velocity) - MANY of these
+     can legitimately overlap in time (a real chord), unlike this
+     script's own first, monophonic version. velocity (0-127, rescaled
+     to 0-1) stands in for this module's own "confidence" field, used
+     only by suppress_harmonic_overtones()'s own relative stronger/
+     weaker comparison - see MIN_NOTE_CONFIDENCE's own removal note
+     below for why no absolute floor is applied on it.
   3. estimate_onset_grid() looks at those same detected notes' own
      onsets and works out the quantization grid's own step size directly
      from them (see its own docstring for why this REPLACED an earlier
      version that instead ran librosa.beat.beat_track on the raw audio
      waveform - confirmed directly to badly misjudge non-percussive,
      mechanically regular material, which corrupted quantization badly
-     enough to turn basic-pitch's own 93-96%-accurate raw detections
-     into as little as 19% correct).
+     enough to turn what was then basic-pitch's own 93-96%-accurate raw
+     detections into as little as 19% correct).
   4. Each note's raw [start, end) span is quantized independently:
      start time snapped to the nearest multiple of step 3's own grid
      size, duration rounded to the nearest same-grid multiple (minimum
@@ -88,7 +125,7 @@ import librosa
 import mido
 import numpy as np
 
-SAMPLE_RATE = 22050
+SAMPLE_RATE = 16000  # ByteDance piano_transcription_inference's own expected input rate
 TICKS_PER_BEAT = 480
 
 # NOTE ON QUANTIZATION GRID SIZE: this used to be a fixed constant here
@@ -101,8 +138,9 @@ TICKS_PER_BEAT = 480
 # exact, known 60 BPM on this repo's own climate-sonification export)
 # produced a quantization grid several times coarser than the music's
 # own real note spacing, silently smearing distinct notes onto the same
-# tick even though basic-pitch's own raw detection was 93-96% accurate
-# before that quantization step corrupted it. See
+# tick even though the backend's own raw detection (basic-pitch at the
+# time this was found/fixed) was 93-96% accurate before that
+# quantization step corrupted it. See
 # estimate_onset_grid()'s own docstring for the replacement: the grid
 # size is now estimated directly from the actual detected note onsets,
 # with no separate "tempo" detour at all. NOTATED_STEPS_PER_BEAT below
@@ -112,19 +150,26 @@ TICKS_PER_BEAT = 480
 
 MIDI_VELOCITY = 80
 
-# basic-pitch's own per-note confidence (its own "amplitude" field,
-# roughly the average activation of its own posteriorgram over the
-# note's own span) below which a detected note is dropped before
-# quantization - not an error, just noise suppression. Raised from this
-# script's own first-cut value (0.35) after measuring the actual
-# confidence spread on a real piano sample: it's a smooth, unimodal
-# distribution with no natural gap to threshold on (median ~0.46, max
-# only ~0.77 - even the "good" detections aren't highly confident), so
-# this alone was never going to cleanly separate real notes from noise;
-# suppress_harmonic_overtones() below targets the much larger, more
-# specific source of clutter directly. This threshold is just a gentle
-# backstop for the weakest tail left after that.
-MIN_NOTE_CONFIDENCE = 0.45
+# MIN_NOTE_CONFIDENCE (an absolute floor on basic-pitch's own per-note
+# "amplitude" confidence, below which a detected note was dropped before
+# quantization) existed because basic-pitch's own confidence was a
+# smooth, unimodal distribution with no natural gap to threshold on,
+# used as a gentle backstop for its weakest tail - suppress_harmonic_
+# overtones() below targeted the much larger, more specific source of
+# clutter directly. Removed (not just retuned) with the switch to
+# ByteDance's model: its raw over-detection rate against ground truth is
+# already low (24/600, 15/231, 94/1246 extra notes on the Absolute/
+# Chord3/Overlaid fixtures respectively - 4-8%, not basic-pitch's much
+# larger excess) and its velocity-derived confidence proxy (see
+# transcribe_notes()) shows the same kind of smooth, ungappy spread
+# basic-pitch's confidence had (median 85-90, no separate low-confidence
+# cluster) - so an absolute floor here would risk dropping genuinely
+# quiet real notes without reliably catching noise, for no measured
+# benefit (confirmed by the recall/exact-pitch numbers already matching
+# or beating basic-pitch's own on every fixture with no floor applied at
+# all). suppress_harmonic_overtones()'s own RELATIVE confidence
+# comparison (is this note a much weaker simultaneous overtone of a
+# stronger one) is unaffected and still runs on the velocity proxy.
 
 # Intervals (in semitones) a note can sit above another note and still
 # plausibly BE that note's own harmonic overtone rather than an
@@ -168,16 +213,23 @@ def suppress_harmonic_overtones(notes):
     pitch - see HARMONIC_OVERTONE_INTERVALS/_CONFIDENCE_RATIO/
     _ONSET_TOLERANCE_SEC above for exactly what qualifies.
 
-    This exists because basic-pitch's own model, run on a real acoustic
-    recording (as opposed to a clean synthesized/MIDI-rendered one),
+    This exists because a transcription model run on a real acoustic
+    recording (as opposed to a clean synthesized/MIDI-rendered one)
     measurably picks up a note's own natural overtones as separate note
-    events: checked directly on the first real sample, 61% of its own
-    772 raw detections were an overlapping, weaker note sitting at one
-    of these harmonic-series intervals above some other, stronger note
-    - consistent with overtone bleed, not a performance that's
-    genuinely two-thirds harmony. Left unfiltered, this is what made an
-    early rendered score look implausibly dense and cluttered rather
-    than reflecting what was actually played."""
+    events: checked directly on the first real sample (back when this
+    module used basic-pitch as its backend), 61% of its own 772 raw
+    detections were an overlapping, weaker note sitting at one of these
+    harmonic-series intervals above some other, stronger note -
+    consistent with overtone bleed, not a performance that's genuinely
+    two-thirds harmony. Left unfiltered, this is what made an early
+    rendered score look implausibly dense and cluttered rather than
+    reflecting what was actually played. Left in place after the switch
+    to ByteDance's model as a harmless no-op guard: on all three
+    ground-truth fixtures it now finds nothing to suppress (that
+    backend's own raw output doesn't exhibit this overtone-bleed
+    pattern), but a real acoustic recording could still show it, so this
+    stays rather than being removed on the strength of the synthetic
+    fixtures alone."""
     notes = sorted(notes, key=lambda n: n["onset_sec"])
     dropped = set()
     for i, a in enumerate(notes):
@@ -225,7 +277,7 @@ NOTATED_STEPS_PER_BEAT = 4
 
 # A note-onset-grid candidate is accepted if its mean absolute residual
 # (real seconds, not normalized by the candidate's own size) is below
-# this budget - representing basic-pitch's own intrinsic onset-timing
+# this budget - representing the backend's own intrinsic onset-timing
 # jitter, confirmed directly (see estimate_onset_grid()'s own docstring)
 # to sit around 10-20ms on clean synthetic material; comfortably above
 # that but still tight enough to reject a grid several times too coarse
@@ -253,22 +305,26 @@ MAX_RESIDUAL_MATRIX_ELEMENTS = 20_000_000
 def estimate_onset_grid(onset_times_sec):
     """Replaces this script's own first version's estimate_tempo(y, sr)
     (librosa.beat.beat_track on the raw audio waveform) with an
-    estimator that works directly off basic-pitch's OWN detected note
-    onsets instead - confirmed directly to be necessary, not just a
-    style preference: beat_track is built to find a human-tapping-along
-    tempo in real, percussively-accented music, and on a non-percussive,
-    mechanically regular source (this repo's own climate-sonification
-    export, played back as a clean MIDI rendering) it mis-estimated 95.7
-    BPM against a real, exact 60 BPM - not a small error, almost a 3:2
-    ratio off. Because quantize_notes()'s own grid size used to be
-    DERIVED from that tempo (grid = 60/(tempo*QUANTIZE_DIVISION)) rather
-    than estimated on its own merits, a bad tempo guess directly became
-    a bad, too-coarse quantization grid - confirmed directly to corrupt
-    even basic-pitch's own near-perfect raw detections (93-96% correct
-    within 30-80ms before quantization) down to as low as 19% exact
-    matches after, because distinct, closely-spaced real notes (0.125s
-    apart in that sample - 8 notes per beat) were landing on the same or
-    an adjacent tick of a grid sized for a beat nearly 60% too fast.
+    estimator that works directly off the backend's OWN detected note
+    onsets instead (basic-pitch at the time this was found/fixed; this
+    module has since switched to ByteDance's piano-specialized model,
+    but this function is backend-agnostic - it only ever looks at a
+    plain list of onset seconds) - confirmed directly to be necessary,
+    not just a style preference: beat_track is built to find a human-
+    tapping-along tempo in real, percussively-accented music, and on a
+    non-percussive, mechanically regular source (this repo's own
+    climate-sonification export, played back as a clean MIDI rendering)
+    it mis-estimated 95.7 BPM against a real, exact 60 BPM - not a small
+    error, almost a 3:2 ratio off. Because quantize_notes()'s own grid
+    size used to be DERIVED from that tempo (grid =
+    60/(tempo*QUANTIZE_DIVISION)) rather than estimated on its own
+    merits, a bad tempo guess directly became a bad, too-coarse
+    quantization grid - confirmed directly to corrupt even basic-pitch's
+    own near-perfect raw detections (93-96% correct within 30-80ms
+    before quantization) down to as low as 19% exact matches after,
+    because distinct, closely-spaced real notes (0.125s apart in that
+    sample - 8 notes per beat) were landing on the same or an adjacent
+    tick of a grid sized for a beat nearly 60% too fast.
 
     This function instead treats the grid itself as the thing to find
     directly from the note data, with no "tempo" detour: it searches a
@@ -375,72 +431,85 @@ def estimate_onset_grid(onset_times_sec):
     return float(candidates[np.argmin(residuals)])
 
 
-# basic-pitch's own default minimum_note_length (127.7ms, its own
-# library default) turns out to be a real liability on this kind of
-# source material: confirmed directly, against this repo's own
-# climate-sonification ground-truth exports (which is what exposed it -
-# a real performance has no ground truth to catch this against), that it
-# was silently discarding/merging genuine notes shorter than itself.
-# This matters a lot here because the material basic-pitch is being
-# asked to transcribe is often faster than that: the climate-sonification
-# Absolute-mode sample alone has notes 125ms apart (8/beat), well under
-# basic-pitch's own 127.7ms floor.
-#
-# The obvious move - drop this as low as basic-pitch allows - is a trap.
-# Pushed down to single-digit ms, raw per-fixture recall/pitch accuracy
-# (measured directly against this repo's own absolute/chord3/overlaid
-# ground truth, bypassing quantize_notes() entirely) looks great - but
-# a handful of the newly-surfaced "notes" turn out to be basic-pitch's
-# own spurious extra detections, not real recovered content, and they
-# land at exactly the wrong place to fool estimate_onset_grid(): on the
-# sparse, 1-second Chord3 grid, as few as 2-3 of them were enough to
-# make a WRONG candidate (500ms - exactly half the true 1000ms grid)
-# satisfy the residual budget while the true 1000ms candidate no longer
-# did, so "prefer the coarsest accepted candidate" confidently returned
-# the wrong half-grid answer. Confirmed directly that this isn't a flaw
-# in the grid search itself (it behaved exactly as designed - the bad
-# input here is what changed): the breakdown appears abruptly between
-# minimum_note_length=70 (grid still exactly correct) and 60 (grid
-# snaps to the wrong half-value) on this exact fixture. 90 keeps a
-# comfortable margin above that cliff while still recovering nearly all
-# of the same gain: measured recall at 90ms vs. the 127.7ms default -
-# absolute 95.7%->99.7%, overlaid 70.2%->78.5%, chord3 unchanged at
-# 87.5% (the specific extra notes chord3 would gain only appear below
-# the 60ms cliff, so this fixture simply doesn't benefit - which is
-# fine: it's not regressing either). Exact-pitch accuracy among matched
-# notes held steady or improved slightly in every case - this is a
-# recall gain, not a precision trade-off.
-MIN_NOTE_LENGTH_MS = 90.0
+# basic-pitch's own minimum_note_length parameter (and the MIN_NOTE_
+# LENGTH_MS=90.0 constant this module used to tune it to, after a long,
+# carefully-bisected investigation into a half-grid regression it could
+# trigger on sparse material - see this module's git history for the
+# full writeup if that's ever needed again) no longer applies: ByteDance's
+# model exposes no equivalent parameter, and doesn't need one - its own
+# raw recall against ground truth (99.8%/98.6%/98.7% on Absolute/Chord3/
+# Overlaid) already exceeds basic-pitch's best achieved AFTER that
+# tuning (99.7%/87.5%/78.5%) with no retuning at all.
 
 
 def transcribe_notes(wav_path):
-    """Returns a list of dicts, one per basic-pitch note event that
-    survives MIN_NOTE_CONFIDENCE, each with onset_sec/end_sec (real,
-    un-quantized), midi_note (int), and confidence (float) - NOT
-    necessarily in onset order, and NOT necessarily non-overlapping
-    (several can share or straddle the same time span - a real chord).
+    """Returns a list of dicts, one per detected note, each with
+    onset_sec/end_sec (real, un-quantized), midi_note (int), and
+    confidence (float, 0-1 - see below) - NOT necessarily in onset
+    order, and NOT necessarily non-overlapping (several can share or
+    straddle the same time span - a real chord).
 
+    Runs ByteDance's high-resolution piano transcription model
+    (piano_transcription_inference, see this module's own top-level
+    docstring for why this backend and not basic-pitch or pyin).
     Imported lazily, inside this function rather than at module level,
-    so --help and argument-parsing errors don't pay basic-pitch's own
-    (multi-second) model-loading cost, and so this module's own other
-    functions (used directly by a test, say) don't require basic-pitch
-    to be importable at all.
+    so --help and argument-parsing errors don't pay this model's own
+    (multi-second, plus a possible first-run checkpoint download)
+    loading cost, and so this module's own other functions (used
+    directly by a test, say) don't require it to be importable at all.
+
+    The model itself has no notion of a per-note "confidence" the way
+    basic-pitch did - it returns a committed note list, not a
+    posteriorgram with per-note amplitudes. Each note's own MIDI
+    velocity (0-127, from the model's own velocity-regression head) is
+    rescaled to 0-1 and used as a stand-in confidence, for
+    suppress_harmonic_overtones()'s own RELATIVE stronger/weaker
+    comparison only - see MIN_NOTE_CONFIDENCE's own removal note above
+    for why no absolute floor is applied on it here.
     """
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        from basic_pitch.inference import predict
+        import torch
 
-        print("running basic-pitch (first call loads the model, can take a few seconds)...", flush=True)
-        _, _, note_events = predict(wav_path, minimum_note_length=MIN_NOTE_LENGTH_MS)
+        # See this module's own top-level docstring: this checkpoint
+        # predates PyTorch's current weights_only=True torch.load()
+        # default, and is a trusted, official research release, so
+        # patching the default back to False here (for the duration of
+        # this function only - not a global, permanent change) is safe.
+        _orig_torch_load = torch.load
 
-    notes = []
-    for start_sec, end_sec, midi_note, confidence, _pitch_bend in note_events:
-        if float(confidence) < MIN_NOTE_CONFIDENCE:
-            continue
-        notes.append({
-            "onset_sec": float(start_sec), "end_sec": float(end_sec),
-            "midi_note": int(midi_note), "confidence": float(confidence),
-        })
+        def _patched_torch_load(*args, **kwargs):
+            kwargs.setdefault("weights_only", False)
+            return _orig_torch_load(*args, **kwargs)
+
+        torch.load = _patched_torch_load
+        try:
+            import pretty_midi
+            from piano_transcription_inference import PianoTranscription, sample_rate as model_sample_rate
+
+            print("loading ByteDance piano-transcription model (first run also downloads its ~165MB checkpoint)...", flush=True)
+            transcriptor = PianoTranscription(device="cpu")
+
+            audio, _ = librosa.load(wav_path, sr=model_sample_rate, mono=True)
+
+            fd, raw_midi_path = tempfile.mkstemp(suffix=".mid", prefix="bytedance_raw_")
+            os.close(fd)
+            try:
+                print("running ByteDance transcription...", flush=True)
+                transcriptor.transcribe(audio, raw_midi_path)
+                pm = pretty_midi.PrettyMIDI(raw_midi_path)
+                notes = []
+                for instrument in pm.instruments:
+                    for note in instrument.notes:
+                        notes.append({
+                            "onset_sec": float(note.start), "end_sec": float(note.end),
+                            "midi_note": int(note.pitch), "confidence": float(note.velocity) / 127.0,
+                        })
+            finally:
+                os.remove(raw_midi_path)
+        finally:
+            torch.load = _orig_torch_load
+
     notes.sort(key=lambda n: n["onset_sec"])
     return notes
 
@@ -462,8 +531,9 @@ def quantize_notes(notes, grid_sec):
     noteheads in one voice - it only does that for notes sharing BOTH
     the same start AND the same duration. Any two notes that merely
     OVERLAP (one starts partway through another's own sustain, which is
-    exactly what basic-pitch's own independently-estimated per-note
-    end times produce) get split across SEPARATE VOICES/STAVES instead
+    exactly what any transcription backend's own independently-estimated
+    per-note end times produce) get split across SEPARATE VOICES/STAVES
+    instead
     (confirmed directly: the first real polyphonic sample, quantized
     with each note keeping its own independently-estimated duration,
     came back from mscore3 as a wild 8 voices across 2 staves, most of
@@ -661,10 +731,10 @@ def main():
 
         raw_notes = transcribe_notes(wav_path)
         if not raw_notes:
-            print("error: no notes detected above the confidence threshold", file=sys.stderr)
+            print("error: no notes detected in this recording", file=sys.stderr)
             sys.exit(1)
         notes = suppress_harmonic_overtones(raw_notes)
-        print(f"detected {len(raw_notes)} raw notes (confidence >= {MIN_NOTE_CONFIDENCE}), suppressed {len(raw_notes) - len(notes)} as likely harmonic overtones -> {len(notes)} notes", flush=True)
+        print(f"detected {len(raw_notes)} raw notes, suppressed {len(raw_notes) - len(notes)} as likely harmonic overtones -> {len(notes)} notes", flush=True)
         if not notes:
             print("error: every detected note was suppressed as a harmonic overtone - nothing left to transcribe", file=sys.stderr)
             sys.exit(1)
