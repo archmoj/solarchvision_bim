@@ -7,7 +7,7 @@ class Moon3D {
   final static float MOON_RADIUS = 1737000.0;
   final static float EARTH_MOON_DISTANCE = 384400000.0;
 
-  // +1 or -1: absorbs the one open sign ambiguity in applying
+  // +1 or -1: absorbs the one sign ambiguity in applying
   // funcs.MoonPosition()'s positionAngleOfAxis as a roll of the
   // already-correct, already-tested texture-lock Rright/Rup pair (see
   // computeFrame()'s own comment on the roll itself). Position angle is
@@ -15,15 +15,16 @@ class Moon3D {
   // own Rright is built as (pole x F) with F defined as "direction from
   // the sphere toward the station" (buildRightUp's own comment) - i.e.
   // the OPPOSITE sense from the usual observer-to-body line of sight the
-  // East convention assumes - so Rright plausibly points WEST here, not
-  // EAST, which would flip this sign relative to a naive reading of the
-  // formula. Nothing in this codebase's existing tests pins that down
-  // (the one pole-direction regression test, below, only ever checked
-  // north/south, never east/west handedness) - -1 is this file's best
-  // derived guess, not a confirmed one. VERIFY against a real dated photo
-  // or ephemeris (e.g. NASA's "Dial-a-Moon" for a specific date/time, or
-  // JPL Horizons' NP.ang for the Moon) before trusting the roll direction
-  // on screen; flip to +1 here if a real comparison shows it backwards.
+  // East convention assumes - so Rright points WEST here, not EAST, which
+  // flips this sign relative to a naive reading of the formula. Nothing
+  // in this codebase's existing automated tests pins that down (the one
+  // pole-direction regression test, below, only ever checked north/south,
+  // never east/west handedness) - -1 was this file's own best derived
+  // guess, and has since been confirmed correct by hand against a real
+  // dated reference (the roll direction on screen matches reality at the
+  // checked date). Flip to +1 here only if a later real comparison
+  // (e.g. against NASA's "Dial-a-Moon" for a specific date/time, or JPL
+  // Horizons' NP.ang for the Moon) ever shows it backwards again.
   final static float MOON_AXIS_ROLL_SIGN = -1;
 
   // Real moon phases: a point on the Moon is lit only when it faces the
