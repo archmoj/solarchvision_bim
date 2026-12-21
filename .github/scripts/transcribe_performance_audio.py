@@ -375,6 +375,44 @@ def estimate_onset_grid(onset_times_sec):
     return float(candidates[np.argmin(residuals)])
 
 
+# basic-pitch's own default minimum_note_length (127.7ms, its own
+# library default) turns out to be a real liability on this kind of
+# source material: confirmed directly, against this repo's own
+# climate-sonification ground-truth exports (which is what exposed it -
+# a real performance has no ground truth to catch this against), that it
+# was silently discarding/merging genuine notes shorter than itself.
+# This matters a lot here because the material basic-pitch is being
+# asked to transcribe is often faster than that: the climate-sonification
+# Absolute-mode sample alone has notes 125ms apart (8/beat), well under
+# basic-pitch's own 127.7ms floor.
+#
+# The obvious move - drop this as low as basic-pitch allows - is a trap.
+# Pushed down to single-digit ms, raw per-fixture recall/pitch accuracy
+# (measured directly against this repo's own absolute/chord3/overlaid
+# ground truth, bypassing quantize_notes() entirely) looks great - but
+# a handful of the newly-surfaced "notes" turn out to be basic-pitch's
+# own spurious extra detections, not real recovered content, and they
+# land at exactly the wrong place to fool estimate_onset_grid(): on the
+# sparse, 1-second Chord3 grid, as few as 2-3 of them were enough to
+# make a WRONG candidate (500ms - exactly half the true 1000ms grid)
+# satisfy the residual budget while the true 1000ms candidate no longer
+# did, so "prefer the coarsest accepted candidate" confidently returned
+# the wrong half-grid answer. Confirmed directly that this isn't a flaw
+# in the grid search itself (it behaved exactly as designed - the bad
+# input here is what changed): the breakdown appears abruptly between
+# minimum_note_length=70 (grid still exactly correct) and 60 (grid
+# snaps to the wrong half-value) on this exact fixture. 90 keeps a
+# comfortable margin above that cliff while still recovering nearly all
+# of the same gain: measured recall at 90ms vs. the 127.7ms default -
+# absolute 95.7%->99.7%, overlaid 70.2%->78.5%, chord3 unchanged at
+# 87.5% (the specific extra notes chord3 would gain only appear below
+# the 60ms cliff, so this fixture simply doesn't benefit - which is
+# fine: it's not regressing either). Exact-pitch accuracy among matched
+# notes held steady or improved slightly in every case - this is a
+# recall gain, not a precision trade-off.
+MIN_NOTE_LENGTH_MS = 90.0
+
+
 def transcribe_notes(wav_path):
     """Returns a list of dicts, one per basic-pitch note event that
     survives MIN_NOTE_CONFIDENCE, each with onset_sec/end_sec (real,
@@ -393,7 +431,7 @@ def transcribe_notes(wav_path):
         from basic_pitch.inference import predict
 
         print("running basic-pitch (first call loads the model, can take a few seconds)...", flush=True)
-        _, _, note_events = predict(wav_path)
+        _, _, note_events = predict(wav_path, minimum_note_length=MIN_NOTE_LENGTH_MS)
 
     notes = []
     for start_sec, end_sec, midi_note, confidence, _pitch_bend in note_events:

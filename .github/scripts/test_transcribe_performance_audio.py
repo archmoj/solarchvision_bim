@@ -29,10 +29,22 @@ pipeline and comparing the result against its own known source.
      adaptive to the recording's own duration instead of fixed, with a
      chunked/vectorized residual computation to keep it fast.
 
-Both bugs were invisible on a real piano recording, which has no
-ground truth to check against - these tests exist so the next change
-to this area has something to fail against instead of relying on
-eyeballing a rendered score again.
+That fix also uncovered (not a bug fixed in this module, but a real
+interaction worth guarding against): lowering basic-pitch's own
+minimum_note_length below its 127.7ms default recovers real, previously
+-dropped notes (confirmed directly on all three ground-truth fixtures),
+but push it too far and a handful of basic-pitch's own spurious extra
+detections are enough to flip estimate_onset_grid()'s result to exactly
+half the true grid on sparse material (the Chord3 fixture) - confirmed
+to appear abruptly between minimum_note_length=70 (correct) and 60
+(wrong). MIN_NOTE_LENGTH_MS is set to 90 for comfortable margin above
+that cliff; test_round_trip_against_chord3_ground_truth() is what
+originally caught it and is there to catch it again.
+
+Both of the numbered bugs were invisible on a real piano recording,
+which has no ground truth to check against - these tests exist so the
+next change to this area has something to fail against instead of
+relying on eyeballing a rendered score again.
 
 Two tiers, deliberately kept in one file rather than split by speed,
 since this repo has no existing pytest/unittest convention to fit
@@ -79,6 +91,7 @@ import transcribe_performance_audio as tpa
 
 THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonification_ground_truth.mid")
+CHORD3_GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonification_chord3_ground_truth.mid")
 
 FAILURES = []
 
@@ -276,10 +289,16 @@ def _load_midi_notes_seconds(path):
     return sorted((t * sec_per_tick, p) for t, p in raw)
 
 
-def test_round_trip_against_known_ground_truth():
-    print("=== integration test: round-trip the bundled ground-truth MIDI through the real pipeline ===")
-    if not os.path.exists(GROUND_TRUTH_MIDI):
-        print(f"  SKIPPED - fixture not found: {GROUND_TRUTH_MIDI}")
+def _round_trip_ground_truth(label, ground_truth_midi, true_grid_sec, recall_floor, exact_pitch_floor):
+    """Shared body for the round-trip integration tests: renders a bundled
+    ground-truth MIDI to audio via mscore3, runs it through the real
+    transcribe_notes() -> suppress_harmonic_overtones() ->
+    estimate_onset_grid() -> quantize_notes() chain, and checks the
+    result against the known original. Skips (doesn't fail) if mscore3
+    or basic-pitch aren't available."""
+    print(f"=== integration test: round-trip {label} through the real pipeline ===")
+    if not os.path.exists(ground_truth_midi):
+        print(f"  SKIPPED - fixture not found: {ground_truth_midi}")
         return
     if not _tool_available("mscore3"):
         print("  SKIPPED - mscore3 not available (needed to render the ground-truth MIDI to audio)")
@@ -291,19 +310,26 @@ def test_round_trip_against_known_ground_truth():
     tmp_dir = tempfile.mkdtemp(prefix="transcribe_test_")
     try:
         audio_wav = os.path.join(tmp_dir, "ground_truth.wav")
-        _run_mscore3([GROUND_TRUTH_MIDI, "-o", audio_wav])
+        _run_mscore3([ground_truth_midi, "-o", audio_wav])
 
         raw_notes = tpa.transcribe_notes(audio_wav)
         notes = tpa.suppress_harmonic_overtones(raw_notes)
         grid_sec = tpa.estimate_onset_grid([n["onset_sec"] for n in notes])
-        print(f"  estimated grid: {grid_sec*1000:.1f}ms/step (true grid is 125.0ms/step)")
-        check("grid within 5% of the known true 0.125s grid", abs(grid_sec - 0.125) < 0.00625, f"got {grid_sec:.5f}")
+        print(f"  estimated grid: {grid_sec*1000:.1f}ms/step (true grid is {true_grid_sec*1000:.1f}ms/step)")
+        # A wide-ish tolerance (not a tiny fraction of a percent): what
+        # matters here is landing on the TRUE grid rather than a wrong
+        # exact multiple/fraction of it (the failure mode this test
+        # guards against - see MIN_NOTE_LENGTH_MS's own comment for the
+        # concrete case this caught: a few extra basic-pitch detections
+        # flipped Chord3's estimate to exactly half the true grid).
+        check(f"grid within 5% of the known true {true_grid_sec*1000:.1f}ms grid",
+              abs(grid_sec - true_grid_sec) < true_grid_sec * 0.05, f"got {grid_sec:.5f}")
 
         quantized = tpa.quantize_notes(notes, grid_sec)
         out_midi = os.path.join(tmp_dir, "transcribed.mid")
         tpa.write_midi(quantized, 60.0 / (grid_sec * tpa.NOTATED_STEPS_PER_BEAT), out_midi)
 
-        truth = _load_midi_notes_seconds(GROUND_TRUTH_MIDI)
+        truth = _load_midi_notes_seconds(ground_truth_midi)
         got = _load_midi_notes_seconds(out_midi)
 
         TOL = 0.05
@@ -324,14 +350,31 @@ def test_round_trip_against_known_ground_truth():
         precision_among_matched = exact / max(1, sum(truth_used))
         print(f"  recall={recall*100:.1f}% exact-pitch-among-matched={precision_among_matched*100:.1f}% "
               f"(n_truth={len(truth)}, n_got={len(got)})")
-        # Thresholds set well below what was actually measured (~96%
-        # recall, ~98.5% exact pitch) when this test was written, to
-        # leave headroom for basic-pitch model/version drift while still
-        # catching a regression anywhere near the old bug's ~19-75%.
-        check("recall >= 85%", recall >= 0.85, f"got {recall*100:.1f}%")
-        check("exact-pitch-among-matched >= 90%", precision_among_matched >= 0.90, f"got {precision_among_matched*100:.1f}%")
+        check(f"recall >= {recall_floor*100:.0f}%", recall >= recall_floor, f"got {recall*100:.1f}%")
+        check(f"exact-pitch-among-matched >= {exact_pitch_floor*100:.0f}%",
+              precision_among_matched >= exact_pitch_floor, f"got {precision_among_matched*100:.1f}%")
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
+def test_round_trip_against_known_ground_truth():
+    # Thresholds set well below what was actually measured (~99.7%
+    # recall, ~98.4% exact pitch) when this test was written, to leave
+    # headroom for basic-pitch model/version drift while still catching
+    # a regression anywhere near the original bug's ~19-75%.
+    _round_trip_ground_truth("the bundled Absolute-mode ground-truth MIDI", GROUND_TRUTH_MIDI,
+                              true_grid_sec=0.125, recall_floor=0.85, exact_pitch_floor=0.90)
+
+
+def test_round_trip_against_chord3_ground_truth():
+    # Thresholds set below what was actually measured (~87.5% recall,
+    # ~62% exact pitch - basic-pitch's own raw detection ceiling on
+    # genuinely stacked chords is well below its monophonic ceiling, see
+    # this module's own docstring). The grid check is the important part
+    # of this particular test: this fixture is what caught MIN_NOTE_
+    # LENGTH_MS locking onto exactly half the true grid.
+    _round_trip_ground_truth("the bundled Chord3-mode ground-truth MIDI", CHORD3_GROUND_TRUTH_MIDI,
+                              true_grid_sec=1.0, recall_floor=0.75, exact_pitch_floor=0.50)
 
 
 def main():
@@ -342,6 +385,7 @@ def main():
     run_fast_tests()
     if not args.skip_integration:
         test_round_trip_against_known_ground_truth()
+        test_round_trip_against_chord3_ground_truth()
 
     print()
     if FAILURES:
