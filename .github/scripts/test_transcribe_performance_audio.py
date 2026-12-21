@@ -1,19 +1,38 @@
 #!/usr/bin/env python3
-"""Tests for transcribe_performance_audio.py - added after a real,
-confirmed correctness bug (estimate_tempo(), which ran librosa's own
-beat-tracker on the raw audio waveform, misjudged a mechanically regular
-60 BPM source as 95.7 BPM, which fed directly into quantize_notes()'s
-own grid size and corrupted even basic-pitch's own near-perfect raw
-detections - 93-96% correct before quantization - down to as little as
-19% correct after). That bug was only caught because a KNOWN ground-
-truth MIDI (this repo's own climate-sonification export, which is
-generated FROM a score rather than performed, so every "correct" note
-is known exactly) was fed back through the transcription pipeline and
-compared against its own source - a real piano recording has no such
-ground truth to check against, so a similar bug there would be
-invisible. These tests exist so the next change to this area has
-something to fail against instead of relying on eyeballing a rendered
-score again.
+"""Tests for transcribe_performance_audio.py - added after two real,
+confirmed correctness bugs, both found the same way: by feeding this
+repo's own climate-sonification export (which is generated FROM a
+score rather than performed, so every "correct" note/time is known
+exactly, unlike a real performance) back through the transcription
+pipeline and comparing the result against its own known source.
+
+  1. estimate_tempo() ran librosa's own beat-tracker on the raw audio
+     waveform, misjudged a mechanically regular 60 BPM source as 95.7
+     BPM, which fed directly into quantize_notes()'s own grid size and
+     corrupted even basic-pitch's own near-perfect raw detections -
+     93-96% correct before quantization - down to as little as 19%
+     correct after. Fixed by estimate_onset_grid(), which derives the
+     grid directly from the detected notes' own onsets instead.
+
+  2. estimate_onset_grid() itself, once introduced, still missed the
+     true grid outright (not just imprecisely - by a wrong multiple
+     entirely, e.g. ~90ms instead of a true 1.0s) on two of this
+     repo's other sonification export modes (Chord3's 3-note chords,
+     Overlaid's two overlapping voices), because its first version's
+     600-candidate search wasn't dense enough to land inside the true
+     grid's own correctness window - confirmed directly to be
+     extremely narrow (microseconds to low milliseconds wide) for a
+     long recording or a sparse (large-step) grid, since a wrong
+     candidate's drift compounds over the whole recording regardless of
+     the candidate's own size (see that function's own docstring for
+     the full argument). Fixed by making the candidate search density
+     adaptive to the recording's own duration instead of fixed, with a
+     chunked/vectorized residual computation to keep it fast.
+
+Both bugs were invisible on a real piano recording, which has no
+ground truth to check against - these tests exist so the next change
+to this area has something to fail against instead of relying on
+eyeballing a rendered score again.
 
 Two tiers, deliberately kept in one file rather than split by speed,
 since this repo has no existing pytest/unittest convention to fit
@@ -110,6 +129,37 @@ def test_estimate_onset_grid_prefers_coarsest_acceptable_candidate():
     check("not ~0.0417s (1/3 too fine)", abs(grid - 0.0417) > 0.01, f"got {grid:.5f}")
 
 
+def test_estimate_onset_grid_finds_sparse_long_grid():
+    print("estimate_onset_grid: sparse, long-duration grid (this is the Chord3-mode regression case)")
+    # 72 events exactly 1.0s apart, spanning 71s - this is literally the
+    # shape of the Chord3-mode bug: a real grid few enough cycles, and
+    # wide enough a step, that the first (fixed 600-candidate) version
+    # of this search never landed anywhere near it, returning ~90ms
+    # instead of the true 1.0s.
+    onsets = [float(i) for i in range(72)]
+    grid = tpa.estimate_onset_grid(onsets)
+    check("recovers 1.0s within 1%", abs(grid - 1.0) < 0.01, f"got {grid:.5f}")
+
+
+def test_estimate_onset_grid_not_fooled_by_chord_onset_jitter():
+    print("estimate_onset_grid: simultaneous chord notes detected with staggered onsets")
+    # Each "chord" is 3 notes nominally struck together, but basic-pitch
+    # doesn't report identical onset times for them in practice - on
+    # this repo's own real Chord3-mode export it staggered them by a
+    # consistent ~12ms. Those within-chord stragglers must not get
+    # mistaken for the real (much longer) between-chord grid.
+    import random
+    random.seed(1)
+    onsets = []
+    for i in range(60):
+        base = i * 1.0
+        onsets.append(base)
+        onsets.append(base + random.uniform(0.008, 0.016))
+        onsets.append(base + random.uniform(0.008, 0.016))
+    grid = tpa.estimate_onset_grid(onsets)
+    check("recovers 1.0s, not a within-chord jitter interval", abs(grid - 1.0) < 0.01, f"got {grid:.5f}")
+
+
 def test_estimate_onset_grid_handles_real_piano_density():
     print("estimate_onset_grid: sparser, real-recording-like spacing (~172 BPM eighth notes)")
     onsets = [i * 0.1744 for i in range(100)]
@@ -171,6 +221,8 @@ def run_fast_tests():
     test_estimate_onset_grid_tolerates_jitter()
     test_estimate_onset_grid_does_not_pick_a_coarser_multiple()
     test_estimate_onset_grid_prefers_coarsest_acceptable_candidate()
+    test_estimate_onset_grid_finds_sparse_long_grid()
+    test_estimate_onset_grid_not_fooled_by_chord_onset_jitter()
     test_estimate_onset_grid_handles_real_piano_density()
     test_estimate_onset_grid_degenerate_inputs()
     test_quantize_notes_snaps_to_grid()
