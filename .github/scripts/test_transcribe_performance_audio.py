@@ -55,11 +55,18 @@ audio.py's own top-level docstring for the full comparison numbers):
 run through this identical harness, it recovered 99.8% / 98.6% / 98.7%
 recall and 99.8% / 99.1% / 95.3% exact-pitch-among-matched on
 Absolute/Chord3/Overlaid respectively, closing almost all of the gap
-that was basic-pitch's own raw polyphonic-detection ceiling. The three
-round-trip tests below (one per fixture, including a newly-bundled
-Overlaid fixture that wasn't committed as a test under basic-pitch,
-since its result wasn't worth locking in at the time) have their
-floors set accordingly, with headroom.
+that was basic-pitch's own raw polyphonic-detection ceiling. A fourth
+fixture, Chord5 (same 72-onset/1.0s-grid shape as Chord3 but 5-note
+chords instead of 3 - 360 true notes, the densest simultaneous
+polyphony of any bundled fixture), was added only after the backend
+swap - basic-pitch was never run against it, so there's no prior-
+backend number for it in this docstring; ByteDance measured 98.3%
+recall / 90.1% exact-pitch-among-matched there. The four round-trip
+tests below (one per fixture, including the newly-bundled Overlaid and
+Chord5 fixtures that weren't committed as tests under basic-pitch,
+since Overlaid's result wasn't worth locking in at that accuracy and
+Chord5 didn't exist as a bundled fixture yet) have their floors set
+accordingly, with headroom.
 
 Two tiers, deliberately kept in one file rather than split by speed,
 since this repo has no existing pytest/unittest convention to fit
@@ -72,13 +79,14 @@ dependency for one file:
     estimate_onset_grid() and quantize_notes() against small, synthetic,
     hand-built note lists - always run, in well under a second total.
 
-  - THREE SLOWER integration tests, one per bundled ground-truth MIDI
+  - FOUR SLOWER integration tests, one per bundled ground-truth MIDI
     fixture (testdata/climate_sonification_{ground_truth,chord3_ground_
-    truth,overlaid_ground_truth}.mid - trimmed from this repo's own
-    sonification-export pipeline's Absolute/Chord3/Overlaid modes
-    respectively, chosen because each has an exactly known grid and -
-    unlike a real performance - no timing or pitch ambiguity at all:
-    every "correct" answer is exactly known), each rendered to audio via
+    truth,overlaid_ground_truth,chord5_ground_truth}.mid - trimmed from
+    this repo's own sonification-export pipeline's Absolute/Chord3/
+    Overlaid/Chord5 modes respectively, chosen because each has an
+    exactly known grid and - unlike a real performance - no timing or
+    pitch ambiguity at all: every "correct" answer is exactly known),
+    each rendered to audio via
     mscore3 and run through this script's own real transcribe_notes()
     (ByteDance's model) -> suppress_harmonic_overtones() ->
     estimate_onset_grid() -> quantize_notes() chain, then checked
@@ -108,6 +116,7 @@ import transcribe_performance_audio as tpa
 THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonification_ground_truth.mid")
 CHORD3_GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonification_chord3_ground_truth.mid")
+CHORD5_GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonification_chord5_ground_truth.mid")
 OVERLAID_GROUND_TRUTH_MIDI = os.path.join(THIS_DIR, "testdata", "climate_sonification_overlaid_ground_truth.mid")
 
 FAILURES = []
@@ -420,6 +429,24 @@ def test_round_trip_against_overlaid_ground_truth():
                               true_grid_sec=0.125, recall_floor=0.93, exact_pitch_floor=0.88)
 
 
+def test_round_trip_against_chord5_ground_truth():
+    # Same shape as Chord3 (72 onsets, exactly 1.0s apart) but 5-note
+    # chords instead of 3 (360 true notes) - denser simultaneous
+    # polyphony than any other bundled fixture, so this is the sternest
+    # test of ByteDance's own raw polyphonic ceiling. Never run through
+    # basic-pitch (this fixture was generated and bundled only after the
+    # ByteDance swap, so there's no prior-backend number to beat here,
+    # unlike the other three fixtures) - measured directly at 98.3%
+    # recall / 90.1% exact-pitch-among-matched; thresholds below leave
+    # headroom. Exact-pitch-among-matched is set lower than the other
+    # three fixtures' floors specifically because 5-way simultaneous
+    # polyphony is harder than 3-way or 2-voice-overlapping material -
+    # this is the fixture most likely to show the ceiling first if a
+    # future change regresses polyphonic accuracy.
+    _round_trip_ground_truth("the bundled Chord5-mode ground-truth MIDI", CHORD5_GROUND_TRUTH_MIDI,
+                              true_grid_sec=1.0, recall_floor=0.95, exact_pitch_floor=0.82)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--skip-integration", action="store_true", help="run only the fast unit tests")
@@ -430,6 +457,7 @@ def main():
         test_round_trip_against_known_ground_truth()
         test_round_trip_against_chord3_ground_truth()
         test_round_trip_against_overlaid_ground_truth()
+        test_round_trip_against_chord5_ground_truth()
 
     print()
     if FAILURES:
