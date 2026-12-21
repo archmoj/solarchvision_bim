@@ -497,6 +497,42 @@ class FunctionsTest {
       "a one-day step right at DateAngle's own wrap point should still be an ordinary small step, not a discontinuity - was " + angularStep + " degrees");
   }
 
+  @Test
+  void moonPosition_positionAngleOfAxis_matchesItsOwnClosedFormDerivation () {
+    // Independently recomputes declinationDateAngle/lambda the same way
+    // MoonPosition() itself does (its own comment there derives
+    // tan(P) = -tan(eps)*cos(lambda) exactly, then takes the same
+    // first-order eps*cos(lambda) substitute Declination's sin()
+    // counterpart already makes) - re-deriving here from EpochDay alone,
+    // not reading MoonPosition()'s own intermediate lambda, so this
+    // actually catches a regression in the formula rather than just
+    // re-asserting it against itself.
+    float[] epochDays = {0f, 1f, 13.65f, 27.3f, 50f, -19.3f};
+    for (float epochDay : epochDays) {
+      float declinationDateAngle = (((360.0f * epochDay / 27.3f) % 360.0f) + 360.0f) % 360.0f;
+      float expected = -23.45f * (float) Math.cos(Math.toRadians(declinationDateAngle - 180.0f));
+
+      float[] moonR = funcs.MoonPosition(43.7f, epochDay, 12f);
+      assertEquals(5, moonR.length, "MoonPosition() should return positionAngleOfAxis as a 5th element");
+      assertEquals(expected, moonR[4], 0.01f, "epochDay=" + epochDay);
+    }
+  }
+
+  @Test
+  void moonPosition_positionAngleOfAxis_staysWithinObliquityBound () {
+    // tan(P) = -tan(eps)*cos(lambda)'s own first-order substitute,
+    // eps*cos(lambda), can never exceed +/-eps (23.45 degrees) in
+    // magnitude, whatever lambda is - NASA Goddard's own "Moon Phase and
+    // Libration" notes confirm the real quantity this approximates
+    // behaves the same way (swings between +/-eps, maximal at the
+    // equinoctial points of the orbit, zero at the solstitial ones).
+    for (float epochDay = 0f; epochDay < 27.3f; epochDay += 1.3f) {
+      float[] moonR = funcs.MoonPosition(43.7f, epochDay, 12f);
+      assertTrue(Math.abs(moonR[4]) <= 23.45f + 0.001f,
+        "positionAngleOfAxis should never exceed the obliquity bound - epochDay=" + epochDay + " got " + moonR[4]);
+    }
+  }
+
   // Angle (in degrees) between two MoonPosition/SunPosition-shaped unit
   // direction vectors - just acos of their dot product, both being unit
   // length already (see the *_directionVectorIsAlwaysUnitLength tests).

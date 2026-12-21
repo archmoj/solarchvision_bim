@@ -904,8 +904,41 @@ class Functions {
     float x = c;
     float y = -(a * this.cos_ang(Latitude) + b * this.sin_ang(Latitude));
     float z = -a * this.sin_ang(Latitude) + b * this.cos_ang(Latitude);
+
+    // Position angle of the Moon's own rotation axis, relative to true
+    // (celestial-pole) north - see Moon3D.computeFrame()'s own comment on
+    // where this gets used (rolling the already-correct, already-tested
+    // texture-lock right/up pair, rather than rebuilding any new 3D pole
+    // vector from scratch - that path is exactly what caused the earlier
+    // north/south bug, see buildRightUp()'s own comment).
+    //
+    // Derivation, kept in the same spirit/rigor as this function's own
+    // Declination line just above (an engineering-style sin(eps)*sin(lambda)
+    // substitute for the exact spherical sin(delta)=sin(eps)sin(lambda)):
+    // the Moon's real spin axis sits almost exactly at the ecliptic pole
+    // (tilted only ~1.5 degrees from it - negligible next to this model's
+    // other simplifications), so treating it as fixed AT the ecliptic pole
+    // and declinationDateAngle-180 as the Moon's own ecliptic longitude
+    // lambda (same convention the Declination line above already uses),
+    // the EXACT spherical formula for position angle P of a body sitting
+    // at ecliptic longitude lambda (obliquity eps, pole at RA 270 deg/Dec
+    // 90-eps) collapses - after substituting the standard ecliptic-to-
+    // equatorial relations and simplifying via cos^2(delta)+sin^2(eps)
+    // sin^2(lambda) = 1 - algebraically exactly to:
+    //   tan(P) = -tan(eps) * cos(lambda)
+    // which independently reproduces the real Moon's known behavior
+    // (NASA Goddard's "Moon Phase and Libration" notes: P swings between
+    // +/-eps, maximal when the Moon is near the equinoctial points of its
+    // orbit, zero near the solstitial points - exactly this formula's
+    // zeros/extrema at lambda = 90/270 and 0/180). The line below uses the
+    // same first-order eps*cos(lambda) substitute (vs. the exact
+    // -atan(tan(eps)*cos(lambda))) that Declination above already makes
+    // for its own sin() counterpart - under half a degree of extra error
+    // at mid-angles, negligible here.
+    float positionAngleOfAxis = -23.45 * this.cos_ang(declinationDateAngle - 180.0);
+
     float[] return_array = {
-      0, x, y, z
+      0, x, y, z, positionAngleOfAxis
     };
     return return_array;
   }

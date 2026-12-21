@@ -7,6 +7,25 @@ class Moon3D {
   final static float MOON_RADIUS = 1737000.0;
   final static float EARTH_MOON_DISTANCE = 384400000.0;
 
+  // +1 or -1: absorbs the one open sign ambiguity in applying
+  // funcs.MoonPosition()'s positionAngleOfAxis as a roll of the
+  // already-correct, already-tested texture-lock Rright/Rup pair (see
+  // computeFrame()'s own comment on the roll itself). Position angle is
+  // conventionally measured from true north through EAST, but this file's
+  // own Rright is built as (pole x F) with F defined as "direction from
+  // the sphere toward the station" (buildRightUp's own comment) - i.e.
+  // the OPPOSITE sense from the usual observer-to-body line of sight the
+  // East convention assumes - so Rright plausibly points WEST here, not
+  // EAST, which would flip this sign relative to a naive reading of the
+  // formula. Nothing in this codebase's existing tests pins that down
+  // (the one pole-direction regression test, below, only ever checked
+  // north/south, never east/west handedness) - -1 is this file's best
+  // derived guess, not a confirmed one. VERIFY against a real dated photo
+  // or ephemeris (e.g. NASA's "Dial-a-Moon" for a specific date/time, or
+  // JPL Horizons' NP.ang for the Moon) before trusting the roll direction
+  // on screen; flip to +1 here if a real comparison shows it backwards.
+  final static float MOON_AXIS_ROLL_SIGN = -1;
+
   // Real moon phases: a point on the Moon is lit only when it faces the
   // Sun, regardless of which side currently faces the station - these two
   // constants shape that darkening, not the astronomy itself (see
@@ -340,6 +359,13 @@ class Moon3D {
     // enough.
     float Rupx, Rupy, Rupz;
     float Rrightx, Rrighty, Rrightz;
+    // The Moon's own position angle of axis (degrees, relative to true
+    // celestial north) - see funcs.MoonPosition()'s own comment for the
+    // derivation, and the displayTexture block below for how it's
+    // actually applied (a roll of Rright/Rup around F, not a rebuilt pole
+    // vector). Always populated (not gated on displayTexture) so it stays
+    // directly testable regardless of that toggle.
+    float positionAngleOfAxis;
     // Direction from the station toward the Sun, in this SAME frame -
     // used for phase shading (see buildSubFace's own comment). The real
     // Moon is lit by the Sun regardless of which side currently faces
@@ -382,6 +408,7 @@ class Moon3D {
     float[] MoonR = funcs.MoonPosition(stationLat, SHADE_EPOCH_DAY, SHADE_HOUR_ANGLE);
     f.tA = funcs.asin_ang(MoonR[3]);
     f.tB = funcs.atan2_ang(MoonR[2], MoonR[1]);
+    f.positionAngleOfAxis = MoonR[4];
 
     f.Fx = -funcs.cos_ang(f.tB) * funcs.cos_ang(f.tA);
     f.Fy = -funcs.sin_ang(f.tB) * funcs.cos_ang(f.tA);
@@ -423,12 +450,31 @@ class Moon3D {
     // that's confirmed, and the real bug it caused when it was backwards).
     if (this.displayTexture) {
       float[] textureRightUp = buildRightUp(f.Fx, f.Fy, f.Fz, stationLat);
-      f.Rrightx = textureRightUp[0];
-      f.Rrighty = textureRightUp[1];
-      f.Rrightz = textureRightUp[2];
-      f.Rupx = textureRightUp[3];
-      f.Rupy = textureRightUp[4];
-      f.Rupz = textureRightUp[5];
+      float rightX = textureRightUp[0];
+      float rightY = textureRightUp[1];
+      float rightZ = textureRightUp[2];
+      float upX = textureRightUp[3];
+      float upY = textureRightUp[4];
+      float upZ = textureRightUp[5];
+
+      // Roll (right, up) around F by the Moon's own position angle of
+      // axis (see f.positionAngleOfAxis/funcs.MoonPosition()'s own
+      // comment for the derivation, and MOON_AXIS_ROLL_SIGN's own comment
+      // for the one open sign question). A plain 2D rotation in the
+      // (right, up) plane - both are already unit length and
+      // perpendicular to each other and to F, so this keeps them that
+      // way, it just spins which way "up" (and so the texture's own
+      // north pole) points around F, without touching F/WHICH point
+      // faces the station at all.
+      float roll = MOON_AXIS_ROLL_SIGN * f.positionAngleOfAxis;
+      float cosRoll = funcs.cos_ang(roll);
+      float sinRoll = funcs.sin_ang(roll);
+      f.Rrightx = rightX * cosRoll - upX * sinRoll;
+      f.Rrighty = rightY * cosRoll - upY * sinRoll;
+      f.Rrightz = rightZ * cosRoll - upZ * sinRoll;
+      f.Rupx = rightX * sinRoll + upX * cosRoll;
+      f.Rupy = rightY * sinRoll + upY * cosRoll;
+      f.Rupz = rightZ * sinRoll + upZ * cosRoll;
     }
 
     return f;

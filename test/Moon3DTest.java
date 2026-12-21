@@ -164,6 +164,75 @@ class Moon3DTest {
     assertTrue(dotGupNorth > 0.5f, "Gup should be strongly aligned with true north, dot=" + dotGupNorth);
   }
 
+  @Test
+  void computeFrame_positionAngleOfAxis_matchesMoonPositionsOwnValue () {
+    // Not re-deriving the formula here (FunctionsTest.java's own
+    // moonPosition_positionAngleOfAxis_* tests already do that
+    // independently) - just confirming computeFrame() actually threads
+    // MoonPosition()'s 5th return element through to the frame, rather
+    // than leaving it at its Java default (0).
+    app.SHADE_HOUR_ANGLE = 9;
+    app.SHADE_DATE_ANGLE = 30;
+    app.SHADE_EPOCH_DAY = 5;
+
+    solarchvision_bim.Moon3D.SkyFrame frame = app.Moon3D.computeFrame();
+    float[] moonR = app.funcs.MoonPosition(((float) app.STATION.getLatitude()), app.SHADE_EPOCH_DAY, app.SHADE_HOUR_ANGLE);
+
+    assertEquals(moonR[4], frame.positionAngleOfAxis, 0.0001f);
+  }
+
+  @Test
+  void computeFrame_textureLockRightUp_stayOrthonormalAfterTheAxisRoll () {
+    // The roll applied in computeFrame()'s displayTexture block (see its
+    // own comment) is a plain 2D rotation of an already-orthonormal pair
+    // - this should hold for any SHADE_EPOCH_DAY, not just one lucky
+    // value, so it's checked across several.
+    app.SHADE_HOUR_ANGLE = 14;
+    app.SHADE_DATE_ANGLE = 200;
+
+    for (long epochDay = 0; epochDay < 28; epochDay += 3) {
+      app.SHADE_EPOCH_DAY = epochDay;
+      solarchvision_bim.Moon3D.SkyFrame frame = app.Moon3D.computeFrame();
+
+      float rightLenSq = frame.Rrightx*frame.Rrightx + frame.Rrighty*frame.Rrighty + frame.Rrightz*frame.Rrightz;
+      float upLenSq = frame.Rupx*frame.Rupx + frame.Rupy*frame.Rupy + frame.Rupz*frame.Rupz;
+      float rightDotUp = frame.Rrightx*frame.Rupx + frame.Rrighty*frame.Rupy + frame.Rrightz*frame.Rupz;
+      float rightDotF = frame.Rrightx*frame.Fx + frame.Rrighty*frame.Fy + frame.Rrightz*frame.Fz;
+      float upDotF = frame.Rupx*frame.Fx + frame.Rupy*frame.Fy + frame.Rupz*frame.Fz;
+
+      assertEquals(1f, rightLenSq, 0.001f, "epochDay=" + epochDay);
+      assertEquals(1f, upLenSq, 0.001f, "epochDay=" + epochDay);
+      assertEquals(0f, rightDotUp, 0.001f, "epochDay=" + epochDay);
+      assertEquals(0f, rightDotF, 0.001f, "epochDay=" + epochDay);
+      assertEquals(0f, upDotF, 0.001f, "epochDay=" + epochDay);
+    }
+  }
+
+  @Test
+  void computeFrame_axisRoll_actuallyRotatesRightUpByItsOwnMagnitude () {
+    // Doesn't assert the real-world DIRECTION of the roll (that's the one
+    // open question MOON_AXIS_ROLL_SIGN's own comment flags, and needs a
+    // real dated photo/ephemeris to settle, not a self-consistency test)
+    // - only that the rolled Rright/Rup actually differ from the
+    // unrolled, un-rotated pair buildRightUp() itself returns, by an
+    // angle matching |positionAngleOfAxis|'s own magnitude. That's the
+    // part a self-consistency test CAN catch: a regression that leaves
+    // the roll un-applied (angle stuck at 0 regardless of
+    // positionAngleOfAxis) or applies the wrong magnitude.
+    app.SHADE_HOUR_ANGLE = 9;
+    app.SHADE_DATE_ANGLE = 30;
+    app.SHADE_EPOCH_DAY = 0; // declinationDateAngle=0 -> lambda=-180 -> cos(lambda)=-1 -> |P| is at its maximum, 23.45 degrees - the clearest possible signal.
+
+    solarchvision_bim.Moon3D.SkyFrame frame = app.Moon3D.computeFrame();
+    float[] unrolled = app.Moon3D.buildRightUp(frame.Fx, frame.Fy, frame.Fz, ((float) app.STATION.getLatitude()));
+
+    float dot = frame.Rrightx*unrolled[0] + frame.Rrighty*unrolled[1] + frame.Rrightz*unrolled[2];
+    float angleBetweenRolledAndUnrolled = (float) Math.toDegrees(Math.acos(Math.max(-1f, Math.min(1f, dot))));
+
+    assertEquals(23.45f, angleBetweenRolledAndUnrolled, 0.1f,
+      "the rolled Rright should sit " + Math.abs(frame.positionAngleOfAxis) + " degrees away from the unrolled one");
+  }
+
   // ================= buildSubFace(): position tracks real time ===============
   // Previously the Moon never moved at all - any observable difference
   // here is new, correct behavior, not just a refinement of existing
