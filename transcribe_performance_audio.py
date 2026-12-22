@@ -850,7 +850,16 @@ def main():
         left_hand, right_hand = separate_hands(quantized)
         print(f"split into 2 hands/staves: {len(left_hand)} left-hand notes, {len(right_hand)} right-hand notes", flush=True)
 
-        write_midi(left_hand, tempo_bpm, args.out_midi, second_track_notes=right_hand)
+        # write_midi()'s first positional argument becomes MIDI track 0,
+        # and mscore3's own MIDI import places track 0 on staff 1 - the
+        # TOP staff of the piano grand staff it builds. Standard piano
+        # notation puts the treble (right-hand) staff on top and the
+        # bass (left-hand) staff below it, so right_hand goes first here
+        # - passing left_hand first (as an earlier version of this
+        # function did) put the bass clef on top and the treble clef on
+        # the bottom, the two staves in the wrong order, on every single
+        # delivery until this was caught.
+        write_midi(right_hand, tempo_bpm, args.out_midi, second_track_notes=left_hand)
         print(f"wrote {args.out_midi}", flush=True)
 
         timing = {
