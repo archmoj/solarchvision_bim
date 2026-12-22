@@ -171,40 +171,6 @@ MIDI_VELOCITY = 80
 # comparison (is this note a much weaker simultaneous overtone of a
 # stronger one) is unaffected and still runs on the velocity proxy.
 
-# MIN_NOTE_CONFIDENCE was removed (see the note above) because on every
-# synthesized ground-truth fixture ByteDance's raw over-detection rate is
-# low (4-8%) with no natural gap in its confidence distribution to
-# threshold on. A real acoustic recording is a different case, measured
-# directly rather than assumed: on the first real performance sample,
-# ByteDance's raw+overtone-suppressed output came to 814 notes - roughly
-# double the ~420 notes an earlier (basic-pitch) pass on the same
-# recording found - and its confidence distribution, while still
-# unimodal, has a long, specifically LOW tail (1st percentile 0.35, 5th
-# 0.41, median 0.58) populated by notes that skew slightly shorter in
-# duration too (<50ms notes average 0.515 vs. 0.581 for the rest),
-# consistent with pedal bleed/room noise/mic crosstalk a real recording
-# picks up that a clean synthesized fixture never would. Re-introduced
-# here, scoped to this one real-world source of clutter rather than
-# reversing the fixture-driven removal above: a 0.48 floor on this same
-# recording keeps 83% of detections (679/814), trimming specifically the
-# lowest-confidence tail rather than a fixed note-count target.
-MIN_NOTE_CONFIDENCE = 0.48
-
-
-def filter_low_confidence_notes(notes, min_confidence=MIN_NOTE_CONFIDENCE):
-    """Drops notes whose confidence sits below `min_confidence`.
-
-    See MIN_NOTE_CONFIDENCE's own comment above for why this exists (a
-    real-recording-specific over-detection tail that the ground-truth
-    fixtures don't show) and how 0.48 was picked. Runs after
-    suppress_harmonic_overtones() so a note already dropped as someone
-    else's overtone isn't double-counted here, and before quantize_notes()
-    so the grid/tempo estimate downstream only sees onsets this filter
-    judged real.
-    """
-    return [n for n in notes if n["confidence"] >= min_confidence]
-
-
 # Intervals (in semitones) a note can sit above another note and still
 # plausibly BE that note's own harmonic overtone rather than an
 # independent pitch - the acoustic overtone series above a fundamental
@@ -848,13 +814,6 @@ def main():
         print(f"detected {len(raw_notes)} raw notes, suppressed {len(raw_notes) - len(notes)} as likely harmonic overtones -> {len(notes)} notes", flush=True)
         if not notes:
             print("error: every detected note was suppressed as a harmonic overtone - nothing left to transcribe", file=sys.stderr)
-            sys.exit(1)
-
-        before_confidence_filter = len(notes)
-        notes = filter_low_confidence_notes(notes)
-        print(f"dropped {before_confidence_filter - len(notes)} notes below the {MIN_NOTE_CONFIDENCE} confidence floor -> {len(notes)} notes", flush=True)
-        if not notes:
-            print("error: every remaining note was below the confidence floor - nothing left to transcribe", file=sys.stderr)
             sys.exit(1)
 
         # Grid estimated from these SAME detected notes' own onsets (see
