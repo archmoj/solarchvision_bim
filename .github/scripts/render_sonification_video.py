@@ -595,44 +595,32 @@ def detect_staff_rows(gray_page_fullres, fullres_scale, y_lo, y_hi, anchor=None)
     return top_full / fullres_scale, bot_full / fullres_scale
 
 
-# How far a note's own stem, ledger line, or dynamic marking is allowed
-# to sit from the last bit of real content before growth gives up on
-# that direction - in full-resolution pixels, same space detect_staff_
-# rows() works in. Needs to bridge ordinary whitespace inside a system
-# (the gap between a staff line and a stem tip a third-space above it,
-# say) without reaching all the way into a neighboring system.
-CONTENT_GROW_GAP_MIN_PX = 10
-CONTENT_GROW_GAP_FRACTION = 0.03
-
-# A row counts as "has real content" at this many dark pixels or more
-# (same darkness cutoff as detect_staff_rows(), STAFF_LINE_DARK_
-# THRESHOLD) - a couple of stray antialiased pixels from a neighboring
-# row's curve shouldn't count, but a note head, stem, or ledger line
-# always clears this easily.
-CONTENT_ROW_MIN_DARK_PIXELS = 3
+# A small, constant visual margin added beyond the detected staff's own
+# top/bottom line - full-resolution pixels, same space detect_staff_
+# rows() works in - enough to clear the staff line itself without
+# reaching for whatever stem, ledger line, or ornament happens to poke
+# out furthest on a given system. Earlier attempts tied this to the
+# system's own content instead - first a fixed 0.6x-of-staff-height pad
+# (band_for()'s own docstring/history), then growing outward row by row
+# until real ink ran out - and both made the margin swing wildly from
+# one system to the next purely because some systems have an ornament
+# or a low ledger note reaching further than others, which read as
+# "wrong" even on systems where nothing was actually being clipped: the
+# band is meant to mark the staff itself, with stems/ornaments allowed
+# to extend past its edges same as in the printed score, not to trace
+# the outline of whatever notation happens to be tallest.
+BAND_FIXED_MARGIN_PX = 14
 
 
 def grow_band_to_content(gray_page_fullres, fullres_scale, y_lo, y_hi, top, bot):
-    """Extends a detected staff's own (top, bot) - from detect_staff_
-    rows() above, the staff LINES only - outward to cover whatever real
-    content (note heads, stems, ledger lines, dynamics) actually extends
-    past them, up to the same [y_lo, y_hi) window detect_staff_rows()
-    was given (so this can never reach into a neighboring system).
-
-    Replaces an earlier fixed-fraction pad (band = detected +/- 0.6x the
-    detected staff's own height, clamped to the window): that fraction
-    was tuned against ordinary, tightly-packed pages where the window
-    itself was narrow enough to clamp the pad back down most of the
-    time, masking how large 0.6x actually is. Once band_for()'s own
-    window for a page's first/last system stopped defaulting to the raw
-    page edge (a separate fix), that system's window became wide enough
-    to NOT clamp the pad, and the unclamped 0.6x padding - most of a
-    second staff's height, found on a real page the fraction was never
-    checked against directly - showed up as a visibly empty gap between
-    the highlighted band and the actual staff. Growing to the real
-    content instead has no such blind spot: it only extends as far as
-    there is something there to include, on every system alike, whether
-    its window happens to be wide or narrow.
+    """Returns the detected staff's own (top, bot) - from detect_staff_
+    rows() above, the staff LINES only - expanded by a small constant
+    margin (BAND_FIXED_MARGIN_PX) on each side, clamped to the same
+    [y_lo, y_hi) window detect_staff_rows() was given (so this can never
+    reach into a neighboring system). gray_page_fullres/fullres_scale
+    are unused now (kept so every call site stays the same as when this
+    function scanned the page for content); see the constant's own
+    comment for why a fixed margin replaced that scan.
     """
     h_full = gray_page_fullres.shape[0]
     y_lo_full = max(0, int(round(y_lo * fullres_scale)))
@@ -640,33 +628,8 @@ def grow_band_to_content(gray_page_fullres, fullres_scale, y_lo, y_hi, top, bot)
     top_full = max(y_lo_full, min(y_hi_full - 1, int(round(top * fullres_scale))))
     bot_full = max(y_lo_full, min(y_hi_full - 1, int(round(bot * fullres_scale))))
 
-    w = gray_page_fullres.shape[1]
-    x0, x1 = int(w * 0.12), int(w * 0.88)
-    strip = gray_page_fullres[:, x0:x1] < STAFF_LINE_DARK_THRESHOLD
-    has_content = strip.sum(axis=1) > CONTENT_ROW_MIN_DARK_PIXELS
-
-    window_full = y_hi_full - y_lo_full
-    max_gap = max(CONTENT_GROW_GAP_MIN_PX, int(window_full * CONTENT_GROW_GAP_FRACTION))
-
-    grown_top, gap, y = top_full, 0, top_full
-    while y > y_lo_full:
-        y -= 1
-        if has_content[y]:
-            grown_top, gap = y, 0
-        else:
-            gap += 1
-            if gap > max_gap:
-                break
-
-    grown_bot, gap, y = bot_full, 0, bot_full
-    while y < y_hi_full - 1:
-        y += 1
-        if has_content[y]:
-            grown_bot, gap = y, 0
-        else:
-            gap += 1
-            if gap > max_gap:
-                break
+    grown_top = max(y_lo_full, top_full - BAND_FIXED_MARGIN_PX)
+    grown_bot = min(y_hi_full, bot_full + BAND_FIXED_MARGIN_PX)
 
     return grown_top / fullres_scale, grown_bot / fullres_scale
 
