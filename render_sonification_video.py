@@ -498,7 +498,7 @@ def longest_dark_run_per_row(bool_rows):
     return out
 
 
-def detect_staff_rows(gray_page_fullres, fullres_scale, y_lo, y_hi):
+def detect_staff_rows(gray_page_fullres, fullres_scale, y_lo, y_hi, anchor=None):
     """The real on-page top/bottom row of the 5-line staff somewhere in
     [y_lo, y_hi) - coordinates in the already-resized-to-score_h page
     space the rest of this module works in - or None if no row in that
@@ -527,11 +527,28 @@ def detect_staff_rows(gray_page_fullres, fullres_scale, y_lo, y_hi):
     darkness fraction, this function's first version) is what rejects a
     row of several short, separate ledger-line segments that happen to
     sum past the same fraction without any one of them being remotely
-    staff-line length. The topmost and bottommost such rows anywhere in
-    the window are the staff's own real top and bottom - callers are
-    expected to pass a window already narrowed to one system (band_for()
-    uses the midpoint to each neighboring system), so there is nothing
-    else in it for this to mistake for a staff line."""
+    staff-line length.
+
+    Callers are expected to pass a window already narrowed to one
+    system (band_for() uses the midpoint to each neighboring system),
+    but that midpoint only safely separates two systems when there is
+    genuine blank space between them - confirmed on a real piece where
+    one system's own bass staff happened to straddle that midpoint
+    almost exactly, so a couple of its own staff lines fell just past
+    the boundary, into its downstairs neighbor's own window: that
+    neighbor's "topmost qualifying row" was then a few real lines of
+    the system ABOVE it, not its own staff, stretching its returned
+    band upward by nearly a whole system. anchor (optional, same
+    y_lo/y_hi space) is this window's own system's real anchor point -
+    close to that system's own true top - so qualifying rows are first
+    split into clusters (gaps materially wider than the spacing within
+    one 5-line staff), and only clusters that start at or after
+    anchor (less a small tolerance, for a staff's own lines starting
+    just a touch above its anchor, same as this piece's own first
+    system) are kept; a cluster entirely above that - another system's
+    own staff bleeding in from across the boundary - is dropped. With
+    anchor omitted, the old behavior (topmost/bottommost qualifying row
+    anywhere in the window) is unchanged."""
     h_full = gray_page_fullres.shape[0]
     y_lo_full = max(0, int(round(y_lo * fullres_scale)))
     y_hi_full = min(h_full, int(round(y_hi * fullres_scale)))
@@ -546,8 +563,35 @@ def detect_staff_rows(gray_page_fullres, fullres_scale, y_lo, y_hi):
     rows = np.nonzero(run_frac > STAFF_LINE_ROW_RUN_FRACTION)[0]
     if rows.size == 0:
         return None
-    top_full = y_lo_full + int(rows[0])
-    bot_full = y_lo_full + int(rows[-1])
+    if anchor is None:
+        top_full = y_lo_full + int(rows[0])
+        bot_full = y_lo_full + int(rows[-1])
+        return top_full / fullres_scale, bot_full / fullres_scale
+
+    # Split into clusters wherever consecutive qualifying rows jump by
+    # more than a staff's own internal line spacing - comfortably wider
+    # than the gap between one staff's own 5 lines, comfortably
+    # narrower than the gap between two different staves (let alone two
+    # different systems), on any reasonably-engraved page.
+    window_full = y_hi_full - y_lo_full
+    cluster_gap = max(6, int(window_full * 0.04))
+    clusters = []
+    cluster_start = rows[0]
+    prev_row = rows[0]
+    for r in rows[1:]:
+        if r - prev_row > cluster_gap:
+            clusters.append((cluster_start, prev_row))
+            cluster_start = r
+        prev_row = r
+    clusters.append((cluster_start, prev_row))
+
+    anchor_full = anchor * fullres_scale
+    tolerance_full = max(6.0, window_full * 0.1)
+    kept = [c for c in clusters if (y_lo_full + c[0]) >= anchor_full - tolerance_full]
+    if not kept:
+        kept = clusters
+    top_full = y_lo_full + kept[0][0]
+    bot_full = y_lo_full + kept[-1][1]
     return top_full / fullres_scale, bot_full / fullres_scale
 
 
@@ -730,7 +774,7 @@ def main():
         search_lo = (y_prev_px + y_anchor_px) / 2.0
         search_hi = (y_anchor_px + y_next_px) / 2.0 if idx + 1 < len(ys) else score_h
 
-        detected = detect_staff_rows(pages_gray_fullres[page], fullres_scale[page], search_lo, search_hi)
+        detected = detect_staff_rows(pages_gray_fullres[page], fullres_scale[page], search_lo, search_hi, anchor=y_anchor_px)
         if detected is not None:
             staff_top_px, staff_bot_px = detected
             pad = max(1.0, (staff_bot_px - staff_top_px) * STAFF_BAND_PAD_FRACTION)

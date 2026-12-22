@@ -502,7 +502,7 @@ def main():
         search_lo = (y_prev_px + y_anchor_px) / 2.0
         search_hi = (y_anchor_px + y_next_px) / 2.0 if idx + 1 < len(ys) else score_h
 
-        detected = rsv.detect_staff_rows(pages_gray_fullres[page], fullres_scale[page], search_lo, search_hi)
+        detected = rsv.detect_staff_rows(pages_gray_fullres[page], fullres_scale[page], search_lo, search_hi, anchor=y_anchor_px)
         if detected is not None:
             staff_top_px, staff_bot_px = detected
             pad = max(1.0, (staff_bot_px - staff_top_px) * rsv.STAFF_BAND_PAD_FRACTION)
