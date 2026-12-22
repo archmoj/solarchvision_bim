@@ -529,19 +529,13 @@ def main():
         detected = rsv.detect_staff_rows(pages_gray_fullres[page], fullres_scale[page], search_lo, search_hi, anchor=y_anchor_px)
         if detected is not None:
             staff_top_px, staff_bot_px = detected
-            pad = max(1.0, (staff_bot_px - staff_top_px) * rsv.STAFF_BAND_PAD_FRACTION)
-            # Clamped to the same search_lo/search_hi window already used
-            # to bound the staff-row search above (the midpoints to this
-            # system's own neighbors) - on a page with systems packed
-            # closely together, an unclamped pad (0.6x the detected two-
-            # staff height) can be more than half the gap to the next
-            # system, so the un-clamped band bled past that midpoint and
-            # into the neighboring system(s) entirely: confirmed on a real
-            # page where the resulting band (444px-989px) both started
-            # before the previous system's own anchor (462px) and ended
-            # after the next system's own anchor (974px), spanning what
-            # rendered as 3 systems tall instead of 1.
-            band = max(search_lo, staff_top_px - pad), min(search_hi, staff_bot_px + pad)
+            # Grown outward to the real content past the staff lines
+            # themselves (note heads, stems, ledger lines, dynamics),
+            # clamped to this same search_lo/search_hi window so it can
+            # never reach into a neighboring system - see
+            # rsv.grow_band_to_content()'s own docstring for why this
+            # replaced a fixed-fraction pad here.
+            band = rsv.grow_band_to_content(pages_gray_fullres[page], fullres_scale[page], search_lo, search_hi, staff_top_px, staff_bot_px)
         else:
             margin = (y_next_px - y_anchor_px) * 0.15
             band = max(0, y_anchor_px + margin), min(score_h, y_next_px - margin)

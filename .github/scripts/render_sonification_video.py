@@ -595,6 +595,82 @@ def detect_staff_rows(gray_page_fullres, fullres_scale, y_lo, y_hi, anchor=None)
     return top_full / fullres_scale, bot_full / fullres_scale
 
 
+# How far a note's own stem, ledger line, or dynamic marking is allowed
+# to sit from the last bit of real content before growth gives up on
+# that direction - in full-resolution pixels, same space detect_staff_
+# rows() works in. Needs to bridge ordinary whitespace inside a system
+# (the gap between a staff line and a stem tip a third-space above it,
+# say) without reaching all the way into a neighboring system.
+CONTENT_GROW_GAP_MIN_PX = 10
+CONTENT_GROW_GAP_FRACTION = 0.03
+
+# A row counts as "has real content" at this many dark pixels or more
+# (same darkness cutoff as detect_staff_rows(), STAFF_LINE_DARK_
+# THRESHOLD) - a couple of stray antialiased pixels from a neighboring
+# row's curve shouldn't count, but a note head, stem, or ledger line
+# always clears this easily.
+CONTENT_ROW_MIN_DARK_PIXELS = 3
+
+
+def grow_band_to_content(gray_page_fullres, fullres_scale, y_lo, y_hi, top, bot):
+    """Extends a detected staff's own (top, bot) - from detect_staff_
+    rows() above, the staff LINES only - outward to cover whatever real
+    content (note heads, stems, ledger lines, dynamics) actually extends
+    past them, up to the same [y_lo, y_hi) window detect_staff_rows()
+    was given (so this can never reach into a neighboring system).
+
+    Replaces an earlier fixed-fraction pad (band = detected +/- 0.6x the
+    detected staff's own height, clamped to the window): that fraction
+    was tuned against ordinary, tightly-packed pages where the window
+    itself was narrow enough to clamp the pad back down most of the
+    time, masking how large 0.6x actually is. Once band_for()'s own
+    window for a page's first/last system stopped defaulting to the raw
+    page edge (a separate fix), that system's window became wide enough
+    to NOT clamp the pad, and the unclamped 0.6x padding - most of a
+    second staff's height, found on a real page the fraction was never
+    checked against directly - showed up as a visibly empty gap between
+    the highlighted band and the actual staff. Growing to the real
+    content instead has no such blind spot: it only extends as far as
+    there is something there to include, on every system alike, whether
+    its window happens to be wide or narrow.
+    """
+    h_full = gray_page_fullres.shape[0]
+    y_lo_full = max(0, int(round(y_lo * fullres_scale)))
+    y_hi_full = min(h_full, int(round(y_hi * fullres_scale)))
+    top_full = max(y_lo_full, min(y_hi_full - 1, int(round(top * fullres_scale))))
+    bot_full = max(y_lo_full, min(y_hi_full - 1, int(round(bot * fullres_scale))))
+
+    w = gray_page_fullres.shape[1]
+    x0, x1 = int(w * 0.12), int(w * 0.88)
+    strip = gray_page_fullres[:, x0:x1] < STAFF_LINE_DARK_THRESHOLD
+    has_content = strip.sum(axis=1) > CONTENT_ROW_MIN_DARK_PIXELS
+
+    window_full = y_hi_full - y_lo_full
+    max_gap = max(CONTENT_GROW_GAP_MIN_PX, int(window_full * CONTENT_GROW_GAP_FRACTION))
+
+    grown_top, gap, y = top_full, 0, top_full
+    while y > y_lo_full:
+        y -= 1
+        if has_content[y]:
+            grown_top, gap = y, 0
+        else:
+            gap += 1
+            if gap > max_gap:
+                break
+
+    grown_bot, gap, y = bot_full, 0, bot_full
+    while y < y_hi_full - 1:
+        y += 1
+        if has_content[y]:
+            grown_bot, gap = y, 0
+        else:
+            gap += 1
+            if gap > max_gap:
+                break
+
+    return grown_top / fullres_scale, grown_bot / fullres_scale
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("media_json")
@@ -801,19 +877,13 @@ def main():
         detected = detect_staff_rows(pages_gray_fullres[page], fullres_scale[page], search_lo, search_hi, anchor=y_anchor_px)
         if detected is not None:
             staff_top_px, staff_bot_px = detected
-            pad = max(1.0, (staff_bot_px - staff_top_px) * STAFF_BAND_PAD_FRACTION)
-            # Clamped to the same search_lo/search_hi window already used
-            # to bound the staff-row search above (the midpoints to this
-            # system's own neighbors) - on a page with systems packed
-            # closely together, an unclamped pad (0.6x the detected two-
-            # staff height) can be more than half the gap to the next
-            # system, so the un-clamped band bled past that midpoint and
-            # into the neighboring system(s) entirely: confirmed on a real
-            # page where the resulting band (444px-989px) both started
-            # before the previous system's own anchor (462px) and ended
-            # after the next system's own anchor (974px), spanning what
-            # rendered as 3 systems tall instead of 1.
-            band = max(search_lo, staff_top_px - pad), min(search_hi, staff_bot_px + pad)
+            # Grown outward to the real content past the staff lines
+            # themselves (note heads, stems, ledger lines, dynamics),
+            # clamped to this same search_lo/search_hi window so it can
+            # never reach into a neighboring system - see
+            # grow_band_to_content()'s own docstring for why this
+            # replaced a fixed-fraction pad here.
+            band = grow_band_to_content(pages_gray_fullres[page], fullres_scale[page], search_lo, search_hi, staff_top_px, staff_bot_px)
         else:
             # Fallback for a window where nothing looked like a staff
             # line (a faint/compressed render below detect_staff_rows()'s
