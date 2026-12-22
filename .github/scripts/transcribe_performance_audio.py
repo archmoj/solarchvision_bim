@@ -586,6 +586,89 @@ def quantize_notes(notes, grid_sec):
     return quantized
 
 
+# The user's own requirement, raised in two steps: first that the
+# engraved score should never show a note finer than an eighth (no
+# 16th, 32nd or 64th - quantize_notes() above already floors every note
+# to ITS OWN finest grid step, a 16th, since grid_ticks = TICKS_PER_BEAT
+# / NOTATED_STEPS_PER_BEAT = 480/4, which is exactly why 16ths got
+# through untouched even with that floor in place), then - once that
+# was confirmed working - that eighth notes should go too, leaving
+# quarter-note-or-longer as the floor. Trying to control either of
+# these through mscore3 itself (its -M/--midi-operations file, and the
+# io/midi/shortestNote QSettings key found in the binary) was tested
+# directly and confirmed to do nothing in headless "-o" convert mode -
+# traced with strace to show it never even opens a preferences file in
+# that mode - so this has to be enforced on OUR side of the MIDI we
+# hand mscore3, not mscore3's.
+# This second pass re-quantizes quantize_notes()'s own output onto a
+# grid as wide as one full beat/a quarter note (not the quarter-beat/
+# 16th grid quantize_notes() itself used), so no onset or duration
+# boundary - start or end - can land anywhere finer than this floor.
+# That's deliberately wider than just flooring each note's own
+# DURATION: a note whose START already sits off the chosen grid can
+# still force mscore3 to engrave a tied eighth/16th fragment at the
+# surrounding beat boundary even once its duration alone is at or above
+# the floor - re-snapping START positions too, onto the same coarser
+# grid, is what actually rules that out. This is a real tradeoff, not a
+# free cleanup: on the real recording used to pick the default,
+# flooring to a quarter note stretches roughly 15% of the notes (the
+# ones genuinely eighth-note length), losing that finer rhythm rather
+# than just mopping up stray artifacts (an eighth-note floor only
+# affected ~2% of notes there). Quarter is still the default - most
+# performances transcribe cleaner read that way - but --min-note-
+# duration eighth is available for a recording with real, intended
+# eighth-note rhythm worth keeping. Either way this is a blanket floor
+# rather than a more selective same-pitch-only merge.
+NOTATED_DURATION_TICKS_BY_NAME = {
+    "quarter": int(TICKS_PER_BEAT),
+    "eighth": int(TICKS_PER_BEAT) // 2,
+}
+MIN_NOTATED_DURATION_TICKS = NOTATED_DURATION_TICKS_BY_NAME["quarter"]
+
+
+def enforce_minimum_notated_duration(quantized_notes, min_ticks=MIN_NOTATED_DURATION_TICKS):
+    """Re-quantizes quantize_notes()'s own output onto a grid `min_ticks`
+    wide (see this constant's own comment above for why quarter-note
+    width specifically). Re-runs the exact same per-tick clustering
+    quantize_notes() itself uses (same-pitch dedup by confidence, shared
+    duration clipped to the next cluster, floored to one grid step) on
+    quantize_notes()'s own output, just keyed to this wider grid instead
+    of its original one."""
+    by_tick = {}
+    for note in quantized_notes:
+        tick = int(round(note["start_tick"] / min_ticks)) * min_ticks
+        bucket = by_tick.setdefault(tick, {})
+        existing = bucket.get(note["midi_note"])
+        if existing is None or note["confidence"] > existing["confidence"]:
+            bucket[note["midi_note"]] = note
+
+    sorted_ticks = sorted(by_tick.keys())
+    result = []
+    for i, tick in enumerate(sorted_ticks):
+        members = list(by_tick[tick].values())
+        next_tick = sorted_ticks[i + 1] if i + 1 < len(sorted_ticks) else None
+        shared_duration = max(m["duration_ticks"] for m in members)
+        # Round to the nearest multiple of min_ticks too, not just floor
+        # the minimum - a duration that's already above min_ticks but
+        # NOT itself a clean multiple of it (e.g. 360 ticks: one and a
+        # half eighths, inherited from quantize_notes()'s own 16th-note
+        # grid) still needs a 16th somewhere to notate - a dotted eighth
+        # tied to a 16th, say. Rounding closes that gap.
+        shared_duration = int(round(shared_duration / min_ticks)) * min_ticks
+        shared_duration = max(shared_duration, min_ticks)  # never below one (coarser) grid step
+        if next_tick is not None:
+            shared_duration = min(shared_duration, next_tick - tick)
+        for m in members:
+            result.append({
+                "onset_sec": m["onset_sec"], "midi_note": m["midi_note"],
+                "start_tick": tick, "duration_ticks": shared_duration,
+                "confidence": m["confidence"],
+            })
+
+    result.sort(key=lambda n: (n["start_tick"], n["midi_note"]))
+    return result
+
+
 # --- Hand/voice separation (added after feedback that a single-staff
 # score, however simplified rhythmically, still reads as "no form"
 # because mscore3's own MIDI import voice-splitting is based purely on
@@ -717,7 +800,14 @@ def main():
     parser.add_argument("input_path")
     parser.add_argument("out_midi")
     parser.add_argument("out_timing_json")
+    parser.add_argument(
+        "--min-note-duration", choices=sorted(NOTATED_DURATION_TICKS_BY_NAME), default="quarter",
+        help="Shortest note duration the output notation is allowed to use (default: quarter). "
+             "Everything shorter is merged/rounded up onto this grid - see "
+             "NOTATED_DURATION_TICKS_BY_NAME's own comment above for the tradeoff.",
+    )
     args = parser.parse_args()
+    min_notated_duration_ticks = NOTATED_DURATION_TICKS_BY_NAME[args.min_note_duration]
 
     fd, wav_path = tempfile.mkstemp(suffix=".wav", prefix="transcribe_")
     os.close(fd)
@@ -766,10 +856,24 @@ def main():
         quantized = quantize_notes(notes, grid_sec)
         print(f"quantized to {len(quantized)} notes ({len(notes) - len(quantized)} dropped as zero-length after same-pitch overlap clipping)", flush=True)
 
+        before_min_duration = len(quantized)
+        quantized = enforce_minimum_notated_duration(quantized, min_ticks=min_notated_duration_ticks)
+        finer_note_names = {"quarter": "16th/32nd/64th/eighth", "eighth": "16th/32nd/64th"}[args.min_note_duration]
+        print(f"merged onto a {args.min_note_duration}-note-or-coarser grid: {before_min_duration} -> {len(quantized)} notes (no {finer_note_names} will be notated)", flush=True)
+
         left_hand, right_hand = separate_hands(quantized)
         print(f"split into 2 hands/staves: {len(left_hand)} left-hand notes, {len(right_hand)} right-hand notes", flush=True)
 
-        write_midi(left_hand, tempo_bpm, args.out_midi, second_track_notes=right_hand)
+        # write_midi()'s first positional argument becomes MIDI track 0,
+        # and mscore3's own MIDI import places track 0 on staff 1 - the
+        # TOP staff of the piano grand staff it builds. Standard piano
+        # notation puts the treble (right-hand) staff on top and the
+        # bass (left-hand) staff below it, so right_hand goes first here
+        # - passing left_hand first (as an earlier version of this
+        # function did) put the bass clef on top and the treble clef on
+        # the bottom, the two staves in the wrong order, on every single
+        # delivery until this was caught.
+        write_midi(right_hand, tempo_bpm, args.out_midi, second_track_notes=left_hand)
         print(f"wrote {args.out_midi}", flush=True)
 
         timing = {
