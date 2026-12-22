@@ -496,17 +496,52 @@ def main():
             return band_cache[cache_key]
 
         y_anchor_px = (ys[idx] / 10.0) * sy_scale
-        y_next_px = (ys[idx + 1] / 10.0) * sy_scale if idx + 1 < len(ys) else score_h
-        y_prev_px = (ys[idx - 1] / 10.0) * sy_scale if idx > 0 else 0.0
+        y_next_px = (ys[idx + 1] / 10.0) * sy_scale if idx + 1 < len(ys) else None
+        y_prev_px = (ys[idx - 1] / 10.0) * sy_scale if idx > 0 else None
+
+        # A system at the top or bottom of a page has no neighbor on
+        # THIS page to bound its search window against (systems are
+        # tracked per-page here) - naively defaulting that missing bound
+        # to the page edge (0 or score_h) pulls in the page's own blank
+        # top/bottom margin, which is typically much bigger than the gap
+        # between two ordinary systems. That margin then became part of
+        # the rendered band itself whenever the padded detected staff
+        # was wide enough to reach the clamp (the usual case, since the
+        # pad is 0.6x the staff height): confirmed on a real page where
+        # the first system of the page got a search window starting at
+        # half the distance back to the page's own top edge, and the
+        # resulting band stretched up through all of that empty margin
+        # instead of stopping near the staff. Mirror the gap to the
+        # system's one known neighbor (same page) as a stand-in for the
+        # unknown cross-page neighbor instead - gaps between consecutive
+        # systems on one page are consistently close to one another.
+        if y_next_px is None and y_prev_px is None:
+            y_next_px = score_h
+            y_prev_px = 0.0
+        elif y_next_px is None:
+            y_next_px = y_anchor_px + (y_anchor_px - y_prev_px)
+        elif y_prev_px is None:
+            y_prev_px = y_anchor_px - (y_next_px - y_anchor_px)
 
         search_lo = (y_prev_px + y_anchor_px) / 2.0
-        search_hi = (y_anchor_px + y_next_px) / 2.0 if idx + 1 < len(ys) else score_h
+        search_hi = (y_anchor_px + y_next_px) / 2.0
 
-        detected = rsv.detect_staff_rows(pages_gray_fullres[page], fullres_scale[page], search_lo, search_hi)
+        detected = rsv.detect_staff_rows(pages_gray_fullres[page], fullres_scale[page], search_lo, search_hi, anchor=y_anchor_px)
         if detected is not None:
             staff_top_px, staff_bot_px = detected
             pad = max(1.0, (staff_bot_px - staff_top_px) * rsv.STAFF_BAND_PAD_FRACTION)
-            band = max(0, staff_top_px - pad), min(score_h, staff_bot_px + pad)
+            # Clamped to the same search_lo/search_hi window already used
+            # to bound the staff-row search above (the midpoints to this
+            # system's own neighbors) - on a page with systems packed
+            # closely together, an unclamped pad (0.6x the detected two-
+            # staff height) can be more than half the gap to the next
+            # system, so the un-clamped band bled past that midpoint and
+            # into the neighboring system(s) entirely: confirmed on a real
+            # page where the resulting band (444px-989px) both started
+            # before the previous system's own anchor (462px) and ended
+            # after the next system's own anchor (974px), spanning what
+            # rendered as 3 systems tall instead of 1.
+            band = max(search_lo, staff_top_px - pad), min(search_hi, staff_bot_px + pad)
         else:
             margin = (y_next_px - y_anchor_px) * 0.15
             band = max(0, y_anchor_px + margin), min(score_h, y_next_px - margin)
