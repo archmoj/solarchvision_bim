@@ -27,16 +27,16 @@
 //
 // v1 scope - every geometry type RFC 7946 defines:
 //   - Point/MultiPoint -> a bare vertex (allPoints.create()) per point -
-//     this app has no dedicated standalone-point/marker object (neither
-//     does OBJ/PLY/DXF import), the same "just the vertex, referenced by
-//     nothing else" treatment importLas.pde's own un-meshed point cloud
-//     already falls back to when meshing is off or fails.
+//     this app has no dedicated standalone-point/marker object, the same
+//     "just the vertex, referenced by nothing else" treatment
+//     importLas.pde's own un-meshed point cloud already falls back to
+//     when meshing is off or fails.
 //   - LineString/MultiLineString -> one open (or, if the file's own
 //     coordinates already close the loop, closed) Polyline (polylines.
-//     pde) per line - unlike OBJ's "l"/DXF's LINE/DXF's curves (each
-//     gated behind an off-by-default toggle, since those formats treat
-//     lines as optional drafting geometry), GeoJSON's LineString is
-//     primary, first-class geometry, so it's always imported, no toggle.
+//     pde) per line - unlike OBJ's "l"/DXF's LINE/curves (each gated
+//     behind an off-by-default toggle, since those formats treat lines
+//     as optional drafting geometry), GeoJSON's LineString is primary,
+//     first-class geometry, so it's always imported, no toggle.
 //   - Polygon/MultiPolygon -> one flat n-gon Face per polygon (its first
 //     ring is the outer boundary, every ring after it a hole, merged
 //     into one single bridged "keyhole" boundary loop via PolygonHoles.
@@ -47,9 +47,9 @@
 //     actually carries a positive numeric value for, an extruded solid
 //     instead (see geojsonEmitExtrudedSolid()'s own comment). This
 //     mirrors, in-app, what the external OSM/Overture import scripts
-//     (../import/'s own solarch_3d_common.py/lib/geometry.js) already do
-//     for OSM/Overture GeoJSON specifically, but works for ANY GeoJSON
-//     source carrying a numeric height-like property, not just those two.
+//     (../import/) already do for OSM/Overture GeoJSON specifically, but
+//     works for ANY GeoJSON source carrying a numeric height-like
+//     property, not just those two.
 //   - GeometryCollection -> every geometry inside it, recursively, same
 //     treatment as a bare top-level geometry of that type, with the
 //     enclosing Feature's own properties still applying to each one.
@@ -58,26 +58,23 @@
 // error. An unrecognized/missing "type" anywhere is skipped the same
 // way DXF/IFC/PLY silently skip an entity/element type they don't
 // handle, with a running skipped-count/reasons map the same shape
-// ifcImportSkippedCount/ifcImportSkippedReasons (importIfc.pde) and
-// gbxmlImportSkippedCount/gbxmlImportSkippedReasons (importGbxml.pde)
-// already use.
+// ifcImportSkippedCount/gbxmlImportSkippedCount already use.
 //
 // The root GeoJSON object itself may be a FeatureCollection, a bare
-// Feature, or (RFC 7946 section 3) a bare Geometry object directly -
-// all three are handled; a bare Geometry has no "properties" of its own,
-// so geojsonHeightProperty/geojsonGroupProperty never apply to one.
+// Feature, or (RFC 7946 section 3) a bare Geometry object directly - all
+// three are handled; a bare Geometry has no "properties" of its own, so
+// geojsonHeightProperty/geojsonGroupProperty never apply to one.
 //
 // Shared core: geojsonEmitPointFromXYZ()/geojsonEmitLineStringFromPoints()/
 // geojsonEmitPolygonFromRings()/geojsonLonLatAltToXYZ() below are the
-// actual "build the app's own geometry" steps, deliberately split out from
-// their own GeoJSON-coordinate-reading callers in this file so
+// actual "build the app's own geometry" steps, deliberately split out
+// from their own GeoJSON-coordinate-reading callers in this file so
 // importTopojson.pde's own TopoJSON decoder - built directly on top of
-// this file, per the build order agreed before Phase 1 started - can
-// drive the exact same steps (plus this same geojsonHeightProperty/
-// geojsonGroupProperty/geojsonApplyGrouping()/geojsonResolveHeight()/
-// geojsonStripClosingDuplicate() option/behavior set, reused as-is, not
-// duplicated) from its own arc-resolved points instead of GeoJSON's own
-// "coordinates" JSONArrays.
+// this file - can drive the exact same steps (plus this same
+// geojsonHeightProperty/geojsonGroupProperty/geojsonApplyGrouping()/
+// geojsonResolveHeight()/geojsonStripClosingDuplicate() option/behavior
+// set, reused as-is) from its own arc-resolved points instead of
+// GeoJSON's own "coordinates" JSONArrays.
 
 boolean geojsonImportShowOptionsDialog = false;
 
@@ -85,14 +82,10 @@ boolean geojsonImportShowOptionsDialog = false;
 // before this import's own sz scale) for a Polygon/MultiPolygon - blank
 // (the default) means every polygon stays a flat face, the same
 // conservative "don't invent height data the file doesn't actually
-// carry" stance DXF/gbXML's in-app importers already take. The external
-// OSM/Overture scripts (../import/) do real height-tag-driven extrusion
-// too, but outside the app and only for those two specific sources -
-// this is the same idea, in-app, for ANY GeoJSON source that happens to
-// carry a numeric height-like property, under whatever name its own
-// author gave it. A missing property, or one that isn't a positive
-// number, leaves that one polygon flat rather than failing the import -
-// see geojsonResolveHeight()'s own comment.
+// carry" stance DXF/gbXML's in-app importers already take. A missing
+// property, or one that isn't a positive number, leaves that one polygon
+// flat rather than failing the import - see geojsonResolveHeight()'s own
+// comment.
 String geojsonHeightProperty = "";
 
 // Feature "properties" key used to decide when to start a new group and
@@ -148,26 +141,21 @@ void geojsonNoteSkipped (String reason) {
 // Shared extraParams entry point: builds the raw extraParams string this
 // shared core's own geojsonEmitLineStringFromPoints()/
 // geojsonEmitPolygonFromRings() set current_ExtraParams to (Faces/
-// Polylines' own ambient-global mechanism, globalVariables.pde/faces.
-// pde/polylines.pde) right before creating a Polyline/Face/extruded-
-// solid-face, immediately before resetting it back to "" - see
-// current_ExtraParams's own comment for why it must never persist past
-// its own call. Gated by the shared importExtraParams checkbox
-// (fileSelected.pde) every import-options dialog that captures
-// extraParams now shows, the same "simplified import" opt-out that
-// checkbox's own comment describes - "" (this field's own default/
-// "nothing here" value, same as extraParamsFromJSONObject()'s own
-// empty-object case) whenever that's unchecked, or whenever `source` is
-// null/carries no keys at all (no Feature "properties"/.dbf attributes/
-// Building gml:id etc. for this particular item). `source` is already a
+// Polylines' own ambient-global mechanism) right before creating a
+// Polyline/Face/extruded-solid-face, immediately before resetting it
+// back to "" - see current_ExtraParams's own comment for why it must
+// never persist past its own call. Gated by the shared importExtraParams
+// checkbox (fileSelected.pde) every import-options dialog that captures
+// extraParams now shows - "" whenever that's unchecked, or whenever
+// `source` is null/carries no keys at all. `source` is already a
 // JSONObject (a genuine GeoJSON/TopoJSON "properties" value, a Shapefile
-// record's own dbfProperties[r], a KML Placemark's own kmlReadProperties(),
-// or a CityGML Building's own citygmlReadProperties() - this file's own
-// header comment on why those three formats build a String-only
-// JSONObject off their own XML/binary attributes rather than carrying a
-// native JSON "properties" value the way GeoJSON/TopoJSON do), so
-// toString() is exactly extraParamsFromJSONObject()'s own round-trip,
-// not a second hand-rolled serialization.
+// record's own dbfProperties[r], a KML Placemark's own
+// kmlReadProperties(), or a CityGML Building's own
+// citygmlReadProperties() - those three build a String-only JSONObject
+// off their own XML/binary attributes rather than carrying a native JSON
+// "properties" value the way GeoJSON/TopoJSON do), so toString() is
+// exactly extraParamsFromJSONObject()'s own round-trip, not a second
+// hand-rolled serialization.
 String geojsonPropertiesToExtraParams (JSONObject source) {
   if (!importExtraParams || source == null || source.keys().size() == 0) return "";
   return source.toString();
@@ -209,13 +197,11 @@ void import_objects_GEOJSON (String FileName, int m, int tes, int lyr, int vsb, 
   importedObjectName = OPESYS.getFilenameFromPath(FileName);
 
   // loadJSONObject() itself only returns null for an I/O problem (file
-  // missing/unreadable) - a syntax error in the JSON text itself (an
-  // unterminated string, a missing colon, ...) throws straight out of its
-  // own JSON parser instead of being caught and turned into a null
-  // return, unlike this importer's every other "malformed input" case
-  // (geojsonCoordsArrayToPVectors()'s own comment) - caught here so one
-  // malformed file behaves the same "skip it, don't crash the whole
-  // import" way as any other bad input this importer already tolerates.
+  // missing/unreadable) - a syntax error in the JSON text itself throws
+  // straight out of its own JSON parser instead of being caught and
+  // turned into a null return - caught here so one malformed file
+  // behaves the same "skip it, don't crash the whole import" way as any
+  // other bad input this importer already tolerates.
   JSONObject root = null;
   try {
     root = loadJSONObject(FileName);
@@ -338,25 +324,17 @@ void geojsonHandleFeature (JSONObject feature, int clzParam, float cx, float cy,
 // value instead of a DXF layer name. A null-vs-null comparison (grouping
 // off, or no Features have carried the key yet) never counts as a
 // change, so leaving geojsonGroupProperty blank costs nothing - the
-// whole file stays one single group, same as today.
+// whole file stays one single group.
 //
 // Read via the generic get()/toString(), not getString() directly - a
 // genuine GeoJSON/TopoJSON "properties" value keeps its own native JSON
-// type (importKml.pde's/importCitygml.pde's own citygmlReadProperties()
-// instead always build a String-only properties object off their own
-// XML text content, which is why this distinction never surfaces for
-// those two formats). exportGeojson.pde's/exportTopojson.pde's own
-// "material"/"layer" properties are written as genuine JSON integers
-// (not quoted strings) - the overwhelmingly likely real case for this
-// option's two documented round-trip values - and getString() on a
-// non-String JSON value throws rather than converting, per org.json's
-// own JSONObject.getString() behavior. toString() on the boxed value
-// get() returns (Integer/Double/Boolean/String alike) gives the exact
-// same grouping-key comparison getString() would for an actual String
-// property, and the same digits a DBF/XML-text-based property would
-// already show (ExportObjectsSHAPEFILETest.java's/
-// ExportObjectsKMLTest.java's own round-trip grouping tests), while
-// also working for a genuine JSON number.
+// type, and exportGeojson.pde's/exportTopojson.pde's own "material"/
+// "layer" properties are written as genuine JSON integers (not quoted
+// strings), so getString() on a non-String JSON value would throw rather
+// than convert. toString() on the boxed value get() returns
+// (Integer/Double/Boolean/String alike) gives the exact same
+// grouping-key comparison getString() would for an actual String
+// property, while also working for a genuine JSON number.
 void geojsonApplyGrouping (JSONObject properties) {
   String key = null;
   if (geojsonGroupProperty != null && geojsonGroupProperty.length() > 0 && properties != null && properties.hasKey(geojsonGroupProperty)) {
@@ -380,18 +358,15 @@ void geojsonApplyGrouping (JSONObject properties) {
     if (geojsonCycleMaterial) current_Material = 1 + (current_Material % 8); // same "g" tag/DXF-layer cycling importObj.pde's/importDxf.pde's own already use
     if (addToLastGroup == false) {
       int newGroup = allGroups.beginNewGroup(0, 0, 0, 1, 1, 1, 0, 0, 0);
-      // Same geoOrigin BEGINNEWGROUP's own geo:1 stamps (extraCommands.
-      // pde), but for a whole import instead of one command line: this
-      // group's pivot is (0,0,0), which is exactly where
-      // convert_lonlat2XY() maps the site reference's OWN lon/lat
-      // (locationLongitude/locationLatitude project to local (0,0) by
-      // construction) - so the site reference's own position, at
-      // import time, is this group's real-world anchor, letting
-      // REANCHORGROUP (or a future scene-wide re-anchor) correctly
-      // shift the whole import later if the site reference moves.
-      // Only stamped when this import's geometry is actually geo-
-      // referenced in the first place (see that flag's own comment) -
-      // never a separate toggle of its own.
+      // Same geoOrigin BEGINNEWGROUP's own geo:1 stamps, but for a whole
+      // import instead of one command line: this group's pivot is
+      // (0,0,0), which is exactly where convert_lonlat2XY() maps the
+      // site reference's OWN lon/lat (project to local (0,0) by
+      // construction) - so the site reference's own position, at import
+      // time, is this group's real-world anchor, letting REANCHORGROUP
+      // (or a future scene-wide re-anchor) correctly shift the whole
+      // import later if the site reference moves. Only stamped when this
+      // import's geometry is actually geo-referenced in the first place.
       if (geojsonCurrentImportIsGeoReferenced) {
         JSONObject obj = allGroups.getExtraParamsObject(newGroup);
         JSONObject geoOrigin = new JSONObject();
@@ -451,13 +426,12 @@ void geojsonHandlePoint (JSONArray coord, float cx, float cy, float cz, float sx
   geojsonEmitPointFromXYZ(xyz);
 }
 
-// The actual "create a bare vertex" step, split out of geojsonHandlePoint()
-// so importTopojson.pde's own topojsonHandlePoint() - whose own Point
-// "coordinates" are dequantized straight from the transform rather than
-// read off a GeoJSON [lon,lat(,alt)] JSONArray - can share this exact same
-// final step (and its own point-count bookkeeping) rather than
-// reimplementing it. See this file's own header comment for why a bare
-// Point never becomes anything more than this.
+// The actual "create a bare vertex" step, split out of
+// geojsonHandlePoint() so importTopojson.pde's own topojsonHandlePoint()
+// - whose own Point "coordinates" are dequantized straight from the
+// transform rather than read off a GeoJSON [lon,lat(,alt)] JSONArray -
+// can share this exact same final step (and its own point-count
+// bookkeeping) rather than reimplementing it.
 void geojsonEmitPointFromXYZ (float[] xyz) {
   allPoints.create(xyz[0], xyz[1], xyz[2]);
   geojsonPointsImported++;
@@ -478,8 +452,7 @@ void geojsonHandleLineString (JSONArray coordsArray, JSONObject properties, int 
 // The actual "build one Polyline from a finished point list" step, split
 // out of geojsonHandleLineString() so importTopojson.pde's own
 // topojsonHandleGeometry() - whose own LineString/MultiLineString points
-// come from resolving/stitching one or more "arcs" (importTopojson.pde's
-// own topojsonResolveArcIndexesToPVectors()) rather than reading a
+// come from resolving/stitching one or more "arcs" rather than reading a
 // GeoJSON "coordinates" JSONArray directly - can share this exact same
 // closing-duplicate auto-detect and allPolylines.add_Polyline() call
 // (and its own line-count bookkeeping) rather than reimplementing it.
@@ -532,13 +505,12 @@ void geojsonHandlePolygonRings (JSONArray rings, JSONObject properties, float cx
 // topojsonHandlePolygonRingsArcs() - whose own outer/hole rings come from
 // resolving/stitching "arcs" rather than reading GeoJSON "coordinates"
 // rings directly - can share this exact same hole-bridging (PolygonHoles.
-// mergeHolesIntoOuterLoop(), see this file's own header comment) and
-// flat-face-vs-extruded-solid decision (geojsonResolveHeight(), same
-// "properties" key either format's own Feature/geometry object carries)
-// rather than reimplementing it. `outer`/each member of `holes` must
-// already be closing-duplicate-stripped and have at least 3 points - any
-// hole with fewer than 3 points should already have been dropped by the
-// caller, same as geojsonHandlePolygonRings()'s own filtering above.
+// mergeHolesIntoOuterLoop()) and flat-face-vs-extruded-solid decision
+// (geojsonResolveHeight()) rather than reimplementing it. `outer`/each
+// member of `holes` must already be closing-duplicate-stripped and have
+// at least 3 points - any hole with fewer than 3 points should already
+// have been dropped by the caller, same as geojsonHandlePolygonRings()'s
+// own filtering above.
 void geojsonEmitPolygonFromRings (ArrayList<PVector> outer, ArrayList<ArrayList<PVector>> holes, JSONObject properties, float sz) {
   geojsonEmitPolygonFromRings(outer, holes, properties, properties, sz);
 }
@@ -562,21 +534,17 @@ void geojsonEmitPolygonFromRings (ArrayList<PVector> outer, ArrayList<ArrayList<
   Float heightValue = geojsonResolveHeight(heightProperties);
   // Set right before, reset right after - current_ExtraParams/current_
   // PhaseRatio must never leak into the next, unrelated piece of geometry
-  // someone creates (either one's own comment, globalVariables.pde).
-  // Applies to every Face this emits below, flat or extruded (an extruded
-  // "solid" here is really several independent Faces - bottom/top/walls,
-  // geojsonEmitExtrudedSolid()'s own comment - each one picking up this
-  // same ambient snapshot, same as create3D.pde's own add_Box_Core()
-  // calling allFaces.create() several times off one ambient snapshot).
-  // This single choke point is reached by every GIS importer in this app
-  // - GeoJSON/TopoJSON/KML/CityGML/Shapefile alike all funnel their own
-  // Polygon handling through this exact function (this file's own
-  // "shared core" header comment) - so a "phaseRatio" key written by any
-  // of exportGeojson.pde's/exportTopojson.pde's/exportKml.pde's/
-  // exportCitygml.pde's/exportShapefile.pde's own exportBuildProperties()-
-  // derived properties/attributes (or Shapefile's own .dbf column) is
-  // restored here, once, for all five formats - no separate per-format
-  // phaseRatio-reading code needed.
+  // someone creates. Applies to every Face this emits below, flat or
+  // extruded (an extruded "solid" here is really several independent
+  // Faces - bottom/top/walls - each one picking up this same ambient
+  // snapshot, same as create3D.pde's own add_Box_Core() calling
+  // allFaces.create() several times off one ambient snapshot). This
+  // single choke point is reached by every GIS importer in this app -
+  // GeoJSON/TopoJSON/KML/CityGML/Shapefile alike all funnel their own
+  // Polygon handling through this exact function - so a "phaseRatio" key
+  // written by any of this app's own exporters is restored here, once,
+  // for all five formats - no separate per-format phaseRatio-reading
+  // code needed.
   current_ExtraParams = geojsonPropertiesToExtraParams(extraParamsProperties);
   current_PhaseRatio = geojsonResolvePhaseRatio(extraParamsProperties);
   if (heightValue != null && heightValue > 0) {
@@ -591,25 +559,19 @@ void geojsonEmitPolygonFromRings (ArrayList<PVector> outer, ArrayList<ArrayList<
 }
 
 // Reads a "phaseRatio" key straight off a Feature's/record's own
-// properties - this exporter's own well-known, fixed property name (this
-// app's own exportBuildProperties() across every GIS export format), NOT
+// properties - this exporter's own well-known, fixed property name, NOT
 // a user-configurable option the way geojsonHeightProperty/
 // geojsonGroupProperty are: there's no reason for a person to want a
-// DIFFERENT property name to drive phaseRatio the way there is for height
-// or grouping, so this always looks for the one name this app's own
-// exporters actually write. Tolerant of either a genuine JSON number
+// DIFFERENT property name to drive phaseRatio the way there is for
+// height or grouping. Tolerant of either a genuine JSON number
 // (GeoJSON/TopoJSON's own native "properties") or a plain String (KML's/
-// CityGML's/Shapefile's own always-String synthetic properties objects -
-// this function's own header comment on geojsonPropertiesToExtraParams()
-// explains why those three differ from GeoJSON/TopoJSON here), same
-// tolerant-parse shape as geojsonResolveHeight() just above. Unconditional
-// on importExtraParams - like geojsonResolveHeight(), this is live
-// progress state to restore, not "extra" captured metadata to gate behind
-// that checkbox, the same reasoning importIfc.pde's own
-// ifcBuildProductPhaseRatios() already applies regardless of
-// importExtraParams. Returns 1 (complete, the same default a Face with
-// nothing more specific to inherit already gets) when the key is absent
-// or unparseable.
+// CityGML's/Shapefile's own always-String synthetic properties objects),
+// same tolerant-parse shape as geojsonResolveHeight() just above.
+// Unconditional on importExtraParams - like geojsonResolveHeight(), this
+// is live progress state to restore, not "extra" captured metadata to
+// gate behind that checkbox. Returns 1 (complete, the same default a
+// Face with nothing more specific to inherit already gets) when the key
+// is absent or unparseable.
 float geojsonResolvePhaseRatio (JSONObject properties) {
   if (properties == null || !properties.hasKey("phaseRatio")) return 1;
   try {
@@ -662,13 +624,11 @@ boolean geojsonStripClosingDuplicate (ArrayList<PVector> pts) {
 // Reads a Feature's own "properties" for geojsonHeightProperty's current
 // value, as a float - null whenever extrusion doesn't apply: the option
 // is blank, this Feature doesn't carry that property at all, or its
-// value can't be read as a number either directly (JSONObject.getFloat())
-// or, failing that, parsed from its own string form - the same "a bad
-// value quietly falls back rather than crashing" tolerance this whole
-// importer already follows (geojsonCoordsArrayToPVectors()'s own
-// comment). A non-positive value is treated the same way by this file's
-// one caller (geojsonHandlePolygonRings()) - never an extrusion to a
-// zero/negative height, just a flat face instead.
+// value can't be read as a number either directly or, failing that,
+// parsed from its own string form. A non-positive value is treated the
+// same way by this file's one caller (geojsonHandlePolygonRings()) -
+// never an extrusion to a zero/negative height, just a flat face
+// instead.
 Float geojsonResolveHeight (JSONObject properties) {
   if (geojsonHeightProperty == null || geojsonHeightProperty.length() == 0) return null;
   if (properties == null || !properties.hasKey(geojsonHeightProperty)) return null;
@@ -687,12 +647,10 @@ Float geojsonResolveHeight (JSONObject properties) {
 
 // One [lon, lat(, alt)] coordinate -> this app's own local (x, y, z)
 // meters: lon/lat through Functions.convert_lonlat2XY() around the
-// project's own site location (locationLatitude/locationLongitude - see
-// this file's own header comment), alt (0 when absent, same as every
-// other coordinate this importer reads) straight into z - then this
-// import's own cx/cy/cz offset and sx/sy/sz scale, the same convention
-// every other importer's own import_objects_*() signature already
-// applies to every point it creates.
+// project's own site location, alt (0 when absent) straight into z -
+// then this import's own cx/cy/cz offset and sx/sy/sz scale, the same
+// convention every other importer's own import_objects_*() signature
+// already applies to every point it creates.
 float[] geojsonCoordToXYZ (JSONArray coord, float cx, float cy, float cz, float sx, float sy, float sz) {
   float lon = coord.getFloat(0);
   float lat = coord.getFloat(1);
@@ -705,8 +663,7 @@ float[] geojsonCoordToXYZ (JSONArray coord, float cx, float cy, float cz, float 
 // topojsonResolveArcIndexesToPVectors() - whose own lon/lat/alt values
 // come from dequantizing a TopoJSON "transform"/decoding delta-encoded
 // "arcs" rather than reading a GeoJSON [lon,lat(,alt)] JSONArray directly
-// - can share this exact same projection (and cx/cy/cz offset, sx/sy/sz
-// scale convention) rather than reimplementing it.
+// - can share this exact same projection rather than reimplementing it.
 float[] geojsonLonLatAltToXYZ (float lon, float lat, float alt, float cx, float cy, float cz, float sx, float sy, float sz) {
   float[] XY = funcs.convert_lonlat2XY((float) locationLongitude, (float) locationLatitude, lon, lat);
   return new float[]{ cx + sx * XY[0], cy + sy * XY[1], cz + sz * alt };
@@ -728,21 +685,15 @@ boolean geojsonEmitFlatFace (ArrayList<PVector> ring) {
 }
 
 // The same ring, walled and capped into a closed solid from its own
-// current z (the base - already this import's own cz offset, applied
-// uniformly to every point of this ring by geojsonCoordToXYZ() above) up
-// to that same z plus `height` (scaled by this import's own sz, the same
-// way every other z-ish value this importer produces already is).
+// current z (the base) up to that same z plus `height` (scaled by this
+// import's own sz).
 //
 // Bottom cap: reversed winding, so its own outward normal points down.
 // Top cap: natural winding, faces up. Walls: one quad per edge, corners
-// (b0, b1, t1, t0). This is exactly the convention ../import/'s own
-// lib/geometry.js (addExtrudedMesh(), its own buildings.svs writer)/
-// solarch_3d_common.py already use for the external OSM/Overture import
-// scripts' own extruded buildings - one n-gon face per cap (never
-// triangulated; `ring` was already bridged through any holes by
-// PolygonHoles.mergeHolesIntoOuterLoop() before this is ever called, the
-// same way those scripts' own triangulateFootprint() is only reached
-// when a cap actually has holes to begin with), one plain quad per wall.
+// (b0, b1, t1, t0). One n-gon face per cap (never triangulated; `ring`
+// was already bridged through any holes by
+// PolygonHoles.mergeHolesIntoOuterLoop() before this is ever called),
+// one plain quad per wall.
 boolean geojsonEmitExtrudedSolid (ArrayList<PVector> ring, float height, float sz) {
   int n = ring.size();
   if (n < 3) return false;
