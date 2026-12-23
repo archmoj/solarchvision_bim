@@ -1,7 +1,6 @@
 // Activities: the flat activity list of the project network (P6's own
-// split, confirmed at length in discussion before this file existed -
-// WBS is the hierarchy, Activities are flat and each just reference a
-// WbsNode - see wbsNodes.pde). Scheduling fields here mirror IFC's own
+// split - WBS is the hierarchy, Activities are flat and each just
+// reference a WbsNode - see wbsNodes.pde). Scheduling fields here mirror IFC's own
 // IfcTaskTime as closely as this app's existing conventions allow:
 // ScheduleStart/ScheduleFinish/ActualStart/ActualFinish map directly,
 // and completion is IfcTaskTime.Completion (an IfcPositiveRatioMeasure,
@@ -77,16 +76,15 @@ class Activities {
   // "Set Baseline 2") rather than kept in sync automatically, so later
   // edits to the live schedule dates don't silently move the thing
   // they're meant to be compared against - the whole point of a
-  // baseline (discussion before this was added: deriving completion
-  // from an as-of date against the LIVE schedule dates can't show
-  // drift/variance, since those are also the dates a person would
-  // naturally adjust as the project goes; a baseline is a fixed
-  // reference that doesn't move just because the live plan does). Two
-  // slots, not one, generic/unnamed on purpose - "Baseline 1"/
-  // "Baseline 2" rather than fixed "original"/"current re-plan"
-  // semantics, so whichever future action/report needs "the" baseline
-  // takes which one as its own argument (discussion's own resolution:
-  // "a person picks, defaulting to Baseline 1"). Same "0 == not set"
+  // baseline: deriving completion from an as-of date against the LIVE
+  // schedule dates can't show drift/variance, since those are also the
+  // dates a person would naturally adjust as the project goes; a
+  // baseline is a fixed reference that doesn't move just because the
+  // live plan does. Two slots, not one, generic/unnamed on purpose -
+  // "Baseline 1"/"Baseline 2" rather than fixed "original"/"current
+  // re-plan" semantics, so whichever future action/report needs "the"
+  // baseline takes which one as its own argument (a person picks,
+  // defaulting to Baseline 1). Same "0 == not set"
   // day-count convention as scheduleStart/scheduleFinish above - an
   // Activity with no baseline captured yet for a given slot just reads
   // back as unset, same as a brand-new Activity's own scheduleStart.
@@ -119,8 +117,7 @@ class Activities {
   // before the most recent reschedule. Unlike the two baseline slots
   // above, this is a single slot and nothing deliberately triggers it -
   // it always reflects "one reschedule ago", not a person-picked
-  // snapshot - the distinction settled in discussion before this was
-  // added: a Baseline must NOT move just because the live schedule
+  // snapshot: a Baseline must NOT move just because the live schedule
   // does, while this is meant to always be exactly that, moved every
   // time. Scoped to completion only, matching scheduleReschedule()'s
   // own scope (it never touches dates or Status) - not a full
@@ -286,10 +283,9 @@ class Activities {
   }
 
   // Derives what this Activity's own completion "should" be given an
-  // as-of date - the ramp settled in design discussion before
-  // scheduleReschedule() (scheduleMenuActions.pde, the only caller)
-  // existed: prefer Actual dates, falling back to Planned, per
-  // endpoint:
+  // as-of date - the ramp scheduleReschedule() (scheduleMenuActions.pde,
+  // the only caller) uses: prefer Actual dates, falling back to
+  // Planned, per endpoint:
   //  - An Activity that has actually finished (actualFinish set) reads
   //    as fully done, 1, regardless of where the as-of date falls -
   //    there's no ramping an Activity that's already over.
