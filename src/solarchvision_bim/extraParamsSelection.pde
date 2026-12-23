@@ -224,9 +224,7 @@ ArrayList<ExtraParamsSelectionTarget> currentExtraParamsSelectionList () {
 // here rather than shared across files since .pde tabs have no includes
 // of their own (every .pde in this sketch is really one translation
 // unit the Processing preprocessor concatenates, so this would collide
-// if declared twice under the same name - this one is this file's own
-// copy, scoped to what drawPropertiesModifySelectedTab() needs, not a
-// re-export of sceneExplorer.pde's).
+// if declared twice under the same name).
 String[] MODIFY_SELECTED_GROUPABLE_CATEGORIES = { "face", "polyline", "model1d", "model2d", "solid" };
 
 // drawPropertiesModifySelectedTab()'s (uiRollout.pde) own per-category
