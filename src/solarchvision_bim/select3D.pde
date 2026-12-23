@@ -183,20 +183,15 @@ class Select3D {
   // A selection and the data it points into are captured together as
   // part of the SAME snapshot, so in principle they always agree at
   // capture time. But plenty of code that reads a selection does so
-  // lazily - calculate_BoundingBox() itself runs a whole frame after
-  // whatever changed it (see its own GROUP-branch fix), and the same is
-  // true for countless other call sites that index straight into
-  // allFaces/allPolylines/allModel1Ds/allModel2Ds/allSolids/allSections/
-  // allCameras/allPoints/Terrain/allGroups by a selection's own stored
-  // index with no bounds check at all (faces.pde/clone3D.pde/
-  // mouseClicked.pde/overlay3D.pde's own earlier fixes were each a
-  // genuinely different call site hitting this same underlying risk,
-  // one crash report at a time). Rather than keep chasing individual
-  // consumers, this clamps the SOURCE once, so every consumer
-  // downstream of a restore sees an already-consistent selection -
-  // silently dropping whatever's no longer there, the same way a good
-  // undo system should, rather than leaving a dangling reference for
-  // the next unguarded accessor to find.
+  // lazily, indexing straight into allFaces/allPolylines/allModel1Ds/
+  // allModel2Ds/allSolids/allSections/allCameras/allPoints/Terrain/
+  // allGroups by a selection's own stored index with no bounds check at
+  // all. Rather than chasing individual consumers, this clamps the
+  // SOURCE once, so every consumer downstream of a restore sees an
+  // already-consistent selection - silently dropping whatever's no
+  // longer there, the same way a good undo system should, rather than
+  // leaving a dangling reference for the next unguarded accessor to
+  // find.
   //
   // Scoped to restoreProjectScene3DSnapshot() only, not load_project() - a
   // selection going stale relative to a fresh file's data isn't a
@@ -718,12 +713,11 @@ class Select3D {
       if (this.groupSelection.length > 0) {
 
         // Bounds-checked against allGroups.Pivots.length, the same way
-        // every sibling branch above (CAMERA/SECTION/SOLID) already
-        // guards against its own selection referencing something that
-        // no longer exists (e.g. allGroups.num shrinking - via undo
-        // restoring an older state with fewer groups, or any other way
-        // a selection can go stale relative to live data) - this
-        // branch was simply missing that same guard.
+        // every sibling branch above (CAMERA/SECTION/SOLID) guards
+        // against its own selection referencing something that no longer
+        // exists (e.g. allGroups.num shrinking - via undo restoring an
+        // older state with fewer groups, or any other way a selection
+        // can go stale relative to live data).
         for (int o = 0; o < this.groupSelection.length; o++) {
 
           int OBJ_ID = this.groupSelection[o];
@@ -807,13 +801,11 @@ class Select3D {
           float Section_RotY = allSections.getRotY(n);
           float Section_RotZ = allSections.getRotZ(n);
 
-          // The world-space center of the section's own bounding box -
-          // getCorners() used to return this as a dedicated index-0
-          // "center" row; now that it returns only the n real polygon
-          // corners (sections.pde's own getCorners() comment - this is
-          // what makes a section's rendered/exported/picked geometry
-          // the actual n-gon instead of its bounding rectangle), that
-          // center is computed directly here instead.
+          // The world-space center of the section's own bounding box,
+          // computed directly here since getCorners() returns only the n
+          // real polygon corners (sections.pde's own getCorners() comment
+          // - this is what makes a section's rendered/exported/picked
+          // geometry the actual n-gon instead of its bounding rectangle).
           float[] box = allSections.sectionBoundingBox(allSections.getCornersXY(n));
           float[] centerWorld = arbitrarySection_pointLocalToWorld(box[0], box[1], 0, Section_RotX, Section_RotY, Section_RotZ, Section_X, Section_Y, Section_Z);
 
@@ -954,16 +946,14 @@ class Select3D {
 
   // calculate_BoundingBox()'s own sibling: every selected vertex's real
   // world-space position, instead of the 8 synthetic corners its own
-  // min/max collapses them into. Added for viewport3D.pde's fit-
-  // selection commands (dollyToFitSelection()/zoomToFitSelection()),
-  // which used to solve their camera fit against those 8 AABB corners -
-  // fine for a box-shaped selection, but for anything with a curved or
-  // non-rectangular footprint (a round mound, say) none of those 8
-  // corners is an actual point on the selected geometry: they're
-  // independent per-axis min/max combinations, which can land well
-  // outside the real silhouette and demand a far more extreme camera
-  // move than the real geometry ever needed. Fitting against the real
-  // vertices instead can only ask for an equal or tighter fit.
+  // min/max collapses them into. Used by viewport3D.pde's fit-selection
+  // commands (dollyToFitSelection()/zoomToFitSelection()): for anything
+  // with a curved or non-rectangular footprint (a round mound, say),
+  // none of the 8 AABB corners is an actual point on the selected
+  // geometry - they're independent per-axis min/max combinations, which
+  // can land well outside the real silhouette and demand a far more
+  // extreme camera move than the real geometry needs. Fitting against
+  // the real vertices instead can only ask for an equal or tighter fit.
   //
   // Deliberately NOT folded into calculate_BoundingBox() itself to keep
   // this a pure, side-effect-free query: the category switch below is a
@@ -1442,18 +1432,12 @@ class Select3D {
       return;
     }
 
-    // Every branch below this point shares one root cause, found while
-    // fixing the GROUP case above: a right click's RxP always comes from
-    // Terrain.intersect(...) (a land-cell index), regardless of
-    // currentObjectCategory - so for any category other than TERRAIN
-    // itself, RxP[0] is not an index into that category's own collection
-    // at all. Previously nothing validated OBJ_ID against the
-    // collection's actual size before handing it to toggleSelection(...),
-    // so a right click with, say, currentObjectCategory == FACE could add
-    // an arbitrary, often out-of-range index to faceSelection - crashing
-    // one frame later in calculate_BoundingBox() (get_Face_Vertices(),
-    // specifically) the same way the GROUP case did. Each branch now
-    // checks OBJ_ID is actually within its collection's bounds first.
+    // A right click's RxP always comes from Terrain.intersect(...) (a
+    // land-cell index), regardless of currentObjectCategory - so for any
+    // category other than TERRAIN itself, RxP[0] is not an index into
+    // that category's own collection at all. Each branch below checks
+    // OBJ_ID is actually within its collection's bounds before handing
+    // it to toggleSelection(...).
 
     if (currentObjectCategory == ObjectCategory.TERRAIN) {
 
@@ -1493,11 +1477,10 @@ class Select3D {
       // when the loop below never matches (including when allGroups.num
       // is 0, e.g. a right click on an empty, fresh scene - RxP[0] is
       // still >= 0 there since Terrain.intersect, used for right clicks,
-      // always "hits" the terrain itself). A 0 default here used to
-      // select group 0 regardless of whether group 0 (or any group at
-      // all) existed, which crashed calculate_BoundingBox() the next
-      // time WIN3D.draw() ran: it reads allGroups.Pivots[OBJ_ID] for
-      // every id in groupSelection without checking allGroups.num first.
+      // always "hits" the terrain itself). calculate_BoundingBox() reads
+      // allGroups.Pivots[OBJ_ID] for every id in groupSelection without
+      // checking allGroups.num first, so a default that selected group 0
+      // regardless of whether it exists would be unsafe.
       int OBJ_ID = -1;
 
       for (int i = 0; i < allGroups.num; i++) {
@@ -1649,14 +1632,11 @@ class Select3D {
 
       // allModel1Ds.Faces/Vertices (model1Ds.pde) are populated only
       // inside Model1Ds.draw(int), a render-time cache build - never at
-      // object creation. In the live interactive app this never
-      // surfaces, since draw() always runs at least once every frame
-      // before any mouse-driven RectSelect could happen, but it was a
-      // real, reachable NullPointerException from any headless/scripted
-      // context (a .svs script, USER=AUTO RUN=script.svs, or a JUnit
-      // test) that creates a Model1D and RectSelects it in this category
-      // without an intervening frame. Lazily building the cache here,
-      // the same way the next normal frame would, makes this path
+      // object creation. A headless/scripted context (a .svs script,
+      // USER=AUTO RUN=script.svs, or a JUnit test) that creates a Model1D
+      // and RectSelects it in this category without an intervening frame
+      // would otherwise find the cache still null, so it's lazily built
+      // here, the same way the next normal frame would, making this path
       // behave identically to the always-rendered-first interactive one.
       if (allModel1Ds.Faces == null) allModel1Ds.draw(0);
 

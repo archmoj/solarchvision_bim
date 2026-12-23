@@ -15,10 +15,7 @@ class Sections {
   // rotZ, kept contiguous here the way Solids' own f_data groups
   // posX/Y/Z, powX/Y/Z, scaleX/Y/Z and rotX/Y/Z - composed in that
   // X-then-Y-then-Z order - see arbitrarySection.pde) and then
-  // translated to X/Y/Z. There used to be 3 other "types" with their
-  // own single-angle rotation and translate-before-rotate math
-  // (rotateSectionCorner(), removed) - dropped as part of collapsing
-  // every section onto this one (former "type 0") representation.
+  // translated to X/Y/Z.
   float[][] f_data = new float[0][6];
   int[][] i_data = new int[0][2];
 
@@ -26,22 +23,17 @@ class Sections {
   // ...,x(n-1),y(n-1)}, n>=3 - a variable-length row per section,
   // parallel to f_data/i_data the same way Faces.nodes (faces.pde) or
   // Polylines.nodes (polylines.pde) hold a variable-length array per
-  // row instead of a fixed-width column range. These used to be a
-  // single symmetric sizeX/sizeY pair (a rectangle centered on the
-  // local origin), then a fixed 4-corner p1..p4 (with p4 closing back
-  // to p1 to make a triangle). Now there's no fixed slot count at all -
-  // any n>=3 is a genuine, exact n-gon, not an approximation. Used for
-  // three things: the axis-aligned BOUNDING BOX of these n points still
-  // drives the baking grid (sectionBoundingBox() below, unchanged math,
-  // just no longer capped at exactly 4 points) - used by
+  // row instead of a fixed-width column range. There's no fixed slot
+  // count - any n>=3 is a genuine, exact n-gon, not an approximation.
+  // Used for three things: the axis-aligned BOUNDING BOX of these n
+  // points drives the baking grid (sectionBoundingBox() below) - used by
   // castShadowsCurrentSection.pde to rasterize the SolidImpact/
   // SolarImpact texture over this section; the n points themselves
   // double as a mask polygon (sectionInsideMask() below) that crops
   // that baked texture's own alpha down to the section's real shape;
-  // and, since getCorners() below now returns these n points directly
-  // (not a 4-corner bounding-rectangle approximation), they're also the
-  // section's actual rendered/exported/picked GEOMETRY - draw()'s own
-  // Faces[f]/Vertices, the OBJ/HTML export, and intersectFace()'s own
+  // and, since getCorners() below returns these n points directly, they're
+  // also the section's actual rendered/exported/picked GEOMETRY - draw()'s
+  // own Faces[f]/Vertices, the OBJ/HTML export, and intersectFace()'s own
   // picking all trace the real polygon, not its bounding box.
   float[][] corners = new float[0][];
 
@@ -98,10 +90,8 @@ class Sections {
   // n>=3 local corners (2*n values), in whatever winding order the
   // caller already has them (sectionInsideMask()'s point-in-polygon
   // test below doesn't care whether that's CW or CCW). A caller
-  // building a triangle just passes 3 points (6 values) directly - no
-  // more closing back to p1 needed (the old fixed-4-slot p1..p4 model's
-  // "p4 defaults to p1" convention no longer applies - there's no fixed
-  // slot to default).
+  // building a triangle just passes 3 points (6 values) directly - there
+  // is no fixed slot count to default a missing point against.
   // New-from-scratch section - no source to inherit extraParams from, so
   // it gets this field's own "nothing here" default (""). Delegates to
   // the explicit-extraParams overload below.
@@ -238,9 +228,8 @@ class Sections {
 
   // Derived (not stored) - the axis-aligned bounding box of this
   // section's own n local corners, read through getCornersXY() so this
-  // always reflects whatever's actually stored. Any caller that just
-  // wants "how big is this section" (scale3D.pde used to read a stored
-  // sizeX/sizeY field directly; it now gets this instead).
+  // always reflects whatever's actually stored. For any caller that just
+  // wants "how big is this section" (e.g. scale3D.pde).
   float getSizeX (int n) { return sectionBoundingBox(getCornersXY(n))[2]; }
   float getSizeY (int n) { return sectionBoundingBox(getCornersXY(n))[3]; }
 
@@ -521,28 +510,18 @@ class Sections {
   // Every section is a flat n-gon in its own local X-Y plane (local Z
   // is its normal), rotated about its OWN center by Section_RotX/RotY/
   // RotZ (Euler angles, X-then-Y-then-Z - see arbitrarySection.pde),
-  // THEN translated by Section_X/Y/Z. This used to be just the "type 0"
-  // branch here, with 3 other hand-rolled single-angle types (each
-  // folding Section_X/Y into the point BEFORE rotating, so they rotated
-  // around the world origin rather than the section's own center
-  // whenever X or Y wasn't 0) - those 3 are gone; every section is this
-  // one shape now.
+  // THEN translated by Section_X/Y/Z.
   //
   // Returns exactly the n real corners of Section_CornersXY, one row
-  // per corner, each {worldX, worldY, worldZ, u, v} - no more wasted
-  // center row at index 0 (the old fixed-4-corner version returned 5
-  // rows; draw()/the exporters never actually read that row). u/v are
-  // normalized against the section's own bounding box - the same box
-  // the baked SolidImpact/SolarImpact texture (ResX x ResY) is
-  // rasterized over (castShadowsCurrentSection.pde) - using the exact
-  // same (qx+1)/2, (1-qy)/2-style mapping the old CORNER_LOCAL table
-  // hardcoded for a rectangle's own 4 corners, just generalized to any
-  // local point. This is also what makes the section's rendered/
-  // exported/picked GEOMETRY the real n-gon rather than its bounding
-  // rectangle (corners' own comment above no longer applies - that
-  // limitation is gone): every real corner gets its own vertex, so
-  // WIN3D's beginShape()/endShape(CLOSE), the OBJ "f ..." line and the
-  // HTML IndexedFaceSet all trace the polygon itself.
+  // per corner, each {worldX, worldY, worldZ, u, v}. u/v are normalized
+  // against the section's own bounding box - the same box the baked
+  // SolidImpact/SolarImpact texture (ResX x ResY) is rasterized over
+  // (castShadowsCurrentSection.pde) - via a (qx+1)/2, (1-qy)/2-style
+  // mapping generalized to any local point. This is also what makes the
+  // section's rendered/exported/picked GEOMETRY the real n-gon rather
+  // than its bounding rectangle: every real corner gets its own vertex,
+  // so WIN3D's beginShape()/endShape(CLOSE), the OBJ "f ..." line and
+  // the HTML IndexedFaceSet all trace the polygon itself.
   float[][] getCorners (float Section_X, float Section_Y, float Section_Z, float Section_RotX, float Section_RotY, float Section_RotZ, float[] Section_CornersXY, int Section_ResX, int Section_ResY) {
     float[] box = sectionBoundingBox(Section_CornersXY);
     float centerX = box[0];
@@ -737,16 +716,11 @@ class Sections {
     float Z = dist2intersect * ray_dir[2] + ray_pnt[2];
     float[] P = { X, Y, Z };
 
-    // Faces[f]/Vertices now ARE the section's real n-gon (getCorners()'s
-    // own comment above - this used to be a bounding-rectangle
-    // approximation, checked with funcs.isInside_Rectangle(P, A, B, C)
-    // and then re-tested against the real mask polygon in the section's
-    // own local plane via f_data/corners). A single general point-in-
-    // polygon test against the actual face vertices is now both
-    // necessary and sufficient, and - unlike the old f_data-based mask
-    // re-test - it works even when a caller builds Faces/Vertices
-    // directly without an f_data/corners row of its own (a few unit
-    // tests do this).
+    // Faces[f]/Vertices ARE the section's real n-gon (getCorners()'s own
+    // comment above). A single general point-in-polygon test against the
+    // actual face vertices is both necessary and sufficient, and it
+    // works even when a caller builds Faces/Vertices directly without an
+    // f_data/corners row of its own (a few unit tests do this).
     if (!pointInsideFacePolygon(f, P, face_norm)) return miss;
 
     return new float[] { X, Y, Z, dist2intersect };
@@ -933,10 +907,9 @@ class Sections {
           // returns something - a missing/moved/deleted cached preview PNG
           // (same risk as solarImpacts.pde's own shading PNGs - a project
           // opened somewhere its cache folder isn't, or a cache file since
-          // cleaned up) used to silently clobber that placeholder with null
-          // instead, which this.draw()'s WIN3D.graphics.texture(this.
-          // SolidImpact[f]) a bit further down throws a
-          // NullPointerException on the moment this section is drawn.
+          // cleaned up) must never leave this.SolidImpact[i] holding null,
+          // since this.draw()'s WIN3D.graphics.texture(this.SolidImpact[f])
+          // further down requires a real PImage.
           PImage loaded = loadImage(TEXTURE_path);
           if (loaded != null) this.SolidImpact[i] = loaded;
           println("loaded!");
