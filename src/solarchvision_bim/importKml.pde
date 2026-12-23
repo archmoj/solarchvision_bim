@@ -7,8 +7,7 @@
 // /geojsonGetObjectOrNull()/geojsonNoteSkipped() and this same import's own
 // running point/line/face/solid/skipped counters - every one of those is
 // reused exactly as GeoJSON/TopoJSON import already uses it, not
-// duplicated), completing the build order agreed before Phase 1 (GeoJSON)
-// started: "GeoJSON, then TopoJSON, then KML."
+// duplicated).
 //
 // KML is plain XML, so this uses Processing's own built-in XML class
 // (xmlHelpers.pde/loadXML() - already used elsewhere in this app for its
