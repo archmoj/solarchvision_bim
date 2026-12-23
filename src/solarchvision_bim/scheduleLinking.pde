@@ -1,26 +1,24 @@
-// Links an ordinary scene entity (any of EXTRAPARAMS_CATEGORIES'
-// 8 categories - face, polyline, model1d, model2d, solid, group,
-// camera, section; see extraParamsSelection.pde) to an Activity
-// (activities.pde), per the architecture settled in discussion: this
-// is exactly the cross-history reference case, Scene3D's own undo
-// history on one side and Schedule's own, independent history
+// Links an ordinary scene entity (any of EXTRAPARAMS_CATEGORIES' 8
+// categories - face, polyline, model1d, model2d, solid, group, camera,
+// section; see extraParamsSelection.pde) to an Activity
+// (activities.pde): this is a cross-history reference, Scene3D's own
+// undo history on one side and Schedule's own, independent history
 // (undoRedoSchedule.pde) on the other, so the link is stored as the
 // Activity's stable persistentId (never its array index, which only
 // the Schedule history's own undo/redo is allowed to move) inside the
 // entity's own extraParams JSON - the exact same generic, already-
 // undo-wrapped, already-console-loggable mechanism PARENT_EXTRA_PARAMS
 // (uiRollout.pde)/EXTRAPARAMS.SET (extraCommands.pde) already expose
-// for every one of those 8 categories today. No new UI is needed for
-// a first cut: an entity can already be linked by hand through the
-// Extra Params panel's Bulk Edit/Assign Missing tabs, typing the
-// Activity's own persistentId (Activities Panel, once built, would
-// show it) as the "activityId" value. What's new here is purely the
-// resolve/assign/query API other code (a future Activities Panel, 4D
-// playback shading, clash detection, ...) builds on, plus a
-// dedicated, friendlier assign/unassign pair that goes through the
-// very same begin/end-wrapped write path EXTRAPARAMS.SET itself uses,
-// so a link made through a future picker UI undoes exactly like one
-// made by typing the raw key/value pair today.
+// for every one of those 8 categories today. An entity can already be
+// linked by hand through the Extra Params panel's Bulk Edit/Assign
+// Missing tabs, typing the Activity's own persistentId as the
+// "activityId" value. This file is purely the resolve/assign/query API
+// other code (a future Activities Panel, 4D playback shading, clash
+// detection, ...) builds on, plus a dedicated, friendlier assign/
+// unassign pair that goes through the very same begin/end-wrapped write
+// path EXTRAPARAMS.SET itself uses, so a link made through a future
+// picker UI undoes exactly like one made by typing the raw key/value
+// pair today.
 final static String ACTIVITY_LINK_KEY = "activityId";
 
 // -1 when target carries no link, or when its "activityId" doesn't
@@ -68,10 +66,7 @@ void setLinkedActivityForTarget (ExtraParamsSelectionTarget target, int activity
 // maintained reverse index: links are edited rarely (by hand, or via
 // a future picker UI) compared to how often geometry itself changes,
 // so keeping a separate reverse map in sync would be the costlier,
-// more error-prone side of that tradeoff for no real gain yet - see
-// extraParamsSelection.pde's own extraParamsEntityCountForCategory()/
-// getExtraParamsObjectForSelection() for the same per-category
-// dispatch idiom this reuses.
+// more error-prone side of that tradeoff for no real gain yet.
 ArrayList<ExtraParamsSelectionTarget> targetsLinkedToActivity (int activityIndex) {
   ArrayList<ExtraParamsSelectionTarget> found = new ArrayList<ExtraParamsSelectionTarget>();
   if (activityIndex < 0) return found;
@@ -91,17 +86,16 @@ ArrayList<ExtraParamsSelectionTarget> targetsLinkedToActivity (int activityIndex
 }
 
 // Every Activity index some Link (links.pde) points FROM activityIndex
-// TO directly - "successor", in the plain CPM sense settled before this
-// was built: any outgoing Link counts, whatever its own type (FS/SS/
-// FF/SF) or lag - the same "connectivity only, not the scheduling math
-// itself" scope computeCriticalPath()'s own adjacency walk
-// (criticalPath.pde) already uses for its incoming/outgoing lists.
-// Deleted (tombstoned) Activities are skipped, same "not really there"
-// treatment that pass gives them too - a dangling Link pointing at one
-// is left over until purgeDeleted() actually removes it (Links' own
-// header comment, links.pde, on why one can linger). Returned in
-// Link-creation order, each listed once even if duplicated across more
-// than one Link between the same pair.
+// TO directly - "successor", in the plain CPM sense: any outgoing Link
+// counts, whatever its own type (FS/SS/FF/SF) or lag - the same
+// "connectivity only, not the scheduling math itself" scope
+// computeCriticalPath()'s own adjacency walk (criticalPath.pde) already
+// uses for its incoming/outgoing lists. Deleted (tombstoned) Activities
+// are skipped, same "not really there" treatment that pass gives them
+// too - a dangling Link pointing at one is left over until
+// purgeDeleted() actually removes it. Returned in Link-creation order,
+// each listed once even if duplicated across more than one Link between
+// the same pair.
 java.util.LinkedHashSet<Integer> immediateSuccessorActivities (int activityIndex) {
   java.util.LinkedHashSet<Integer> found = new java.util.LinkedHashSet<Integer>();
   if (activityIndex < 0 || activityIndex >= allActivities.num) return found;
