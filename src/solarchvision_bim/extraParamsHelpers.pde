@@ -3,9 +3,8 @@
 // friends each carry a parallel String[] extraParams array, the same way
 // they already carry int[]/float[] option columns) and a parsed
 // JSONObject a caller can actually read/write named keys on (name,
-// percentCompleted, etc. - see the architecture discussion this
-// implements). Pulled out here, once, rather than re-implemented per
-// class, so every class's own getExtraParamsObject(n)/
+// percentCompleted, etc.). Pulled out here, once, rather than
+// re-implemented per class, so every class's own getExtraParamsObject(n)/
 // setExtraParamsObject(n, obj) is a one-line call into this file instead
 // of five slightly-different hand-rolled JSON parse/stringify blocks.
 
@@ -43,15 +42,11 @@ String extraParamsFromJSONObject (JSONObject obj) {
 // Multi-entity key logic shared by PARENT_EXTRA_PARAMS's "Bulk Edit"/
 // "Assign Missing" tabs (uiRollout.pde's drawExtraParamsBulkEditPanel()/
 // drawExtraParamsAssignMissingTab()) - pulled out here, independently
-// testable, same reasoning as stripExtraParams_Selection()/
-// stripExtraParams_Scene() (extraParamsSelection.pde): every other piece
-// of extraParams logic in this app is callable on its own, without
-// going through a draw method or the untestable action registry
-// (test/ExtraParamsCommandTest.java's own setUp() resets allActions to
-// empty), and this is no exception. Each caller still owns the
-// deterministic sort it applies to the result, and the UI-specific
-// "various"/"missing N/M" display strings - these functions return only
-// the underlying key sets/counts, nothing about how a row is drawn.
+// testable, without going through a draw method or the action registry.
+// Each caller still owns the deterministic sort it applies to the
+// result, and the UI-specific "various"/"missing N/M" display strings -
+// these functions return only the underlying key sets/counts, nothing
+// about how a row is drawn.
 
 // Bulk Edit's own "commonKeys" - keys present on every one of objs (an
 // intersection, not a union). Trivially every key of objs.get(0) when
