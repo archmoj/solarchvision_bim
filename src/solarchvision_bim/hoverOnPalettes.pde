@@ -10,7 +10,7 @@
 //
 // Not yet wired up for drawProbs()'s or plotImpact_wind()'s own 11-swatch
 // legends - both use the same rect layout and could be added the same
-// way, but weren't part of what was asked for here.
+// way.
 //
 // Unlike the other three STUDY hover features, there's no per-call data
 // snapshot to worry about - each swatch's value is a direct function of
