@@ -56,10 +56,9 @@
 // gracefully to "one element per Face" for anything else (hand-authored
 // content, geometry from another importer, ...). A real limitation this
 // accepts: two UNRELATED faces a user manually gave identical extraParams
-// JSON (including a hand-typed "ifcShape" key that doesn't actually
-// describe their geometry) would be merged/misread the same lossy way - an
-// explicit v1 trust boundary, the same spirit as this app's extraParams
-// system already trusting whatever JSON a caller sets elsewhere.
+// JSON would be merged/misread the same lossy way - an explicit v1 trust
+// boundary, the same spirit as this app's extraParams system already
+// trusting whatever JSON a caller sets elsewhere.
 //
 // Geometry per element - two paths, chosen per chunk:
 //   - TRUE EXTRUSION (IfcExtrudedAreaSolid): only when the chunk's own
@@ -112,9 +111,8 @@
 // that sense; IFC4 is simply the newest widely-supported schema and the
 // one IfcPolygonalFaceSet (the flat-mesh fallback) belongs to.
 //
-// v1 limitations (explicit, matching the scope agreed in discussion before
-// writing this file): extrusions only (no IfcFacetedBrep/B-rep geometry
-// ever gets a true parametric path - it's already in its truest importable
+// v1 limitations: extrusions only (no IfcFacetedBrep/B-rep geometry ever
+// gets a true parametric path - it's already in its truest importable
 // form as a mesh, nothing more parametric to recover); no curved profiles,
 // no booleans/openings/voids; a single IfcBuildingStorey for the whole
 // model (no multi-story placement); perpendicular, uniformly-scaled
@@ -279,30 +277,25 @@ int ifcWriteElement (IfcStepWriter w, int geomContext, int startFace, int endFac
   // its START face - chunks only ever guarantee an identical extraParams
   // string, not an identical phaseRatio, the same v1 trust boundary this
   // file's own "Grouping heuristic" header comment already accepts for
-  // extraParams itself) is below 1, the default/complete value
-  // (allFaces.phaseRatio's own declaration comment, faces.pde) - matching
+  // extraParams itself) is below 1, the default/complete value - matching
   // every other optional attribute in this file's "omit when at its
   // default" convention (name/description/objectType above are "$" the
   // same way). One IfcPropertySet ("Pset_SolarchvisionPhase") holding one
   // IfcPropertySingleValue ("PhaseRatio", IfcPositiveRatioMeasure, 0..1 -
   // the same type IFC's own IfcTaskTime.Completion uses for task percent-
-  // complete, IFC's closest native concept for this - see this app's own
-  // discussion of IfcTaskTime), related to the element via
-  // IfcRelDefinesByProperties. Folded into the SAME metadata object (obj)
-  // globalId/name/description/objectType above already came from - not
-  // because it was ever actually present in the face's own stored
-  // extraParams JSON (phaseRatio is live per-face runtime state, not
-  // captured-on-import metadata), but so obj is the one place "everything
-  // this element's own Pset/attributes get built from" lives, matching
-  // how this app's own IFC import side (ifcBuildProductPhaseRatios(),
-  // importIfc.pde) reads a re-imported element's PhaseRatio back into the
-  // reconstructed extraParams JSON the exact same way (see that file's
-  // own ifcProductToExtraParams()). Round-trips both ways now:
-  // importIfc.pde's own ifcCurrentProductPhaseRatio/
-  // ifcBuildProductPhaseRatios() apply this property straight onto every
-  // re-imported Face's own allFaces.phaseRatio, not just into inert JSON
-  // text, so Shade Face Phase Ratio immediately shows the right
-  // color/shrink again after a re-import.
+  // complete, IFC's closest native concept for this), related to the
+  // element via IfcRelDefinesByProperties. Folded into the SAME metadata
+  // object (obj) globalId/name/description/objectType above already came
+  // from, so obj is the one place "everything this element's own Pset/
+  // attributes get built from" lives, matching how this app's own IFC
+  // import side (ifcBuildProductPhaseRatios(), importIfc.pde) reads a
+  // re-imported element's PhaseRatio back into the reconstructed
+  // extraParams JSON the exact same way. Round-trips both ways: importIfc.
+  // pde's own ifcCurrentProductPhaseRatio/ifcBuildProductPhaseRatios()
+  // apply this property straight onto every re-imported Face's own
+  // allFaces.phaseRatio, not just into inert JSON text, so Shade Face
+  // Phase Ratio immediately shows the right color/shrink again after a
+  // re-import.
   float phaseRatio = allFaces.getPhaseRatio(startFace);
   if (phaseRatio < 1) {
     obj.setFloat("phaseRatio", phaseRatio);
@@ -447,21 +440,18 @@ float IFC_SHAPE_EXPORT_TOLERANCE = 0.001;
 // holds) for re-export as a true IfcExtrudedAreaSolid, returning null if it
 // fails. This check exists because it CAN genuinely fail, not as unneeded
 // defensiveness: uAxis/vAxis/extrusion were captured as already-fully-
-// world-space-transformed vectors (the affine-linearity proof behind
-// ifcCaptureExtrudedAreaSolidShape()'s own comment), and that transform
-// includes this app's own IFC import dialog's (cx,cy,cz,sx,sy,sz) - an
-// axis-aligned, generally ANISOTROPIC world-space scale. Such a scale
-// preserves affine-ness (so the captured reference points are still
-// exactly reconstructable via plain vector arithmetic - the read side,
-// importIfc.pde's own test coverage, already proves this) but does NOT in
-// general preserve angles or relative lengths between two vectors that
-// weren't axis-aligned - an originally orthogonal, equal-length,
-// perpendicular-to-the-profile placement can come out skewed. Writing a
-// true IfcExtrudedAreaSolid for a skewed case anyway would silently emit
-// WRONG geometry (a real IFC viewer would render a shape this app's own
-// Faces never actually had) - this check is what keeps that from
-// happening, falling back to the always-correct flat mesh instead whenever
-// it fails.
+// world-space-transformed vectors, and that transform includes this app's
+// own IFC import dialog's (cx,cy,cz,sx,sy,sz) - an axis-aligned, generally
+// ANISOTROPIC world-space scale. Such a scale preserves affine-ness (so
+// the captured reference points are still exactly reconstructable via
+// plain vector arithmetic) but does NOT in general preserve angles or
+// relative lengths between two vectors that weren't axis-aligned - an
+// originally orthogonal, equal-length, perpendicular-to-the-profile
+// placement can come out skewed. Writing a true IfcExtrudedAreaSolid for
+// a skewed case anyway would silently emit WRONG geometry (a real IFC
+// viewer would render a shape this app's own Faces never actually had) -
+// this check is what keeps that from happening, falling back to the
+// always-correct flat mesh instead whenever it fails.
 IfcExtrusionPlan ifcValidateShapeForExport (JSONObject shape) {
   if (!"extrudedAreaSolid".equals(shape.getString("type", ""))) return null;
 
