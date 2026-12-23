@@ -719,9 +719,8 @@ void selectFile_ImportGbxml () {
 // reason, see objShowImportOptionsDialog()'s/dxfShowImportOptionsDialog()'s/
 // glbShowImportOptionsDialog()'s/daeShowImportOptionsDialog()'s/
 // plyShowImportOptionsDialog()'s own comments above) - LAS needs its
-// own dialog (not that shared one)
-// purely because it has this one extra option beside the swap
-// checkbox, the same reason ifcShowImportOptionsDialog()'s/
+// own dialog (not that shared one) purely because it has this one extra
+// option beside the swap checkbox, the same reason ifcShowImportOptionsDialog()'s/
 // gbxmlShowImportOptionsDialog()'s own dialogs just above are each
 // their own function instead of reusing it. Called from
 // import_objects_LAS() itself (importLas.pde), not
