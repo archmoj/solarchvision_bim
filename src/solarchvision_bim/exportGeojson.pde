@@ -1,10 +1,9 @@
 // Minimal, dependency-free exporter for a GeoJSON (RFC 7946) file - the
-// write-side counterpart to importGeojson.pde, and (per the same build
-// order already agreed for every GIS format on the way in) the shared
-// "GIS export core" every future GIS exporter (KML, TopoJSON, Shapefile,
-// CityGML) is meant to build on, exactly the way importGeojson.pde's own
-// geojsonEmit*()/geojsonLonLatAltToXYZ() already serve every GIS
-// *importer* in this app.
+// write-side counterpart to importGeojson.pde, and the shared "GIS
+// export core" every other GIS exporter (KML, TopoJSON, Shapefile,
+// CityGML) builds on, the way importGeojson.pde's own geojsonEmit*()/
+// geojsonLonLatAltToXYZ() already serve every GIS *importer* in this
+// app.
 //
 // Scope - the mirror image of importGeojson.pde's own "every Polygon/
 // MultiPolygon -> one flat n-gon Face" etc., but necessarily narrower on
@@ -24,29 +23,22 @@
 //     own independent Polygon Feature, not a single extruded Feature
 //     with a height property. Reconstructing either of those would mean
 //     guessing at geometry this app's own data model has already thrown
-//     away, rather than exporting what is actually there - the same
-//     restraint importShapefile.pde's own "no hole-within-hole" scope
-//     note and every other importer's own "don't invent data the file
-//     doesn't carry" stance already take, just facing the opposite
-//     direction here.
+//     away, rather than exporting what is actually there.
 //   - every allPolylines entry -> one LineString Feature, closed (first
 //     coordinate repeated at the end) only when getClose() says so -
-//     GeoJSON's own LineString has no separate notion of "closed", unlike
-//     its LinearRing special case (always implicitly closed), so this is
-//     the one place a closed/open distinction is preserved explicitly
-//     rather than assumed either way.
+//     GeoJSON's own LineString has no separate notion of "closed",
+//     unlike its LinearRing special case (always implicitly closed), so
+//     this is the one place a closed/open distinction is preserved
+//     explicitly rather than assumed either way.
 //   - no standalone Point Features at all - this app has no dedicated
-//     point/marker object (importGeojson.pde's own header comment makes
-//     the same observation on the way in), and allPoints is an append-
-//     only pool of every vertex any Face/Polyline/point-cloud/etc. has
-//     ever used (see exportLas.pde's own header comment) - no "this one
-//     is really a standalone point, not just some face's corner"
-//     bookkeeping exists to export from.
+//     point/marker object, and allPoints is an append-only pool of every
+//     vertex any Face/Polyline/point-cloud/etc. has ever used (see
+//     exportLas.pde's own header comment) - no "this one is really a
+//     standalone point, not just some face's corner" bookkeeping exists
+//     to export from.
 //   - a Face/Polyline whose own getVisibility() is 0 (hidden) is skipped
 //     - the same "only ever see what's actually visible" filter faces.
-//     pde's/polylines.pde's own draw() already applies before deciding
-//     what reaches the screen or exportObj.pde's own TypeWindow.OBJ3D
-//     pass.
+//     pde's/polylines.pde's own draw() already applies.
 //
 // Coordinates: every vertex is reverse-projected from this app's own
 // local XY meters back to real [longitude, latitude, altitude] via
@@ -55,15 +47,15 @@
 // geojsonLonLatAltToXYZ() already uses on the way in - around the same
 // project site location (locationLongitude/locationLatitude,
 // globalVariables.pde). Unlike CityGML/Shapefile import's own planar-vs-
-// lonlat toggle, this exporter always writes real WGS84 lon/lat: RFC 7946
-// section 4 requires that datum for valid GeoJSON, so there is no valid
-// "local planar passthrough" variant to offer on the way out.
+// lonlat toggle, this exporter always writes real WGS84 lon/lat: RFC
+// 7946 section 4 requires that datum for valid GeoJSON, so there is no
+// valid "local planar passthrough" variant to offer on the way out.
 //
 // Winding: RFC 7946 section 3.1.6 calls for a right-hand-rule winding
 // where an exterior ring is counterclockwise (an errata thread disputes
 // the RFC's own prose description of "right-hand rule", but not this
-// worked convention itself, which is what every real-world GeoJSON writer
-// actually follows). Every exported ring is checked with the same
+// worked convention itself, which is what every real-world GeoJSON
+// writer actually follows). Every exported ring is checked with the same
 // shoelace signed-area test importShapefile.pde's own
 // shpSignedRingArea() already uses for the opposite-wound Shapefile
 // convention, and reversed if it comes out clockwise -
@@ -85,9 +77,7 @@
 //
 // Written with Processing's own saveJSONObject() - the write side of the
 // same built-in loadJSONObject() importGeojson.pde already reads with -
-// no hand-rolled JSON writer, the same "don't invent infrastructure a
-// built-in already provides" choice every binary exporter's own
-// binWrite*() helpers already make for their own, lower-level format.
+// no hand-rolled JSON writer.
 
 void exportGeojson () {
 
@@ -194,17 +184,15 @@ JSONObject exportGeojsonWrapFeature (JSONObject geometry, int material, int laye
 // properties object, like GeoJSON itself) and, via
 // exportJsonValueToDisplayString() below, by exportKml.pde/
 // exportCitygml.pde (each of which writes the exact same key/value set
-// as its own flat per-key XML element instead of a nested JSON object -
-// see either file's own "ExtendedData"/"generic attribute" comment).
+// as its own flat per-key XML element instead of a nested JSON object).
 // exportShapefile.pde/exportDxf.pde do NOT reuse this - DBF's fixed
 // columns and DXF's XDATA have no natural "properties object" shape to
-// merge into, so each writes its own source Face's/Polyline's extraParams
-// as a single raw-JSON blob instead (that file's own comment explains).
+// merge into, so each writes its own source Face's/Polyline's
+// extraParams as a single raw-JSON blob instead.
 // ---------------------------------------------------------------------
 
 // Starts from material/layer - this app's own two reserved, always-
-// present properties, the same two every GIS exporter already wrote
-// before this feature existed - then, when User3D.exporterExtraParams is on and
+// present properties - then, when User3D.exporterExtraParams is on and
 // extraParams itself parses to a non-empty object, merges every one of
 // ITS keys in on top. Each value is copied via get()/put() rather than
 // through a single typed getter/setter pair, so a String, int, float,
@@ -220,20 +208,19 @@ JSONObject exportGeojsonWrapFeature (JSONObject geometry, int material, int laye
 // own value take precedence over this app's generated material/layer,
 // simply by being written second, overwriting whatever setInt() above
 // already put there.
-// phaseRatio - a THIRD always-present-when-incomplete property, the same
-// "material"/"layer" spirit (set unconditionally, never gated behind
-// User3D.exporterExtraParams - this is live per-face progress state to
-// preserve, not "extra" captured metadata, the same reasoning this app's
-// own IFC exporter already applies for its own "PhaseRatio" property) but
-// only actually written when < 1 (complete, allFaces.phaseRatio's own
-// declaration comment, faces.pde) - matching every other optional
-// attribute's own "omit when at its default" convention elsewhere in this
-// app (IFC's exportIfc.pde among them). A Face/Polyline whose own
-// extraParams happens to carry its own "phaseRatio" key still wins the
-// collision the exact same way it already would for "material"/"layer"
-// (this function's own header comment, "extraParams wins a key
-// collision") - written first here, then possibly overwritten by the
-// extraParams merge below, same order as material/layer.
+//
+// phaseRatio - a THIRD always-present-when-incomplete property, set
+// unconditionally, never gated behind User3D.exporterExtraParams - this
+// is live per-face progress state to preserve, not "extra" captured
+// metadata, the same reasoning this app's own IFC exporter already
+// applies for its own "PhaseRatio" property - but only actually written
+// when < 1 (complete, allFaces.phaseRatio's own declaration comment,
+// faces.pde) - matching every other optional attribute's own "omit when
+// at its default" convention elsewhere in this app. A Face/Polyline
+// whose own extraParams happens to carry its own "phaseRatio" key still
+// wins the collision the exact same way it already would for
+// "material"/"layer" - written first here, then possibly overwritten by
+// the extraParams merge below, same order as material/layer.
 JSONObject exportBuildProperties (int material, int layer, String extraParams, float phaseRatio) {
   JSONObject properties = new JSONObject();
   properties.setInt("material", material);
@@ -253,9 +240,8 @@ JSONObject exportBuildProperties (int material, int layer, String extraParams, f
 
 // A properties object's own key, rendered as plain display text - for
 // KML's <value>/CityGML's <gen:value>, which (like every other property
-// value this app's own GIS importers read back - kmlReadProperties()'s/
-// citygmlReadProperties()'s own comments) are always read back as a
-// plain String regardless of which XML element wrote them, so there is
+// value this app's own GIS importers read back) are always read back as
+// a plain String regardless of which XML element wrote them, so there is
 // no round-trip reason to pick a different element/type per Java value.
 // A nested JSONObject/JSONArray value (extraParams holding an object or
 // array under one of its own keys, not just flat scalars) is rendered as
@@ -277,10 +263,10 @@ String exportJsonValueToDisplayString (JSONObject obj, String key) {
 // <coordinates> text rather than a GeoJSON JSONArray. faceVerts holds
 // this face's own actual coordinates (allFaces.getRawVertices() - this
 // app's own IFC-matching "export the true, un-shrunk geometry, carry
-// phaseRatio as its own property instead" stance, exportGeojson.pde's own
-// exportBuildProperties() comment) - not raw allPoints indices, since a
-// separately-materialized vertex array doesn't coincide (by index) with
-// the shared point pool another face might reference for its own edge.
+// phaseRatio as its own property instead" stance) - not raw allPoints
+// indices, since a separately-materialized vertex array doesn't coincide
+// (by index) with the shared point pool another face might reference
+// for its own edge.
 ArrayList<float[]> exportGeojsonBuildClosedWoundRing (float[][] faceVerts) {
 
   ArrayList<float[]> ring = new ArrayList<float[]>();
@@ -307,8 +293,8 @@ ArrayList<float[]> exportGeojsonBuildClosedWoundRing (float[][] faceVerts) {
 // conversion is a separate, later step; see
 // exportGeojsonLonLatAltToJSONArray()). Used for allPolylines (a
 // polyline has no phaseRatio of its own to begin with - see
-// exportGeojsonBuildClosedWoundRing()'s own comment on why faces use
-// the float[] overload just below instead).
+// exportGeojsonBuildClosedWoundRing()'s own comment on why faces use the
+// float[] overload just below instead).
 float[] exportGeojsonPointToLonLatAlt (int vertexIndex) {
   return exportGeojsonPointToLonLatAlt(allPoints.getX(vertexIndex), allPoints.getY(vertexIndex), allPoints.getZ(vertexIndex));
 }

@@ -1,12 +1,10 @@
 // Minimal, dependency-free exporter for a DXF file - the write-side
-// counterpart to importDxf.pde, and (like every other exporter in this
-// app) built directly against this app's own allFaces/allPolylines, not
-// a shared "GIS export core" the way exportGeojson.pde's family is -
-// DXF is a CAD/drafting interchange format, not a geodetic one, so there
-// is no coordinate reverse-projection step at all here: every vertex is
-// written exactly as this app's own local XY(Z) meters, the same
-// already-local-planar posture exportScr.pde's/exportObj.pde's own
-// coordinates already take.
+// counterpart to importDxf.pde, built directly against this app's own
+// allFaces/allPolylines. DXF is a CAD/drafting interchange format, not a
+// geodetic one, so there is no coordinate reverse-projection step at all
+// here: every vertex is written exactly as this app's own local XY(Z)
+// meters, the same already-local-planar posture exportScr.pde's/
+// exportObj.pde's own coordinates already take.
 //
 // Entity choice per allFaces entry - this file's own mirror of
 // importDxf.pde's own "only entities that actually carry solid 3D face
@@ -15,94 +13,72 @@
 //     native way to carry exactly that - and, since this app's own
 //     Points/Faces keep no separate notion of "this was really a
 //     triangle written with a 4th point repeated" vs. "this really only
-//     ever had 3 points" (importDxf.pde's own 3DFACE comment makes the
-//     same observation on the way in), a 3-point Face's own 4th-point
-//     group codes (13/23/33) are written as the 3rd point's own
-//     coordinates repeated, the "more common real-world convention"
-//     importDxf.pde's own header comment already documents preferring
-//     to read - this is both the more interoperable form for other real
-//     DXF readers (some tooling special-cases "4th point group codes
-//     entirely absent" as a different/stricter kind of record) and
-//     exactly what importDxf.pde's own isTriangle check already expects
-//     back, so round-tripping through this app's own importer recovers
-//     a true 3-point face either way.
+//     ever had 3 points", a 3-point Face's own 4th-point group codes
+//     (13/23/33) are written as the 3rd point's own coordinates
+//     repeated, the "more common real-world convention" importDxf.pde's
+//     own header comment already documents preferring to read - this is
+//     both the more interoperable form for other real DXF readers (some
+//     tooling special-cases "4th point group codes entirely absent" as a
+//     different/stricter kind of record) and exactly what importDxf.
+//     pde's own isTriangle check already expects back, so round-tripping
+//     through this app's own importer recovers a true 3-point face
+//     either way.
 //   - a Face with more than 4 points -> one polyface-mesh POLYLINE
 //     entity (group 70 bit 64), DXF's own older, AutoCAD-native indexed-
 //     mesh mechanism - but NOT as a single n-gon face record: a
 //     polyface mesh's own per-face VERTEX record has only 4 index slots
 //     (group codes 71-74), the exact same 3-or-4-point ceiling 3DFACE
-//     itself has (importDxf.pde's own dxfHandleVertex() reads at most
-//     those same four codes per face record), so an n>4 Face is written
-//     as one shared point-list (this Face's own n points, each its own
-//     coordinate VERTEX) followed by a FAN of (n-2) triangular face-
-//     definition VERTEX records (triangle i = points [0, i, i+1] for
-//     i = 1..n-2) referencing that shared list by 1-based index.
-//     Reimporting this file through this app's own DXF importer
-//     therefore recovers (n-2) separate triangular Faces, not the
+//     itself has, so an n>4 Face is written as one shared point-list
+//     (this Face's own n points, each its own coordinate VERTEX)
+//     followed by a FAN of (n-2) triangular face-definition VERTEX
+//     records (triangle i = points [0, i, i+1] for i = 1..n-2)
+//     referencing that shared list by 1-based index. Reimporting this
+//     file therefore recovers (n-2) separate triangular Faces, not the
 //     original single n-gon - this app's own data model keeps no "these
-//     N triangles were really one n-gon" link to reconstruct from, the
-//     same one-way restraint exportGeojson.pde's own header comment
-//     already documents for an extruded solid's own several independent
-//     Faces.
+//     N triangles were really one n-gon" link to reconstruct from.
 //   - a hidden Face/Polyline (getVisibility() <= 0) is skipped entirely,
 //     the same "only ever export what's actually visible" filter every
-//     other exporter in this app already applies (exportGeojson.pde's
-//     own header comment).
+//     other exporter in this app already applies.
 //
 // Polylines: every allPolylines entry becomes one plain (non-polyface)
 // POLYLINE entity - group 70 bit 3 (value 8, "this is a 3D polyline")
 // always set, since this app's own polylines can carry an arbitrary Z
-// per vertex, unlike DXF's own LWPOLYLINE (a strictly planar entity,
-// one shared elevation for every vertex - not used here for exactly
-// that reason), plus bit 1 (value 1) when getClose() says closed -
-// followed by one VERTEX per point (group 70 value 32, "3D polyline
-// vertex", groups 10/20/30 its own coordinates) and a closing SEQEND.
-// Every point count from 2 upward is written this same one way - no
-// special-cased bare LINE entity for the common 2-point case, since a
-// plain POLYLINE with exactly 2 vertices already reads back correctly
-// through importDxf.pde's own dxfHandlePolylineStart()/dxfHandleVertex()
-// path (gated, like every other drafting-geometry entity on the way
-// in, behind that importer's own dxfImportCurves toggle) - one
-// mechanism per shape category, the same restraint this app's own other
-// exporters already show by not branching into multiple entity/feature
-// shapes for what is fundamentally the one geometry kind.
+// per vertex, unlike DXF's own LWPOLYLINE (a strictly planar entity, one
+// shared elevation for every vertex - not used here for exactly that
+// reason), plus bit 1 (value 1) when getClose() says closed - followed
+// by one VERTEX per point (group 70 value 32, "3D polyline vertex",
+// groups 10/20/30 its own coordinates) and a closing SEQEND. Every point
+// count from 2 upward is written this same one way - no special-cased
+// bare LINE entity for the common 2-point case, since a plain POLYLINE
+// with exactly 2 vertices already reads back correctly through
+// importDxf.pde's own dxfHandlePolylineStart()/dxfHandleVertex() path
+// (gated, like every other drafting-geometry entity on the way in,
+// behind that importer's own dxfImportCurves toggle).
 //
 // Layer AND material, both folded into one DXF layer name: DXF's own
 // per-entity "layer" (group code 8) is the one and only grouping signal
-// importDxf.pde's own importer reads at all (that file's own header
-// comment: "each entity's own layer... becomes this importer's own
-// group/material-cycling boundary") - there is no separate per-entity
-// "material"/color channel it reads back the way every GIS exporter's
-// own JSON/XML "properties" bag can carry "material" and "layer" as two
-// independent round-trippable fields. Rather than silently dropping
-// this app's own material number on the way out (or writing it
-// somewhere - such as the ACI color group code 62 - this importer
-// would never read back, the same "don't invent a channel the paired
-// importer doesn't use" restraint DXF import's own header comment
-// already takes toward SPLINE/MESH/etc.), both are folded into one
-// composite, human-readable DXF layer name string via
-// exportDxfLayerName() below: "LAYER_<layer>_MAT_<material>". Reimporting
-// this file (with material cycling requested, the same m==-1 convention
-// every other importer's own grouping toggle already uses) therefore
+// importDxf.pde's own importer reads at all - there is no separate
+// per-entity "material"/color channel it reads back the way every GIS
+// exporter's own JSON/XML "properties" bag can carry "material" and
+// "layer" as two independent round-trippable fields. Rather than
+// silently dropping this app's own material number on the way out (or
+// writing it somewhere this importer would never read back), both are
+// folded into one composite, human-readable DXF layer name string via
+// exportDxfLayerName() below: "LAYER_<layer>_MAT_<material>".
+// Reimporting this file (with material cycling requested) therefore
 // starts a new group at exactly the boundaries where this app's own
 // (material, layer) pair actually changed, not just where "layer" alone
-// changed - folding both into the one string DXF's own layer mechanism
-// offers is what makes that possible, where writing "layer" alone would
-// have silently merged two Faces that only ever differed by material.
+// changed - writing "layer" alone would have silently merged two Faces
+// that only ever differed by material.
 //
-// File structure: a minimal `$ACADVER` HEADER section (declaring `AC1009`,
-// DXF's R12 version - the plainest, most universally-read DXF dialect,
-// and already the implicit dialect every entity type and group code
-// this file writes belongs to) followed directly by the ENTITIES
-// section and EOF - no TABLES/BLOCKS/CLASSES/OBJECTS sections at all.
-// importDxf.pde's own importer needs none of those (its own header
-// comment: only entities actually seen while inside the ENTITIES
-// section are dispatched, and TABLES/BLOCKS are skipped outright even
-// when present), and real-world DXF readers (AutoCAD included) already
-// tolerate a missing TABLES section by falling back to default
-// definitions for any layer name they encounter that was never formally
-// defined - so, consistent with exportScr.pde's own similarly minimal
-// posture, nothing beyond what actually carries geometry is written.
+// File structure: a minimal `$ACADVER` HEADER section (declaring
+// `AC1009`, DXF's R12 version - the plainest, most universally-read DXF
+// dialect) followed directly by the ENTITIES section and EOF - no
+// TABLES/BLOCKS/CLASSES/OBJECTS sections at all. importDxf.pde's own
+// importer needs none of those, and real-world DXF readers (AutoCAD
+// included) already tolerate a missing TABLES section by falling back to
+// default definitions for any layer name they encounter that was never
+// formally defined.
 //
 // Written as plain group-code/value text lines via a small
 // dxfWritePair()-style helper - the same hand-rolled, no-external-
@@ -114,22 +90,22 @@
 // out as that same entity's own XDATA (one 1001 application-name/1000
 // string-value pair, under the app name "SOLARCHVISION") - the write-
 // side counterpart to importDxf.pde's own handle/XDATA extraParams
-// capture (dxfEntityToExtraParams()). See exportDxfWriteXdata()'s own comment
-// for exactly which physical record each entity kind's own XDATA lands
-// on (not always the entity the geometry itself is named after - a
-// polyface mesh's own extraParams goes on each face-definition VERTEX,
-// and a plain Polyline's own goes on its SEQEND, not its POLYLINE
-// header), why this is a single whole-string value rather than a
-// flat per-key merge the way GeoJSON/KML/CityGML/Shapefile's own
-// exportBuildProperties()/dbf-column mechanisms already are, and the
-// 255-byte truncation this format's own XDATA string grammar imposes.
+// capture (dxfEntityToExtraParams()). See exportDxfWriteXdata()'s own
+// comment for exactly which physical record each entity kind's own
+// XDATA lands on (not always the entity the geometry itself is named
+// after - a polyface mesh's own extraParams goes on each face-definition
+// VERTEX, and a plain Polyline's own goes on its SEQEND, not its
+// POLYLINE header), why this is a single whole-string value rather than
+// a flat per-key merge the way GeoJSON/KML/CityGML/Shapefile's own
+// mechanisms already are, and the 255-byte truncation this format's own
+// XDATA string grammar imposes.
 
 void exportDxf () {
 
   // See isFileOperationInProgress's own comment (globalFunctions.pde)
-  // for why - bare statement (this function has only the one exit
-  // point below, so nothing further to guard); cleared at this
-  // function's own end.
+  // for why - bare statement (this function has only the one exit point
+  // below, so nothing further to guard); cleared at this function's own
+  // end.
   isFileOperationInProgress = true;
 
   String dxfFilename = Folder_Export3D + "/" + ProjectName + ".dxf";
@@ -161,17 +137,15 @@ void exportDxf () {
     // applies for the other 5 formats sharing that one GIS export core.
     // Unlike those formats though, DXF has no separate native "properties
     // bag" of its own - XDATA's own one-1001/1000-pair-per-app-name shape
-    // (DXF_EXTRAPARAMS_XDATA_APP's own comment below) is the only
-    // metadata channel this entity has at all, so this is the one place
-    // in the whole 6-format batch where carrying phaseRatio costs
-    // widening an existing JSON blob rather than adding a brand-new,
-    // independent field/column/property. A documented consequence: on
-    // the way back in, dxfEntityToExtraParams() (importDxf.pde) is
-    // itself gated by importExtraParams, so DXF's own phaseRatio
-    // round-trip rides along with that checkbox too - unlike IFC and the
-    // other 5 GIS formats, which restore phaseRatio unconditionally. See
-    // dxfExtraParamsToPhaseRatio()'s own comment (importDxf.pde) for the
-    // read side of this same tradeoff.
+    // is the only metadata channel this entity has at all, so this is
+    // the one place in the whole 6-format batch where carrying
+    // phaseRatio costs widening an existing JSON blob rather than adding
+    // a brand-new, independent field/column/property. A documented
+    // consequence: on the way back in, dxfEntityToExtraParams()
+    // (importDxf.pde) is itself gated by importExtraParams, so DXF's own
+    // phaseRatio round-trip rides along with that checkbox too - unlike
+    // IFC and the other 5 GIS formats, which restore phaseRatio
+    // unconditionally.
     float phaseRatio = allFaces.getPhaseRatio(f);
     if (phaseRatio < 1) {
       JSONObject extraParamsObj = extraParamsToJSONObject(extraParams);
@@ -214,9 +188,9 @@ void exportDxf () {
   isFileOperationInProgress = false;
 }
 
-// This file's own header comment, "Layer AND material, both folded
-// into one DXF layer name" - the one composite grouping string every
-// written entity's own group code 8 uses.
+// This file's own header comment, "Layer AND material, both folded into
+// one DXF layer name" - the one composite grouping string every written
+// entity's own group code 8 uses.
 String exportDxfLayerName (int material, int layer) {
   return "LAYER_" + layer + "_MAT_" + material;
 }
@@ -226,8 +200,8 @@ String exportDxfLayerName (int material, int layer) {
 // faceVerts holds this face's own actual, true/raw coordinates
 // (allFaces.getRawVertices()) - not raw allPoints indices, since this
 // face's own vertex array may not line up 1:1 with the shared point
-// pool. See exportDxfWritePoint()'s own two overloads just below for
-// why DXF polylines still pass indices.
+// pool. See exportDxfWritePoint()'s own two overloads just below for why
+// DXF polylines still pass indices.
 void exportDxfWrite3dFace (PrintWriter out, float[][] faceVerts, String layerName, String extraParams) {
 
   dxfWritePair(out, 0, "3DFACE");
@@ -273,14 +247,14 @@ void exportDxfWritePolyfaceMesh (PrintWriter out, float[][] faceVerts, String la
   // below, not the point-list VERTEX records above or the owning
   // POLYLINE header - dxfHandleVertex() (importDxf.pde) creates one real
   // Face per face-definition VERTEX it reads, each picking up its own
-  // extraParams from THAT VERTEX's own eCodes (dxfHandleEntity()'s own
-  // comment on why), the exact same per-record placement this function
-  // already uses for material/layer (group code 8, written on every
-  // VERTEX here too) - so every one of the (n-2) triangular Faces this
-  // mesh reimports as ends up with the same extraParams the original
-  // single n-gon Face had, the same lossy-but-consistent duplication
-  // this file's own header comment already documents for
-  // material/layer across a fan-triangulated n-gon.
+  // extraParams from THAT VERTEX's own eCodes, the exact same per-record
+  // placement this function already uses for material/layer (group code
+  // 8, written on every VERTEX here too) - so every one of the (n-2)
+  // triangular Faces this mesh reimports as ends up with the same
+  // extraParams the original single n-gon Face had, the same
+  // lossy-but-consistent duplication this file's own header comment
+  // already documents for material/layer across a fan-triangulated
+  // n-gon.
   for (int i = 1; i <= triangleCount; i++) {
     dxfWritePair(out, 0, "VERTEX");
     dxfWritePair(out, 8, layerName);
@@ -347,20 +321,20 @@ void exportDxfWritePoint (PrintWriter out, int pointIndex, int codeX, int codeY,
 
 // Same as the pointIndex overload just above, but for a vertex that
 // already has its own real coordinates in hand (allFaces'
-// getRawVertices() entries) rather than an allPoints index
-// to look up - exportDxfWrite3dFace()'s/exportDxfWritePolyfaceMesh()'s
-// own comment explains why faces need this one, not the index overload.
+// getRawVertices() entries) rather than an allPoints index to look up -
+// exportDxfWrite3dFace()'s/exportDxfWritePolyfaceMesh()'s own comment
+// explains why faces need this one, not the index overload.
 void exportDxfWritePoint (PrintWriter out, float[] vert, int codeX, int codeY, int codeZ) {
   dxfWritePair(out, codeX, nf(vert[0], 0, User3D.exporterPrecisionVertex));
   dxfWritePair(out, codeY, nf(vert[1], 0, User3D.exporterPrecisionVertex));
   dxfWritePair(out, codeZ, nf(vert[2], 0, User3D.exporterPrecisionVertex));
 }
 
-// One group-code/value line pair - DXF's own whole-file shape
-// (importDxf.pde's own header comment: "a flat sequence of 'group
-// code'/'value' pairs, each on its own line"), String/int/float
-// overloads so every call site above can pass whichever already has the
-// value in hand without its own extra str()/nf() wrapping.
+// One group-code/value line pair - DXF's own whole-file shape (a flat
+// sequence of "group code"/"value" pairs, each on its own line),
+// String/int/float overloads so every call site above can pass whichever
+// already has the value in hand without its own extra str()/nf()
+// wrapping.
 void dxfWritePair (PrintWriter out, int code, String value) {
   out.println(code);
   out.println(value);
@@ -379,8 +353,8 @@ void dxfWritePair (PrintWriter out, int code, int value) {
 // hand a single recognizable, namespaced source to look for.
 String DXF_EXTRAPARAMS_XDATA_APP = "SOLARCHVISION";
 
-// A classic DXF group-1000 string value is limited to 255 bytes - a
-// real structural constraint of this format's own extended-entity-data
+// A classic DXF group-1000 string value is limited to 255 bytes - a real
+// structural constraint of this format's own extended-entity-data
 // grammar (ASCII strings in XDATA share the same 255-byte ceiling as
 // every other DXF string group code), so an extraParams JSON string
 // longer than that is truncated at export - a documented v1 limitation
@@ -391,31 +365,30 @@ int DXF_EXTRAPARAMS_XDATA_MAX_LENGTH = 255;
 
 // Writes one entity's own extraParams, if any, as a single 1001
 // (application name)/1000 (string value) XDATA pair - gated by
-// User3D.exporterExtraParams (user3D.pde, checked by every call site above
-// before even reaching here) and a non-empty extraParams string. Unlike
-// dxfEntityToExtraParams()'s own read side, which collects a whole RUN
-// of 1000 values per 1001 application name into a JSONArray (this
-// file's own header comment, "Layer AND material..." paragraph's
-// sibling comment in importDxf.pde), this write side only ever emits
-// ONE 1000 value per entity: the entity's own raw extraParams JSON
-// string, verbatim (truncated to DXF_EXTRAPARAMS_XDATA_MAX_LENGTH if
-// needed) - not decomposed key-by-key the way exportGeojson.pde's own
-// exportBuildProperties() merges extraParams into a native JSON/XML
-// properties bag for the other 4 "natural target" formats. A DXF entity
-// has no such native per-entity properties bag of its own XDATA can
-// fold into (XDATA is itself the only per-entity metadata channel this
-// format offers) - so writing the one JSON string whole is what keeps
-// this lossless (up to the 255-byte ceiling above) rather than losing
-// structure the way splitting it into separate 1000 values per key
-// would (dxfEntityToExtraParams() has no way to tell "these came from
-// one JSON object" from "these were always separate plain strings").
-// Reimporting a file this wrote therefore recovers
-// {"layer": ..., "handle": ..., "xdata": {"SOLARCHVISION": ["<the
-// original extraParams JSON, as one array entry>"]}} - a nested, but
-// still fully lossless (up to truncation) round trip, not a flat merge
-// the way GeoJSON/KML/CityGML achieve - a real, documented asymmetry of
-// this one format, the same spirit as exportShapefile.pde's own header
-// comment already documents for its own "extraParams" DBF column.
+// User3D.exporterExtraParams (user3D.pde, checked by every call site
+// above before even reaching here) and a non-empty extraParams string.
+// Unlike dxfEntityToExtraParams()'s own read side, which collects a
+// whole RUN of 1000 values per 1001 application name into a JSONArray,
+// this write side only ever emits ONE 1000 value per entity: the
+// entity's own raw extraParams JSON string, verbatim (truncated to
+// DXF_EXTRAPARAMS_XDATA_MAX_LENGTH if needed) - not decomposed key-by-key
+// the way exportGeojson.pde's own exportBuildProperties() merges
+// extraParams into a native JSON/XML properties bag for the other 4
+// "natural target" formats. A DXF entity has no such native per-entity
+// properties bag of its own XDATA can fold into (XDATA is itself the
+// only per-entity metadata channel this format offers) - so writing the
+// one JSON string whole is what keeps this lossless (up to the 255-byte
+// ceiling above) rather than losing structure the way splitting it into
+// separate 1000 values per key would (dxfEntityToExtraParams() has no
+// way to tell "these came from one JSON object" from "these were always
+// separate plain strings"). Reimporting a file this wrote therefore
+// recovers {"layer": ..., "handle": ..., "xdata": {"SOLARCHVISION":
+// ["<the original extraParams JSON, as one array entry>"]}} - a nested,
+// but still fully lossless (up to truncation) round trip, not a flat
+// merge the way GeoJSON/KML/CityGML achieve - a real, documented
+// asymmetry of this one format, the same spirit as exportShapefile.pde's
+// own header comment already documents for its own "extraParams" DBF
+// column.
 void exportDxfWriteXdata (PrintWriter out, String extraParams) {
   if (extraParams == null || extraParams.length() == 0) return;
 
