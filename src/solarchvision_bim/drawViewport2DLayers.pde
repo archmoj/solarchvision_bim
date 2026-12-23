@@ -18,28 +18,28 @@ class StudyDayHighlightCandidate {
 boolean studyLayers_wasShownLastFrame = false;
 
 // Draws impactDisplayDay's own highlight rectangle live, every frame,
-// straight onto the screen - mirrors drawViewport3DLayers.pde's own pattern
-// for exactly the same underlying reason: STUDY.draw() only actually
-// re-renders STUDY.graphics (the cached buffer, blitted to screen in
-// endFrame()) when STUDY.update is set, since a full render replots every
-// data point in the active graph(s) and is comparatively expensive - but
-// impactDisplayDay ("Next/Previous Impact Day", actions.pde, and the
-// matching case-bar buttons, uiCaseBar.pde) changes WITHOUT ever setting
-// STUDY.update (deliberately: stepping through days is meant to feel
-// instant, not trigger a full graph replot every click). A highlight
-// drawn directly into STUDY.graphics would only ever show whichever day
-// was selected the last time STUDY happened to re-render for some other
-// reason - stale the rest of the time, exactly the bug report this file
-// originally existed to fix.
+// straight onto the screen - mirrors drawViewport3DLayers.pde's own
+// pattern for exactly the same underlying reason: STUDY.draw() only
+// actually re-renders STUDY.graphics (the cached buffer, blitted to
+// screen in endFrame()) when STUDY.update is set, since a full render
+// replots every data point in the active graph(s) and is comparatively
+// expensive - but impactDisplayDay ("Next/Previous Impact Day",
+// actions.pde, and the matching case-bar buttons, uiCaseBar.pde) changes
+// WITHOUT ever setting STUDY.update (deliberately: stepping through days
+// is meant to feel instant, not trigger a full graph replot every
+// click). A highlight drawn directly into STUDY.graphics would only ever
+// show whichever day was selected the last time STUDY happened to
+// re-render for some other reason - stale the rest of the time.
 //
 // Instead, STUDY's own real render pass (drawDailyGrid()/plotHourly(),
-// viewport2D.pde) cheaply records every day index's own on-screen rectangle,
-// for every panel it draws, into STUDY.dayHighlightCandidates - geometry
-// only, no data lookups, so recording every day costs nothing extra
-// worth skipping. This function then just filters that already-computed
-// list by whichever day impactDisplayDay currently points to, every
-// single frame, and strokes it directly - cheap enough to run on every
-// frame regardless of whether STUDY itself rendered that frame.
+// viewport2D.pde) cheaply records every day index's own on-screen
+// rectangle, for every panel it draws, into STUDY.dayHighlightCandidates
+// - geometry only, no data lookups, so recording every day costs nothing
+// extra worth skipping. This function then just filters that
+// already-computed list by whichever day impactDisplayDay currently
+// points to, every single frame, and strokes it directly - cheap enough
+// to run on every frame regardless of whether STUDY itself rendered that
+// frame.
 //
 // Drawing straight onto the screen has its own cost, though: since this
 // paints outside STUDY's own cached buffer, the rectangle from a
@@ -55,18 +55,16 @@ boolean studyLayers_wasShownLastFrame = false;
 // second, independent one of its own, which would race with hover's:
 // whichever of the two captured second would permanently bake the
 // other's just-drawn content into its own "clean" reference, corrupting
-// every later restore. drawAllHovers() (hover.pde) calls clearStudyHover()
-// again moments later this same frame regardless - safe, since by then
-// STUDY.renderGeneration already matches what this call just recorded,
-// making that second call a no-op.
+// every later restore. drawAllHovers() (hover.pde) calls
+// clearStudyHover() again moments later this same frame regardless -
+// safe, since by then STUDY.renderGeneration already matches what this
+// call just recorded, making that second call a no-op.
 //
 // Called from solarchvision_bim.pde's own main draw loop, inside the same
-// "!isInProgress()" block draw_WIN3D_layers()/drawAllHovers() are,
-// and before drawAllHovers() specifically - so the restore above (if a
-// fresh capture is needed) happens before this function's own highlight
-// is drawn, and that highlight itself ends up under the actual hover
-// boxes drawAllHovers() draws afterward - below the hover layer, never on
-// top of it, matching the original request.
+// "!isInProgress()" block draw_WIN3D_layers()/drawAllHovers() are, and
+// before drawAllHovers() specifically - so this function's own highlight
+// ends up under the actual hover boxes drawAllHovers() draws afterward,
+// below the hover layer, never on top of it.
 void draw_STUDY_layers () {
   if (isInProgress()) return;
   if (!STUDY.include) return;
