@@ -1,3 +1,7 @@
+# 2025 (a common year), not 2026 like other tests: a January date's
+# SHADE_DATE_ANGLE depends on leap-year status (294 degrees in a leap
+# year vs 295 in a common one), and 295 is what this file's committed
+# baseline was generated under.
 Year 2025
 Month 1
 Day 15
