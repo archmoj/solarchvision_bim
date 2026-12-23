@@ -14,29 +14,27 @@
 // Matching is by exact lon/lat equality, and scans the WHOLE history,
 // not just the latest entry: moving back to a position this app has
 // already been at reuses that position's own original id rather than
-// minting a new one - unlike an ordinary move, lon/lat really can
-// only mean one place (no two different real-world points share an
-// exact lon/lat pair, elevation aside - see this file's own note on
-// why elevation isn't part of this), so collapsing repeat visits onto
-// one id is always correct, and it means a group re-anchored once to
-// a position is automatically still "current" the next time the site
-// comes back to it, with no second re-anchor needed. "Current" is
-// whichever id the latest recordPosition() call matched or appended - tracked
-// explicitly (currentId), not assumed to be the last array slot,
-// since a reuse can point back into an earlier one.
+// minting a new one - lon/lat really can only mean one place (no two
+// different real-world points share an exact lon/lat pair, elevation
+// aside), so collapsing repeat visits onto one id is always correct, and
+// it means a group re-anchored once to a position is automatically still
+// "current" the next time the site comes back to it, with no second
+// re-anchor needed. "Current" is whichever id the latest
+// recordPosition() call matched or appended - tracked explicitly
+// (currentId), not assumed to be the last array slot, since a reuse can
+// point back into an earlier one.
 //
-// Elevation is deliberately left out of the matching entirely (not
-// just unused for it) - two different real-world points essentially
-// never share an exact lon/lat (a bridge deck and the road beneath it
-// being the one realistic exception), and folding elevation into the
-// identity math for that one case would mean every comparison in
-// this file - and BEGINNEWGROUP's/REANCHORGROUP's own "is this group
-// still current" check built on top of it - would need a third
-// coordinate most callers never have a reason to supply. Kept simple:
-// lon/lat only.
+// Elevation is deliberately left out of the matching entirely (not just
+// unused for it) - two different real-world points essentially never
+// share an exact lon/lat (a bridge deck and the road beneath it being
+// the one realistic exception), and folding elevation into the identity
+// math for that one case would mean every comparison in this file -
+// including BEGINNEWGROUP's/REANCHORGROUP's own "is this group still
+// current" check built on top of it - would need a third coordinate
+// most callers never have a reason to supply.
 //
-// Each entry is two floats - even a long session with thousands of
-// moves costs a few KB, so entries are never purged.
+// Each entry is two floats - even a long session with thousands of moves
+// costs a few KB, so entries are never purged.
 class GeoReferences {
 
   float[] Lon = new float[0];

@@ -1,38 +1,27 @@
 // "Parallelize Activity (Fork/Join)" - turns one Activity into a pre step, n
-// Activities that run in PARALLEL, and a post step that merges them
-// back together, modeled on the same fork/join shape
-// shadeViewport3D.pde's own parallel-chunk-then-sequential-verify pass
-// already uses (and the same shape a CI pipeline's setup -> parallel
-// job matrix -> teardown steps use). Confirmed at length in discussion
-// before this file was written - key decisions, so a later reader
-// doesn't have to re-derive them:
+// Activities that run in PARALLEL, and a post step that merges them back
+// together, modeled on the same fork/join shape shadeViewport3D.pde's own
+// parallel-chunk-then-sequential-verify pass already uses (and the same
+// shape a CI pipeline's setup -> parallel job matrix -> teardown steps
+// use). Key decisions, so a later reader doesn't have to re-derive them:
 //
 // - Pre = the ORIGINAL Activity, shrunk in place (same index, same
-//   persistentId), NOT a brand-new Activity. This was deliberately
-//   chosen over "tombstone the original and migrate everything onto
-//   new child Activities" (the earlier, 2-piece sequential-split design
-//   this evolved from): every existing Link whose toActivity is this
-//   Activity (a predecessor gating its own START) and every linked
-//   scene object (Faces/Polylines/Solids/Model1Ds/Model2Ds, via
-//   linkedActivityIndexForTarget() - hoverOnLinkedObjects.pde/
-//   scheduleMenuActions.pde) stays valid with ZERO repointing, since
-//   Pre's own START never moves - only its FINISH shrinks.
-// - Pre/Post overhead is ADDED ON TOP of the original's own duration,
-//   not carved out of it (settled in discussion: "Do we add pre post
-//   fork overheads on top of activity when parallelizing?" -> "It
-//   should be added on top"). Concretely: the n parallel pieces keep
-//   the ORIGINAL Activity's full, un-shrunk duration (origFinish -
-//   origStart) as their own window - Pre's duration is additional time
-//   BEFORE that window starts, and Post's duration is additional time
-//   AFTER it ends. origStart never moves, but the overall finish (Post's
-//   own finish) lands LATER than the original Activity's own origFinish
-//   by exactly preDuration + postDuration. This is the opposite of an
-//   earlier "carve-out" implementation that sized Pre/Post as slices OF
-//   the original's existing span, which left the overall finish
-//   unchanged but shrank the parallel pieces' own window - rejected
-//   because real fork/join overhead (CI setup/teardown, render
-//   pre/post-passes) takes real additional wall-clock, it doesn't eat
-//   into the job's own budget.
+//   persistentId), NOT a brand-new Activity - so every existing Link
+//   whose toActivity is this Activity (a predecessor gating its own
+//   START) and every linked scene object (Faces/Polylines/Solids/
+//   Model1Ds/Model2Ds, via linkedActivityIndexForTarget()) stays valid
+//   with ZERO repointing, since Pre's own START never moves - only its
+//   FINISH shrinks.
+// - Pre/Post overhead is ADDED ON TOP of the original's own duration, not
+//   carved out of it. Concretely: the n parallel pieces keep the
+//   ORIGINAL Activity's full, un-shrunk duration (origFinish - origStart)
+//   as their own window - Pre's duration is additional time BEFORE that
+//   window starts, and Post's duration is additional time AFTER it ends.
+//   origStart never moves, but the overall finish (Post's own finish)
+//   lands LATER than the original Activity's own origFinish by exactly
+//   preDuration + postDuration - real fork/join overhead (CI setup/
+//   teardown, render pre/post-passes) takes real additional wall-clock,
+//   it doesn't eat into the job's own budget.
 // - n new Activities run in parallel, each FS from Pre (lag 0). Each
 //   defaults to spanning the ENTIRE original Activity's own duration
 //   (origFinish - origStart) rather than guessing an uneven split -
@@ -40,24 +29,24 @@
 //   one actually finishes last, so there's no need to pre-divide the
 //   window; the user can freely shrink/lengthen any individual piece
 //   afterward with the ordinary date Spinners (drawScheduleSelectedActivityTab()).
-// - Post = one new Activity, with ONE converging FS predecessor link
-//   per parallel piece (a true merge/join, not a chain) - the existing
-//   Critical Path forward pass (criticalPath.pde) already takes the
-//   max of every predecessor's own early-finish+lag, so "wait for
-//   whichever parallel piece finishes last" falls out for free, no new
-//   scheduling logic needed anywhere else.
+// - Post = one new Activity, with ONE converging FS predecessor link per
+//   parallel piece (a true merge/join, not a chain) - the existing
+//   Critical Path forward pass (criticalPath.pde) already takes the max
+//   of every predecessor's own early-finish+lag, so "wait for whichever
+//   parallel piece finishes last" falls out for free, no new scheduling
+//   logic needed anywhere else.
 // - Any PRE-EXISTING Link that treated the original Activity as a
 //   PREDECESSOR (fromActivity == a) is re-pointed onto Post instead -
-//   Pre no longer represents when the work is truly finished, Post
-//   does. A pre-existing Link where the original was the SUCCESSOR
+//   Pre no longer represents when the work is truly finished, Post does.
+//   A pre-existing Link where the original was the SUCCESSOR
 //   (toActivity == a) is left alone: Pre still starts exactly where the
 //   original did, so that's still exactly right.
 // - Resource Assignments: the original Activity's own assignments are
 //   copied onto every new piece (all n parallel pieces AND Post) as a
-//   starting point - Pre keeps its own, untouched. Nothing can guess
-//   how work actually splits across n unknown parallel branches, so
-//   this is deliberately a copy to edit down, not an attempt to divide
-//   units automatically.
+//   starting point - Pre keeps its own, untouched. Nothing can guess how
+//   work actually splits across n unknown parallel branches, so this is
+//   deliberately a copy to edit down, not an attempt to divide units
+//   automatically.
 // - WBS wrapping is optional (wrapInWbs) - when on, a single new WbsNode
 //   is created as a CHILD of whatever WbsNode the original Activity
 //   already belonged to (one level deeper, not replacing its position),
@@ -66,12 +55,12 @@
 //   no tombstoning or Link-migration cost either way, only this one
 //   wbsNodeIndex reassignment.
 // - Completion/Status are deliberately left alone rather than guessed:
-//   Pre keeps whatever Completion the original Activity already had
-//   (now describing progress against a SHORTER window than before -
-//   a known, accepted simplification, not something this command tries
-//   to rescale), and every new piece defaults to 0% the same way
+//   Pre keeps whatever Completion the original Activity already had (now
+//   describing progress against a SHORTER window than before - a known,
+//   accepted simplification, not something this command tries to
+//   rescale), and every new piece defaults to 0% the same way
 //   scheduleCreateActivityUnderCurrentSelection()'s own "New Activity"
-//   already does (Activities.create()'s own default).
+//   already does.
 
 void scheduleParallelizeActivityForkJoin (int n, float prePercent, float postPercent, boolean wrapInWbs) {
   int a = UI_rollout.currentActivityIndex;
@@ -101,10 +90,7 @@ void scheduleParallelizeActivityForkJoin (int n, float prePercent, float postPer
 
   float preDuration = totalDuration * prePercent / 100.0;
   float postDuration = totalDuration * postPercent / 100.0;
-  // Added on top, not carved out: the parallel pieces keep the ORIGINAL
-  // Activity's own full, un-shrunk duration - see this file's header
-  // comment. Always > 0 here, since totalDuration already was (checked
-  // above), independently of prePercent/postPercent.
+  // Added on top, not carved out - see this file's header comment.
   float middleDuration = totalDuration;
   float middleStart = origStart + preDuration;
   float middleFinish = middleStart + middleDuration;
@@ -127,14 +113,12 @@ void scheduleParallelizeActivityForkJoin (int n, float prePercent, float postPer
 
   beginScheduleChange();
 
-  // Re-point every PRE-EXISTING Link where the original Activity was
-  // the predecessor (fromActivity==a) onto Post - see this file's own
-  // header comment on why. Post doesn't exist yet at this point in the
-  // function; its eventual index is exactly allActivities.num right now
-  // (n parallel pieces get created first, so Post will land at
-  // allActivities.num + n - computed up front so this loop can use it
-  // immediately instead of coming back to patch these Links again
-  // after Post is actually created).
+  // Re-point every PRE-EXISTING Link where the original Activity was the
+  // predecessor (fromActivity==a) onto Post - see this file's own header
+  // comment on why. Post doesn't exist yet at this point; its eventual
+  // index is exactly allActivities.num + n (n parallel pieces get
+  // created first) - computed up front so this loop can use it
+  // immediately instead of coming back to patch these Links afterward.
   int postIndexToBe = allActivities.num + n;
   for (int l = 0; l < preExistingLinkCount; l++) {
     if (allLinks.getFromActivity(l) == a) {
