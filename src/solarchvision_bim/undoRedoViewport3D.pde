@@ -200,13 +200,7 @@ void readVisibilityToggleState (XML parent) {
 // that, same as Terrain's: undoing/redoing far enough back through
 // Scene3D's own history (Ctrl+Z/Ctrl+Y) can still incidentally carry one
 // of these flags back to whatever it was at that older model edit, as a
-// side effect of Select3D being swapped wholesale - buildScene3DSnapshot()'s
-// own header comment already documents this class of imprecision
-// ("toggling what's displayed... not yet precise for that case") for
-// exactly this reason, and this fix doesn't make it any less precise
-// than it already was. What's new here is that Ctrl+Shift+Z/Ctrl+Shift+Y
-// now gives each toggle its own correct, dedicated undo step, which
-// didn't exist at all before.
+// side effect of Select3D being swapped wholesale.
 void writeSelectionDisplayState (XML parent) {
   XML xml = parent.addChild("selectionDisplayToggles");
 
@@ -357,10 +351,8 @@ void restoreProjectViewport3DSnapshot (XML xml) {
 
     // view_changed() (globalFunctions.pde) calls WIN3D.revise() itself -
     // same redraw every other camera/view change in this codebase
-    // triggers - and is also exactly what every live "Show/Hide ..."
-    // action (actions.pde) already calls after flipping one of these
-    // same flags directly, so a restored toggle redraws the same way a
-    // live one does.
+    // triggers - so a restored toggle redraws the same way a live one
+    // does.
     view_changed();
   } finally {
     isRestoringViewport3DSnapshot = false;
