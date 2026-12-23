@@ -115,17 +115,15 @@ void XML_setFloat(XML xml, String tag, float value) {
 //
 // This takes a double, not a float, and it has to - see the comment on
 // Station's own latitude/longitude fields (station.pde) for why.
-// Short version: formatting is never the problem (any value, double or
-// float, has an exact binary value, and %.7f rounds that exactly); the
-// problem is what happens when the saved string is read back. Tested
-// by brute force (millions of samples per magnitude band, dense scans
-// right at the +/-90/+/-180/360 margins): a double's own resolution
-// (ULP) stays many orders of magnitude finer than this 1e-7 format grid
-// across the entire realistic lat/lon range, all the way down near 0 -
-// so parsing this string back into a double always lands on the one
-// double that string represents, with zero ambiguity, zero drift,
-// every time. A float32 cannot make that promise: below |value| = 1
-// degree a float32's own resolution gets FINER than 7 decimals (not
+// Formatting is never the problem (any value, double or float, has an
+// exact binary value, and %.7f rounds that exactly); the problem is
+// what happens when the saved string is read back. A double's own
+// resolution (ULP) stays many orders of magnitude finer than this 1e-7
+// format grid across the entire realistic lat/lon range, all the way
+// down near 0 - so parsing this string back into a double always lands
+// on the one double that string represents, with zero ambiguity, zero
+// drift, every time. A float32 cannot make that promise: below |value|
+// = 1 degree a float32's own resolution gets FINER than 7 decimals (not
 // coarser), so rounding to 7 places and reading the result back as a
 // float32 can land on a neighboring float32 instead of the original
 // one - small (sub-millimeter) and stable after the first save, but
