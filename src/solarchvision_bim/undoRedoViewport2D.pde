@@ -2,10 +2,10 @@
 // undoRedoViewport3D.pde/undoRedoStation.pde (a chronological list,
 // viewport2DHistory[0..n], plus a viewport2DHistoryIndex marking which
 // entry is the current live state), tracking STUDY alone via
-// STUDY.to_XML()/STUDY.from_XML() - nothing else, and independent of
-// the other three histories: undoing a model, 3D-viewport or station
-// change never moves STUDY, and undoing a Viewport2D change never
-// touches the model, WIN3D or STATION.
+// STUDY.to_XML()/STUDY.from_XML() - nothing else, and independent of the
+// other three histories: undoing a model, 3D-viewport or station change
+// never moves STUDY, and undoing a Viewport2D change never touches the
+// model, WIN3D or STATION.
 //
 // WHY THIS FILE FOLLOWS undoRedoViewport3D.pde'S/undoRedoStation.pde'S
 // PATTERN, NOT undoRedoScene3D.pde'S: STUDY has no beginScene3DChange()/
@@ -16,40 +16,40 @@
 // Layout/Vertical Unit Scale/the Show Raw Lines-Statistical Ranges-
 // Normal Lines-Probabilities toggles/..., mouseWheel.pde's own case-bar
 // wheel handling, mouseClicked.pde's "toggle impact type"/plot-tab
-// clicks, extraCommands.pde's command-line equivalents). The GUI
-// spinner path in particular behaves exactly like Viewport3D's own
-// camera spinners and STATION's own latitude/longitude spinner: a held
-// drag writes a new value straight into STUDY on nearly every frame
+// clicks, extraCommands.pde's command-line equivalents). The GUI spinner
+// path in particular behaves exactly like Viewport3D's own camera
+// spinners and STATION's own latitude/longitude spinner: a held drag
+// writes a new value straight into STUDY on nearly every frame
 // (uiRollout.pde's own `STUDY.endDay = vm.endDay(1);` and its many
-// siblings), not just once at the end of the gesture. Wrapping every
-// one of these call sites in its own begin/end pair would be a far
-// larger, more invasive change than recording STUDY's own state
-// actually calls for.
+// siblings), not just once at the end of the gesture. Wrapping every one
+// of these call sites in its own begin/end pair would be a far larger,
+// more invasive change than recording STUDY's own state actually calls
+// for.
 //
 // So instead this file polls: trackViewport2DChange() (below), called
 // once per frame from draw() (solarchvision_bim.pde, right alongside
 // trackViewport3DChange()/trackStationChange()), diffs STUDY's current
 // to_XML() output against the live history entry and, if it differs,
-// either folds the change into that same entry (when the previous
-// frame also changed it - i.e. this is still the same continuous
-// spinner-drag gesture) or starts a fresh entry (when the change
-// follows at least one quiet frame - a new gesture, or a one-shot
-// change like a case-bar wheel notch or a command-line End Day). This
-// is the same frame-based coalescing trackViewport3DChange()/
-// trackStationChange() use, and for the identical reason: STUDY has no
-// begin/end hook of its own to use as a pre-edit boundary instead.
+// either folds the change into that same entry (when the previous frame
+// also changed it - i.e. this is still the same continuous spinner-drag
+// gesture) or starts a fresh entry (when the change follows at least one
+// quiet frame - a new gesture, or a one-shot change like a case-bar
+// wheel notch or a command-line End Day). This is the same frame-based
+// coalescing trackViewport3DChange()/trackStationChange() use, and for
+// the identical reason: STUDY has no begin/end hook of its own to use as
+// a pre-edit boundary instead.
 //
 // restoreProjectViewport2DSnapshot() below doesn't try to diff which
 // particular STUDY fields changed and fire only their own matching
 // follow-up (applyRolloutUpdate.pde's own per-field OnChange callbacks,
-// react.pde's applyCaseBarAndBake/impactsUpdateFlag/...) - a restore
-// has no meaningful "old value" to diff against the way a live spinner
-// edit does, just "whatever was live a moment ago" vs. "the restored
+// react.pde's applyCaseBarAndBake/impactsUpdateFlag/...) - a restore has
+// no meaningful "old value" to diff against the way a live spinner edit
+// does, just "whatever was live a moment ago" vs. "the restored
 // snapshot". So it takes the same broad, unconditional approach
 // restoreProjectStationSnapshot() does for STATION: revise every view
 // any STUDY-bound spinner's own update1/update2/update3 flags ever
-// target (reviseByUpdateFlags(), actions.pde), then force the one
-// extra follow-up the day/hour-range fields specifically need
+// target (reviseByUpdateFlags(), actions.pde), then force the one extra
+// follow-up the day/hour-range fields specifically need
 // (react.applyCaseBarAndBake - resizing allSections' own solar-impact
 // array to the restored day range, flagging bakings for regeneration,
 // syncing the shade-date angle), and force STUDY.updateImpactGraph so
@@ -71,17 +71,15 @@ int viewport2DHistoryIndex = -1; // -1 until seedViewport2DHistory() runs once a
 boolean isRestoringViewport2DSnapshot = false;
 
 // The frameCount at which the live history entry
-// (viewport2DHistory[viewport2DHistoryIndex]) was last written to -
-// used by trackViewport2DChange() below to tell "still the same
-// gesture" (this frame's change immediately follows last frame's
-// change) apart from "a new gesture" (at least one quiet frame in
-// between). See that function's own comment.
+// (viewport2DHistory[viewport2DHistoryIndex]) was last written to - used
+// by trackViewport2DChange() below to tell "still the same gesture"
+// (this frame's change immediately follows last frame's change) apart
+// from "a new gesture" (at least one quiet frame in between).
 int viewport2DHistoryLastChangeFrame = -1;
 
-// STUDY's own undo/redo snapshot - just the one class, same single-
-// class scope as buildViewport3DSnapshot()/buildStationSnapshot(), for
-// the same reason: undo/redo here is deliberately scoped to STUDY
-// alone.
+// STUDY's own undo/redo snapshot - just the one class, same single-class
+// scope as buildViewport3DSnapshot()/buildStationSnapshot(), for the
+// same reason: undo/redo here is deliberately scoped to STUDY alone.
 XML buildViewport2DSnapshot () {
 
   XML xml = parseXML("<?xml version='1.0' encoding='UTF-8'?>" + char(13) + "<empty>" + char(13) + "</empty>");
@@ -99,9 +97,9 @@ XML buildViewport2DSnapshot () {
 // before the app starts accepting input, and again whenever Open/Fetch
 // replace STUDY's own state wholesale (loadProject.pde's load_project(),
 // via parse_XML_variables()'s own STUDY.from_XML() call) - a different
-// project means different case/study settings, so the Viewport2D
-// history needs to start fresh from exactly that state too, same
-// reasoning as the other three histories' own callers.
+// project means different case/study settings, so the Viewport2D history
+// needs to start fresh from exactly that state too, same reasoning as
+// the other three histories' own callers.
 //
 // Deliberately NOT called from globalFunctions.pde's deleteAll() ("New"):
 // unlike the model, "New" leaves STUDY untouched on purpose (case/study
@@ -117,9 +115,8 @@ void seedViewport2DHistory () {
 
 // Called once per frame from draw() (solarchvision_bim.pde), only after
 // draw_initial_frames() has finished (so STUDY and viewport2DHistory
-// both already exist) - see this file's header comment for why
-// polling, rather than a begin/end hook, is what Viewport2D's undo/redo
-// needs.
+// both already exist) - see this file's header comment for why polling,
+// rather than a begin/end hook, is what Viewport2D's undo/redo needs.
 void trackViewport2DChange () {
   if (isRestoringViewport2DSnapshot) return;
   if ((viewport2DHistory == null) || (viewport2DHistoryIndex < 0)) return;
@@ -141,11 +138,11 @@ void trackViewport2DChange () {
     // else.
     viewport2DHistory.set(viewport2DHistoryIndex, current);
   } else {
-    // A fresh gesture, separated from whatever last changed STUDY by
-    // at least one quiet frame. Discard any redo branch beyond the
-    // current position first - the same "a fresh edit clears the
-    // uncovered future" rule commitUndoableScene3DEdit() follows - then
-    // record the new step.
+    // A fresh gesture, separated from whatever last changed STUDY by at
+    // least one quiet frame. Discard any redo branch beyond the current
+    // position first - the same "a fresh edit clears the uncovered
+    // future" rule commitUndoableScene3DEdit() follows - then record the
+    // new step.
     while (viewport2DHistory.size() > viewport2DHistoryIndex + 1) {
       viewport2DHistory.remove(viewport2DHistory.size() - 1);
     }
@@ -191,11 +188,11 @@ void restoreViewport2DSnapshot (XML xml) {
 // Safe to call from undo()/redo() only because of
 // isRestoringViewport2DSnapshot below - see its own comment:
 // trackViewport2DChange() would otherwise see this function's own
-// STUDY.from_XML() write, on the very next frame, as a brand new
-// gesture and immediately record it as one more step, turning every
-// undo into a redo-able "change" of its own. try/finally so the flag
-// can't get stuck true and silently disable all future Viewport2D
-// undo/redo recording if something throws partway through a restore.
+// STUDY.from_XML() write, on the very next frame, as a brand new gesture
+// and immediately record it as one more step, turning every undo into a
+// redo-able "change" of its own. try/finally so the flag can't get stuck
+// true and silently disable all future Viewport2D undo/redo recording if
+// something throws partway through a restore.
 void restoreProjectViewport2DSnapshot (XML xml) {
   isRestoringViewport2DSnapshot = true;
   try {
@@ -218,17 +215,17 @@ void restoreProjectViewport2DSnapshot (XML xml) {
     // syncing the shade-date angle (react.pde's own applyCaseBarAndBake,
     // which applyRolloutUpdate.pde fires whenever any of
     // startHour/endHour/endDay/dayIncrement/daysMergedCount genuinely
-    // changes). (0, 1) stands in for "definitely different" - there's
-    // no real old/new pair to compare at restore time, so this forces
-    // the follow-up unconditionally rather than skipping it on an o==n
-    // guard that was only ever meant to skip REDUNDANT work on a live
-    // edit, not to gate a restore.
+    // changes). (0, 1) stands in for "definitely different" - there's no
+    // real old/new pair to compare at restore time, so this forces the
+    // follow-up unconditionally rather than skipping it on an o==n guard
+    // that was only ever meant to skip REDUNDANT work on a live edit,
+    // not to gate a restore.
     react.applyCaseBarAndBake.run(0, 1);
 
     // Same flag react.impactsUpdateFlag sets on a live plotLayoutIndex
     // change - makes sure the Impact graph itself recomputes from the
-    // restored plot layout/impact type/layer/graph selection too,
-    // rather than keeping whatever it had drawn before the undo/redo.
+    // restored plot layout/impact type/layer/graph selection too, rather
+    // than keeping whatever it had drawn before the undo/redo.
     STUDY.updateImpactGraph = true;
 
     view_changed();
