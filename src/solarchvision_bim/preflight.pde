@@ -1,12 +1,9 @@
 // "Preflight <command...>" - reports, as JSON, what a pure camera-
 // movement command WOULD do to the current selection's vertices,
-// without actually leaving the camera moved. Named after (and matching
-// the JSON convention of) vendor/grib2_solarchvision's own
-// printPreflightReport() (App.java): one compact JSONObject per
+// without actually leaving the camera moved. One compact JSONObject per
 // println, via .format(-1) rather than the pretty-printed default
 // .toString() - a header line, one line per selected vertex, then a
-// summary line. See that function's own comment for the original
-// convention this borrows.
+// summary line.
 //
 // Example:
 //   Preflight PanView dx=10 dy=0
