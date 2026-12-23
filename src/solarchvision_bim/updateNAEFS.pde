@@ -67,15 +67,14 @@ void update_NAEFS (int THE_YEAR, int THE_MONTH, int THE_DAY, int THE_HOUR) {
 // .pde), itself only called right after a command-line SETLAT/SETLON/
 // SETLATLON/SETLONLAT move, and only once that move's own distance
 // exceeds naefsForecastPicker's own "nearby" threshold (mouseClicked
-// .pde). An earlier version of this fix (ebaeecd4aa92, reverted in
-// a9ddae2c93cd) called this unconditionally on every load instead - which
-// also fires at ordinary startup, on the "Load NAEFS Forecast" action,
+// .pde). Calling this unconditionally on every load instead would
+// also fire at ordinary startup, on the "Load NAEFS Forecast" action,
 // after a completed download, and on an explicit NAEFS marker click,
 // none of which represent an actual relocation, and each of which
 // already has the right filename set some other way (STATION's own
 // hardcoded startup default, or selectNaefsForecastStation()'s own
 // direct assignment, mouseClicked.pde). Calling this on every one of
-// those silently overwrote even those already-correct filenames with
+// those would silently overwrite even those already-correct filenames with
 // whatever grid-point row the real-world download-coordinates list
 // happens to consider nearest - which, for the hardcoded Toronto/
 // Vancouver/Montreal startup defaults specifically, is a DIFFERENT,
