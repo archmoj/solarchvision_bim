@@ -152,34 +152,26 @@ class TIME {
   }
 
   // The Day/Month/Year UI spinners (valueModifier.pde) are three
-  // independent controls - Day
-  // 1..31, Month 1..12, Year 1953..2100 - with no cross-validation
-  // against each other, so changing any one of them can leave this.day
-  // pointing past the end of this.month in this.year (Feb 29 after
-  // Year moves to a common year; day 31 after Month moves to a 30-day
-  // month). Left unclamped, that invalid (year, month, day) used to
-  // only ever reach the generic-calendar convert2Date() path (which
-  // treats Feb 29 as always valid, Table A's own fixed slot for it) or
-  // a download/filename lookup that just fails to find a file - but
-  // since sync_SHADE_DATE_ANGLE() was wired to real epoch-day
-  // arithmetic, the same invalid date now silently overflows into the
-  // next month instead (daysFromRealCivilEpoch/realDateFromEpochDay
-  // have no concept of "invalid", only of "day N of a y/m-less
-  // sequence") - e.g. 2025-02-29 silently becomes 2025-03-01, with
-  // nothing visible to the user. Only Month/Year ever need no clamp of
-  // their own: both already have their own correct range (1..12,
-  // 1953..2100) regardless of the other two fields, so the only
-  // possible invalidity this app's own date model can produce is a Day
-  // too large for the (now possibly different) Month/Year - clamping
-  // Day down to the real last day of that month, same as how an
-  // ordinary calendar widget behaves, is this function's whole job.
-  // Called from every place that sets year/month/day (the immediate
-  // GUI-driven setters in valueModifier.pde, and react.applyTimeChange
-  // - the once-per-frame, source-agnostic path that also covers a
-  // command-line SET command or a loaded project file) rather than
-  // from inside day()/month()/year() themselves, so a caller that only
-  // intends to read the current value never has a side effect sprung
-  // on it.
+  // independent controls - Day 1..31, Month 1..12, Year 1953..2100 -
+  // with no cross-validation against each other, so changing any one of
+  // them can leave this.day pointing past the end of this.month in
+  // this.year (Feb 29 after Year moves to a common year; day 31 after
+  // Month moves to a 30-day month). Left unclamped, since
+  // sync_SHADE_DATE_ANGLE() is wired to real epoch-day arithmetic, an
+  // invalid date silently overflows into the next month
+  // (daysFromRealCivilEpoch/realDateFromEpochDay have no concept of
+  // "invalid", only of "day N of a y/m-less sequence") - e.g.
+  // 2025-02-29 silently becomes 2025-03-01, with nothing visible to the
+  // user. Only Month/Year ever need no clamp of their own: both already
+  // have their own correct range regardless of the other two fields, so
+  // the only possible invalidity is a Day too large for the (now
+  // possibly different) Month/Year - clamping Day down to the real last
+  // day of that month, same as an ordinary calendar widget, is this
+  // function's whole job. Called from every place that sets year/month/
+  // day (the immediate GUI-driven setters in valueModifier.pde, and
+  // react.applyTimeChange) rather than from inside day()/month()/year()
+  // themselves, so a caller that only intends to read the current value
+  // never has a side effect sprung on it.
   void clampDayToValidRealDate () {
     int validLength = this.lengthOfMonthInRealYear(this.year, this.month);
     if (this.day > validLength) {
@@ -401,12 +393,9 @@ class TIME {
     return result;
   }
 
-  // The actual Kepler/eccentricity accuracy fix for DATE_ANGLE. Third
-  // version of this function (after
-  // a linear interpolation, then a traditional-Persian-pattern walk
-  // with a 29/30 flex slot), rewritten again after discussing the
-  // physics: the Sun sits at one focus of Earth's elliptical orbit,
-  // not at its center, so by Kepler's second law (equal areas swept
+  // The actual Kepler/eccentricity accuracy fix for DATE_ANGLE: the Sun
+  // sits at one focus of Earth's elliptical orbit, not at its center,
+  // so by Kepler's second law (equal areas swept
   // in equal times) Earth moves faster near perihelion (~early Jan)
   // and slower near aphelion (~early Jul) - the Sun's true ecliptic
   // longitude does NOT advance uniformly with calendar time. The
@@ -442,9 +431,7 @@ class TIME {
   // whole generic 366-slot statistical year and has no one real year
   // to anchor a Table-B conversion to anyway). Table B exists purely
   // to drive this one function, for "planning mode" (a single
-  // selected real date) once it is wired in - still a separate, open
-  // decision (see dateAngleFromRealDate's own comment below), not
-  // resolved by adding Table B itself.
+  // selected real date).
 
   // Table B: this app's own month-length pattern, walked from the
   // Mar-21 equinox (position 0), NOT indexed by Gregorian month like
@@ -490,11 +477,9 @@ class TIME {
   // integer degree, stepping +1 degree per real calendar day, with
   // one exception: the last day of a 31-day solarchvisionMonthLength
   // (Table B) position repeats the previous day's value instead of
-  // advancing, rather than this function's two earlier versions
-  // (uniform linear interpolation, then a fractional walk within each
-  // Table-B position) which both returned fractional degrees on
-  // ordinary days. A whole-integer result lets this value be used
-  // directly against the integer-keyed DATE_ANGLE caches and the
+  // advancing, rather than returning fractional degrees on ordinary
+  // days. A whole-integer result lets this value be used directly
+  // against the integer-keyed DATE_ANGLE caches and the
   // exact-15-degree-step pre-render loop already elsewhere in this
   // app (win3DCache_SHADE_DATE_ANGLE in sun3D.pde/moon3D.pde, and
   // castShadowsCurrentSection.pde's own "for (int DATE_ANGLE = 0;
@@ -508,37 +493,33 @@ class TIME {
   // boundary and advances by exactly 1 every other day (verified in
   // TIMETest.java for both a leap and a common equinox-year).
   //
-  // terminalYear below is this function's fix for a real bug in its
-  // own two earlier versions: both blindly used isLeapYear(year_IN)
-  // to decide this equinox-year's own length and (now) Table B's
-  // threshold, but the equinox-year a March-December date belongs to
-  // extends into the FOLLOWING calendar year and does not end until
-  // the following year's own Feb/Mar - so it is the following year's
-  // leap status that actually governs it, not year_IN's own (for
-  // example the equinox-year starting 2024-03-21, even though 2024 is
-  // itself a leap year, is only 365 real days long, because its own
-  // terminal February is Feb 2025, a common year - confirmed against
-  // real calendar arithmetic before writing this). For a Jan/Feb date
-  // year_IN already *is* the terminal year, so terminalYear reduces
-  // to year_IN exactly in that case and nothing changes there.
+  // terminalYear below exists because the equinox-year a March-December
+  // date belongs to extends into the FOLLOWING calendar year and does
+  // not end until the following year's own Feb/Mar - so it is the
+  // following year's leap status that actually governs this
+  // equinox-year's length and Table B's threshold, not year_IN's own
+  // (for example the equinox-year starting 2024-03-21, even though 2024
+  // is itself a leap year, is only 365 real days long, because its own
+  // terminal February is Feb 2025, a common year). For a Jan/Feb date
+  // year_IN already *is* the terminal year, so terminalYear reduces to
+  // year_IN exactly in that case and nothing changes there.
   //
-  // This wires into the one planning-mode call site this was held
-  // back for: sync_SHADE_DATE_ANGLE() (shadeViewport3D.pde) now calls
-  // this directly off a real date, rather than building
-  // SHADE_DATE_ANGLE from the old generic-calendar formula. That real
-  // date comes from impactDayToRealDate() there, which steps TIME's own
-  // (year, month, day) anchor by true epoch-day arithmetic
-  // (daysFromRealCivilEpoch/realDateFromEpochDay above) instead of
-  // impactDayToDayOfYear()'s generic-calendar (% 366) wraparound - so a
-  // step crossing Dec31->Jan1 advances TIME.year on its own, and a step
-  // through where a non-leap year's Feb 29 would fall simply has no
-  // such day to land on. impactDayToDayOfYear() itself is unchanged and
-  // still used elsewhere (e.g. tropo3D.pde), still on the old generic
-  // index - only SHADE_DATE_ANGLE's own derivation moved off it.
-  // Table A / the generic 366-wide calendar otherwise continues
-  // exactly as before: climate-mode aggregation has no single real
-  // year to anchor a Table-B conversion to, so every other DATE_ANGLE
-  // site in the app is deliberately left on the old formula.
+  // sync_SHADE_DATE_ANGLE() (shadeViewport3D.pde) calls this directly
+  // off a real date, rather than building SHADE_DATE_ANGLE from the old
+  // generic-calendar formula. That real date comes from
+  // impactDayToRealDate() there, which steps TIME's own (year, month,
+  // day) anchor by true epoch-day arithmetic (daysFromRealCivilEpoch/
+  // realDateFromEpochDay above) instead of impactDayToDayOfYear()'s
+  // generic-calendar (% 366) wraparound - so a step crossing
+  // Dec31->Jan1 advances TIME.year on its own, and a step through where
+  // a non-leap year's Feb 29 would fall simply has no such day to land
+  // on. impactDayToDayOfYear() itself is unchanged and still used
+  // elsewhere (e.g. tropo3D.pde), still on the old generic index - only
+  // SHADE_DATE_ANGLE's own derivation moved off it. Table A / the
+  // generic 366-wide calendar otherwise continues exactly as before:
+  // climate-mode aggregation has no single real year to anchor a
+  // Table-B conversion to, so every other DATE_ANGLE site in the app is
+  // deliberately left on the old formula.
   float dateAngleFromRealDate (int year_IN, int month_IN, int day_IN) {
     int terminalYear = month_IN >= 3 ? year_IN + 1 : year_IN; // see this function's own comment above for why
 
