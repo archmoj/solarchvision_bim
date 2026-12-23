@@ -78,39 +78,35 @@
 // to only point indices [min, max) the file's own point data holds (file
 // order, not a random/spatial sample - simplest to reason about), via
 // lasShowImportOptionsDialog()'s own 2 checkbox+field rows (fileSelected.
-// pde, which also shows the file's own real point count alongside them)
-// or IMPORT.LAS's own optional 3rd script argument (maxPointIndex only -
-// see extraCommands.pde's own __IMPORT_LAS__() for why just that one).
-// min is inclusive, max is EXCLUSIVE - the same half-open [min, max)
-// shape a loop's own index range already has - specifically so "the
-// whole file" is exactly (0, totalPoints) with no off-by-one: max
-// defaults (in the dialog, unchecked) to the file's own real point
+// pde) or IMPORT.LAS's own optional 3rd script argument (maxPointIndex
+// only). min is inclusive, max is EXCLUSIVE - the same half-open
+// [min, max) shape a loop's own index range already has - specifically
+// so "the whole file" is exactly (0, totalPoints) with no off-by-one:
+// max defaults (in the dialog, unchecked) to the file's own real point
 // count, not count - 1, and still means "every point" when left there.
 //
 // Centered by default: a real-world LAS file's own header.offsetX/Y/Z
-// (lasParseHeader(), below) is normally a large absolute coordinate -
-// a UTM easting/northing, say, in the hundreds of thousands to low
-// millions - chosen by whatever tool wrote the file so that scaleX/Y/Z
-// * the point data's own raw integers stay in a small, file-LOCAL range
+// (lasParseHeader(), below) is normally a large absolute coordinate - a
+// UTM easting/northing, say, in the hundreds of thousands to low
+// millions - chosen by whatever tool wrote the file so that scaleX/Y/Z *
+// the point data's own raw integers stay in a small, file-LOCAL range
 // relative to it. This importer drops that absolute offset entirely
 // (every point's own localX/Y/Z, in the main read loop below, is just
-// scaleX/Y/Z * the raw integer - see that comment's own) rather than
-// adding it back in, so the imported cloud lands centered on roughly
-// (0, 0, 0) - near this app's own scene origin, and everything else it
-// already holds - by default, not out at the file's own real-world
+// scaleX/Y/Z * the raw integer) rather than adding it back in, so the
+// imported cloud lands centered on roughly (0, 0, 0) - near this app's
+// own scene origin - by default, not out at the file's own real-world
 // coordinate. allVertices (points.pde) is a 32-bit float array, not a
 // double one, so this isn't just convenience: a float has roughly 7
 // significant decimal digits, which a raw UTM-scale coordinate like
 // 4,512,345.678 already exhausts before even reaching the sub-meter
 // precision real LAS scale factors (commonly 0.001) are meant to
-// preserve - keeping every point's own magnitude small (its file-local
-// extent only, not its absolute position on Earth) is what actually
+// preserve - keeping every point's own magnitude small is what actually
 // keeps that precision intact. The file's own absolute location is NOT
 // preserved anywhere by this - printed to the console once per import
 // instead (see import_objects_LAS()'s own println near the end), so a
-// person who genuinely needs it (aligning several separate tiles to
-// each other, say) at least has it to work from, even though nothing
-// in this version re-applies it automatically.
+// person who genuinely needs it (aligning several separate tiles to each
+// other, say) at least has it to work from, even though nothing in this
+// version re-applies it automatically.
 //
 // Region of interest: lasImportMinX/MaxX/MinY/MaxY/MinZ/MaxZ (below)
 // each independently either hold a real bound or are null ("no bound on
@@ -151,14 +147,11 @@
 
 boolean lasImportShowOptionsDialog = false;
 
-// Just this toggle's own starting value - see ifcImportFurniture's own
-// comment (importIfc.pde) for why a constant exists separately
-// from the variable actually checked at import time (lasImportMesh
-// PointCloud, just below). On by default: meshing is the whole point of
-// this app wanting point-cloud import at all (turning a point cloud into
-// a usable surface, not just a dense cluster of unconnected points), so
-// the person importing has to deliberately opt OUT (via lasShowImport
-// OptionsDialog(), fileSelected.pde) rather than opt in.
+// On by default: meshing is the whole point of this app wanting
+// point-cloud import at all (turning a point cloud into a usable
+// surface, not just a dense cluster of unconnected points), so the
+// person importing has to deliberately opt OUT (via
+// lasShowImportOptionsDialog(), fileSelected.pde) rather than opt in.
 final boolean LAS_IMPORT_MESH_POINT_CLOUD = true;
 boolean lasImportMeshPointCloud = LAS_IMPORT_MESH_POINT_CLOUD;
 
@@ -182,27 +175,25 @@ int lasImportMeshAlgorithm = LAS_MESH_ALGORITHM_GRID;
 // for exactly what these mean (half-open [min, max), min inclusive, max
 // exclusive) and where they're checked. null (every one of these own
 // starting value) means no bound on that side at all - via Java's own
-// null rather than a sentinel number, since 0 is itself a perfectly
-// real index (the very first point) a person might actually want as an
+// null rather than a sentinel number, since 0 is itself a perfectly real
+// index (the very first point) a person might actually want as an
 // explicit lower bound, so it can't double as "unset" the way it could
 // for a plain count. Integer, not Float: an index is always a whole
-// number, and - unlike a coordinate - needs to stay exact even once a
-// real file's own point count climbs well past float32's own exact-
-// integer ceiling (~16.7 million). Persist across imports the same way
-// every other LAS import option already does - import_objects_LAS()
-// below always prints a console line whenever either bound actually
-// narrows what gets read, specifically so a bound left on from an
-// earlier test is never silently applied to a later, real import.
+// number, and needs to stay exact even once a real file's own point
+// count climbs well past float32's own exact-integer ceiling (~16.7
+// million). Persist across imports - import_objects_LAS() below always
+// prints a console line whenever either bound actually narrows what gets
+// read, specifically so a bound left on from an earlier test is never
+// silently applied to a later, real import.
 Integer lasImportMinPointIndex = null;
 Integer lasImportMaxPointIndex = null;
 
 // Region-of-interest bounds - see this file's own "Region of interest"
 // header comment for exactly what these mean and where they're checked.
 // null (every one of these own starting value) means no bound on that
-// side at all, same reasoning as lasImportMinPointIndex's/MaxPointIndex's
-// own null default just above, just for a coordinate instead of an
-// index. Persist across imports the same way every other LAS import
-// option already does.
+// side at all, same reasoning as lasImportMinPointIndex's/
+// MaxPointIndex's own null default just above, just for a coordinate
+// instead of an index. Persist across imports.
 Float lasImportMinX = null;
 Float lasImportMaxX = null;
 Float lasImportMinY = null;
@@ -295,11 +286,9 @@ void import_objects_LAS (String FileName, int m, int tes, int lyr, int vsb, int 
   lasImportShowOptionsDialog = false;
 
   // Opened and the header parsed/validated BEFORE the dialog (if shown
-  // at all) and before showWaitCursor() - deliberately outside the try/
-  // finally below, the same reasoning as this same block's own earlier
-  // position (before showWaitCursor()) already had: the cursor is never
-  // set to WAIT this early, so there's nothing yet to restore if any of
-  // this throws.
+  // at all) and before showWaitCursor() - deliberately outside the
+  // try/finally below: the cursor is never set to WAIT this early, so
+  // there's nothing yet to restore if any of this throws.
   byte[] raw = loadBytes(FileName);
   if ((raw == null) || (raw.length == 0)) {
     println("\nLAS import: could not read '" + FileName + "'");
@@ -351,23 +340,16 @@ void import_objects_LAS (String FileName, int m, int tes, int lyr, int vsb, int 
   showWaitCursor();
   isImportingInProgress = true; // see this flag's own comment (globalFunctions.pde) for why - set only here, AFTER the options dialog (above) has already resolved, never before it: that dialog never touches allPoints/allFaces/allGroups itself, so there's nothing yet worth guarding against while it's open; cleared in the same finally as showArrowCursor() below
 
-  // Everything below runs inside this one try/finally so showArrowCursor()
-  // (in the finally, right at the bottom of this function) ALWAYS runs
-  // before this function returns - on every early "this file is no
-  // good" return below, AND if anything further down (reading a
-  // corrupted point record, or lasMeshPointCloud()'s own call into
-  // meshPointCloud.pde) throws - rather than only on the ordinary,
-  // nothing-went-wrong path. Without this, any such exception would
-  // leave showArrowCursor() unreached and the wait cursor stuck forever
-  // (not just for however long the operation that threw actually took) -
-  // a real bug this shape fixes, on top of just making a slow import
-  // easier to tell apart from a genuinely stuck one (see lasMesh
-  // PointCloud()'s own progress reporting, below, for that part). The
-  // exact same reasoning is why isImportingInProgress (above) is also
+  // Everything below runs inside this one try/finally so
+  // showArrowCursor() (in the finally, right at the bottom of this
+  // function) ALWAYS runs before this function returns - on every early
+  // "this file is no good" return below, AND if anything further down
+  // (reading a corrupted point record, or lasMeshPointCloud()'s own call
+  // into meshPointCloud.pde) throws. Without this, such an exception
+  // would leave showArrowCursor() unreached and the wait cursor stuck
+  // forever. Same reasoning is why isImportingInProgress (above) is also
   // only ever cleared in this same finally, below - never just "at the
-  // end," which an exception could skip past the same way it could
-  // skip past a plain showArrowCursor() call with nothing guaranteeing
-  // it still runs.
+  // end," which an exception could skip past.
   try {
 
     if (m == -1) current_Material = 0;
@@ -863,41 +845,33 @@ void lasMeshPointCloudBoxGrid (float[] finalX, float[] finalY, float[] finalZ) {
 
 // Turns every BoxGridCell meshPointCloud_boxGridXY() (meshPointCloud
 // BoxGrid.pde) returned into a real box: 1 flat top face plus 4 vertical
-// side faces, each built via lasAddMesh2Face() (below). All of a
-// cell's own 4 sides go down to the SAME baseZ - the lowest topZ among
-// every cell in this result - a deliberately simple choice (a shared
-// "ground" level every box's own sides reach down to, like a bar chart)
-// rather than each box's own sides stopping at its own neighbors' own,
+// side faces, each built via lasAddMesh2Face() (below). All of a cell's
+// own 4 sides go down to the SAME baseZ - the lowest topZ among every
+// cell in this result - a deliberately simple choice (a shared "ground"
+// level every box's own sides reach down to, like a bar chart) rather
+// than each box's own sides stopping at its own neighbors' own,
 // generally different heights, which would need knowing which cells are
 // actually adjacent and would leave a gap wherever a cell has no
-// neighbor on some side at all (e.g. the whole mesh's own outer edge) -
-// a shared base avoids both of those for a real, if simpler, trade-off:
-// every box's side walls are visible all the way down to that one base
-// level, not just the single "step" between its own height and a
-// neighbor's.
+// neighbor on some side at all (e.g. the whole mesh's own outer edge).
+//
 // Every one of this call's own new points/faces is collected into
 // newVertices/newFaceLocalIndices below FIRST, and only actually created
-// (allPoints.createBatch()/allFaces.createBatch(), points.pde/faces.pde)
-// in ONE single batch each, right at the end - never one allPoints.
-// create()/allFaces.create() call per point/face the way an earlier
-// version of this function did. That distinction matters far more than
-// it looks like it should: concat() (what create() itself uses) copies
-// the WHOLE existing array just to append one more row, so calling it
-// once per point/face in a tight loop costs roughly the SQUARE of the
-// final count, not something close to linear in it - box-grid's own
-// geometry is the one case in this importer where that actually bites:
-// every cell creates its own 5 faces x 4 brand-new, never-deduplicated
-// points (20 points per cell - see lasAddMesh2Face()'s own comment for
-// why), so even a moderate LAS file's own point count very quickly
-// produces hundreds of thousands of individual points/faces. A real LAS
-// import that comfortably handled 10,000 points could still take
-// drastically, visibly longer - not just 10x longer - at 100,000 points,
-// stuck for a long stretch inside this one function, the cursor and the
-// rest of the UI along with it (isImportingInProgress, globalFunctions.
-// pde, is still correctly true the whole time this runs - it's not
-// hung, just that quadratic-cost slow). The 2 batch calls below keep
-// this the same roughly-linear cost every other point/face-creating
-// path in this app already has.
+// (allPoints.createBatch()/allFaces.createBatch()) in ONE single batch
+// each, right at the end - never one allPoints.create()/allFaces.
+// create() call per point/face. That matters far more than it looks
+// like it should: concat() (what create() itself uses) copies the WHOLE
+// existing array just to append one more row, so calling it once per
+// point/face in a tight loop costs roughly the SQUARE of the final
+// count, not something close to linear in it - box-grid's own geometry
+// is the one case in this importer where that actually bites: every
+// cell creates its own 5 faces x 4 brand-new, never-deduplicated points
+// (20 points per cell), so even a moderate LAS file's own point count
+// very quickly produces hundreds of thousands of individual
+// points/faces. A real LAS import that comfortably handled 10,000
+// points could still take drastically, visibly longer - not just 10x
+// longer - at 100,000 points, stuck for a long stretch inside this one
+// function. The 2 batch calls below keep this the same roughly-linear
+// cost every other point/face-creating path in this app already has.
 void lasCreateBoxGridFaces (ArrayList<BoxGridCell> cells) {
   if (cells.isEmpty()) return;
 
@@ -1057,44 +1031,39 @@ LasHeader lasParseHeader (byte[] raw) {
 }
 
 // Where LAS_IMPORT_GOTO_LATLON (see its own comment) navigates the
-// station to, as {latitude, longitude} in decimal degrees - or null
-// when the file gives no usable location at all. Unlike importIfc.pde's
-// own ifcSiteLatLonDecimalDegrees() (which has IfcSite's own
-// RefLatitude/RefLongitude, a DIRECT geographic field defined right in
-// the IFC schema, to try first), LAS has no such field anywhere in its
-// own Public Header Block - the one place a real LAS file's own
-// coordinate reference system would actually be described is a
-// Variable Length Record (a GeoKeyDirectoryTag VLR with GeoTIFF-style
-// keys, or an OGC WKT VLR in newer files), and this importer never
-// reads a LAS file's own VLRs at all (see this file's own header
-// comment, "Point data," for why) - so there's no CRS information
-// available here, let alone a map-projection engine (this app has none
-// at all - see ifcSiteLatLonDecimalDegrees()'s own comment, importIfc.
-// pde) to turn a true projected easting/northing (a UTM coordinate,
-// say - the overwhelmingly common case for real-world surveyed/LiDAR
-// LAS data) into an actual latitude/longitude.
+// station to, as {latitude, longitude} in decimal degrees - or null when
+// the file gives no usable location at all. Unlike importIfc.pde's own
+// ifcSiteLatLonDecimalDegrees() (which has IfcSite's own RefLatitude/
+// RefLongitude, a DIRECT geographic field defined right in the IFC
+// schema, to try first), LAS has no such field anywhere in its own
+// Public Header Block - the one place a real LAS file's own coordinate
+// reference system would actually be described is a Variable Length
+// Record (a GeoKeyDirectoryTag VLR with GeoTIFF-style keys, or an OGC
+// WKT VLR in newer files), and this importer never reads a LAS file's
+// own VLRs at all - so there's no CRS information available here, let
+// alone a map-projection engine (this app has none at all) to turn a
+// true projected easting/northing (a UTM coordinate, say - the
+// overwhelmingly common case for real-world surveyed/LiDAR LAS data)
+// into an actual latitude/longitude.
 //
 // So this only ever recognizes the one case a real file sometimes still
 // is: its own X/Y are ALREADY plain geographic degrees, stored as a LAS
 // file's usual X/Y the same way any other coordinate would be (rare
-// among genuinely surveyed data, but not unheard of for small synthetic/
-// test datasets or an already-reprojected export) - detected the same
-// way ifcSiteLatLonDecimalDegrees()'s own IfcMapConversion fallback
-// already is: only when the file's own bounding box CENTER looks like
-// real degrees (|X| <= 180, |Y| <= 90) rather than a projected CRS's
-// own metres (a UTM easting/northing is typically in the hundreds of
-// thousands). header.minX/maxX/minY/maxY are this header's own raw,
-// absolute values - NEVER the "centered"/local coordinates every actual
-// imported POINT gets (see this file's own "Centered by default"
-// comment) - centering would already have thrown this exact signal
-// away, by design, long before this function ever saw it. X maps to
-// longitude and Y to latitude, the same mapping ifcSiteLatLonDecimalDegrees()'s
-// own Eastings/Northings fallback already uses for the same reason (X/
-// Easting is the "horizontal" axis in both a geographic and a projected
-// CRS alike). Rounded to 4 decimal places (roughly 11m at the equator),
-// the same precision ifcSiteLatLonDecimalDegrees() already settles for -
-// this is only ever meant to get the station to the right part of the
-// world, not survey-grade accuracy.
+// among genuinely surveyed data, but not unheard of for small
+// synthetic/test datasets or an already-reprojected export) - detected
+// the same way ifcSiteLatLonDecimalDegrees()'s own IfcMapConversion
+// fallback already is: only when the file's own bounding box CENTER
+// looks like real degrees (|X| <= 180, |Y| <= 90) rather than a
+// projected CRS's own metres (a UTM easting/northing is typically in the
+// hundreds of thousands). header.minX/maxX/minY/maxY are this header's
+// own raw, absolute values - NEVER the "centered"/local coordinates
+// every actual imported POINT gets - centering would already have
+// thrown this exact signal away, by design, long before this function
+// ever saw it. X maps to longitude and Y to latitude, the same mapping
+// ifcSiteLatLonDecimalDegrees()'s own Eastings/Northings fallback
+// already uses. Rounded to 4 decimal places (roughly 11m at the
+// equator) - this is only ever meant to get the station to the right
+// part of the world, not survey-grade accuracy.
 float[] lasHeaderLatLonDecimalDegrees (LasHeader header) {
   float centerX = (float) ((header.minX + header.maxX) / 2);
   float centerY = (float) ((header.minY + header.maxY) / 2);
