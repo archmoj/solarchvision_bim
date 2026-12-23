@@ -11,8 +11,7 @@
 // this file returns. The dependency-arrow connector's own path geometry
 // (computeGanttLinkPath(), near the bottom of this file) is shared the
 // same way with viewport2D.pde's own plotGantt() - both tabs draw the
-// exact same bar/baseline/link shapes, so the one math lives here once
-// rather than as two independently-maintained copies, one per canvas.
+// exact same bar/baseline/link shapes, so the one math lives here once.
 //
 // Never saved to the project file and nothing here mutates anything -
 // same "read-only, recomputed fresh every draw" shape Critical Path's
@@ -206,12 +205,10 @@ float ganttSweepInDirection (float a0, float a1, int dirSign) {
 // The full dependency-arrow connector path between two Gantt bars -
 // shared geometry for both drawScheduleGanttTab() (uiRollout.pde) and
 // plotGantt() (viewport2D.pde), which used to each carry their own
-// independently-maintained copy of this exact math (one in plain
-// Processing calls, one prefixed with this.graphics.* for its own
-// offscreen buffer) - a single pure function here can't drift out of
-// sync between the two, and is directly unit-testable
-// (GanttLinkGeometryTest.java) with no canvas or Processing runtime
-// involved, unlike the draw calls themselves.
+// independently-maintained copy of this exact math - a single pure
+// function here can't drift out of sync between the two, and is
+// directly unit-testable (GanttLinkGeometryTest.java) with no canvas or
+// Processing runtime involved, unlike the draw calls themselves.
 //
 // fromX/fromY/toX/toY: the two bar edges the link actually runs
 // between. ah: arrowhead size, also used as both straight stubs' own
