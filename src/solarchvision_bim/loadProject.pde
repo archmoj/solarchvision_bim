@@ -43,16 +43,13 @@ void load_project (String myFile) {
 
     // parse_XML_variables() reaches beginScene3DChange()/endScene3DChange()
     // repeatedly on its own (several classes' from_XML() -> makeEmpty(),
-    // each now its own complete begin/end pair - see those classes' own
-    // comments), the exact same cascade undoRedo.pde's
-    // restoreProjectScene3DSnapshot() already guards against with
-    // isRestoringScene3DSnapshot - but this function is Open/Fetch's own
-    // "restore everything from XML" path, not that one, and had no
-    // equivalent guard: opening or fetching ANY project was recording
-    // several spurious, partially-loaded undo-history entries, one per
-    // class's own makeEmpty() call, exactly the kind of corruption
-    // isRestoringScene3DSnapshot exists to prevent - just via a different
-    // caller than the one it was first written for.
+    // each now its own complete begin/end pair) - the exact same cascade
+    // undoRedo.pde's restoreProjectScene3DSnapshot() already guards against
+    // with isRestoringScene3DSnapshot, but this function is Open/Fetch's
+    // own "restore everything from XML" path and had no equivalent guard:
+    // without it, opening or fetching ANY project recorded several
+    // spurious, partially-loaded undo-history entries, one per class's own
+    // makeEmpty() call.
     isRestoringScene3DSnapshot = true;
     try {
       try {
@@ -73,41 +70,32 @@ void load_project (String myFile) {
     // ensembleForecastValues - what "weather graphs" are drawn from, and what
     // Calendars.buildClimateMask() reads) are never written into the project
     // XML themselves - only the lightweight config parse_XML_variables() just
-    // restored above is: STATION's own filenames (via STATION.from_XML(),
-    // called from inside parse_XML_variables()), the sample/engineering/
+    // restored above is: STATION's own filenames, the sample/engineering/
     // typical-year/archive/forecast ranges, currentDataSource, and these five
     // *ShouldLoad flags. Nothing else re-runs the matching update_X() loader
-    // after that restore, so without this, a freshly-started app loading a
-    // project saved with, say, climateEngineeringShouldLoad == true would
-    // bring the FLAG back but leave climateEngineeringValues null - exactly
-    // the reported bug: running calendar_season_schedule.svs's own commands
-    // works, and saving right after still works, because each "Use X" console
-    // action (actions.pde) calls its own update_X() in the same breath as
-    // setting that flag; only a save-then-fresh-reload skipped this call
-    // entirely, so the forecast/weather graphs (and anything computed from
-    // them, like a climate-generated CalendarSeason's live chart) came back
-    // empty even though the season's own persisted mask/forecastOverride
-    // (calendars.pde's to_XML/from_XML) was and still is restored correctly.
+    // after that restore, so without this, loading a project saved with, say,
+    // climateEngineeringShouldLoad == true would bring the FLAG back but
+    // leave climateEngineeringValues null - each "Use X" console action
+    // (actions.pde) calls its own update_X() in the same breath as setting
+    // that flag; only a save-then-fresh-reload skips this call entirely.
     //
-    // applyRolloutUpdate.pde's own pre_X/X diff (lines ~205-209 there) can't
-    // be relied on to do this instead: it resets pre_X to the CURRENT X as
-    // literally its first statement every call, so it only ever reacts to a
-    // flag flipped mid-frame by the rollout panel's own draw() call (a
-    // checkbox click), never to one that arrives already-true straight out
-    // of this parse.
+    // applyRolloutUpdate.pde's own pre_X/X diff can't be relied on to do
+    // this instead: it resets pre_X to the CURRENT X as literally its first
+    // statement every call, so it only ever reacts to a flag flipped
+    // mid-frame by the rollout panel's own draw() call (a checkbox click),
+    // never to one that arrives already-true straight out of this parse.
     //
     // ensembleObservationShouldLoad/naefsForecastShouldLoad's own reload
     // calls use TIME.year/month/day/hour exactly like "Use Ensemble
-    // Observation"/"Use NAEFS Forecast" already do (actions.pde) - TIME
-    // itself is a live "what moment is the schedule being viewed as of"
-    // setting, intentionally not part of the saved project (no TIME.to_XML/
-    // from_XML exists), so this correctly asks for an observation/forecast
-    // as of whatever moment is current right now, not whatever moment was
-    // current when the project was saved. A script that wants a specific
-    // bundled ensemble-forecast fixture back after reload (rather than
-    // today's real one) needs to set Year/Month/Day/Hour or RUN.STAMP/
-    // RUN.NOW to that fixture's own date again after Open/Fetch, exactly as
-    // it did before the original "Use NAEFS Forecast" call.
+    // Observation"/"Use NAEFS Forecast" already do - TIME itself is a live
+    // "what moment is the schedule being viewed as of" setting,
+    // intentionally not part of the saved project, so this correctly asks
+    // for an observation/forecast as of whatever moment is current right
+    // now, not whatever moment was current when the project was saved. A
+    // script that wants a specific bundled ensemble-forecast fixture back
+    // after reload (rather than today's real one) needs to set
+    // Year/Month/Day/Hour or RUN.STAMP/RUN.NOW to that fixture's own date
+    // again after Open/Fetch.
     if (climateTypicalYearShouldLoad) update_climateTypicalYear();
     if (climateEngineeringShouldLoad) update_climateEngineering();
     if (climateArchiveShouldLoad) updateClimateArchive();
@@ -159,45 +147,20 @@ void load_project (String myFile) {
 
     modify_Viewport_Title();
 
-    // Resolves undoRedo.pde's own previously-open question ("should
-    // New/Open/Fetch clear and reseed this history") - now that a
-    // different project's own content just fully replaced whatever was
-    // live before, the undo history needs to start fresh from exactly
-    // this state, not keep referring to the previous project's: without
-    // this, pressing Ctrl+Z right after opening a different file could
-    // try to restore a snapshot that belongs to the project that was
-    // open before it.
+    // Now that a different project's own content just fully replaced
+    // whatever was live before, every undo history needs to start fresh
+    // from exactly this state, not keep referring to the previous
+    // project's - without this, pressing Ctrl+Z right after opening a
+    // different file could try to restore a snapshot that belongs to the
+    // project that was open before it. Scene3D, Viewport3D (whose camera/
+    // view WORLD.autoView/FindGoodViewport() above also just swapped in),
+    // STATION, STUDY (Viewport2D) and the Schedule (WbsNodes/Activities/
+    // Links) were all just replaced wholesale by parse_XML_variables()
+    // above, so each gets its own history reseeded here.
     seedScene3DHistory();
-
-    // Same reasoning, Viewport3D's own side: Open/Fetch also swaps in a
-    // whole different (or freshly reset) camera/view, via WORLD.autoView/
-    // FindGoodViewport() above, so the viewport undo history needs to
-    // start fresh from exactly that state too - see
-    // undoRedoViewport3D.pde's own comment on seedViewport3DHistory().
     seedViewport3DHistory();
-
-    // Same reasoning, STATION's own side: parse_XML_variables() above
-    // already replaced STATION wholesale too (via its own
-    // STATION.from_XML() call), so the station undo history needs to
-    // start fresh from exactly that state as well - see
-    // undoRedoStation.pde's own comment on seedStationHistory().
     seedStationHistory();
-
-    // Same reasoning, STUDY's (Viewport2D's) own side:
-    // parse_XML_variables() above already replaced STUDY wholesale too
-    // (via its own STUDY.from_XML() call), so the Viewport2D undo
-    // history needs to start fresh from exactly that state as well -
-    // see undoRedoViewport2D.pde's own comment on
-    // seedViewport2DHistory().
     seedViewport2DHistory();
-
-    // Same reasoning, the Schedule's own side: parse_XML_variables()
-    // above already replaced WbsNodes/Activities/Links wholesale too
-    // (via its own allWbsNodes/allActivities/allLinks.from_XML() calls,
-    // or makeEmpty(0) for an older file with no "schedule" group at
-    // all), so this history needs to start fresh from exactly that
-    // state too - see undoRedoSchedule.pde's own comment on
-    // seedScheduleHistory().
     seedScheduleHistory();
   }
 
