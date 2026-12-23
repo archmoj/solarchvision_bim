@@ -1,53 +1,42 @@
-// EXPORT.EPHEMERIS.UTC - STEP 5 of this feature's own roadmap: adds
-// Mercury, Venus, Mars, Jupiter, and Saturn (the five classically
-// naked-eye planets) plus, on explicit request right after this step
-// first shipped, Uranus and Neptune too (added below with the exact
-// same pipeline and element source - see
-// ephemerisUtcUranusElements/ephemerisUtcNeptuneElements - even though
-// neither is a practical naked-eye object, for completeness of "all
-// eight planets" once asked) as one more sibling per body inside each
-// <sample>, exactly as this file's own header comment always intended
-// ("each new body is just one more <xxx_estimate> sibling").
-// <mercury_estimate>/<venus_estimate>/<mars_estimate>/
-// <jupiter_estimate>/<saturn_estimate>/<uranus_estimate>/
-// <neptune_estimate> each carry right_ascension, declination,
-// altitude, azimuth, and distance_au - the same altitude/azimuth
-// convention sun_estimate/moon_estimate already use (verified below,
-// not assumed), with right_ascension/declination added since a planet
-// (unlike the Sun/Moon, which only ever needed altitude/azimuth here
-// before) moves on its own independent orbit and a consumer may want
-// the underlying celestial-sphere position, not
-// just where it happens to appear from one station right now.
+// EXPORT.EPHEMERIS.UTC - adds Mercury, Venus, Mars, Jupiter, and Saturn
+// (the five classically naked-eye planets) plus Uranus and Neptune (same
+// pipeline and element source - see ephemerisUtcUranusElements/
+// ephemerisUtcNeptuneElements - even though neither is a practical
+// naked-eye object, for completeness of "all eight planets") as one more
+// sibling per body inside each <sample>. <mercury_estimate>/
+// <venus_estimate>/<mars_estimate>/<jupiter_estimate>/<saturn_estimate>/
+// <uranus_estimate>/<neptune_estimate> each carry right_ascension,
+// declination, altitude, azimuth, and distance_au - the same altitude/
+// azimuth convention sun_estimate/moon_estimate already use (verified
+// below, not assumed), with right_ascension/declination added since a
+// planet (unlike the Sun/Moon, which only ever needed altitude/azimuth
+// here before) moves on its own independent orbit and a consumer may
+// want the underlying celestial-sphere position, not just where it
+// happens to appear from one station right now.
 //
 // THIS IS A GENUINELY DIFFERENT CALCULATION FROM SUN/MOON, NOT A
 // FOURTH COPY OF THE SAME FORMULA: SunPosition()/MoonPosition()
 // (functions.pde) get away with a simple declination+hour-angle model
 // because the Sun's apparent motion is (to within this app's existing
-// accuracy target) just Earth's own rotation and orbit, and the
-// Moon's model already in this app is a fixed-rate approximation
-// calibrated against real phase data (this session's own earlier
-// work). A planet's apparent position also depends on where EARTH
-// itself is on ITS OWN orbit at the same instant (geocentric parallax
-// between two independently-moving orbits), which a day-angle-only
-// model has no way to express. This file instead implements the
+// accuracy target) just Earth's own rotation and orbit, and the Moon's
+// model already in this app is a fixed-rate approximation calibrated
+// against real phase data. A planet's apparent position also depends on
+// where EARTH itself is on ITS OWN orbit at the same instant (geocentric
+// parallax between two independently-moving orbits), which a day-angle-
+// only model has no way to express. This file instead implements the
 // standard, widely-published "low precision formulae for planetary
-// positions" method (Van Flandern & Pulkkinen, USNO, 1979; the
-// specific worked formulas and orbital-element values below are from
-// Paul Schlyter's "How to compute planetary positions",
-// https://stjarnhimlen.se/comp/ppcomp.html - a long-standing, commonly
-// cited public reference for this exact method, chosen over deriving
-// orbital elements from scratch for the same reason this session
-// calibrated the Moon model against real published data rather than
-// guessing): Keplerian orbital elements with linear day-rates for each
-// planet, Kepler's equation solved for eccentric anomaly, heliocentric
-// ecliptic coordinates, correction to geocentric using the Sun's own
-// position, then rotation by the obliquity of the ecliptic to
-// equatorial (RA/Dec), and finally Greenwich/local sidereal time to
-// get hour angle and altitude/azimuth. ~1 arcminute accuracy, no
-// perturbation terms - already in the same spirit as this app's
-// existing Sun/Moon models, which also have known, documented,
-// not-fully-eliminated residual error (this session's own earlier
-// work on the Moon phase model).
+// positions" method (Van Flandern & Pulkkinen, USNO, 1979; the specific
+// worked formulas and orbital-element values below are from Paul
+// Schlyter's "How to compute planetary positions",
+// https://stjarnhimlen.se/comp/ppcomp.html): Keplerian orbital elements
+// with linear day-rates for each planet, Kepler's equation solved for
+// eccentric anomaly, heliocentric ecliptic coordinates, correction to
+// geocentric using the Sun's own position, then rotation by the
+// obliquity of the ecliptic to equatorial (RA/Dec), and finally
+// Greenwich/local sidereal time to get hour angle and altitude/azimuth.
+// ~1 arcminute accuracy, no perturbation terms - already in the same
+// spirit as this app's existing Sun/Moon models, which also have known,
+// documented, not-fully-eliminated residual error.
 //
 // AZIMUTH/ALTITUDE CONVENTION, VERIFIED NOT ASSUMED: rather than
 // re-derive sun_estimate/moon_estimate's azimuth sign/axis convention
@@ -218,12 +207,12 @@ double[] ephemerisUtcHeliocentricPosition (double[] elements, double E) {
 // (the historically famous "Great Inequality") gives them, uniquely
 // among the five planets here, a correction large enough to matter at
 // this method's own target accuracy; Mercury/Venus/Mars have none in
-// this method. Verified this was worth adding, not just copied on
-// faith: an initial Jupiter position checked against real published
-// RA/Dec (theskylive.com, Nov 2026) already matched to within ~2
-// arcminutes without these terms, and adding them is what the
-// reference itself says closes the remaining gap to its ~1-arcminute
-// target - cheap to include, so no reason not to.
+// this method. Confirmed worth adding: an initial Jupiter position
+// checked against real published RA/Dec (theskylive.com, Nov 2026)
+// already matched to within ~2 arcminutes without these terms, and
+// adding them is what the reference itself says closes the remaining
+// gap to its ~1-arcminute target - cheap to include, so no reason not
+// to.
 double ephemerisUtcJupiterLongitudeCorrection (double d) {
   double Mj = 19.8950 + 0.0830853001 * d;
   double Ms = 316.9670 + 0.0334442282 * d;
