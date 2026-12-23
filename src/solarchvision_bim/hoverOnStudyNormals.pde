@@ -130,9 +130,8 @@ void placeNormalsHoverBox (int xMouse, int yMouse, NormalsHoverColumn col) {
 
   // daysMergedHalf > 0 means every statistic below is itself an average
   // over a window of days, not a single day's own reading - worth saying
-  // so explicitly (Window: start - end) rather than folding it into one
-  // terse "date +/-N days" line the way this used to. Target is still
-  // shown on its own even then, since it's the date the window is
+  // so explicitly (Window: start - end). Target is still shown on its
+  // own even then, since it's the date the window is
   // centred on and the one TIME.beginDay/dayIncrement navigation
   // actually steps - the parenthetical just clarifies it isn't the only
   // date these statistics draw from.
