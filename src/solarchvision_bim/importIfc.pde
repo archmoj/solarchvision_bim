@@ -768,10 +768,8 @@ int ifcImportSkippedCount = 0;
 // How many inner face/profile boundaries (IfcFaceBound,
 // IfcIndexedPolygonalFaceWithVoids' own voids) have actually been cut
 // out of their own outer face so far - see polygonHoles.pde's own
-// comment for how. No longer "ignored": this used to count holes the
-// importer left in place (hole and all); now it counts holes it
-// actually bridged out, kept for the same post-import summary line
-// under a name that matches what happens now.
+// comment for how. Counts holes actually bridged out (not left in
+// place), for the post-import summary line.
 int ifcImportHolesCutCount = 0;
 int ifcImportTreeCount = 0;
 int ifcImportPersonCount = 0;
@@ -1618,10 +1616,9 @@ void ifcDiscardProductStaging () {
 // buffers - point indices get remapped from local (0-based within the
 // product) to their final virtual ones in the process, since every
 // other product's own points may have landed in between. Mirrors
-// Faces.create()'s own group-stop-index bookkeeping (see
-// ifcQueueFace()'s old comment, before this layer existed) once per
-// promoted face rather than once per queued one, since that's now only
-// known to be real once promotion happens.
+// Faces.create()'s own group-stop-index bookkeeping, once per promoted
+// face rather than once per queued one, since that's only known to be
+// real once promotion happens.
 void ifcPromoteProductStaging () {
   int pointOffset = ifcBasePointCount + ifcPendingPoints.size();
   for (float[] p : ifcProductPendingPoints) {
