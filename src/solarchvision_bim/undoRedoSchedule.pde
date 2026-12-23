@@ -9,8 +9,8 @@
 // Scene3D and from each other.
 //
 // WHY A SEPARATE HISTORY RATHER THAN FOLDING INTO Scene3DSnapshot:
-// settled in discussion before this file was written - editing an
-// Activity's own dates/completion/status doesn't touch geometry, and a
+// editing an Activity's own dates/completion/status doesn't touch
+// geometry, and a
 // user stepping through "undo my last few schedule edits" shouldn't
 // also have to step back through unrelated geometry edits interleaved
 // in the same stack (or vice versa) - the same argument that already
