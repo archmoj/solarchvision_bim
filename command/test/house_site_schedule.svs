@@ -12,15 +12,6 @@
 # screenshots from one script), so two baseline PNGs come out of this
 # one script.
 
-# set test time
-# Year is pinned (not left at TIME's own wall-clock default) so nothing
-# date/time-dependent (Sun3D, Moon3D - both still drawn every frame
-# regardless of shading mode) can drift from one baseline regeneration
-# to the next - same pinned 2026-01-15 10:00 every other command/test/
-# *.svs script uses. The Schedule tab's own dates below (Calendars,
-# Activities, As-Of Date) are a completely separate day-count system
-# (Activities.daysFromYMD()/ymdFromDays(), activities.pde) from this
-# wall-clock TIME, so pinning this has no bearing on them.
 Year 2026
 Month 1
 Day 15

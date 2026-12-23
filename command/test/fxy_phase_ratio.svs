@@ -1,9 +1,3 @@
-# set test time
-# Year is pinned (not left at TIME's own wall-clock default) so nothing
-# date/time-dependent (Sun3D, Moon3D - both still drawn every frame
-# regardless of shading mode, see primitives.svs's own comment) can
-# drift from one baseline regeneration to the next - same pinned
-# 2026-01-15 10:00 as tiling_area.svs/primitives.svs/terrain.svs.
 Year 2026
 Month 1
 Day 15

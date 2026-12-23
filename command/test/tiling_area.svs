@@ -1,11 +1,3 @@
-# set test time
-# Year is pinned (not left at TIME's own wall-clock default) so nothing
-# date/time-dependent (Sun3D, Moon3D - both still drawn every frame
-# regardless of shading mode, see primitives.svs's own comment) can
-# drift from one baseline regeneration to the next just because of
-# which real year/hour happens to be current when this runs. 2026
-# matches primitives.svs's/terrain.svs's own pinned year, for one
-# consistent year across this whole test suite.
 Year 2026
 Month 1
 Day 15

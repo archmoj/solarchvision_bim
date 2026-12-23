@@ -1,23 +1,3 @@
-# set test time
-# Year is pinned explicitly (not left at TIME's own wall-clock default)
-# so south-west-shade's own SHADE_DATE_ANGLE - driven by a real date -
-# can't drift from one baseline regeneration to the next just because
-# of which real year happens to be current when this runs: for a
-# January date, dateAngleFromRealDate's own terminalYear
-# reduces to this same year, and its leap-status alone shifts the angle
-# by about a degree (294 in a leap year vs 295 in a common one) - small,
-# but enough to invalidate the committed baseline for no reason related
-# to this app's own behavior. 2025 is a common year, matching the angle
-# (295 degrees) the current committed baseline was generated under.
-#
-# Hour is pinned too, for the same reason: SHADE_HOUR_ANGLE's own
-# bare-construction default is now the real wall-clock hour
-# (shadeViewport3D.pde's own hour()-seeded default, not a fixed constant
-# anymore), which would shift the sun's own rendered angle in every
-# Shade.* mode below from one baseline regeneration to the next
-# depending on what time of day this happens to run - 10 matches
-# SHADE_HOUR_ANGLE's own previous hardcoded default, so this keeps the
-# committed baseline valid.
 Year 2025
 Month 1
 Day 15
