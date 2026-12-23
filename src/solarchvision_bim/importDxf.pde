@@ -419,12 +419,11 @@ void dxfHandleEntity (String entityType, IntList eCodes, StringList eValues) {
 // top-level function is callable from any tab).
 //
 // Gated by importExtraParams the same way dxfEntityToExtraParams() itself
-// is - this function is only ever called right alongside it
-// (dxfHandleEntity()'s own comment) - so DXF's own phaseRatio round-trip
-// rides along with that same checkbox, an accepted limitation of this
-// format's single-opaque-blob metadata design (exportDxf.pde's own
-// comment on the export side of this same tradeoff), unlike IFC and the
-// other 5 GIS formats, which restore phaseRatio unconditionally.
+// is - this function is only ever called right alongside it - so DXF's
+// own phaseRatio round-trip rides along with that same checkbox, an
+// accepted limitation of this format's single-opaque-blob metadata
+// design, unlike IFC and the other 5 GIS formats, which restore
+// phaseRatio unconditionally.
 float dxfResolvePhaseRatio (IntList eCodes, StringList eValues) {
   if (!importExtraParams) return 1;
   String currentApp = null;
