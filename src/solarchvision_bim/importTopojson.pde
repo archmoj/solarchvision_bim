@@ -6,9 +6,7 @@
 // geojsonApplyGrouping()/geojsonResolveHeight()/geojsonStripClosingDuplicate()
 // /geojsonGetObjectOrNull()/geojsonNoteSkipped() and this same import's own
 // running point/line/face/solid/skipped counters - every one of those is
-// reused exactly as GeoJSON import already uses it, not duplicated), per the
-// build order agreed before Phase 1 (GeoJSON) started: "GeoJSON, then
-// TopoJSON, then KML."
+// reused exactly as GeoJSON import already uses it, not duplicated).
 //
 // What TopoJSON adds over plain GeoJSON is topology: instead of every
 // LineString/Polygon ring carrying its own full [lon,lat] coordinate list,
