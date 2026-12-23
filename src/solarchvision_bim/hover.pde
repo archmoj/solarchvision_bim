@@ -66,12 +66,10 @@ int[] addHoverPoint (int x, int y) {
 // showing right before the click (found via findLiveHoverBox() below),
 // if any - specifically so a newly pinned point starts out exactly where
 // its own preview was, rather than being re-derived from scratch and
-// potentially landing somewhere else. That mismatch is real: the live
-// point's resolution gets to dodge existing pins (see
-// peekAllPinnedHoverBoxes()), but a brand new pin, resolved on its own,
-// has nothing telling it to reproduce that same dodge - its fresh
-// natural-quadrant computation has no memory of why the live preview
-// ended up where it did.
+// potentially landing somewhere else: the live point's resolution gets
+// to dodge existing pins (see peekAllPinnedHoverBoxes()), but a brand
+// new pin, resolved on its own, has nothing telling it to reproduce that
+// same dodge.
 int[] addHoverPoint (int x, int y, float[] preferredPosition) {
   int[] newRow = { x, y };
   int[][] newPoint = { newRow };
@@ -94,26 +92,18 @@ int[] addHoverPoint (int x, int y, float[] preferredPosition) {
 }
 
 // Drops the MOST RECENTLY pinned hover point (allHoverPoints' own last
-// entry) - the one just clicked, not the stalest one. This used to go
-// the other way (oldest first), back when a newly pinned point had no
-// memory of its own and was always re-derived from a fresh, unconstrained
-// natural-quadrant computation - the newest pin effectively couldn't be
-// "undone" by position alone, so trimming the oldest instead made more
-// sense. Now that a pin remembers where it actually landed
-// (addHoverPoint()'s own preferredPosition overload, and
-// hoverPointPreferredPosition above), Esc undoing the just-added pin is
-// the more natural behavior again: it's simply the last action taken,
-// same as Esc already means everywhere else in this if/else-if chain
-// (closing a menu, canceling typed input, canceling a pick list) - all
-// "undo the most recent thing," not "clean up the oldest thing lying
-// around." The interactive point that follows the live mouse is
-// untouched either way, since it was never part of allHoverPoints to
-// begin with. Used by Esc (solarchvision_bim.pde's own keyPressed()).
-// Returns true if a point was actually removed, false if there was
-// nothing to remove - the same "did this consume the Esc" convention
-// cancelActivePickList() (mouseClicked.pde) already uses, so Esc's own
-// existing if/else-if chain there can add this as one more link without
-// changing how any of the others behave.
+// entry) - the one just clicked, not the stalest one: Esc undoing the
+// just-added pin is "undo the most recent thing," same as Esc already
+// means everywhere else in this if/else-if chain (closing a menu,
+// canceling typed input, canceling a pick list). The interactive point
+// that follows the live mouse is untouched either way, since it was
+// never part of allHoverPoints to begin with. Used by Esc
+// (solarchvision_bim.pde's own keyPressed()). Returns true if a point
+// was actually removed, false if there was nothing to remove - the same
+// "did this consume the Esc" convention cancelActivePickList()
+// (mouseClicked.pde) already uses, so Esc's own existing if/else-if
+// chain there can add this as one more link without changing how any of
+// the others behave.
 boolean removeLastHoverPoint () {
   if ((allHoverPoints == null) || (allHoverPoints.length == 0)) return false;
 
@@ -128,13 +118,11 @@ boolean removeLastHoverPoint () {
 // WORLD-sourced pin whose own geography has panned/zoomed outside the
 // map's current view. Cleans up every identity-keyed side table for that
 // EXACT row - hoverPointPreferredPosition here, worldHoverPointGeo
-// (hoverOnWorldStations.pde) for a WORLD-sourced one, studyHoverPointLocalFrac
-// (hoverOnStudyImpact.pde) for a STUDY-sourced one, and
-// win3DHoverPointOffsetFrac (hoverOnSolarImpactOverlay.pde) for a WIN3D-
-// sourced one - the same cleanup removeLastHoverPoint() above already did
-// for its own single row, now shared so neither path can drop a row
-// while leaving another table holding a stale entry keyed to an orphaned
-// row object.
+// (hoverOnWorldStations.pde) for a WORLD-sourced one,
+// studyHoverPointLocalFrac (hoverOnStudyImpact.pde) for a STUDY-sourced
+// one, and win3DHoverPointOffsetFrac (hoverOnSolarImpactOverlay.pde) for
+// a WIN3D-sourced one - so no path can drop a row while leaving another
+// table holding a stale entry keyed to an orphaned row object.
 void removeHoverPointAt (int index) {
   if (allHoverPoints == null) return;
   if ((index < 0) || (index >= allHoverPoints.length)) return;
@@ -186,15 +174,14 @@ boolean removeHoverPoint (int[] row) {
 // another's.
 //
 // Skipped entirely while a UI_menuBar dropdown is open, same reasoning
-// as STUDY.draw()'s own guard (viewport2D.pde): clearStudyHover()'s own
-// restore, and every placeHoversAt() call below it, paint directly onto
-// the live screen with no idea the dropdown might be sitting over part
-// of whichever region they touch - STUDY's, WIN3D's, or both - so any of
-// them could overwrite it. Whatever was on screen (hover boxes included)
-// is simply left alone until the menu closes; place_STUDY_hover() already
-// stops offering new hits while selected_parent != -1 (hoverOnStudy
-// Impact.pde), so nothing here is actually waiting to happen, it's just
-// no longer trying.
+// as STUDY.draw()'s own guard: clearStudyHover()'s own restore, and
+// every placeHoversAt() call below it, paint directly onto the live
+// screen with no idea the dropdown might be sitting over part of
+// whichever region they touch - so any of them could overwrite it.
+// Whatever was on screen (hover boxes included) is simply left alone
+// until the menu closes; place_STUDY_hover() already stops offering new
+// hits while selected_parent != -1, so nothing here is actually waiting
+// to happen, it's just no longer trying.
 //
 // Two passes, for two different reasons that each need the OPPOSITE
 // order from the other:
@@ -252,23 +239,22 @@ void drawAllHovers () {
   //
   // placeHoversAt(mouseX, mouseY) genuinely IS resolved (and so, per pass
   // 2 below, painted) first - the live point keeps priority over every
-  // pinned point, old or new, same as before. The one adjustment: right
-  // before resolving it, peekAllPinnedHoverBoxes() below previews where
-  // EVERY pinned point (not just the newest - every pin needs to be
-  // accounted for, or the live preview can end up overlapping an older
-  // one the peek never checked) would land on its own, and that preview
-  // is seeded into studyPlacedHoverBoxes/win3DPlacedHoverBoxes as extra
-  // obstacles for just this one call. So if the live point's own natural
-  // spot would land right on any existing pin, resolveHoverBoxPosition()
-  // (hover.pde) does its normal job and tries the other quadrants/an
-  // axis shift first, same as it would for any other already-placed
-  // box - rather than the live point blindly taking its natural spot and
-  // leaving a pin to be the one that has to dodge it. The preview is
-  // discarded right after (removed from studyPlacedHoverBoxes/
-  // win3DPlacedHoverBoxes again): each pin's REAL position/content is
-  // still decided in its own turn, in the loop below, by then seeing the
-  // live point's real (now-resolved) box too - this never short-circuits
-  // that.
+  // pinned point, old or new. The one adjustment: right before resolving
+  // it, peekAllPinnedHoverBoxes() below previews where EVERY pinned
+  // point (not just the newest - every pin needs to be accounted for, or
+  // the live preview can end up overlapping an older one the peek never
+  // checked) would land on its own, and that preview is seeded into
+  // studyPlacedHoverBoxes/win3DPlacedHoverBoxes as extra obstacles for
+  // just this one call. So if the live point's own natural spot would
+  // land right on any existing pin, resolveHoverBoxPosition() does its
+  // normal job and tries the other quadrants/an axis shift first, same
+  // as it would for any other already-placed box - rather than the live
+  // point blindly taking its natural spot and leaving a pin to be the
+  // one that has to dodge it. The preview is discarded right after
+  // (removed from studyPlacedHoverBoxes/win3DPlacedHoverBoxes again):
+  // each pin's REAL position/content is still decided in its own turn,
+  // in the loop below, by then seeing the live point's real
+  // (now-resolved) box too - this never short-circuits that.
   ArrayList<float[]> pinnedPeekStudy = null;
   ArrayList<float[]> pinnedPeekWin3D = null;
   ArrayList<float[]> pinnedPeekWorld = null;
@@ -350,37 +336,33 @@ class HoverPeekResult {
 // hit-tests, same resolveHoverBoxPosition() call, same box size from the
 // same text, same newest-to-oldest order as the real main loop below -
 // but into throwaway placedBoxes/pendingBoxes, swapped in for this call
-// and swapped back out again right after, so none of it is kept:
-// studyPlacedHoverBoxes/win3DPlacedHoverBoxes (the REAL ones) and
-// studyPendingHoverBoxes/win3DPendingHoverBoxes are left exactly as
-// drawAllHovers() found them. Only called from there, and only to seed
-// the live point's OWN resolution with these as extra obstacles to try
-// to dodge - it doesn't decide anything about any pinned point itself,
-// each of which still gets a normal, independent resolution later in
-// drawAllHovers()'s own main loop (by then seeing the live point's real
-// box too, same as any other pin would).
+// and swapped back out again right after, so none of it is kept: the
+// REAL lists are left exactly as drawAllHovers() found them. Only called
+// from there, and only to seed the live point's OWN resolution with
+// these as extra obstacles to try to dodge - it doesn't decide anything
+// about any pinned point itself, each of which still gets a normal,
+// independent resolution later in drawAllHovers()'s own main loop (by
+// then seeing the live point's real box too, same as any other pin
+// would).
 //
 // This re-reads allHoverPoints and re-resolves every pin from scratch on
 // EVERY call, deliberately not reusing a cached result from the previous
-// frame, even though pin positions are themselves persisted/stable now
-// (hoverPointPreferredPosition) and re-resolving them here looks
-// wasteful. It isn't optional: a pin created THIS frame (right after a
-// click - mouseClicked.pde) has to already be among these obstacles the
-// very first time live resolves after it exists, or the two collide.
-// Concretely - this is the scenario HoverBoxCollisionTest.java's own
-// "why the peek must re-resolve every pin, every frame" section works
-// through with real numbers: an older pin forces live to flip away from
-// its natural spot; the user clicks, and the new pin inherits that
-// flipped position as its own preferredPosition (addHoverPoint()'s own
-// overload). If live's NEXT resolution were seeded from a cache that
-// doesn't yet include this brand new pin, live - fed the exact same
-// obstacles as last frame, with nothing else changed - reproduces the
-// exact same position it had before the click. Since that position IS
-// the new pin's own preferredPosition, the pin collides with live on its
-// very first real resolution and gets shoved off the very spot it was
-// just shown at - reintroducing the mismatch the whole preferredPosition
-// mechanism exists to prevent. Re-peeking fresh every frame is what
-// keeps live aware of a pin that didn't exist a moment ago.
+// frame, even though pin positions are themselves persisted/stable now.
+// It isn't optional: a pin created THIS frame (right after a click) has
+// to already be among these obstacles the very first time live resolves
+// after it exists, or the two collide. Concretely: an older pin forces
+// live to flip away from its natural spot; the user clicks, and the new
+// pin inherits that flipped position as its own preferredPosition
+// (addHoverPoint()'s own overload). If live's NEXT resolution were
+// seeded from a cache that doesn't yet include this brand new pin, live
+// - fed the exact same obstacles as last frame, with nothing else
+// changed - reproduces the exact same position it had before the click.
+// Since that position IS the new pin's own preferredPosition, the pin
+// collides with live on its very first real resolution and gets shoved
+// off the very spot it was just shown at - reintroducing the mismatch
+// the whole preferredPosition mechanism exists to prevent. Re-peeking
+// fresh every frame is what keeps live aware of a pin that didn't exist
+// a moment ago.
 HoverPeekResult peekAllPinnedHoverBoxes () {
   ArrayList<float[]> realStudyPlaced = studyPlacedHoverBoxes;
   ArrayList<float[]> realWin3DPlaced = win3DPlacedHoverBoxes;
@@ -441,21 +423,21 @@ void placeHoversAt (int xMouse, int yMouse) {
 // own comment, solarImpacts.pde, for what those are).
 boolean showARGB_inHover = false;
 
-// No snapshot/restore trick here (tried twice now - see git history on
-// this file for both attempts). uiMenuBar.pde's dropdown can use one
-// (its own pre_screen field) because nothing else repaints that region on
-// its own; this area doesn't have that guarantee in either direction - the
-// overlay's own per-frame redraw fights a restore when the mouse holds
-// still, and WIN3D's own 3D render fights it the other way whenever the
-// viewport itself updates in between a save and its restore, painting
-// back outdated pixels. So instead, the box is kept entirely inside the
-// overlay's own dest rect (fit[0..3]), which that redraw already repaints
-// fresh every single frame regardless of what this draws on top of it -
-// there's nothing to restore because there's nothing left outside this
-// function's own control. It's offset to whichever side of the mouse
-// keeps it inside that rect - left when the mouse is in the right half,
-// right when it's in the left half, and the same above/below for the
-// vertical half - rather than a fixed corner that could run past an edge.
+// No snapshot/restore trick here. uiMenuBar.pde's dropdown can use one
+// (its own pre_screen field) because nothing else repaints that region
+// on its own; this area doesn't have that guarantee in either direction
+// - the overlay's own per-frame redraw fights a restore when the mouse
+// holds still, and WIN3D's own 3D render fights it the other way
+// whenever the viewport itself updates in between a save and its
+// restore, painting back outdated pixels. So instead, the box is kept
+// entirely inside the overlay's own dest rect (fit[0..3]), which that
+// redraw already repaints fresh every single frame regardless of what
+// this draws on top of it - there's nothing to restore because there's
+// nothing left outside this function's own control. It's offset to
+// whichever side of the mouse keeps it inside that rect - left when the
+// mouse is in the right half, right when it's in the left half, and the
+// same above/below for the vertical half - rather than a fixed corner
+// that could run past an edge.
 final int hoverMargin = 14; // gap between the cursor and the box
 final int hoverTopPad = 6;
 final int hoverBottomPad = 8;
@@ -533,12 +515,11 @@ float[] hoverBoxPosition (int xMouse, int yMouse, float destX, float destY, floa
 // avoidance one) is already in here. That's what makes placement itself
 // single-pass rather than measure-everything-then-resolve: nothing
 // placed is ever revisited once resolved, which keeps this fast and
-// simple for the handful of simultaneous points this is meant for - see
-// the conversation that led here for why a two-pass or force-directed
-// approach would be solving a problem this doesn't have at that scale.
-// (Painting is a separate, later pass - see drawAllHovers() - but that's
-// about paint ORDER for overlap stacking, not about revisiting a
-// position once resolved.)
+// simple for the handful of simultaneous points this is meant for - a
+// two-pass or force-directed approach would be solving a problem this
+// doesn't have at that scale. (Painting is a separate, later pass - see
+// drawAllHovers() - but that's about paint ORDER for overlap stacking,
+// not about revisiting a position once resolved.)
 // Each entry is {x, y, w, h}, this box's own full rect in the SAME
 // screen space as destX/destY/xMouse/yMouse.
 ArrayList<float[]> studyPlacedHoverBoxes = new ArrayList<float[]>();
@@ -986,16 +967,14 @@ void drawHoverCloseButton (PendingHoverBox box) {
 
 // Finds whichever pinned point (if any) owns the close button a click at
 // (mx, my) landed on - checked against the exact PendingHoverBox queues
-// the last drawAllHovers() pass left behind (studyPendingHoverBoxes/
-// win3DPendingHoverBoxes/worldPendingHoverBoxes, hover.pde's own pass-1
-// state), the same queues mouseClicked.pde's own findLiveHoverBox() calls
-// already read from there - so this follows an established pattern
-// rather than introducing a new one. Returns the matching row (suitable
-// for removeHoverPoint(), above), or null if the click didn't land on
-// any box's close button. Checked by mouseClicked.pde BEFORE its own
-// "click anywhere in this panel pins a NEW point here" handling, so a
-// click meant to close an existing pin can never also be read as placing
-// a brand new one in the same spot.
+// the last drawAllHovers() pass left behind, the same queues
+// mouseClicked.pde's own findLiveHoverBox() calls already read from
+// there. Returns the matching row (suitable for removeHoverPoint(),
+// above), or null if the click didn't land on any box's close button.
+// Checked by mouseClicked.pde BEFORE its own "click anywhere in this
+// panel pins a NEW point here" handling, so a click meant to close an
+// existing pin can never also be read as placing a brand new one in the
+// same spot.
 int[] hoverPointAtCloseButton (int mx, int my) {
   int[] found = hoverPointAtCloseButtonIn(studyPendingHoverBoxes, mx, my);
   if (found != null) return found;
@@ -1154,43 +1133,37 @@ void drawPaletteHover (PendingHoverBox box) {
 // Persists every pinned hover point (allHoverPoints) into the project
 // file - called by buildProjectSnapshot() (saveProject.pde) alongside
 // WORLD.to_XML()/STUDY.to_XML(), read back by hoverPoints_from_XML()
-// below (parse_XML_variables(), parseXmlVariables.pde). Deliberately
-// NOT part of the undo/redo snapshot (buildUndoSnapshot(),
-// undoRedoScene3D.pde) - buildProjectSnapshot()'s own comment already
-// explains that narrower stack only ever covers 3D-modeling content,
-// and a pinned hover is a UI aid, not that.
+// below. Deliberately NOT part of the undo/redo snapshot
+// (buildUndoSnapshot(), undoRedoScene3D.pde) - that narrower stack only
+// ever covers 3D-modeling content, and a pinned hover is a UI aid, not
+// that.
 //
 // allHoverPoints itself is a flat list of {x,y} pairs with no per-pin
-// "kind" tag at all (see this file's own top comment on
-// hoverPointPreferredPosition) - placeHoversAt() finds out what, if
-// anything, a pin resolves to purely by hit-testing its raw screen
-// position fresh every frame, the exact same way a live, not-yet-pinned
-// point already does. So all that genuinely needs saving here is that
-// same raw (x,y) - and, for a WORLD-sourced pin (one with an entry in
-// worldHoverPointGeo, hoverOnWorldStations.pde), a STUDY-sourced one (an
-// entry in studyHoverPointLocalFrac, hoverOnStudyImpact.pde), or a WIN3D-
-// sourced one (an entry in win3DHoverPointOffsetFrac,
-// hoverOnSolarImpactOverlay.pde), the extra position it's actually
-// tracked against too - lon/lat for WORLD, STUDY's own unzoomed/unpanned
-// local x/y expressed as a FRACTION of STUDY.dX/dY for STUDY, an offset
-// from WIN3D's own panel center expressed as a FRACTION of WIN3D.dX/dY
-// for WIN3D - the fraction, rather than an absolute pixel value, is what
-// lets a STUDY/WIN3D pin also survive a save/load onto a different
-// screen size (see studyHoverPointLocalFrac's/
-// win3DHoverPointOffsetFrac's own top comments for why). Any of those
+// "kind" tag at all - placeHoversAt() finds out what, if anything, a pin
+// resolves to purely by hit-testing its raw screen position fresh every
+// frame, the exact same way a live, not-yet-pinned point already does.
+// So all that genuinely needs saving here is that same raw (x,y) - and,
+// for a WORLD-sourced pin (one with an entry in worldHoverPointGeo), a
+// STUDY-sourced one (an entry in studyHoverPointLocalFrac), or a
+// WIN3D-sourced one (an entry in win3DHoverPointOffsetFrac), the extra
+// position it's actually tracked against too - lon/lat for WORLD,
+// STUDY's own unzoomed/unpanned local x/y expressed as a FRACTION of
+// STUDY.dX/dY for STUDY, an offset from WIN3D's own panel center
+// expressed as a FRACTION of WIN3D.dX/dY for WIN3D - the fraction,
+// rather than an absolute pixel value, is what lets a STUDY/WIN3D pin
+// also survive a save/load onto a different screen size. Any of those
 // saved (x,y) is never actually depended on once reloaded:
-// syncWorldHoverPointPositions()/
-// syncStudyHoverPointPositions()/syncWin3DHoverPointPositions() overwrite
-// that pin's own (x,y) from its tracked position every single frame,
-// before anything else gets a chance to resolve against it (see
-// drawAllHovers()'s own calls to them, right before this file's main
-// hover-resolving pass) - so the saved (x,y) for one of those is only
-// ever a momentary placeholder until that first post-load frame runs.
+// syncWorldHoverPointPositions()/syncStudyHoverPointPositions()/
+// syncWin3DHoverPointPositions() overwrite that pin's own (x,y) from its
+// tracked position every single frame, before anything else gets a
+// chance to resolve against it - so the saved (x,y) for one of those is
+// only ever a momentary placeholder until that first post-load frame
+// runs.
 //
 // hoverPointPreferredPosition is deliberately left out - that cache is
-// pure per-frame visual smoothing (see its own comment, above), not
-// real state: a freshly-loaded pin resolves its own preferred position
-// for the very first time exactly the same way a brand new one does.
+// pure per-frame visual smoothing, not real state: a freshly-loaded pin
+// resolves its own preferred position for the very first time exactly
+// the same way a brand new one does.
 void hoverPoints_to_XML (XML xml) {
 
   XML parent = xml.addChild("HoverPoints");

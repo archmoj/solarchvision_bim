@@ -1,54 +1,40 @@
 // Minimal, dependency-free exporter for a LAS (the ASPRS "LASer" format)
 // file - the write-side counterpart to importLas.pde, and the same
-// "hand-roll the bytes, no external library" choice that file (and
-// exportScr.pde's own plain AutoCAD-script writer) already make.
+// "hand-roll the bytes, no external library" choice that file already
+// makes.
 //
 // Scope: every point currently in allPoints, as one LAS point data
 // format 0 record each (X/Y/Z only - the smallest valid LAS point
-// record, 20 bytes) - geometry only, nothing else, deliberately
-// mirroring import_objects_LAS()'s own "only ever reads X/Y/Z" scope
-// (importLas.pde's own header comment) on the way back out. That's the
-// WHOLE of allPoints, not just points some face currently references -
-// the same "every point in the pool, as-is" interpretation Points.draw()
-// (points.pde) already uses for its own "show every point" display
-// toggle, since this app's own allPoints array is append-only (deleting
-// a face/solid never prunes the points it used) and has no separate
-// "this point is still really part of something" bookkeeping to filter
-// by - exporting exactly what that existing display feature already
-// treats as "the project's whole point cloud" is the one interpretation
-// that needs no new bookkeeping invented just for this. Index 0 is a
-// real point like any other and is exported like any other - an earlier
-// version of this file skipped it, on the mistaken assumption that
-// Points.makeEmpty() (points.pde) left it as a non-geometry placeholder;
-// it doesn't.
+// record, 20 bytes) - geometry only, nothing else, mirroring
+// import_objects_LAS()'s own "only ever reads X/Y/Z" scope on the way
+// back out. That's the WHOLE of allPoints, not just points some face
+// currently references - this app's own allPoints array is append-only
+// (deleting a face/solid never prunes the points it used) and has no
+// separate "this point is still really part of something" bookkeeping
+// to filter by. Index 0 is a real point like any other and is exported
+// like any other (it is not a non-geometry placeholder).
 //
 // Binary writing: this file's own binWriteU16LE()/binWriteU32LE()/
 // binWriteLongLE()/binWriteDoubleLE() are the write-side mirror of
 // importGlb.pde's own binReadU16LE()/binReadU32LE()/binReadLongLE()/
-// binReadDoubleLE() - kept here rather than added to importGlb.pde's
-// own shared read-only pool, since this is the first (and so far only)
-// binary EXPORT in the whole app; every other exporter (exportObj.pde/
-// exportScr.pde/exportRad.pde) writes plain text via a PrintWriter, so
-// there's no existing "shared binary writer" home to add to, and no
-// second consumer yet to justify starting one - same "don't
-// generalize before a second caller actually needs it" reasoning
-// meshPointCloud.pde was deliberately split out FOR, when LAS import
-// and point-cloud meshing both genuinely needed the same algorithm.
+// binReadDoubleLE() - kept here rather than added to importGlb.pde's own
+// shared read-only pool, since this is the first (and so far only)
+// binary EXPORT in the whole app; every other exporter writes plain text
+// via a PrintWriter, so there's no existing "shared binary writer" home
+// to add to, and no second consumer yet to justify starting one.
 //
 // Header: written as a plain LAS 1.2 Public Header Block (227 bytes,
-// point data format 0, no Variable Length Records at all - exactly
-// mirroring import_objects_LAS()'s own "doesn't need VLRs, so doesn't
-// write/read any" scope) - the oldest, most universally-supported real
-// LAS version, so the file this writes opens in anything that reads LAS
-// at all, including re-importing it right back into this same app.
+// point data format 0, no Variable Length Records at all) - the oldest,
+// most universally-supported real LAS version, so the file this writes
+// opens in anything that reads LAS at all, including re-importing it
+// right back into this same app.
 //
 // Scale/offset: X/Y/Z are stored as plain signed 32-bit integers (LAS's
-// own requirement, not a choice this exporter makes - see import
-// Las.pde's own matching comment on reading them back), so some scale/
-// offset has to turn this app's own float coordinates into integers
-// that fit. exportLasComputeScale() (below) starts from 0.001 (sub-
-// millimeter precision for a project in meters - the same default real-
-// world LAS writers like LAStools/PDAL commonly use) and only ever
+// own requirement, not a choice this exporter makes), so some
+// scale/offset has to turn this app's own float coordinates into
+// integers that fit. exportLasComputeScale() (below) starts from 0.001
+// (sub-millimeter precision for a project in meters - the same default
+// real-world LAS writers like LAStools/PDAL commonly use) and only ever
 // coarsens it, just enough to keep every point's own raw X/Y/Z safely
 // inside signed 32-bit range for the project's own actual bounding box -
 // correct (if coarser than ideal) for an unusually huge site, and
@@ -71,10 +57,8 @@ void exportLas (String suffix) {
   // The project's own bounding box - required LAS header fields in
   // their own right (Max/Min X/Y/Z), and also exactly what offsetX/Y/Z
   // (below) are built from. Left at (0, 0, 0) on both ends for an empty
-  // project (pointCount == 0) - still a complete, valid (if trivial)
-  // LAS file gets written either way, the same "write whatever there
-  // actually is, no special-cased empty case" precedent exportScr.
-  // pde's own exportAutocadScript() already sets for 0 faces/polylines.
+  // project (pointCount == 0) - still a complete, valid (if trivial) LAS
+  // file gets written either way, with no special-cased empty case.
   double minX = 0, maxX = 0, minY = 0, maxY = 0, minZ = 0, maxZ = 0;
   if (pointCount > 0) {
     minX = maxX = allPoints.getX(0);
@@ -123,7 +107,7 @@ void exportLas (String suffix) {
   binWriteU32LE(out, 100, 0); // Number of Variable Length Records
   out[104] = 0; // Point Data Record Format 0 (X/Y/Z + the smallest set of other fields LAS defines - all left 0, see this file's own header comment on scope)
   binWriteU16LE(out, 105, 20); // Point Data Record Length - format 0's own fixed 20 bytes
-  binWriteU32LE(out, 107, pointCount); // Legacy Number of point records - this app has no path that could realistically produce anywhere near the ~4 billion-point ceiling this 32-bit field has, so no LAS-1.4-style 64-bit extended header is written at all; this one field is all a reader needs
+  binWriteU32LE(out, 107, pointCount); // Legacy Number of point records - no LAS-1.4-style 64-bit extended header is written at all; this one field is all a reader needs
   // Legacy Number of points by return (111-130, 5 x u32): left 0 - not
   // meaningful without real return-pulse semantics, the same way
   // import_objects_LAS() never reads it either.
