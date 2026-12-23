@@ -12,9 +12,9 @@
 //   requires for that row's description to apply.
 //
 // Deliberately NOT unified with those real per-panel switch-statements -
-// this is the lower-risk, additive option discussed when the overlay was
-// designed: a separate registry kept in sync by hand, rather than a
-// refactor of the hot key-dispatch path itself. The one slice that *is*
+// this is the lower-risk, additive option: a separate registry kept in
+// sync by hand, rather than a refactor of the hot key-dispatch path
+// itself. The one slice that *is*
 // generated straight from existing data, so it can't drift, is the
 // Alt+<letter>-opens-a-menu set, built from UI_menuBar's own
 // PARENT_SHORTCUTS table in buildKeyboardMapBindingsIfNeeded() below
