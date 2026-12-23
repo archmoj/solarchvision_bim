@@ -1063,8 +1063,8 @@ int scheduleDraftScheduleFromSelectedPolylines () {
 // the current Activity's own successors -
 // immediateSuccessorActivities()/allSuccessorActivities()
 // (scheduleLinking.pde) supply which Activities count (any outgoing
-// Link counts toward "successor", whatever its own type or lag -
-// settled design), selectEntitiesAcrossAllCategoriesLinkedToAnyOf()
+// Link counts toward "successor", whatever its own type or lag),
+// selectEntitiesAcrossAllCategoriesLinkedToAnyOf()
 // (scheduleSelection.pde) turns that Activity set into the actual
 // cross-category 3D selection. "Immediate" is one hop only; "All" is
 // the full transitive closure, however many hops deep, cycle-safe.
@@ -1148,10 +1148,10 @@ String scheduleJoinArgsFrom (String[] args, int startIndex) {
 // scheduleStart/scheduleFinish into one of the two independent baseline
 // slots (Activities' own baseline1Start/baseline1Finish/baseline2Start/
 // baseline2Finish - activities.pde's own header comment on those fields
-// explains why two generic, unnamed slots rather than one: design
-// discussion settled on "a person picks which baseline to compare
-// against later, defaulting to Baseline 1", not fixed "original"/
-// "current re-plan" semantics). Overwrites whatever was previously
+// explains why two generic, unnamed slots rather than one: a person
+// picks which baseline to compare against later, defaulting to
+// Baseline 1, rather than fixed "original"/"current re-plan"
+// semantics). Overwrites whatever was previously
 // captured in that slot - there's no history of baselines, just "the
 // current Baseline 1" and "the current Baseline 2", same single-slot-
 // per-thing shape every other Schedule field already has. One undo step
