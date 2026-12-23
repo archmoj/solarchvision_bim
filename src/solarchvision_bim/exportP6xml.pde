@@ -1,83 +1,66 @@
 // Exports WbsNodes/Activities/Links (wbsNodes.pde/activities.pde/
 // links.pde) as a Primavera P6 "Project Export XML" (PMXML) file - the
-// write-side counterpart to importP6xml.pde, whose own header comment
-// named this ("Export (writing a PMXML file back out) is a separate,
-// later step, not attempted here") as deliberately out of scope for v1.
+// write-side counterpart to importP6xml.pde.
 //
-// INDEPENDENTLY IMPLEMENTED, NO ORACLE XSD INVOLVED - same basis as
-// importP6xml.pde's own header comment: this writes plain child
-// elements using Oracle's own PUBLISHED, non-copyrightable field names
-// ("ObjectId", "WBSObjectId", "PercentComplete", etc.), with Processing's
-// own generic XML class (saveXML()), the same tool every other XML
-// exporter in this app already uses (exportCitygml.pde). No XSD is read
-// or required to produce a file; nothing here validates the output
-// against Oracle's schema, only against importP6xml.pde's own tolerant
-// reader (see ROUND-TRIP below).
+// INDEPENDENTLY IMPLEMENTED, NO ORACLE XSD INVOLVED - this writes plain
+// child elements using Oracle's own PUBLISHED, non-copyrightable field
+// names ("ObjectId", "WBSObjectId", "PercentComplete", etc.), with
+// Processing's own generic XML class (saveXML()). No XSD is read or
+// required to produce a file; nothing here validates the output against
+// Oracle's schema, only against importP6xml.pde's own tolerant reader
+// (see ROUND-TRIP below).
 //
 // SHAPE: child ELEMENTS, not attributes - <ObjectId>3</ObjectId>, not
 // ObjectId="3" - unlike this app's OWN project-save XML (saveProject.pde/
-// activities.pde's own to_XML(), which uses XML_setInt()/XML_setString()
-// to write attributes on a compact <item> element). Real PMXML, and
-// importP6xml.pde's own p6xmlChildText()/p6xmlChild() readers, both
-// expect one child element per field - this exporter follows that shape
-// (p6xmlAddChildText()/p6xmlAddChildFloat() below), not this app's own
-// internal convention. See the "project's own XML save vs P6 XML" design
-// discussion this session for the fuller contrast between the two
-// formats.
+// activities.pde's own to_XML(), which uses attributes on a compact
+// <item> element). Real PMXML, and importP6xml.pde's own
+// p6xmlChildText()/p6xmlChild() readers, both expect one child element
+// per field - this exporter follows that shape (p6xmlAddChildText()/
+// p6xmlAddChildFloat() below), not this app's own internal convention.
 //
 // ROUND-TRIP, NOT A FAITHFUL P6 EXPORT: this writes exactly the fields
-// this app actually has - the same v1 scope importP6xml.pde's own header
-// comment lists (WBS hierarchy name/code/parent; Activity name/WBS
-// membership/status/dates/percent complete; Relationship predecessor/
-// successor/type/lag) - and nothing P6 itself would also expect
-// (Calendars, resources, assignments, activity codes, costs, ...). A
-// file this writes will re-import cleanly through this app's own
-// import_schedule_P6XML() (importP6xml.pde) with no data loss round-
-// trip for every field it carries, but is not a substitute for a real
-// P6 export and may not be a complete/valid PMXML file by Oracle's own
-// stricter consumers' standards.
+// this app actually has (WBS hierarchy name/code/parent; Activity
+// name/WBS membership/status/dates/percent complete; Relationship
+// predecessor/successor/type/lag) and nothing P6 itself would also
+// expect (Calendars, resources, assignments, activity codes, costs, ...).
+// A file this writes will re-import cleanly through this app's own
+// import_schedule_P6XML() with no data loss round-trip for every field
+// it carries, but is not a substitute for a real P6 export and may not
+// be a complete/valid PMXML file by Oracle's own stricter consumers'
+// standards.
 //
-// OBJECTIDS: freshly generated here, one counter per object type
-// (p6xmlExportNextObjectId() below) - WBS/Activity/Relationship each
-// get their own separate numbering starting at 1, since importP6xml.pde
-// resolves WBSObjectId/PredecessorActivityObjectId/etc. against
-// per-type maps (wbsByObjectId/activityByObjectId) that never cross-
-// reference each other's id space, so there is no requirement (here or
-// on the way back in) that these be globally unique across types, only
-// unique and stable within one export pass. This app's own persistentId
-// (activities.pde) is NOT reused as the ObjectId - same reason
-// importP6xml.pde's own "IDENTITY" comment gives for not reusing a
-// foreign ObjectId as persistentId on the way in: the two identity
-// schemes serve different histories and have no reason to collide.
+// OBJECTIDS: freshly generated here, one counter per object type -
+// WBS/Activity/Relationship each get their own separate numbering
+// starting at 1, since importP6xml.pde resolves WBSObjectId/
+// PredecessorActivityObjectId/etc. against per-type maps
+// (wbsByObjectId/activityByObjectId) that never cross-reference each
+// other's id space, so there is no requirement that these be globally
+// unique across types, only unique and stable within one export pass.
+// This app's own persistentId (activities.pde) is NOT reused as the
+// ObjectId - the two identity schemes serve different histories and
+// have no reason to collide.
 //
 // SKIPS deleted (tombstoned, not yet purged) Activities - isDeleted()
-// (activities.pde) - the same "only ever export what's actually live"
-// filter exportGeojson.pde's own getVisibility()<=0 skip applies for
-// hidden geometry. A Relationship touching a skipped Activity is skipped
-// too (both ends must resolve to an exported ObjectId), counted the same
-// way importP6xml.pde's own linksSkipped counts an unresolvable
-// Relationship on the way in.
+// (activities.pde). A Relationship touching a skipped Activity is
+// skipped too (both ends must resolve to an exported ObjectId).
 //
 // DATES: this app's own day-count floats (Activities.ymdFromDays(),
 // activities.pde) are formatted back to PMXML's own "yyyy-MM-dd" string
 // form (p6xmlExportFormatDate() below) - the exact inverse of
 // importP6xml.pde's own p6xmlParseDateToDays(). A date whose day-count
-// is 0 (this app's own "not set" sentinel - activities.pde's own header
-// comment) is left out of the file entirely, the same "absent means not
-// set" contract p6xmlParseDateToDays() itself relies on when reading a
-// file back.
+// is 0 (this app's own "not set" sentinel) is left out of the file
+// entirely, the same "absent means not set" contract
+// p6xmlParseDateToDays() itself relies on when reading a file back.
 //
 // LAG: the inverse of importP6xml.pde's own p6xmlLagDays() - this app's
-// day-count lag is multiplied by 8 (the same explicit, documented
+// day-count lag is multiplied by 8 (an explicit, documented
 // 8-hour-working-day assumption, not a real calendar conversion) to
-// produce the plain-number-of-hours PMXML itself expects. See
-// importP6xml.pde's own "LAG UNITS" comment for why no better general
-// conversion is available without calendar import (not built yet).
+// produce the plain-number-of-hours PMXML itself expects.
 
 // One running ObjectId counter per object type - reset at the start of
-// every export call (p6xmlExportObjectIdCounters, below), not a
-// persistent field, since each exported file is its own self-contained
-// id space (this method's own header comment, "OBJECTIDS").
+// every export call, not a persistent field, since each exported file is
+// its own self-contained id space (see this file's own "OBJECTIDS"
+// comment).
 class P6XmlExportObjectIdCounters {
   int wbs = 1;
   int activity = 1;
@@ -152,13 +135,11 @@ P6XmlExportResult export_schedule_P6XML (String Filename) {
   p6xmlAddChildText(project, "Name", ProjectName);
 
   // WBS - written parent-first (root nodes before any node that
-  // references one as its own ParentObjectId), same order this app's
-  // own flat parentIndex array is naturally built in by create()
-  // (wbsNodes.pde only ever appends, and setParentIndex()/reparent()
-  // can't introduce a forward reference to a not-yet-created node) -
-  // importP6xml.pde's own importer tolerates either order regardless
-  // (its own two-pass "collect then resolve parents" shape), so this
-  // ordering is for human readability of the file, not a requirement.
+  // references one as its own ParentObjectId), the order this app's own
+  // flat parentIndex array is naturally built in - importP6xml.pde's own
+  // importer tolerates either order regardless (its own two-pass
+  // "collect then resolve parents" shape), so this ordering is for human
+  // readability of the file, not a requirement.
   String[] wbsObjectId = new String[allWbsNodes.num];
   for (int w = 0; w < allWbsNodes.num; w++) {
     wbsObjectId[w] = str(ids.wbs++);
@@ -204,11 +185,7 @@ P6XmlExportResult export_schedule_P6XML (String Filename) {
   }
 
   // Relationships -> Links. Both ends must have actually been exported
-  // above (i.e. not a deleted Activity) - counted as skipped otherwise,
-  // same spirit as importP6xml.pde's own linksSkipped on the way in,
-  // just facing the opposite direction (here, an end is missing because
-  // this app chose not to export it, not because the source file never
-  // defined it).
+  // above (i.e. not a deleted Activity) - counted as skipped otherwise.
   for (int l = 0; l < allLinks.num; l++) {
     int fromIndex = allLinks.getFromActivity(l);
     int toIndex = allLinks.getToActivity(l);
@@ -237,14 +214,10 @@ P6XmlExportResult export_schedule_P6XML (String Filename) {
 
 // Console-command/menu entry point - the same "build a default filename
 // under Folder_Export3D, call the real exporter, println() a summary"
-// shape every other format's own top-level export*() function already
-// follows (exportGeojson()/exportCitygml()/exportKml() and the rest) -
+// shape every other format's own top-level export*() function follows -
 // this is the one that extraCommands.pde's own __EXPORT_P6XML__() calls.
 void exportP6xml () {
 
-  // See isFileOperationInProgress's own comment (globalFunctions.pde) -
-  // bare statement, one exit point below, cleared at this function's own
-  // end, same convention exportGeojson()/exportCitygml() already follow.
   isFileOperationInProgress = true;
 
   String p6xmlFilename = Folder_Export3D + "/" + ProjectName + "_schedule.xml";
