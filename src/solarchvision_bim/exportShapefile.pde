@@ -58,15 +58,13 @@
 // Z vs M: both PolygonZ/PolyLineZ records are written with their own Z
 // range/array (altitude) but their OPTIONAL M range/array is omitted
 // entirely, following the same real-world precedent GDAL's own ogr2ogr
-// already follows for exactly this case (confirmed via a GDAL bug
-// tracker discussion on this precise question - a PolygonZ with no M
-// data is written as plain XYZ, no M arrays at all, "under the
-// assumption that it is legal... and that applications will detect this
-// properly") - the record header's own content_length is what locates
-// the next record either way (see importShapefile.pde's own
-// shpCollectRecordBodies(), which never relies on M presence/absence to
-// find record boundaries), so omitting M costs nothing on this app's own
-// read side either.
+// already follows for exactly this case - a PolygonZ with no M data is
+// written as plain XYZ, no M arrays at all, under the assumption that
+// applications will detect this properly - the record header's own
+// content_length is what locates the next record either way (see
+// importShapefile.pde's own shpCollectRecordBodies(), which never
+// relies on M presence/absence to find record boundaries), so omitting
+// M costs nothing on this app's own read side either.
 //
 // Sidecar files:
 //   - .shx: the index file importShapefile.pde's own header comment
@@ -108,10 +106,6 @@
 
 void exportShapefile () {
 
-  // See isFileOperationInProgress's own comment (globalFunctions.pde)
-  // for why - bare statement (this function has only the one exit point
-  // below, so nothing further to guard); cleared at this function's own
-  // end.
   isFileOperationInProgress = true;
 
   ArrayList<ArrayList<float[]>> faceRings = new ArrayList<ArrayList<float[]>>();
