@@ -89,12 +89,11 @@ float clashVerticalClearanceDefault = 1;
 // polygon (this.nodes directly). Scoped to CURVE_SPLINE/Arc only -
 // deliberately NOT extended to a plain CURVE_STRAIGHT Polyline's own
 // weight-bulge, a separate (if related) mechanism this toggle leaves
-// alone either way (settled in discussion: "just curve spline, arc").
-// Default false - the straight-control-polygon approximation this
-// feature originally shipped with (cheaper, and the known, accepted
-// tradeoff attemptClashDetection.pde's own header comment already
-// documents); turning this on trades that cost for accuracy right
-// near a curved Polyline's own vertices. Project-wide, like
+// alone either way. Default false - the straight-control-polygon
+// approximation this feature originally shipped with (cheaper, and the
+// known, accepted tradeoff attemptClashDetection.pde's own header
+// comment already documents); turning this on trades that cost for
+// accuracy right near a curved Polyline's own vertices. Project-wide, like
 // clashClearanceDefault just above - persisted
 // (saveProject.pde/parseXmlVariables.pde) the same way.
 boolean clashUseTessellatedCurves = false;
@@ -831,14 +830,11 @@ float Shades_offsetY;
 // REFERENCE_NEW_MOON_EPOCH_DAY itself is re-anchored from 2000-01-06
 // 18:13:42 UTC to 2026-12-09 00:51:00 UTC (moongiant.com's lunar-phase
 // calendar for December 2026; corroborated to the minute by
-// almanac.com's own New Moon time for the same date) - this session's
-// own EXPORT.EPHEMERIS.UTC verification found an ~11.7 degree
-// (~1-day-equivalent) phase lag using the 2000 anchor, checked against
-// real-world illumination data for 2026-12-03 from multiple
-// independent sources (calendardate.com, calendar-12.com,
-// theskylive.com, almanac.com), consistent with ~26 years and 320+
-// cycles of exactly this kind of unavoidable fixed-rate drift having
-// accumulated since that anchor. Re-anchoring here near the dates this
+// almanac.com's own New Moon time for the same date) - the 2000 anchor
+// had drifted to an ~11.7 degree (~1-day-equivalent) phase lag,
+// consistent with ~26 years and 320+ cycles of exactly this kind of
+// unavoidable fixed-rate drift having accumulated since that anchor.
+// Re-anchoring here near the dates this
 // app is actually being used against brings that drift back close to
 // zero for the foreseeable future, at the cost of the model starting
 // to drift again, the same way, as further years pass from this new
