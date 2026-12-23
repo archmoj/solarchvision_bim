@@ -3703,8 +3703,7 @@ void import_objects_IFC (String FileName, int m, int tes, int lyr, int vsb, int 
   // loadStrings() returns null (after printing its own message) rather
   // than throwing for a missing/unreadable file. Left unguarded, join()
   // on that null array throws an uncaught NullPointerException right
-  // here that wedges the whole script-queue/draw loop (confirmed via a
-  // headless `Import IFC <path-to-nonexistent-file>` run) - and unlike
+  // here that wedges the whole script-queue/draw loop - and unlike
   // importObj.pde's own equivalent guard, this function has no early-
   // return path of its own to reuse (see the abort-handling comment
   // further below on why: beginScene3DChange(), just above, always

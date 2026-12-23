@@ -11,9 +11,9 @@
 // the two snap*ToWorkingDay() methods were added alongside this file
 // specifically for it).
 //
-// NON-MUTATING, BY DESIGN (settled in discussion before this was
-// built): computeCriticalPath() below never writes to allActivities or
-// allLinks - it only READS scheduleStart/scheduleFinish/calendarIndex
+// NON-MUTATING, BY DESIGN: computeCriticalPath() below never writes to
+// allActivities or allLinks - it only READS
+// scheduleStart/scheduleFinish/calendarIndex
 // and Links' fromActivity/toActivity/type/lag, and returns a brand-new
 // CriticalPathResult holding Early/Late Start/Finish, Total Float and a
 // Critical flag per Activity. It does NOT reschedule anything the way
@@ -22,16 +22,16 @@
 // already owns that distinction for completion, and dates stay exactly
 // what a person set them to either way.
 //
-// ONE-SHOT, NOT LIVE (also settled in discussion): nothing calls
-// computeCriticalPath() automatically. scheduleComputeCriticalPath()
-// (scheduleMenuActions.pde) is the one explicit trigger - the rollout's
-// own "Compute Critical Path" button (uiRollout.pde) and the matching
+// ONE-SHOT, NOT LIVE: nothing calls computeCriticalPath() automatically.
+// scheduleComputeCriticalPath() (scheduleMenuActions.pde) is the one
+// explicit trigger - the rollout's own "Compute Critical Path" button
+// (uiRollout.pde) and the matching
 // menu/console action (uiMenuBar.pde/actions.pde). The result is held
 // transiently on UI_rollout.criticalPathResult, cleared (not
 // recomputed) by any later Schedule edit (endScheduleChange(),
 // globalFunctions.pde) or Calendar edit (scheduleMenuActions.pde's own
-// Calendar action functions) - never saved to the project file, same
-// "recompute on demand" persistence choice settled in discussion.
+// Calendar action functions) - never saved to the project file: a
+// "recompute on demand" persistence choice.
 //
 // WHAT "EARLY START" MEANS HERE, SPECIFICALLY: this app has no separate
 // "project start date" or per-Activity "duration" field of its own -
