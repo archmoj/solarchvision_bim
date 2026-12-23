@@ -317,19 +317,16 @@ HashSet<String> ifcNonGeometryProductTypes = new HashSet<String>(Arrays.asList(
 // The same toggle also excludes small tabletop objects (books, coffee
 // cups, vases, loose decor) - see IFC_SMALL_OBJECT_MAX_DIMENSION's own
 // comment for how those get recognized, which is a different mechanism
-// from ifcFurnitureProductTypes below: a real check against a sample
-// Revit export (a hotel/residential model, "White Porcelain Plate",
-// "Water Glass", "aalto vase", "Wine Bottles" among its contents)
-// confirmed small objects like these are exported as
+// from ifcFurnitureProductTypes below: checked against a sample Revit
+// export, small objects like these are exported as
 // IfcBuildingElementProxy, not IfcFurnishingElement/IfcFurniture - but
 // that same model's IfcBuildingElementProxy instances also included a
 // washing machine, an oven, a dishwasher and a parked-car entourage
 // prop, none of which belong in a blanket "it's a proxy, exclude it"
 // rule - IfcBuildingElementProxy is IFC's and most authoring tools'
-// catch-all for "doesn't fit a more specific class", used for
-// everything from dinner plates to elevators and escalators, so size,
-// not type, is the signal that actually distinguishes a small object
-// from a significant one modeled the same way.
+// catch-all for "doesn't fit a more specific class", so size, not type,
+// is the signal that actually distinguishes a small object from a
+// significant one modeled the same way.
 //
 // This constant is only ever this toggle's own starting value - what
 // import_objects_IFC() actually checks at import time is
@@ -371,9 +368,9 @@ boolean ifcImportFurniture = IFC_IMPORT_FURNITURE;
 // value - see "Don't rotate if the angle is zero" in
 // ifcRotateImportedModelToTrueNorth()'s own comment.
 //
-// Just this toggle's own starting value - see IFC_IMPORT_FURNITURE's
-// own comment above for why, and ifcImportOrient below for what's
-// actually checked at import time.
+// Just this toggle's own starting value - ifcImportOrient below is
+// what's actually checked at import time (same relationship
+// IFC_IMPORT_FURNITURE/ifcImportFurniture above have).
 final boolean IFC_IMPORT_NORTH = true;
 
 boolean ifcImportOrient = IFC_IMPORT_NORTH;
@@ -393,9 +390,8 @@ boolean ifcImportOrient = IFC_IMPORT_NORTH;
 // value, same as ifcImportOrient already does for an unrotated/missing
 // IfcSite.
 //
-// Just this toggle's own starting value - see IFC_IMPORT_FURNITURE's
-// own comment above for why, and ifcImportRelocate below for what's
-// actually checked at import time.
+// Just this toggle's own starting value - ifcImportRelocate below is
+// what's actually checked at import time.
 final boolean IFC_IMPORT_GOTO_LATLON = true;
 
 boolean ifcImportRelocate = IFC_IMPORT_GOTO_LATLON;
@@ -419,9 +415,8 @@ boolean ifcImportRelocate = IFC_IMPORT_GOTO_LATLON;
 // ifcImportIndoorSpace/ifcImportOutdoorSpace's own use in
 // import_objects_IFC()'s product-collection loop.
 //
-// Just this toggle's own starting value - see IFC_IMPORT_FURNITURE's own
-// comment above for why, and ifcImportIndoorSpace below for what's
-// actually checked at import time.
+// Just this toggle's own starting value - ifcImportIndoorSpace below is
+// what's actually checked at import time.
 final boolean IFC_IMPORT_INDOOR_SPACE = true;
 
 // Whether to import an exterior IfcSpace (PredefinedType EXTERNAL) at
@@ -433,9 +428,8 @@ final boolean IFC_IMPORT_INDOOR_SPACE = true;
 // space's own near-invisible outline does, which is why this starts
 // opposite that one rather than matching it.
 //
-// Just this toggle's own starting value - see IFC_IMPORT_FURNITURE's own
-// comment above for why, and ifcImportOutdoorSpace below for what's
-// actually checked at import time.
+// Just this toggle's own starting value - ifcImportOutdoorSpace below is
+// what's actually checked at import time.
 final boolean IFC_IMPORT_OUTDOOR_SPACE = false;
 
 boolean ifcImportIndoorSpace = IFC_IMPORT_INDOOR_SPACE;
@@ -471,9 +465,8 @@ boolean ifcImportOutdoorSpace = IFC_IMPORT_OUTDOOR_SPACE;
 // comment gives, and, like that toggle, user-facing via the IFC import
 // options dialog (see ifcShowImportOptionsDialog() in fileSelected.pde).
 //
-// Just this toggle's own starting value - see IFC_IMPORT_FURNITURE's
-// own comment above for why, and ifcImportCurves below for what's
-// actually checked at import time.
+// Just this toggle's own starting value - ifcImportCurves below is
+// what's actually checked at import time.
 final boolean IFC_IMPORT_CURVES = false;
 
 boolean ifcImportCurves = IFC_IMPORT_CURVES;
@@ -496,20 +489,18 @@ boolean ifcImportShowOptionsDialog = false;
 // IfcSanitaryTerminal is IFC4's own dedicated entity for toilet/
 // bathroom fixtures (a IfcFlowTerminal subtype: WCs, sinks, bathtubs,
 // showers, urinals, bidets, ...) - included for files from tools that
-// use it. IfcFlowTerminal itself is included too, and checked first in
-// this list's own real-export validation below for a reason: it's IFC's
-// generic "endpoint of an MEP distribution system" entity, and turns
-// out to be where Revit's own IFC export actually puts sanitary
-// fixtures in practice rather than the more specific entity - checked
-// against a real export, every one of its own IfcFlowTerminal instances
-// was a sink, faucet, bathtub or lavatory, none an air terminal/
-// diffuser or anything else the "flow terminal" name could in principle
-// also cover. Excluding the type wholesale, the same as furniture
-// itself, accepts that same small breadth-of-scope risk other files
-// might expose, on the same reasoning: an MEP terminal device is
-// inherently a fixture, not core architecture, squarely in
-// "non-essential for a solar/architectural study" territory the same
-// way furniture already is.
+// use it. IfcFlowTerminal itself is included too: it's IFC's generic
+// "endpoint of an MEP distribution system" entity, and turns out to be
+// where Revit's own IFC export actually puts sanitary fixtures in
+// practice rather than the more specific entity - checked against a
+// real export, every one of its own IfcFlowTerminal instances was a
+// sink, faucet, bathtub or lavatory, none an air terminal/diffuser or
+// anything else the "flow terminal" name could in principle also cover.
+// Excluding the type wholesale accepts that same small breadth-of-scope
+// risk other files might expose: an MEP terminal device is inherently a
+// fixture, not core architecture, squarely in "non-essential for a
+// solar/architectural study" territory the same way furniture already
+// is.
 HashSet<String> ifcFurnitureProductTypes = new HashSet<String>(Arrays.asList(
   "IFCFURNISHINGELEMENT", "IFCFURNITURE", "IFCSYSTEMFURNITUREELEMENT",
   "IFCFLOWTERMINAL", "IFCSANITARYTERMINAL"
