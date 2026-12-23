@@ -1185,10 +1185,9 @@ void scheduleSetBaseline1 () {
 }
 
 // =============================================================================
-// Reschedule - the project's own status-update action. Scope settled
-// explicitly in discussion before this was built: completion-only. It
-// NEVER moves an Activity's own Planned/Actual dates (no dependency/
-// CPM awareness - P6's own "Reschedule" pushes remaining work against
+// Reschedule - the project's own status-update action. Scope is
+// completion-only. It NEVER moves an Activity's own Planned/Actual
+// dates (no dependency/CPM awareness - P6's own "Reschedule" pushes remaining work against
 // the network; this one plain does not), and it NEVER touches Status
 // either - Status stays whatever it was, set by hand via
 // SetActivityStatus. All it does is re-derive and write completion
@@ -1198,9 +1197,8 @@ void scheduleSetBaseline1 () {
 // Snapshots the CURRENT completion into previousCompletion
 // (activities.pde) before overwriting it, every single time this runs -
 // "one step back", automatic, not a deliberate picked slot the way Set
-// Baseline 1/Set Baseline 2 are. That's the distinction discussion
-// settled: a Baseline must never move just because the live schedule
-// does; previousCompletion is meant to always be exactly what
+// Baseline 1/Set Baseline 2 are: a Baseline must never move just because
+// the live schedule does; previousCompletion is meant to always be exactly what
 // completion held one Reschedule ago, moved every time.
 //
 // Deleted Activities are skipped, same reason every other Schedule
@@ -1473,8 +1471,7 @@ void scheduleSetBaseline2 () {
 
 // =============================================================================
 // Calendars (calendars.pde) - step 1 of "Calendars -> Critical Path ->
-// Resource Overallocation" (design discussion before this was built).
-// None of these are wrapped in beginScheduleChange()/endScheduleChange() -
+// Resource Overallocation". None of these are wrapped in beginScheduleChange()/endScheduleChange() -
 // Calendars sits outside the Schedule undo-history's own snapshot
 // (calendars.pde's own header comment, same reasoning as
 // globalVariables.pde's own scheduleAsOfDate/allDefaultCalendarIndex),
