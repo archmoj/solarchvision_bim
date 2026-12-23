@@ -4,9 +4,7 @@
 // geojsonResolveHeight()/geojsonStripClosingDuplicate()/geojsonNoteSkipped()
 // and this same import's own running point/line/face/solid/skipped
 // counters - every one of those is reused exactly as GeoJSON/TopoJSON/KML
-// import already uses it, not duplicated), the fourth and last format of
-// the GIS-import run discussed and agreed after KML shipped ("Any other
-// interesting format to support?").
+// import already uses it, not duplicated).
 //
 // CityGML is plain XML, so this uses Processing's own built-in XML class
 // (xmlHelpers.pde/loadXML(), same as importKml.pde/importDae.pde already
@@ -23,25 +21,22 @@
 // module"/"the geometry module" is NOT fixed by the spec (just
 // conventional - "bldg"/"gml" are overwhelmingly common, but a file is
 // free to declare "xmlns:b=\"...\"" and use "b:Building" instead).
-// Processing's own processing.data.XML class was verified (empirically,
-// via small standalone test programs against this app's own dist/lib/
-// core-4.5.2.jar, outside this app's own test suite) to require an EXACT
-// prefixed string for XML.getChild(name)/XML.getString(name) - "bldg:
-// Building" matches, "Building" alone does not - and its own
-// XML.getLocalName() - which looked like it might return a prefix-
-// stripped local name for exactly this situation - was confirmed to
-// return null for every element tried, so it isn't usable either. This
-// importer therefore never calls getChild(String)/getChildren(String)/
-// getString(String) with an assumed prefix at all; every element/attribute
-// lookup below goes through citygmlLocalName()/citygmlChild()/
-// citygmlChildren()/citygmlAttr() instead, each of which strips everything
-// up to and including an element or attribute's own LAST ":" off
-// XML.getName()/one of XML.listAttributes()'s own entries before
-// comparing - prefix-agnostic, so "bldg:Building"/"b:Building"/a bare
-// "Building" (a file with no namespace prefix at all, however unlikely in
-// practice) are all recognized as the same thing. XML.listAttributes()
-// was also confirmed to mix real semantic attributes (gml:id) in with
-// namespace-DECLARATION attributes (xmlns:bldg, xmlns:core, xmlns:gml) -
+// Processing's own processing.data.XML class was confirmed (via small
+// standalone test programs) to require an EXACT prefixed string for
+// XML.getChild(name)/XML.getString(name) - "bldg:Building" matches,
+// "Building" alone does not - and its own XML.getLocalName() was
+// confirmed to return null for every element tried, so it isn't usable
+// either. This importer therefore never calls getChild(String)/
+// getChildren(String)/getString(String) with an assumed prefix at all;
+// every element/attribute lookup below goes through citygmlLocalName()/
+// citygmlChild()/citygmlChildren()/citygmlAttr() instead, each of which
+// strips everything up to and including an element or attribute's own
+// LAST ":" off XML.getName()/one of XML.listAttributes()'s own entries
+// before comparing - prefix-agnostic, so "bldg:Building"/"b:Building"/a
+// bare "Building" (a file with no namespace prefix at all) are all
+// recognized as the same thing. XML.listAttributes() was also confirmed
+// to mix real semantic attributes (gml:id) in with namespace-
+// DECLARATION attributes (xmlns:bldg, xmlns:core, xmlns:gml) -
 // citygmlAttr() explicitly skips any attribute whose own name is "xmlns"
 // or starts with "xmlns:", so those never get mistaken for a real
 // attribute value.
@@ -301,17 +296,13 @@ ArrayList<XML> citygmlChildren (XML el, String localName) {
 // Reads an attribute of `el` by its own local name (everything after a
 // last ":", same convention as citygmlLocalName() above) - "id" matches
 // both a bare "id" attribute and a namespaced "gml:id" one, prefix-
-// agnostic, the same reason citygmlChild()/citygmlChildren() exist rather
-// than using XML.getChild(String)/XML.getString(String) directly. Returns
-// "" (never null) when no matching attribute is present - every caller
-// below can test its own length instead of null-checking separately, the
-// same convention importKml.pde's own kmlAttr()/importDae.pde's own
-// daeAttr() already follow. XML.listAttributes() was confirmed to mix
-// real attributes in with namespace-DECLARATION ones ("xmlns",
-// "xmlns:bldg", "xmlns:gml", ...) - those are explicitly skipped here so a
-// (very unlikely, but possible) attribute actually named "id" is never
-// shadowed by, say, "xmlns:id" - not a real CityGML construct, but cheap
-// to guard against regardless.
+// agnostic. Returns "" (never null) when no matching attribute is
+// present - every caller below can test its own length instead of
+// null-checking separately, the same convention importKml.pde's own
+// kmlAttr()/importDae.pde's own daeAttr() already follow. Namespace-
+// DECLARATION attributes ("xmlns", "xmlns:bldg", "xmlns:gml", ...) are
+// explicitly skipped so a (very unlikely, but possible) attribute
+// actually named "id" is never shadowed by, say, "xmlns:id".
 String citygmlAttr (XML el, String localName) {
   if (el == null) return "";
   for (String attrName : el.listAttributes()) {
@@ -329,8 +320,7 @@ String citygmlAttr (XML el, String localName) {
 // Same as citygmlAttr() above, parsed as an int - `defaultValue` on a
 // missing attribute or one that doesn't parse as a number, the same
 // "a bad/missing value quietly falls back rather than crashing" tolerance
-// this whole shared core already follows (importGeojson.pde's own
-// geojsonResolveHeight()'s own comment).
+// this whole shared core already follows.
 int citygmlAttrInt (XML el, String localName, int defaultValue) {
   String v = citygmlAttr(el, localName);
   if (v.length() == 0) return defaultValue;
@@ -347,17 +337,14 @@ int citygmlAttrInt (XML el, String localName, int defaultValue) {
 // appears NESTED inside a Building, via <bldg:consistsOfBuildingPart>,
 // never as its own independent top-level feature - but this importer
 // tolerates the unusual/malformed case of one appearing with no
-// enclosing Building at all, same "tolerate more than strictly valid"
-// leniency importKml.pde's own XML reading already follows elsewhere).
-// Recursion STOPS once a Building/BuildingPart is found (does not look
-// for further building-like elements inside it) - this is deliberate, not
-// an oversight: a BuildingPart nested inside an already-found Building is
-// picked up automatically as part of that Building's own geometry scan
-// (citygmlCollectGeometryContainers()'s own comment on why it, in turn,
-// recurses INTO a <bldg:consistsOfBuildingPart> wrapper to reach it) -
-// visiting it AGAIN here, as its own separate top-level object, would
-// double-count its geometry (once as part of the parent Building, once on
-// its own).
+// enclosing Building at all). Recursion STOPS once a Building/
+// BuildingPart is found (does not look for further building-like
+// elements inside it) - this is deliberate, not an oversight: a
+// BuildingPart nested inside an already-found Building is picked up
+// automatically as part of that Building's own geometry scan - visiting
+// it AGAIN here, as its own separate top-level object, would double-
+// count its geometry (once as part of the parent Building, once on its
+// own).
 void citygmlCollectBuildingLikeElements (XML el, ArrayList<XML> out) {
   String local = citygmlLocalName(el);
   if (local.equals("Building") || local.equals("BuildingPart")) { out.add(el); return; }
@@ -367,13 +354,12 @@ void citygmlCollectBuildingLikeElements (XML el, ArrayList<XML> out) {
 // One Building (or BuildingPart, found on its own per
 // citygmlCollectBuildingLikeElements()'s own comment): reads its own
 // gml:id/measuredHeight/function/generic attributes into a synthetic
-// "properties" JSONObject (citygmlReadProperties()'s own comment), applies
-// this import's own grouping option off it ONCE (mirroring GeoJSON's own
-// once-per-Feature/KML's own once-per-Placemark granularity), then
-// classifies its own geometry into "volumetric" (real 3D Solid/
-// MultiSurface/boundedBy content, found anywhere in its subtree - BuildingParts
-// included, since those are never visited separately, see this file's own
-// header comment) vs "footprint" (LOD0-only) containers via
+// "properties" JSONObject, applies this import's own grouping option off
+// it ONCE (mirroring GeoJSON's own once-per-Feature/KML's own once-per-
+// Placemark granularity), then classifies its own geometry into
+// "volumetric" (real 3D Solid/MultiSurface/boundedBy content, found
+// anywhere in its subtree - BuildingParts included, since those are
+// never visited separately) vs "footprint" (LOD0-only) containers via
 // citygmlCollectGeometryContainers() below, and imports every <gml:Polygon>
 // found under whichever set actually has content - volumetric strictly
 // wins over footprint when both are present (this file's own header
@@ -431,9 +417,7 @@ void citygmlHandleBuildingLike (XML buildingEl, float cx, float cy, float cz, fl
 // actually use) - but DOES keep recursing into every OTHER child
 // (<bldg:consistsOfBuildingPart><bldg:BuildingPart>... in particular, so a
 // nested BuildingPart's own lodN/boundedBy/lod0 containers are found too,
-// exactly as if they belonged to the parent Building directly - this
-// file's own header comment on why a BuildingPart is never visited as its
-// own separate top-level object).
+// exactly as if they belonged to the parent Building directly).
 void citygmlCollectGeometryContainers (XML el, ArrayList<XML> volumetricOut, ArrayList<XML> footprintOut) {
   for (XML child : el.getChildren()) {
     String local = citygmlLocalName(child);
@@ -447,14 +431,13 @@ void citygmlCollectGeometryContainers (XML el, ArrayList<XML> volumetricOut, Arr
   }
 }
 
-// Recursively collects every <gml:Polygon> found anywhere under `el`
-// (this file's own header comment on why this importer never needs to
-// understand Solid/CompositeSurface/MultiSurface/surfaceMember/exterior/
-// _BoundarySurface wrapping explicitly - every one of those, however
-// nested, ultimately bottoms out in one or more Polygon elements, and
-// that's all this importer actually reads). A found Polygon is not
-// searched any further (a CityGML Polygon never nests another Polygon
-// inside it).
+// Recursively collects every <gml:Polygon> found anywhere under `el` -
+// this importer never needs to understand Solid/CompositeSurface/
+// MultiSurface/surfaceMember/exterior/_BoundarySurface wrapping
+// explicitly, since every one of those, however nested, ultimately
+// bottoms out in one or more Polygon elements, and that's all this
+// importer actually reads. A found Polygon is not searched any further
+// (a CityGML Polygon never nests another Polygon inside it).
 void citygmlCollectPolygonsUnder (XML el, ArrayList<XML> out) {
   for (XML child : el.getChildren()) {
     if (citygmlLocalName(child).equals("Polygon")) { out.add(child); continue; }
@@ -469,10 +452,9 @@ void citygmlCollectPolygonsUnder (XML el, ArrayList<XML> out) {
 // same shared geojsonEmitPolygonFromRings() core. `propertiesOrNull` is
 // null for a "volumetric" Polygon (already real 3D geometry - never
 // extrude it, since geojsonResolveHeight(null) always returns null,
-// exactly the behavior wanted - this file's own header comment on why
-// volumetric containers never get extruded again) or the real Building's
-// own properties for a "footprint" (LOD0-only) Polygon, where extrusion
-// via geojsonHeightProperty/"measuredHeight" IS meant to apply.
+// exactly the behavior wanted) or the real Building's own properties for
+// a "footprint" (LOD0-only) Polygon, where extrusion via
+// geojsonHeightProperty/"measuredHeight" IS meant to apply.
 // `propertiesForExtraParams` is always the real Building's own gml:id/
 // measuredHeight/function/generic attributes (citygmlHandleBuildingLike()'s
 // own `properties`, never gated to null the way propertiesOrNull is) -
@@ -608,27 +590,24 @@ float[] citygmlCoordToXYZ (float x, float y, float z, float cx, float cy, float 
 // generic (gen:stringAttribute, gen:doubleAttribute, gen:intAttribute)
 // attributes into a synthetic "properties" JSONObject carrying the exact
 // same shape a GeoJSON Feature's own "properties" already has (mirroring
-// importKml.pde's own kmlReadProperties(), same reasoning: so
-// geojsonApplyGrouping()/geojsonResolveHeight() both work completely
-// unmodified) - every value stored as a String (this shared core's own
-// geojsonResolveHeight() already falls back to parsing a String value
-// when a direct numeric read fails, so this costs nothing). "gmlId" is
-// the natural key to type into the shared geojsonGroupProperty option for
-// one group per building (this file's own header comment); "measuredHeight"
-// is CityGML's own standard element for exactly the height value this
-// shared core's own geojsonHeightProperty option already knows how to use
-// for a flat, LOD0-only footprint (this file's own header comment's
-// "Within one Building..." paragraph). Generic attributes are read only
-// from `buildingEl`'s own DIRECT children (CityGML's own generic-
-// attribute module always attaches them directly to the feature, never
-// nested inside its geometry, so a shallow scan is both correct and safe
-// from accidentally picking up an unrelated "name"/"value" pair from
+// importKml.pde's own kmlReadProperties(), so geojsonApplyGrouping()/
+// geojsonResolveHeight() both work completely unmodified) - every value
+// stored as a String (geojsonResolveHeight() already falls back to
+// parsing a String value when a direct numeric read fails, so this
+// costs nothing). "gmlId" is the natural key for the shared
+// geojsonGroupProperty option (one group per building); "measuredHeight"
+// is CityGML's own standard element for exactly the height value
+// geojsonHeightProperty already knows how to use for a flat, LOD0-only
+// footprint. Generic attributes are read only from `buildingEl`'s own
+// DIRECT children (CityGML's own generic-attribute module always
+// attaches them directly to the feature, never nested inside its
+// geometry, so a shallow scan is both correct and safe from
+// accidentally picking up an unrelated "name"/"value" pair from
 // somewhere inside the Building's own geometry). Returns null (not an
 // empty JSONObject) when none of gml:id/measuredHeight/function/any
 // generic attribute is present at all - geojsonApplyGrouping()/
 // geojsonResolveHeight() both already treat null properties as "this
-// option never applies here", exactly the GeoJSON-Feature-with-no-
-// properties case they're already written for.
+// option never applies here".
 JSONObject citygmlReadProperties (XML buildingEl) {
   JSONObject properties = null;
 
