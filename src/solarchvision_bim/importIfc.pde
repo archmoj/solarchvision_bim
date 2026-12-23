@@ -48,7 +48,7 @@
 //     name matched, keyword-style, against materials.pde's concrete/
 //     steel/timber/masonry/insulation/MEP/earth colors (the
 //     IFC_MATERIAL_* constants below); a product with no match falls
-//     back to m/the normal 1-8 cycle, same as before this existed.
+//     back to m/the normal 1-8 cycle.
 //   - Every length read from the file (point/direction coordinates,
 //     profile dimensions, extrusion depth) is converted into metres
 //     using the project's own declared length unit
