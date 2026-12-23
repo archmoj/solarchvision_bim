@@ -1,8 +1,7 @@
 // Resources: step 3 of "Calendars -> Critical Path -> Resource
-// Overallocation" (design discussion before this was built, following
-// Calendars - calendars.pde - and Critical Path - criticalPath.pde).
-// Scope settled explicitly in discussion: OVERALLOCATION DETECTION
-// ONLY, not resource-constrained date leveling - this never moves an
+// Overallocation", following Calendars (calendars.pde) and Critical
+// Path (criticalPath.pde). Scope: OVERALLOCATION DETECTION ONLY, not
+// resource-constrained date leveling - this never moves an
 // Activity's own dates (same "never moves dates" invariant Critical
 // Path's own header comment already holds to), it only reports which
 // Resources are asked to do more, on some day, than they can supply.
@@ -25,9 +24,8 @@
 // below, called from activities.pde the same way allLinks's own
 // matching pair already is).
 //
-// NO PER-RESOURCE CALENDAR: settled in discussion before this was
-// built - a Resource is checked for demand against each of ITS
-// ASSIGNED ACTIVITIES' OWN effective calendar (Calendars.
+// NO PER-RESOURCE CALENDAR: a Resource is checked for demand against
+// each of ITS ASSIGNED ACTIVITIES' OWN effective calendar (Calendars.
 // effectiveCalendarIndexForActivity(), calendars.pde), not some
 // separate calendar of the Resource's own. A Resource demanded by two
 // Activities on two different calendars is simply checked on each
@@ -306,10 +304,10 @@ class ResourceOverallocationResult {
 // day-by-day sweep, not an interval-tree or any other asymptotically
 // cleverer structure. Same "a one-shot sweep, not a hot path" stance
 // computeCriticalPath() already takes - resource-constrained LEVELING
-// (iteratively moving dates to resolve overallocation) is exactly the
-// scope discussion before this was built explicitly chose NOT to build
-// (this file's own header comment), so there's no loop-the-whole-thing-
-// repeatedly cost to worry about here, only ever a single pass.
+// (iteratively moving dates to resolve overallocation) is explicitly
+// out of scope (this file's own header comment), so there's no
+// loop-the-whole-thing-repeatedly cost to worry about here, only ever a
+// single pass.
 ResourceOverallocationResult computeResourceOverallocation () {
   return computeResourceOverallocationWithDateOverrides(null);
 }

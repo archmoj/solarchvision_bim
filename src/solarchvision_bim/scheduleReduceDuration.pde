@@ -3,10 +3,10 @@
 // discussed when Auto Schedule was renamed to Draft Schedule - Draft
 // Schedule is honestly mechanical (one formula, no search); this one
 // actually searches for a better schedule and is named accordingly.
-// "Reduce", not "Minimize" - settled in discussion: minimize implies
-// driving toward zero, which isn't a real possibility here.
+// "Reduce", not "Minimize": minimize implies driving toward zero, which
+// isn't a real possibility here.
 //
-// SCOPE, SETTLED IN DISCUSSION:
+// SCOPE:
 //  - Operates on a selection of ACTIVITIES in the schedule network
 //    itself (via the currently selected WBS node's own subtree), not
 //    on Faces/Polylines - this generalizes to every Activity, whether
@@ -42,8 +42,8 @@
 //    external successor is still safe to generate; reviewing that is
 //    on whoever chooses to apply it.
 //
-// "ATTEMPT" ON BOTH COMMAND NAMES - settled in discussion, and
-// deliberately NOT applied to any other command in this codebase likewise
+// "ATTEMPT" ON BOTH COMMAND NAMES - deliberately NOT applied to any
+// other command in this codebase likewise
 // named "...From Selected X": every other such command only ever no-ops
 // for a reason entirely within the caller's own control (nothing
 // selected, a rate left at 0) - the same category of outcome Auto
@@ -99,7 +99,7 @@ ArrayList<Integer> wbsSubtreeNodeIndexes (int wbsNodeIndex) {
 // Every non-deleted Activity whose own wbsNodeIndex is wbsNodeIndex
 // itself or anywhere in its subtree (wbsSubtreeNodeIndexes() above) -
 // "a selection of Activities on the network", picking the WBS node's
-// whole subtree as that selection (settled in discussion).
+// whole subtree as that selection.
 ArrayList<Integer> activitiesUnderWbsSubtree (int wbsNodeIndex) {
   ArrayList<Integer> result = new ArrayList<Integer>();
   ArrayList<Integer> wbsSet = wbsSubtreeNodeIndexes(wbsNodeIndex);

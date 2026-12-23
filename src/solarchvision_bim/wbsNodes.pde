@@ -1,9 +1,8 @@
 // WbsNodes: the Work Breakdown Structure tree - purely organizational,
 // no dates/completion of its own (those live on Activities, which
 // reference a WbsNode by index - see activities.pde). Same shape as
-// P6's own split (discussed at length before this file was written):
-// WBS is a hierarchical catalog, Activities are a flat collection that
-// each carry a reference back into it.
+// P6's own split: WBS is a hierarchical catalog, Activities are a flat
+// collection that each carry a reference back into it.
 //
 // Flat array + parentIndex, not nested XML - a tree via parent
 // pointers, same idiom Faces/Polylines already use for their own

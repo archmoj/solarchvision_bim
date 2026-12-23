@@ -1,8 +1,6 @@
 // "Split Activity" - one command, two different behaviors depending on
 // whether the currently-selected Activity is On Hold
-// (Activities.isCurrentlyOnHold(), activities.pde) - settled at length
-// in discussion before this file was written, key decisions recorded
-// here so a later reader doesn't have to re-derive them:
+// (Activities.isCurrentlyOnHold(), activities.pde):
 //
 // - On Hold -> scheduleSplitOnHoldActivityIntoCompletedAndRemaining():
 //   splits off the historical, already-finished portion into a new
