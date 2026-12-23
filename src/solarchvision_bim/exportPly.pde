@@ -4,9 +4,7 @@
 // allPolylines/allPoints, the same already-local-planar, no-reverse-
 // projection posture exportDxf.pde's/exportStl.pde's own header
 // comments already take. Written as the "ascii 1.0" format variant
-// only, never either binary one - the same "prefer the text form" choice
-// exportStl.pde's own header comment already explains for its own
-// format.
+// only, never either binary one.
 //
 // Scope - PLY is the richest of the three CAD/mesh exporters in this
 // app (DXF, STL, and this one) at carrying this app's own geometry
@@ -56,11 +54,7 @@
 //     possible, since this app's own allPoints already supports it -
 //     is written to the file exactly once and referenced by index from
 //     both, the same real mesh-connectivity PLY's own format is
-//     actually meant to carry (and the same "the file's own repetition
-//     doesn't have to restate shared geometry" opportunity OBJ's own
-//     shared "v" list - exportObj.pde - already takes, just reached
-//     here by a direct allFaces/allPolylines walk instead of that
-//     file's own whole-scene draw() pipeline).
+//     actually meant to carry.
 //
 // Reimporting any Polyline's own written "edge" instances needs
 // importPly.pde's own plyImportCurves toggle turned on first (off by
@@ -90,10 +84,10 @@ void exportPly () {
   // 1 face's own points are still the real, shared allPoints entries
   // (plainFaces, remapped exactly as before), but a phaseRatio < 1
   // face's own points have been moved toward its own center
-  // (getPhaseRatioScaledVertices(), faces.pde's own comment on why), so
-  // they can no longer be deduplicated against any other face's or
-  // edge's shared point - a scaled face's vertices are always written
-  // as fresh, unshared entries (scaledFaces below), never through remap.
+  // (getPhaseRatioScaledVertices()), so they can no longer be
+  // deduplicated against any other face's or edge's shared point - a
+  // scaled face's vertices are always written as fresh, unshared
+  // entries (scaledFaces below), never through remap.
   ArrayList<int[]> plainFaces = new ArrayList<int[]>();
   ArrayList<Integer> scaledFaceIndices = new ArrayList<Integer>();
   for (int f = 0; f < allFaces.nodes.length; f++) {
