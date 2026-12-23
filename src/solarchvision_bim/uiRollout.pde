@@ -219,18 +219,16 @@ class UI_rollout {
     // increment on top of this same tab, not a blocker for it.
     CHILD_SCHEDULE_SELECTED_ACTIVITY = pushChild("Selected Activity");
     CHILD_SCHEDULE_LINK_SELECTION = pushChild("Link Selection");
-    // "Calendars -> Critical Path -> Resource Overallocation" step 1
-    // (design discussion before this was built) - create/rename/toggle
-    // working days/add exception days for every Calendar, and pick the
-    // project's own default, from one project-wide tab, same reason
+    // "Calendars -> Critical Path -> Resource Overallocation" step 1 -
+    // create/rename/toggle working days/add exception days for every
+    // Calendar, and pick the project's own default, from one project-wide tab, same reason
     // "New Root WBS"/"Purge Deleted Activities" live on the
     // project-wide Activities tab rather than the per-Activity detail
     // tab.
     CHILD_SCHEDULE_CALENDARS = pushChild("Calendars");
-    // "Calendars -> Critical Path -> Resource Overallocation" step 2
-    // (design discussion before this was built) - one explicit "Compute
-    // Critical Path" trigger and, once run, its own read-only results
-    // list, from a project-wide tab, same reason Calendars (just above)
+    // "Calendars -> Critical Path -> Resource Overallocation" step 2 -
+    // one explicit "Compute Critical Path" trigger and, once run, its
+    // own read-only results list, from a project-wide tab, same reason Calendars (just above)
     // lives on its own project-wide tab rather than the per-Activity
     // detail one.
     CHILD_SCHEDULE_CRITICAL_PATH = pushChild("Critical Path");
