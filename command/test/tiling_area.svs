@@ -15,7 +15,10 @@ Hour 10
 Delete all
 
 # Twelve flat 8x8 squares (Faces, via MESH4 - not Box/Solids) laid out
-# in a 4x3 grid, each corner given CCW-from-above so the face normal
+# in a 4x3 grid with a 2-unit gap between neighbors (so the grid's own
+# bounding box is x:-19..19, y:-14..14 - half-extents 19/14, used below
+# by the Camera command's own pz fit), each corner given CCW-from-above
+# so the face normal
 # points +Z, toward the Top camera set up below. Eleven get a different
 # Tiling pattern (every TILING_* kind applyTiling_Selection() supports,
 # see modify3D.pde), the twelfth is left as one plain untiled quad - so
@@ -33,53 +36,53 @@ Delete all
 
 Tile Edge Size 1.2
 
-Mesh4 m:7 tes:0 lyr:0 x1:-25 y1:12 z1:0 x2:-17 y2:12 z2:0 x3:-17 y3:20 z3:0 x4:-25 y4:20 z4:0
+Mesh4 m:7 tes:0 lyr:0 x1:-19 y1:6 z1:0 x2:-11 y2:6 z2:0 x3:-11 y3:14 z3:0 x4:-19 y4:14 z4:0
 Select faces last
 Square Tiling
 
-Mesh4 m:7 tes:0 lyr:0 x1:-11 y1:12 z1:0 x2:-3 y2:12 z2:0 x3:-3 y3:20 z3:0 x4:-11 y4:20 z4:0
+Mesh4 m:7 tes:0 lyr:0 x1:-9 y1:6 z1:0 x2:-1 y2:6 z2:0 x3:-1 y3:14 z3:0 x4:-9 y4:14 z4:0
 Select faces last
 Hexagon Tiling
 
-Mesh4 m:7 tes:0 lyr:0 x1:3 y1:12 z1:0 x2:11 y2:12 z2:0 x3:11 y3:20 z3:0 x4:3 y4:20 z4:0
+Mesh4 m:7 tes:0 lyr:0 x1:1 y1:6 z1:0 x2:9 y2:6 z2:0 x3:9 y3:14 z3:0 x4:1 y4:14 z4:0
 Select faces last
 Cairo Tiling
 
-Mesh4 m:7 tes:0 lyr:0 x1:17 y1:12 z1:0 x2:25 y2:12 z2:0 x3:25 y3:20 z3:0 x4:17 y4:20 z4:0
+Mesh4 m:7 tes:0 lyr:0 x1:11 y1:6 z1:0 x2:19 y2:6 z2:0 x3:19 y3:14 z3:0 x4:11 y4:14 z4:0
 Select faces last
 Equilateral Tiling
 
-Mesh4 m:7 tes:0 lyr:0 x1:-25 y1:-4 z1:0 x2:-17 y2:-4 z2:0 x3:-17 y3:4 z3:0 x4:-25 y4:4 z4:0
+Mesh4 m:7 tes:0 lyr:0 x1:-19 y1:-4 z1:0 x2:-11 y2:-4 z2:0 x3:-11 y3:4 z3:0 x4:-19 y4:4 z4:0
 Select faces last
 Rhombille Tiling
 
-Mesh4 m:7 tes:0 lyr:0 x1:-11 y1:-4 z1:0 x2:-3 y2:-4 z2:0 x3:-3 y3:4 z3:0 x4:-11 y4:4 z4:0
+Mesh4 m:7 tes:0 lyr:0 x1:-9 y1:-4 z1:0 x2:-1 y2:-4 z2:0 x3:-1 y3:4 z3:0 x4:-9 y4:4 z4:0
 Select faces last
 Rhombitrihexagon Tiling
 
-Mesh4 m:7 tes:0 lyr:0 x1:3 y1:-4 z1:0 x2:11 y2:-4 z2:0 x3:11 y3:4 z3:0 x4:3 y4:4 z4:0
+Mesh4 m:7 tes:0 lyr:0 x1:1 y1:-4 z1:0 x2:9 y2:-4 z2:0 x3:9 y3:4 z3:0 x4:1 y4:4 z4:0
 Select faces last
 Truncated Hexagon Tiling
 
-Mesh4 m:7 tes:0 lyr:0 x1:17 y1:-4 z1:0 x2:25 y2:-4 z2:0 x3:25 y3:4 z3:0 x4:17 y4:4 z4:0
+Mesh4 m:7 tes:0 lyr:0 x1:11 y1:-4 z1:0 x2:19 y2:-4 z2:0 x3:19 y3:4 z3:0 x4:11 y4:4 z4:0
 Select faces last
 Trihexagon Tiling
 
-Mesh4 m:7 tes:0 lyr:0 x1:-25 y1:-20 z1:0 x2:-17 y2:-20 z2:0 x3:-17 y3:-12 z3:0 x4:-25 y4:-12 z4:0
+Mesh4 m:7 tes:0 lyr:0 x1:-19 y1:-14 z1:0 x2:-11 y2:-14 z2:0 x3:-11 y3:-6 z3:0 x4:-19 y4:-6 z4:0
 Select faces last
 Truncated Square Tiling
 
-Mesh4 m:7 tes:0 lyr:0 x1:-11 y1:-20 z1:0 x2:-3 y2:-20 z2:0 x3:-3 y3:-12 z3:0 x4:-11 y4:-12 z4:0
+Mesh4 m:7 tes:0 lyr:0 x1:-9 y1:-14 z1:0 x2:-1 y2:-14 z2:0 x3:-1 y3:-6 z3:0 x4:-9 y4:-6 z4:0
 Select faces last
 Truncated Trihexagon Tiling
 
-Mesh4 m:7 tes:0 lyr:0 x1:3 y1:-20 z1:0 x2:11 y2:-20 z2:0 x3:11 y3:-12 z3:0 x4:3 y4:-12 z4:0
+Mesh4 m:7 tes:0 lyr:0 x1:1 y1:-14 z1:0 x2:9 y2:-14 z2:0 x3:9 y3:-6 z3:0 x4:1 y4:-6 z4:0
 Select faces last
 Snub Square Tiling
 
 # left untiled on purpose - one big flat face, for contrast against the
 # eleven tiled ones above
-Mesh4 m:7 tes:0 lyr:0 x1:17 y1:-20 z1:0 x2:25 y2:-20 z2:0 x3:25 y3:-12 z3:0 x4:17 y4:-12 z4:0
+Mesh4 m:7 tes:0 lyr:0 x1:11 y1:-14 z1:0 x2:19 y2:-14 z2:0 x3:19 y3:-6 z3:0 x4:11 y4:-6 z4:0
 
 Select nothing
 
@@ -187,7 +190,7 @@ ENLARGE3D
 #     camera, and "Next Camera" applies all of it (position, rotation,
 #     zoom) in one step.
 #   - px=0, py=0 centers the eye exactly over this grid's own bounding-
-#     box center (it spans x:-25..25, y:-20..20 - see the Mesh4 calls
+#     box center (it spans x:-19..19, y:-14..14 - see the Mesh4 calls
 #     above - center (0,0), same as world origin) - transform_3DViewport()
 #     computes cameraX = 0 - positionX, cameraY = 0 + positionY (both
 #     before rx/rz are applied, which are 0 here anyway), so px=py=0
@@ -203,16 +206,16 @@ ENLARGE3D
 #     tan(30 deg) is a fixed constant (referenceScale is a flat 100,
 #     viewport3D.pde's own field declaration - not screen-size-
 #     dependent) - so pz = C - H solves for whatever eye height H above
-#     the z=0 grid plane we actually want. For a half-extent of 25 (x)
-#     by 20 (y) at FOV 60 deg on a 1920x1080 (16:9) frame, with the same
+#     the z=0 grid plane we actually want. For a half-extent of 19 (x)
+#     by 14 (y) at FOV 60 deg on a 1920x1080 (16:9) frame, with the same
 #     10% breathing-room margin WIN3D.FIT_SELECTION_MARGIN itself uses
 #     (so every tile stays inside the frame, not flush against its
 #     edge): the y half-extent is the binding one on this wide a frame
-#     (height = H*tan(30 deg) must clear 20*1.1 = 22, vs. width only
-#     needing to clear 25*1.1 = 27.5 out of a much larger available
-#     39.1), giving H = 22 / tan(30 deg) = ~38.105 and pz = C - H =
-#     86.603 - 38.105 = ~48.497.
-Camera px:0 py:0 pz:48.497423 rx:0 ry:0 rz:0 a:60 t:1
+#     (height = H*tan(30 deg) must clear 14*1.1 = 15.4, vs. width only
+#     needing to clear 19*1.1 = 20.9 out of a much larger available
+#     27.38), giving H = 15.4 / tan(30 deg) = ~26.674 and pz = C - H =
+#     86.603 - 26.674 = ~59.929.
+Camera px:0 py:0 pz:59.928958 rx:0 ry:0 rz:0 a:60 t:1
 Next Camera
 
 Shade.Area
