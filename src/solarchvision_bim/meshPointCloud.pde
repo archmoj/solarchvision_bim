@@ -1,78 +1,58 @@
 // Minimal, dependency-free 2.5D Delaunay triangulation of a point
 // cloud - the SECOND of the two "mesh the points into a surface"
 // algorithms this app has, alongside meshPointCloudGrid.pde's own
-// meshPointCloud_gridXY() (the default, faster one - see that file's
-// own header comment for why a second algorithm exists at all, and
-// exactly what trading this one for it gives up). A caller picks
-// between them - see e.g. importLas.pde's own lasMeshPointCloud() -
+// meshPointCloud_gridXY() (the default, faster one). A caller picks
+// between them (see e.g. importLas.pde's own lasMeshPointCloud())
 // specifically BECAUSE this one still triangulates with literally every
-// point, rather than one representative per grid cell: slower (see this
-// file's own "Performance" comment), but the exact Delaunay
-// triangulation of the real input, not an approximation of it.
-// Kept in its own file, and deliberately ignorant of allPoints/allFaces/
-// current_Material/... (everything app-specific) so any future point-
-// cloud format (E57, XYZ/PTS, PCD, ...) can reuse this exact algorithm
-// unchanged - the same way importGlb.pde's own binReadU32LE()/
-// binReadFloatLE()/binReadDoubleLE() already get reused by importStl.
-// pde/importLas.pde for plain byte-reading rather than each format
-// duplicating its own copy.
+// point, rather than one representative per grid cell: slower (see
+// "Performance" below), but the exact Delaunay triangulation of the
+// real input, not an approximation of it. Kept in its own file,
+// deliberately ignorant of allPoints/allFaces/current_Material/...
+// (everything app-specific) so any future point-cloud format (E57,
+// XYZ/PTS, PCD, ...) can reuse this exact algorithm unchanged.
 //
 // "2.5D" - this triangulates the point cloud's own (x, y) positions only
 // (a classic 2D Delaunay triangulation, via the standard Bowyer-Watson
 // incremental algorithm), then lets each resulting triangle simply keep
-// whichever z each of its own 3 corners already had. Correct, and the
-// standard approach, for a heightfield-like cloud - one z per (x, y),
-// the overwhelmingly common shape for aerial/terrain LiDAR (which is
-// exactly the kind of point cloud a LAS file - this app's only point-
-// cloud import format so far - typically holds) - but NOT a general
-// arbitrary-surface reconstruction: a cloud with any overhang (two
-// different z values genuinely at the same (x, y), e.g. a scan of a
-// building facade or the underside of a bridge) will still triangulate
-// without error, but the result won't be a meaningful surface at the
-// overhanging part. A true arbitrary-surface technique (e.g. Poisson
-// surface reconstruction, or ball-pivoting) would need per-point normals
-// this version never computes, and is real extra work on top of this -
-// left for a future version if a non-heightfield use case actually
-// comes up.
+// whichever z each of its own 3 corners already had. Correct for a
+// heightfield-like cloud (one z per (x, y), the overwhelmingly common
+// shape for aerial/terrain LiDAR) but NOT a general arbitrary-surface
+// reconstruction: a cloud with any overhang (two different z values
+// genuinely at the same (x, y), e.g. a building facade or bridge
+// underside) still triangulates without error, but the result won't be
+// a meaningful surface at the overhanging part. A true arbitrary-
+// surface technique (Poisson reconstruction, ball-pivoting) would need
+// per-point normals this version never computes - left for a future
+// version if a non-heightfield use case comes up.
 //
 // Performance: this is the textbook incremental Bowyer-Watson algorithm
 // with NO spatial index (a k-d tree/grid) behind the "which triangles
 // does this new point's circumcircle contain" search in
 // meshInsertPoint() below - every triangle currently in the
-// triangulation is re-tested against every new point, so this still
-// degrades well before a true large-scale point cloud's own size (this
-// is the real, remaining O(n^2)-ish cost - fixing it means adding real
-// triangle adjacency and walking from a recently-touched triangle
-// instead of scanning all of them, a bigger change left for later).
-// What meshInsertPoint() does once it HAS found those bad triangles is
-// no longer part of that cost, though: both removing them from
-// triangles and finding the resulting hole's own boundary edges are
-// now each a single O(T)/O(E) pass (a HashMap keyed by each edge's own
-// canonical (min, max) vertex-index pair for the boundary search, and
-// an Iterator.remove() single pass for the removal) - earlier versions
-// of this file did both in ways that, while never changing the actual
-// RESULT, cost meaningfully more than they needed to on top of the
-// O(n^2) scan above (ArrayList.removeAll() checking every remaining
-// triangle's own membership in the just-found bad list, and an edge-by-
-// edge O(E^2) pairwise comparison for the boundary search).
-// meshSpatialSortOrder() (below) softens that remaining O(n^2)-ish cost
-// a bit further, without actually fixing its own shape: it chooses a
-// spatially-coherent order to insert the n real points in (instead of
-// just the caller's own array order), which - for real-world point
-// clouds, rarely already spatially coherent on their own - meaningfully
-// cuts how many triangles that circumcircle scan ends up touching per
-// point, on average, even though it doesn't change what the scan itself
-// costs per triangle it does touch. See that function's own comment for
-// why insertion order matters at all, given the final triangulation
-// RESULT never depends on it.
+// triangulation is re-tested against every new point, so this degrades
+// well before a true large-scale point cloud's own size (the real,
+// remaining O(n^2)-ish cost; fixing it means adding real triangle
+// adjacency and walking from a recently-touched triangle, a bigger
+// change left for later). Once meshInsertPoint() HAS found the bad
+// triangles, removing them and finding the hole's own boundary edges
+// are each a single O(T)/O(E) pass (a HashMap keyed by each edge's own
+// canonical (min, max) vertex-index pair, and an Iterator.remove()
+// single pass), cheaper than earlier versions of this file which did
+// both in asymptotically worse ways without changing the result
+// (ArrayList.removeAll()'s own O(T x badTriangles.size()) cost, an
+// edge-by-edge O(E^2) pairwise boundary search). meshSpatialSortOrder()
+// below softens the remaining O(n^2)-ish cost further without fixing
+// its shape: choosing a spatially-coherent insertion order (real-world
+// point clouds are rarely already coherent on their own) cuts how many
+// triangles the circumcircle scan touches per point, on average, even
+// though the final triangulation RESULT never depends on insertion
+// order.
 //
-// MESH_POINT_CLOUD_DELAUNAY_MAX_POINTS (below) is a deliberate, honest cap on
-// top of all of this - see its own comment for why, and for what a
-// caller sees once it's hit. meshPointCloud_delaunayXY()'s own optional
-// MeshPointCloudProgressListener parameter (also below) exists
-// specifically so a caller's UI can show real progress through however
-// long this actually takes, rather than looking indistinguishable from
-// a genuine hang for that whole stretch.
+// MESH_POINT_CLOUD_DELAUNAY_MAX_POINTS (below) is a deliberate, honest
+// cap given all of this. meshPointCloud_delaunayXY()'s own optional
+// MeshPointCloudProgressListener parameter exists so a caller's UI can
+// show real progress through however long this takes, rather than
+// looking indistinguishable from a hang.
 
 // A cloud larger than this is skipped entirely (not triangulated at
 // all - a caller falls back to importing loose points only, see e.g.
@@ -88,81 +68,61 @@ final int MESH_POINT_CLOUD_DELAUNAY_MAX_POINTS = 50000;
 // Lets a caller of meshPointCloud_delaunayXY() (below) OR
 // meshPointCloud_gridXY() (meshPointCloudGrid.pde - defined here, not
 // there, since both algorithms share this one interface) show real
-// progress through a run that - see each file's own "Performance"/
-// header comment - can take a genuinely long time, rather than the
-// caller's own UI looking stuck for that whole stretch with nothing to
-// tell a person watching it apart from an actual hang. Deliberately
-// just this one callback, with no reference to console printing,
-// ProgressWindow, or anything else app-specific - same "ignorant of
-// everything app-specific" reasoning as this file's own header comment
-// gives for not touching allPoints/allFaces/current_Material/... -  a
-// caller (e.g. importLas.pde's own LasMeshProgressReporter) decides
-// entirely for itself how (or whether) to actually show this.
+// progress through a run that can take a genuinely long time.
+// Deliberately just this one callback, with no reference to console
+// printing, ProgressWindow, or anything else app-specific - a caller
+// (e.g. importLas.pde's own LasMeshProgressReporter) decides entirely
+// for itself how (or whether) to show this.
 interface MeshPointCloudProgressListener {
   // Called periodically while an algorithm processes the n real points
   // it was given - roughly, though not necessarily exactly, once per
   // point: meshPointCloud_delaunayXY() calls this once per point
   // actually inserted into its own triangulation, while meshPointCloud_
-  // gridXY() calls it once per point binned onto its own grid (a
-  // different operation, since that algorithm only ever keeps ONE
-  // representative point per grid cell - see that function's own
-  // comment) - never for the 3 super-triangle points Delaunay's own
-  // algorithm uses internally, and never at all for a call that returns
-  // before starting (too few points, or over whichever algorithm's own
-  // point cap - both already have their own, separate "nothing to
-  // report progress on" meaning, so a caller never sees e.g.
-  // onPointInserted(0, 0)). pointsInserted counts up from 1 to
-  // totalPoints (== xs.length/ys.length, the same n the algorithm was
-  // called with).
+  // gridXY() calls it once per point binned onto its own grid (that
+  // algorithm only ever keeps ONE representative point per grid cell) -
+  // never for the 3 super-triangle points Delaunay uses internally, and
+  // never at all for a call that returns before starting (too few
+  // points, or over an algorithm's own point cap). pointsInserted
+  // counts up from 1 to totalPoints (== xs.length/ys.length).
   void onPointInserted (int pointsInserted, int totalPoints);
 
-  // Checked by every algorithm right after each onPointInserted() call,
-  // so meshing can stop early the same way the point-reading loop in
-  // import_objects_LAS() does - see LasMeshProgressReporter's own
-  // comment (importLas.pde) for the one real implementation. Defaults to
-  // false (never aborted) so this stays source-compatible with any
-  // other MeshPointCloudProgressListener that doesn't care about
-  // aborting at all.
+  // Checked right after each onPointInserted() call, so meshing can stop
+  // early the same way the point-reading loop in import_objects_LAS()
+  // does - see LasMeshProgressReporter's own comment (importLas.pde) for
+  // the one real implementation. Defaults to false (never aborted).
   default boolean isAborted () { return false; }
 }
 
 // One triangle, mid-construction, as 3 indices into whatever point
 // array meshPointCloud_delaunayXY() was called with - the super-
 // triangle's own 3 extra points (appended after the caller's own n real
-// points, at indices n/n+1/n+2 - see meshPointCloud_delaunayXY()'s own
-// px/py) are included like any other index while triangulating, and
-// only filtered back out right before that function returns.
+// points, at indices n/n+1/n+2) are included like any other index while
+// triangulating, and only filtered back out right before that function
+// returns.
 class MeshTriangle {
   int a, b, c;
   // Circumcircle of (a, b, c), cached once at construction time
   // (meshMakeTriangle(), below) - meshInsertPoint() re-tests EVERY
   // triangle currently in the triangulation against each new point, so
-  // computing each one's own circumcircle only once (not once per point
-  // later tested against it) matters.
+  // computing each one's own circumcircle only once matters.
   float cx, cy, cRadiusSquared;
 }
 
 // Builds a 2D Delaunay triangulation of the points (xs[i], ys[i]) for
 // i in 0..xs.length-1 (xs/ys must be the same length), by the standard
-// Bowyer-Watson incremental algorithm - see this file's own header
-// comment for what "2.5D" means for a caller using the result as a
-// surface, and for MESH_POINT_CLOUD_DELAUNAY_MAX_POINTS's own cap.
+// Bowyer-Watson incremental algorithm.
 //
 // Returns each triangle as one int[3] of indices into the SAME xs/ys
 // arrays passed in (0-based, in the caller's own order) - never indices
-// into allPoints or anything else app-specific, so a caller (e.g.
-// lasMeshPointCloud(), importLas.pde) maps each one through its own
-// point-index table itself. Returns an empty list (never null) for
-// fewer than 3 points, a length mismatch between xs/ys, or a point
-// count over MESH_POINT_CLOUD_DELAUNAY_MAX_POINTS (see that constant's own
-// comment) - every one of those is "nothing to triangulate" rather than
-// an error, since a caller treating "no triangles" as "fall back to
-// loose points" is exactly the sensible, non-fatal response to all of
-// them alike.
+// into allPoints or anything else app-specific. Returns an empty list
+// (never null) for fewer than 3 points, a length mismatch between
+// xs/ys, or a point count over MESH_POINT_CLOUD_DELAUNAY_MAX_POINTS -
+// every one of those is "nothing to triangulate" rather than an error,
+// since treating "no triangles" as "fall back to loose points" is
+// sensible for all of them alike.
 //
 // progress (nullable - pass null for no progress reporting at all) gets
-// one onPointInserted() call per real point inserted - see MeshPoint
-// CloudProgressListener's own comment above for exactly when/how often.
+// one onPointInserted() call per real point inserted.
 ArrayList<int[]> meshPointCloud_delaunayXY (float[] xs, float[] ys, MeshPointCloudProgressListener progress) {
 
   ArrayList<int[]> result = new ArrayList<int[]>();
@@ -181,8 +141,7 @@ ArrayList<int[]> meshPointCloud_delaunayXY (float[] xs, float[] ys, MeshPointClo
   // always be inserted into a triangulation that already has at least
   // one triangle to start from. Any triangle still touching one of
   // these 3 extra points is scaffolding, not part of the real points'
-  // own triangulation - filtered back out in this function's own tail,
-  // below.
+  // own triangulation - filtered back out below.
   float minX = xs[0], maxX = xs[0], minY = ys[0], maxY = ys[0];
   for (int i = 1; i < n; i++) {
     if (xs[i] < minX) minX = xs[i];
@@ -211,17 +170,13 @@ ArrayList<int[]> meshPointCloud_delaunayXY (float[] xs, float[] ys, MeshPointClo
   ArrayList<MeshTriangle> triangles = new ArrayList<MeshTriangle>();
   triangles.add(meshMakeTriangle(px, py, n, n + 1, n + 2));
 
-  // See meshSpatialSortOrder()'s own comment for why insertion order -
-  // despite never changing the final RESULT - is still worth choosing
-  // deliberately rather than just going 0, 1, 2, ... n-1 (a LAS file's
-  // own scan-line order, for the one caller this currently has).
   int[] insertOrder = meshSpatialSortOrder(xs, ys, n, minX, maxX, minY, maxY);
 
   for (int oi = 0; oi < n; oi++) {
     meshInsertPoint(triangles, px, py, insertOrder[oi]);
     if (progress != null) {
       progress.onPointInserted(oi + 1, n);
-      if (progress.isAborted()) break; // partial mesh is fine - see MeshPointCloudProgressListener's own comment
+      if (progress.isAborted()) break; // partial mesh is fine
     }
   }
 
@@ -235,32 +190,23 @@ ArrayList<int[]> meshPointCloud_delaunayXY (float[] xs, float[] ys, MeshPointClo
 }
 
 // Computes a spatially-coherent visiting order for inserting the n real
-// points (xs[0..n-1], ys[0..n-1]) into the Bowyer-Watson triangulation
-// above, instead of just 0, 1, 2, ... n-1 (a LAS file's own scan-line
-// order, for the one caller this currently has) - Delaunay
-// triangulation's own RESULT doesn't depend on insertion order at all
-// (the same final set of triangles comes out regardless, barring tie-
-// breaking on genuinely degenerate input), but how much work meshInsert
-// Point()'s own un-accelerated circumcircle scan has to do along the
-// way does: that scan still tests every triangle CURRENTLY in the
-// triangulation (see this file's own header comment, "Performance," for
-// why), and consecutive insertions build up more triangles near each
-// other - and so touch fewer of them per new point, on average - when
-// consecutive POINTS are near each other in space, rather than
-// scattered across the whole cloud the way file order usually is. This
-// doesn't fix that scan's own O(n^2)-ish shape (a real spatial index,
-// not just a better insertion order, would be needed for that - see
-// this file's own header comment again), but meaningfully cuts how much
-// of it actually gets paid for real-world point clouds, which (unlike a
-// LAS file's own scan order) are rarely already spatially coherent.
+// points into the Bowyer-Watson triangulation above, instead of just
+// 0, 1, 2, ... n-1 (a LAS file's own scan-line order) - Delaunay's own
+// RESULT doesn't depend on insertion order at all, but how much work
+// meshInsertPoint()'s own un-accelerated circumcircle scan does along
+// the way does: consecutive insertions build up more triangles near
+// each other - and so touch fewer of them per new point, on average -
+// when consecutive POINTS are near each other in space. This doesn't
+// fix the scan's own O(n^2)-ish shape (a real spatial index would be
+// needed for that), but meaningfully cuts how much of it gets paid for
+// real-world point clouds.
 //
 // A plain grid, visited in "boustrophedon" (row by row, alternating
-// left-to-right/right-to-left each row, the way an ox plows a field)
-// order: simple to get right, and good enough for this - a true space-
-// filling curve (e.g. Hilbert) packs slightly better at the row-to-row
-// seam, but isn't worth the real extra complexity (bit-interleaving a
-// 2D index) for what would still only be a constant-factor improvement
-// on top of this.
+// left-to-right/right-to-left each row) order: simple to get right, and
+// good enough for this - a true space-filling curve (e.g. Hilbert)
+// packs slightly better at the row-to-row seam, but isn't worth the
+// real extra complexity for what would still only be a constant-factor
+// improvement.
 int[] meshSpatialSortOrder (float[] xs, float[] ys, int n, float minX, float maxX, float minY, float maxY) {
 
   // Roughly 1 point per cell on average - a coarser grid (fewer, bigger
@@ -319,13 +265,12 @@ int[] meshSpatialSortOrder (float[] xs, float[] ys, int n, float minX, float max
 // both get removed, so only the hole's real outer boundary survives the
 // "toggle" step meshToggleEdge() does, below).
 //
-// The circumcircle scan just below (which triangle in triangles is
-// "bad") is still the one real O(n^2)-ish cost here - see this file's
-// own header comment ("Performance") for why, and for what fixing that
-// would actually take. Everything AFTER that - removing the bad
-// triangles via Iterator.remove() and finding the hole's own boundary
-// via meshToggleEdge() - is a single O(T)/O(E) pass each, regardless
-// of how that scan was done.
+// The circumcircle scan just below is still the one real O(n^2)-ish
+// cost here (see this file's own header comment, "Performance").
+// Everything AFTER that - removing the bad triangles via
+// Iterator.remove() and finding the hole's own boundary via
+// meshToggleEdge() - is a single O(T)/O(E) pass each, regardless of how
+// that scan was done.
 void meshInsertPoint (ArrayList<MeshTriangle> triangles, float[] px, float[] py, int p) {
 
   // Finds AND removes every bad triangle in the same single pass, via
@@ -333,7 +278,7 @@ void meshInsertPoint (ArrayList<MeshTriangle> triangles, float[] px, float[] py,
   // whose own "is this element in the list I was given" check costs a
   // full scan of ITS OWN argument per element of triangles, turning one
   // O(T) removal into an O(T x badTriangles.size()) one for no reason
-  // the result needs (see this file's own header comment).
+  // the result needs.
   ArrayList<MeshTriangle> badTriangles = new ArrayList<MeshTriangle>();
   java.util.Iterator<MeshTriangle> it = triangles.iterator();
   while (it.hasNext()) {
@@ -369,11 +314,11 @@ void meshInsertPoint (ArrayList<MeshTriangle> triangles, float[] px, float[] py,
 
 // One direction-agnostic edge key, packing its own 2 (always
 // non-negative, well under 32 bits even at this file's own
-// MESH_POINT_CLOUD_DELAUNAY_MAX_POINTS cap) vertex indices into a single long -
-// (a, b) and (b, a) are the same shared edge between two adjacent
-// triangles, which always store it with opposite winding from each
-// other, so this always orders them (min index first) before packing,
-// specifically so both directions hash identically.
+// MESH_POINT_CLOUD_DELAUNAY_MAX_POINTS cap) vertex indices into a single
+// long - (a, b) and (b, a) are the same shared edge between two
+// adjacent triangles, which always store it with opposite winding from
+// each other, so this always orders them (min index first) before
+// packing, specifically so both directions hash identically.
 long meshEdgeKey (int a, int b) {
   int lo = min(a, b), hi = max(a, b);
   return (((long) lo) << 32) | (hi & 0xFFFFFFFFL);
@@ -396,9 +341,8 @@ void meshToggleEdge (HashMap<Long, int[]> boundaryEdges, int a, int b) {
 }
 
 // Builds one MeshTriangle from 3 point indices, computing and caching
-// its own circumcircle right away (see MeshTriangle's own comment for
-// why) via the standard closed-form circumcenter formula from each
-// point's own (x, y).
+// its own circumcircle right away via the standard closed-form
+// circumcenter formula from each point's own (x, y).
 MeshTriangle meshMakeTriangle (float[] px, float[] py, int a, int b, int c) {
   MeshTriangle t = new MeshTriangle();
   t.a = a; t.b = b; t.c = c;
