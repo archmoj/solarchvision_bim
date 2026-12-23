@@ -11,19 +11,16 @@ class Moon3D {
   // funcs.MoonPosition()'s positionAngleOfAxis as a roll of the
   // already-correct, already-tested texture-lock Rright/Rup pair (see
   // computeFrame()'s own comment on the roll itself). Position angle is
-  // conventionally measured from true north through EAST, but this file's
-  // own Rright is built as (pole x F) with F defined as "direction from
-  // the sphere toward the station" (buildRightUp's own comment) - i.e.
-  // the OPPOSITE sense from the usual observer-to-body line of sight the
-  // East convention assumes - so Rright points WEST here, not EAST, which
-  // flips this sign relative to a naive reading of the formula. Nothing
-  // in this codebase's existing automated tests pins that down (the one
-  // pole-direction regression test, below, only ever checked north/south,
-  // never east/west handedness) - -1 was this file's own best derived
-  // guess, and has since been confirmed correct by hand against a real
+  // conventionally measured from true north through EAST, but this
+  // file's own Rright is built as (pole x F) with F defined as
+  // "direction from the sphere toward the station" (buildRightUp's own
+  // comment) - i.e. the OPPOSITE sense from the usual observer-to-body
+  // line of sight the East convention assumes - so Rright points WEST
+  // here, not EAST, which flips this sign relative to a naive reading of
+  // the formula. -1 has been confirmed correct by hand against a real
   // dated reference (the roll direction on screen matches reality at the
-  // checked date). Flip to +1 here only if a later real comparison
-  // (e.g. against NASA's "Dial-a-Moon" for a specific date/time, or JPL
+  // checked date). Flip to +1 here only if a later real comparison (e.g.
+  // against NASA's "Dial-a-Moon" for a specific date/time, or JPL
   // Horizons' NP.ang for the Moon) ever shows it backwards again.
   final static float MOON_AXIS_ROLL_SIGN = -1;
 
@@ -143,14 +140,10 @@ class Moon3D {
                          // any bake - ensureTextureBrightened() (below)
                          // restores this.Map's pixels from this pristine
                          // copy immediately before every call to
-                         // brightenTexture(), which itself still reads/
-                         // writes img.pixels directly and is otherwise
-                         // unchanged (and still independently unit-tested
-                         // that way - see Moon3DTest.java's own brighten-
-                         // Texture() tests), so re-baking (needed whenever
-                         // Sky3D.skyIsBlack() changes) can never compound
-                         // brightenLevel or a stale sky tint on top of a
-                         // previous bake's own output.
+                         // brightenTexture(), so re-baking (needed
+                         // whenever Sky3D.skyIsBlack() changes) can never
+                         // compound brightenLevel or a stale sky tint on
+                         // top of a previous bake's own output.
 
   Boolean textureBrightenedForSkyIsBlack = null; // null = never baked yet;
                                                   // otherwise the Sky3D.
@@ -160,54 +153,35 @@ class Moon3D {
                                                   // for - see
                                                   // ensureTextureBrightened().
 
-  // brightenTexture()'s own "right after loading" bake (its own comment)
-  // used to run straight out of load_images() - called from setup(),
-  // before ANY command/script line (including a project's own saved
-  // Hour/Day/Year, or a command/test/*.svs script's "Hour 13") has had a
-  // chance to run. Its mixWithSkyColor branch reads halfSkyColor() ->
-  // Sky3D.currentFlatColor() -> Sky3D.skyIsBlack(), which is itself a
-  // live function of STATION/SHADE_DATE_ANGLE/SHADE_HOUR_ANGLE AND (since
-  // "moon space black sky") the camera's own current position - at
-  // setup() time (or at the very first frame, before the camera's real
-  // position has settled) those could easily be wrong for what the scene
-  // actually ends up being shown at, so a bake taken right then could
-  // permanently lock in the wrong sky-color contribution.
-  // This went unnoticed for SHADE_HOUR_ANGLE as long as its own bare-
-  // construction default was a fixed, always-daytime 10 - close enough to
-  // most scenes' own real hour that a stale bake was never visibly wrong
-  // (see e.g. command/test/solids.svs's own baseline - "the moon's cache
-  // bug during initialization"). The SAME class of bug resurfaced for the
-  // camera: this bake used to be a true ONE-TIME thing (a plain boolean
-  // guard), so if it happened to fire while Sky3D.skyIsBlack() read true
-  // only transiently (e.g. the camera's starting position before a
+  // brightenTexture()'s own "right after loading" bake used to run
+  // straight out of load_images(), called from setup() before ANY
+  // command/script line (including a project's own saved Hour/Day/Year)
+  // has had a chance to run. Its mixWithSkyColor branch reads
+  // halfSkyColor() -> Sky3D.currentFlatColor() -> Sky3D.skyIsBlack(),
+  // which is itself a live function of STATION/SHADE_DATE_ANGLE/
+  // SHADE_HOUR_ANGLE AND (since "moon space black sky") the camera's own
+  // current position - at setup() time those could easily be wrong for
+  // what the scene actually ends up being shown at, so a bake taken
+  // right then could permanently lock in the wrong sky-color
+  // contribution: if it happened to fire while Sky3D.skyIsBlack() read
+  // true only transiently (e.g. the camera's starting position before a
   // project's own saved view settles in), the texture's own sky-tint
   // contribution got stuck at "black" for the rest of the session even
-  // once the camera and sky were correctly back in daylight - the
-  // already-live per-vertex tint (tintColorForGray()/vertexColor(), which
-  // IS recomputed on every win3DCache rebuild) kept tracking the real sky
-  // fine, so the Moon read as merely dimmer/grayer than it should, not
-  // outright night-black.
-  // Fixed the same way as before for the timing (still only baked inside
-  // build_win3DCache(), so SHADE_HOUR_ANGLE/SHADE_DATE_ANGLE/camera are
-  // always this frame's real, settled values - see draw()'s own frame-
-  // ordering) AND by making the guard track Sky3D.skyIsBlack() itself,
-  // not just "has this run once ever" - so a later flip (sky going from
-  // black to lit or back) re-bakes to match, exactly the same cadence
-  // win3DCache_isValid() already uses (it already keys off
-  // Sky3D.skyIsBlack() too - see win3DCache_isValid()'s own comment),
-  // rather than only ever matching whichever value happened to be true
-  // the very first time this ran.
+  // once the camera and sky were correctly back in daylight.
+  // Fixed by only baking inside build_win3DCache() (so SHADE_HOUR_ANGLE/
+  // SHADE_DATE_ANGLE/camera are always this frame's real, settled values)
+  // AND by making the guard track Sky3D.skyIsBlack() itself, not just
+  // "has this run once ever" - so a later flip (sky going from black to
+  // lit or back) re-bakes to match, exactly the same cadence
+  // win3DCache_isValid() already uses.
   void ensureTextureBrightened () {
     boolean skyIsBlack = Sky3D.skyIsBlack();
     if (this.textureBrightenedForSkyIsBlack != null && this.textureBrightenedForSkyIsBlack == skyIsBlack) return;
     this.textureBrightenedForSkyIsBlack = skyIsBlack;
     // Restore this.Map's own pixels to their pristine, just-loaded state
-    // (originalPixels' own comment) before baking - brightenTexture()
-    // below reads straight out of img.pixels and writes back into it, so
-    // without this a re-bake (needed whenever Sky3D.skyIsBlack() changes)
-    // would multiply brightenLevel and add another sky tint on top of
-    // the PREVIOUS bake's own output, instead of starting fresh from the
-    // real texture every time, same as the very first bake does.
+    // before baking - without this a re-bake would multiply brightenLevel
+    // and add another sky tint on top of the PREVIOUS bake's own output,
+    // instead of starting fresh from the real texture every time.
     this.Map.loadPixels();
     System.arraycopy(this.originalPixels, 0, this.Map.pixels, 0, this.originalPixels.length);
     this.Map.updatePixels();
@@ -301,14 +275,13 @@ class Moon3D {
   // Returns {rightX, rightY, rightZ, upX, upY, upZ}.
   float[] buildRightUp (float forwardX, float forwardY, float forwardZ, float stationLat) {
     // This is the NORTH celestial pole, not the south one - confirmed by
-    // hand against the real compiled app: dot this against funcs.
-    // SunPosition()'s own output at a genuinely high (northern) vs. low
-    // (southern) declination and the north one comes out positive here,
-    // the south one negative. (Earlier derivations in this file assumed
-    // the negated version - substituting Declination=90 into
-    // SunPosition()'s formula - was already north, which is what put the
-    // real Moon's north pole visibly at the bottom of its own texture:
-    // the "up" built from the south pole ends up pointing south.)
+    // hand against the real compiled app: dot this against
+    // funcs.SunPosition()'s own output at a genuinely high (northern) vs.
+    // low (southern) declination and the north one comes out positive
+    // here, the south one negative. (An earlier, negated derivation put
+    // the real Moon's north pole visibly at the bottom of its own
+    // texture: the "up" built from the south pole ends up pointing
+    // south.)
     float poleX = 0;
     float poleY = funcs.cos_ang(stationLat);
     float poleZ = funcs.sin_ang(stationLat);
@@ -485,20 +458,18 @@ class Moon3D {
   // Same shape as sun3D.pde's own sun-disc cache: draw() is WIN3D-only
   // already, so a straight build-once-and-replay. Position depends on
   // station-latitude, SHADE_HOUR_ANGLE, and SHADE_EPOCH_DAY (the Moon's
-  // own real-position input, see funcs.MoonPosition's own comment on why
-  // it's not SHADE_DATE_ANGLE); phase shading additionally depends on
-  // the Sun's own direction (via computeFrame()'s own SunPosition()
-  // call, which does use SHADE_DATE_ANGLE) plus the handful of toggles
-  // below. Both SHADE_DATE_ANGLE and SHADE_EPOCH_DAY need checking here
-  // even though sync_SHADE_DATE_ANGLE() always sets them together:
-  // dateAngleFromRealDate repeats its own last value once per
-  // solarchvisionMonthLength position (see its own comment) while
-  // SHADE_EPOCH_DAY keeps advancing underneath it, so SHADE_DATE_ANGLE
-  // alone would miss a real phase change on exactly those days.
-  // win3DCache_skyIsBlack is the one key below that DOES touch the
-  // camera (Sky3D.skyIsBlack() -> cameraIsOutsideAtmosphere() -> the
-  // live WIN3D.cameraPositionScaled() - sky3D.pde's own comment) - the
-  // brightness formula above (buildSubFace()) reads it, so a pure
+  // own real-position input, not SHADE_DATE_ANGLE); phase shading
+  // additionally depends on the Sun's own direction (via computeFrame()'s
+  // own SunPosition() call, which does use SHADE_DATE_ANGLE) plus the
+  // handful of toggles below. Both SHADE_DATE_ANGLE and SHADE_EPOCH_DAY
+  // need checking here even though sync_SHADE_DATE_ANGLE() always sets
+  // them together: dateAngleFromRealDate repeats its own last value once
+  // per solarchvisionMonthLength position while SHADE_EPOCH_DAY keeps
+  // advancing underneath it, so SHADE_DATE_ANGLE alone would miss a real
+  // phase change on exactly those days. win3DCache_skyIsBlack is the one
+  // key below that DOES touch the camera (Sky3D.skyIsBlack() ->
+  // cameraIsOutsideAtmosphere() -> the live WIN3D.cameraPositionScaled())
+  // - the brightness formula above (buildSubFace()) reads it, so a pure
   // dolly/zoom move across the atmosphere's own boundary has to
   // invalidate this cache too, not just an Hour/Day/Year change.
   PShape win3DCache = null;
@@ -658,25 +629,22 @@ class Moon3D {
   // the whole row without building any of its faces just to throw them
   // away. Only meaningful (and only ever called) when displayShadow is
   // on - a point's sunDot reduces to exactly sin(Alpha) for this grid,
-  // independent of Beta (see buildSubFace's own comment on why - its
-  // basis is literally built from S), so an entire row is either wholly
-  // dark or isn't. Alpha itself (not Alpha - lat_step) is this row's own
-  // least-dark edge - sin() is increasing on this range, so if even that
-  // edge is already at the floor, the rest of the row, being more
-  // negative still, certainly is too. Confirmed by hand against the real
-  // compiled app to make exactly the same skip/draw calls, row for row,
-  // as the old per-face, post-hoc brightness check did.
+  // independent of Beta (its basis is literally built from S), so an
+  // entire row is either wholly dark or isn't. Alpha itself (not Alpha -
+  // lat_step) is this row's own least-dark edge - sin() is increasing on
+  // this range, so if even that edge is already at the floor, the rest
+  // of the row, being more negative still, certainly is too.
   //
   // This checks the same RAW litAmount buildSubFace() starts from, before
-  // illuminateDaySide's own sqrt() boost (see its own comment) - that
-  // boost still maps 0 to 0, so it never turns a row this considers
-  // entirely dark into a visibly lit one. It could, in principle, turn a
-  // row with a tiny but nonzero raw litAmount (one this already judges
-  // "dark enough to skip") into one whose boosted brightness is a little
-  // more than imperceptible - confirmed by hand not to actually happen at
-  // this sphere's current lat_step: every discrete Alpha value here lands
-  // either exactly on the dark floor or comfortably past 1% litAmount,
-  // nothing in between. A much finer lat_step could someday change that.
+  // illuminateDaySide's own sqrt() boost - that boost still maps 0 to 0,
+  // so it never turns a row this considers entirely dark into a visibly
+  // lit one. It could, in principle, turn a row with a tiny but nonzero
+  // raw litAmount (one this already judges "dark enough to skip") into
+  // one whose boosted brightness is a little more than imperceptible -
+  // confirmed by hand not to actually happen at this sphere's current
+  // lat_step: every discrete Alpha value here lands either exactly on
+  // the dark floor or comfortably past 1% litAmount, nothing in between.
+  // A much finer lat_step could someday change that.
   boolean rowIsEntirelyDark (float Alpha) {
     float topLitAmount = constrain((funcs.sin_ang(Alpha) + TERMINATOR_SOFTNESS) / (2 * TERMINATOR_SOFTNESS), 0, 1);
     return topLitAmount <= 0.001;
