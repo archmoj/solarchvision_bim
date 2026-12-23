@@ -572,18 +572,13 @@ class SolarImpacts {
       // consistent with, not an exception to, how this specific function
       // already accepts that an exception part-way through leaves its own
       // cleanup undone.
+      //
       // Same console-bar/ProgressWindow shape as calculate_VertexSolar_
       // array()'s own (calculateVertexSolarArray.pde) and
-      // castShadowsCurrentSection()'s own (castShadowsCurrentSection.pde)
-      // - one printedProgress shared across this calculation's 3 separate
-      // phases below (day accumulation [0, 0.5], summary-palette pixels
-      // [0.5, 0.9], per-variation finishing [0.9, 1.0]), the same
-      // delta >= 1 throttle at each one, and the bar topped up to
-      // exactly 100 characters right before dispose() (below) the same
-      // way those two already do. Unlike the window (gated by
-      // showCalcImpactProgress/canShowProgressWindow()), the console bar
-      // itself only depends on control != USER_AUTO, matching every
-      // other console-bar/ProgressWindow pair in this codebase.
+      // castShadowsCurrentSection()'s own (castShadowsCurrentSection.pde):
+      // the console bar itself only depends on control != USER_AUTO,
+      // unlike the window, which is also gated by showCalcImpactProgress/
+      // canShowProgressWindow().
       float calcImpact_printedProgress = 0;
 
       ProgressWindow calcImpactProgressWindow = (showCalcImpactProgress && canShowProgressWindow()) ? new ProgressWindow("\nSkin Potential") : null;
