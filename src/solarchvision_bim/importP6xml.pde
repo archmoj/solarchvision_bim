@@ -1,9 +1,6 @@
 // Imports WBS/Activities/Relationships from a Primavera P6 "Project
 // Export XML" (commonly called PMXML) file into this app's own
-// WbsNodes/Activities/Links (wbsNodes.pde/activities.pde/links.pde) -
-// the A1 roadmap step from the architecture discussion ("Could we
-// import P6 XML? Is it free?"/"don't redistribute Oracle's XSD,
-// implement independently").
+// WbsNodes/Activities/Links (wbsNodes.pde/activities.pde/links.pde).
 //
 // INDEPENDENTLY IMPLEMENTED, NO ORACLE XSD INVOLVED: this reads the
 // file with Processing's own generic XML class (same as every other
@@ -210,10 +207,8 @@ class P6XmlImportResult {
 // Reads Filename as a PMXML file and creates WbsNodes/Activities/Links
 // records from it. The whole import is one Schedule-history undo step
 // (beginScheduleChange()/endScheduleChange() wraps all three passes
-// below), the same "one undo per user-visible action" convention
-// syncAllPhaseRatiosFromActivities() (scheduleShading.pde)/
-// autoPhaseRatioFaces_Selection() (modify3D.pde) already follow for
-// their own multi-record writes.
+// below), the same "one undo per user-visible action" convention other
+// multi-record writes in this app already follow.
 //
 // Appends to whatever WbsNodes/Activities/Links already exist, rather
 // than clearing them first - consistent with every other importer in
