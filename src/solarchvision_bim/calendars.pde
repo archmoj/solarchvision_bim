@@ -1,11 +1,10 @@
 // Calendars: named working-calendar definitions (a working-days-of-week
 // pattern plus a holiday/non-working exception list), the first of the
-// three "Calendars -> Critical Path -> Resource Overallocation" steps
-// settled in discussion before this was built. The eventual Critical
-// Path forward/backward pass (not built yet) is the one that actually
-// consumes isWorkingDay()/addWorkingDays()/workingDaysBetween() below,
-// stepping Early/Late dates through real working days instead of raw
-// calendar-day arithmetic.
+// three "Calendars -> Critical Path -> Resource Overallocation" steps.
+// The eventual Critical Path forward/backward pass (not built yet) is
+// the one that actually consumes isWorkingDay()/addWorkingDays()/
+// workingDaysBetween() below, stepping Early/Late dates through real
+// working days instead of raw calendar-day arithmetic.
 //
 // Same flat-array/CLASS_STAMP/to_XML/from_XML shape as WbsNodes
 // (wbsNodes.pde). Deliberately NOT given WbsNodes' later
@@ -16,8 +15,7 @@
 // need the same oldToNew remap purgeDeleted()/removeAt() already do
 // elsewhere, and nothing forces that choice yet.
 //
-// Global vs. per-Activity (the design question settled before this was
-// built): BOTH. allDefaultCalendarIndex (globalVariables.pde) names
+// Global vs. per-Activity: BOTH. allDefaultCalendarIndex (globalVariables.pde) names
 // the project's own default Calendar; each Activity may independently
 // override it via its own calendarIndex field (activities.pde), -1
 // meaning "use the project default" there. effectiveCalendarIndexForActivity()
