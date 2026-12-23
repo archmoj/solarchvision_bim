@@ -35,12 +35,10 @@ void place_WIN3D_hover (int xMouse, int yMouse) {
 // Deliberately still just a center-relative tracking, with no attempt at
 // a true camera-aware reprojection of the original 3D point through the
 // camera's own projection matrix (the 3D viewport has no userZoom/
-// userPanX/userPanY of its own the way STUDY does, so there's no simple
-// transform to invert the way studyHoverPointLocalFrac/
-// syncStudyHoverPointPositions(), hoverOnStudyImpact.pde, do) - good
-// enough for the common case (enlarging/restoring a preset layout, or
-// reopening on another screen), not a guarantee against every possible
-// camera change.
+// userPanX/userPanY of its own, so there's no simple transform to invert)
+// - good enough for the common case (enlarging/restoring a preset
+// layout, or reopening on another screen), not a guarantee against every
+// possible camera change.
 //
 // Populated by mouseClicked.pde's own WIN3D left-click handling (while
 // the solar-impact overlay is showing), right after the addHoverPoint()
@@ -83,24 +81,20 @@ float win3DScreenYFromOffsetFrac (float fracY) {
 // centered on the same spot in the viewport as its own cX/cY/dX/dY
 // change - called once per pass, by drawAllHovers() (hover.pde),
 // alongside syncWorldHoverPointPositions()/syncStudyHoverPointPositions(),
-// before anything in that pass gets resolved, for the exact same reason
-// those functions' own comments give (both this pass's own pin-position
-// resolution and its collision-avoidance "peek" need to see this pass's
-// already-up-to-date positions, not last frame's).
+// before anything in that pass gets resolved, so both pass 1's own
+// pin-position resolution and its collision-avoidance "peek" see this
+// pass's already-up-to-date positions, not last frame's.
 //
 // For each WIN3D-tracked row: re-derives its own screen position fresh
 // from win3DScreenXFromOffsetFrac()/win3DScreenYFromOffsetFrac() (which
 // already reflect this frame's own cX/cY/dX/dY) - if the recomputed
 // position now falls outside WIN3D's own current panel rect, the pin no
 // longer points at anything actually on screen, so it's dropped
-// (removeHoverPointAt(), hover.pde), the same off-view treatment
-// syncWorldHoverPointPositions()/syncStudyHoverPointPositions() give
-// their own pins. Otherwise, if the recomputed position has moved since
-// last frame, the row's own x/y (mutated in place) is updated to the new
-// position, AND, if this pin already has its own remembered box position
-// (hoverPointPreferredPosition, hover.pde), that's shifted by the exact
-// same delta - same reasoning as those two functions' own comments for
-// why.
+// (removeHoverPointAt(), hover.pde). Otherwise, if the recomputed position
+// has moved since last frame, the row's own x/y (mutated in place) is
+// updated to the new position, AND, if this pin already has its own
+// remembered box position (hoverPointPreferredPosition, hover.pde),
+// that's shifted by the exact same delta.
 void syncWin3DHoverPointPositions () {
   if (allHoverPoints == null) return;
   if (win3DHoverPointOffsetFrac.isEmpty()) return;

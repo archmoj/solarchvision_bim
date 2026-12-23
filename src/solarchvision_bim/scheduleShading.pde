@@ -2,14 +2,11 @@
 // model1Ds.pde/model2Ds.pde/solids.pde's own phaseRatio field,
 // SHADE.Face_PhaseRatio and friends) from a linked Activity, instead of
 // a person hand-setting phaseRatio per entity or via
-// autoPhaseRatioFaces_Selection()'s Z-based guess. Deliberately no new
-// rendering/color-scale code at all, since Phase Ratio shading already
-// exists, already has a UI (Properties panel/command bar - uiRollout.pde),
-// and already round-trips through project XML - only its *source of
-// truth*, for a linked entity, becomes the Activity it's linked to
-// (scheduleLinking.pde) rather than a value set by hand. An unlinked
-// entity's own phaseRatio is left exactly as it is; nothing here ever
-// touches one with no "activityId".
+// autoPhaseRatioFaces_Selection()'s Z-based guess. No new rendering/
+// color-scale code: only the *source of truth*, for a linked entity,
+// becomes the Activity it's linked to (scheduleLinking.pde) rather than
+// a value set by hand. An unlinked entity's own phaseRatio is left
+// exactly as it is; nothing here ever touches one with no "activityId".
 //
 // Two sources of truth, both below: the plain, static one
 // (syncPhaseRatioFromLinkedActivity()/syncAllPhaseRatiosFromActivities(),
@@ -17,30 +14,26 @@
 // Activities.completion), and the date-driven one
 // (syncPhaseRatioFromLinkedActivityAsOf()/syncAllPhaseRatiosFromActivitiesAsOf(),
 // reading Activities.completionFromAsOfDate() against a given date
-// instead) - the actual "driven by a simulated date" half of "4D
-// playback", built once this file's own original comment here flagged
-// it as a separate, later step. Both are view-only: neither ever writes
-// back to Activities.completion itself: that stays scheduleReschedule()'s
-// (scheduleMenuActions.pde) own, deliberate, explicit job.
+// instead) - the "driven by a simulated date" half of "4D playback".
+// Both are view-only: neither ever writes back to Activities.completion
+// itself: that stays scheduleReschedule()'s (scheduleMenuActions.pde)
+// own, deliberate, explicit job.
 //
 // Only the 5 categories that actually carry a phaseRatio field
-// (PHASE_RATIO_CATEGORIES, below - the same 5 as
-// MODIFY_SELECTED_GROUPABLE_CATEGORIES/extraParamsSelection.pde's own
-// list) can be synced directly this way. A "group" link is valid
-// (scheduleLinking.pde places no restriction on which category can
-// carry a link) and a group itself still has no phaseRatio of its own
-// to drive directly - syncPhaseRatioFromLinkedActivity()/
+// (PHASE_RATIO_CATEGORIES, below) can be synced directly this way. A
+// "group" link is valid (scheduleLinking.pde places no restriction on
+// which category can carry a link) and a group itself still has no
+// phaseRatio of its own to drive directly - syncPhaseRatioFromLinkedActivity()/
 // syncPhaseRatioFromLinkedActivityAsOf() below both still return false
 // for one, unchanged. What a Group link now does instead is CASCADE:
 // the two whole-scene sweeps (syncAllPhaseRatiosFromActivities()/
 // syncAllPhaseRatiosFromActivitiesAsOf(), both below) also walk every
 // Group's own member ranges (groups.pde's own Faces/Polylines/Solids/
-// Model1Ds/Model2Ds [start,stop] arrays - the same per-category range
-// groups.pde's own ungroupedIndicesForCategory() already walks) and
-// apply that Group's own linked Activity's value to every member found
-// there that ISN'T already synced by a more specific, direct per-entity
-// link of its own - see syncPhaseRatioSweep()'s own "touched" comment
-// below for exactly how that precedence is kept.
+// Model1Ds/Model2Ds [start,stop] arrays) and apply that Group's own
+// linked Activity's value to every member found there that ISN'T
+// already synced by a more specific, direct per-entity link of its own -
+// see syncPhaseRatioSweep()'s own "touched" comment below for exactly
+// how that precedence is kept.
 String[] PHASE_RATIO_CATEGORIES = { "face", "polyline", "model1d", "model2d", "solid" };
 
 boolean categoryHasPhaseRatio (String category) {
@@ -87,11 +80,9 @@ boolean syncPhaseRatioFromLinkedActivity (ExtraParamsSelectionTarget target) {
 
 // [start,stop] inclusive member range of a Group for one of
 // PHASE_RATIO_CATEGORIES' own 5 categories - a plain re-dispatch of
-// groups.pde's own per-category getStart_X()/getStop_X() pairs, same
-// dispatch idiom ungroupedIndicesForCategory() (groups.pde) already
-// uses internally. Never called for "group"/"camera"/"section"
-// themselves - this file's own syncGroupCascadeFor() below only ever
-// asks for one of the 5 phaseRatio-bearing categories.
+// groups.pde's own per-category getStart_X()/getStop_X() pairs. Never
+// called for "group"/"camera"/"section" themselves - syncGroupCascade()
+// below only ever asks for one of the 5 phaseRatio-bearing categories.
 int[] groupMemberRange (int groupIndex, String category) {
   if (category.equals("face")) return new int[]{ allGroups.getStart_Face(groupIndex), allGroups.getStop_Face(groupIndex) };
   if (category.equals("polyline")) return new int[]{ allGroups.getStart_Polyline(groupIndex), allGroups.getStop_Polyline(groupIndex) };
@@ -104,8 +95,7 @@ int[] groupMemberRange (int groupIndex, String category) {
 // Activities.completion or the date-derived completionFromAsOfDate() -
 // the one piece that actually differs between the static and as-of-date
 // sweeps below, so both can share the one sweep/cascade implementation
-// (syncPhaseRatioSweep()) rather than two near-duplicate copies of the
-// same per-category/per-group walk.
+// (syncPhaseRatioSweep()).
 interface LinkedActivityValue {
   float forActivity (int activityIndex);
 }
@@ -118,14 +108,12 @@ interface LinkedActivityValue {
 // through record of what the cascade itself just set - an index with
 // touched[...][i] already true (a member with its own, more specific,
 // direct activityId link) is left alone entirely, "most specific link
-// wins" same as any override system; so is a member a second,
-// later-indexed Group's own cascade would otherwise also claim - Groups
-// are swept in index order, so the first (lowest-index) Group linked to
-// a member wins, the same deterministic "index order decides" shape
-// every other sweep in this codebase already has, rather than an
+// wins"; so is a member a second, later-indexed Group's own cascade
+// would otherwise also claim - Groups are swept in index order, so the
+// first (lowest-index) Group linked to a member wins, rather than an
 // unspecified/arbitrary last-write-wins. Returns how many member
-// entities this cascade pass itself actually set (not counting ones
-// left alone because they were already touched).
+// entities this cascade pass itself actually set (not counting ones left
+// alone because they were already touched).
 int syncGroupCascade (java.util.HashMap<String, boolean[]> touched, LinkedActivityValue valueFn) {
   int syncedCount = 0;
   for (int g = 0; g < allGroups.num; g++) {
@@ -151,14 +139,12 @@ int syncGroupCascade (java.util.HashMap<String, boolean[]> touched, LinkedActivi
 
 // Shared by both syncAllPhaseRatiosFromActivities() and
 // syncAllPhaseRatiosFromActivitiesAsOf() below: a direct per-entity pass
-// over every phaseRatio-bearing category (same as before Group-cascade
-// existed), recording exactly which indices it actually touched per
-// category, followed by syncGroupCascade() filling in whatever's left
-// from any linked Group. One shared begin/end pair around the whole
-// sweep, same reasoning as autoPhaseRatioFaces_Selection()'s own single
-// begin/end around its own per-face loop (modify3D.pde) - so Ctrl+Z
-// undoes the entire sync (direct links AND every Group's own cascade)
-// as one step, not one per entity.
+// over every phaseRatio-bearing category, recording exactly which
+// indices it actually touched per category, followed by
+// syncGroupCascade() filling in whatever's left from any linked Group.
+// One shared begin/end pair around the whole sweep, so Ctrl+Z undoes the
+// entire sync (direct links AND every Group's own cascade) as one step,
+// not one per entity.
 int syncPhaseRatioSweep (LinkedActivityValue valueFn) {
   int syncedCount = 0;
   beginScene3DChange();
@@ -195,19 +181,18 @@ int syncAllPhaseRatiosFromActivities () {
   return syncPhaseRatioSweep((activityIndex) -> allActivities.getCompletion(activityIndex));
 }
 
-// The "driven by a simulated date" half of the "4D playback" comment
-// just above, now built: the same sync as syncPhaseRatioFromLinkedActivity()
-// above, except the value written is Activities.completionFromAsOfDate()
-// (activities.pde) evaluated at asOfDays against the linked Activity's
-// own scheduleStart/scheduleFinish/actualStart/actualFinish, not that
-// Activity's stored, hand-or-reschedule-set completion. Deliberately
-// never writes back to Activities.completion itself - scrubbing a
-// playback date is a view-only operation; scheduleReschedule() (Set
-// Baseline's own sibling action, scheduleMenuActions.pde) remains the
-// one deliberate, explicit action that actually commits a derived
-// completion back onto an Activity. A dangling/unlinked target (-1 from
-// linkedActivityIndexForTarget()) is "nothing to sync", same as the
-// static variant.
+// The "driven by a simulated date" half of "4D playback": the same sync
+// as syncPhaseRatioFromLinkedActivity() above, except the value written
+// is Activities.completionFromAsOfDate() (activities.pde) evaluated at
+// asOfDays against the linked Activity's own scheduleStart/
+// scheduleFinish/actualStart/actualFinish, not that Activity's stored,
+// hand-or-reschedule-set completion. Deliberately never writes back to
+// Activities.completion itself - scrubbing a playback date is a
+// view-only operation; scheduleReschedule() (scheduleMenuActions.pde)
+// remains the one deliberate, explicit action that actually commits a
+// derived completion back onto an Activity. A dangling/unlinked target
+// (-1 from linkedActivityIndexForTarget()) is "nothing to sync", same as
+// the static variant.
 boolean syncPhaseRatioFromLinkedActivityAsOf (ExtraParamsSelectionTarget target, float asOfDays) {
   if (!categoryHasPhaseRatio(target.category)) return false;
   int activityIndex = linkedActivityIndexForTarget(target);
@@ -220,14 +205,11 @@ boolean syncPhaseRatioFromLinkedActivityAsOf (ExtraParamsSelectionTarget target,
 // syncAllPhaseRatiosFromActivities() above (so Ctrl+Z undoes a whole
 // playback-date scrub as one step), just driven by asOfDays instead of
 // each Activity's own stored completion. scheduleMenuActions.pde's own
-// scheduleSyncShadingToAsOfDate() is the one caller that matters today -
-// a plain, no-argument, putAction-able command (same "the project's own
-// current scheduleAsOfDate, no separate argument to pass" shape
-// scheduleReschedule() itself already uses) - but this takes asOfDays as
-// a plain argument, not scheduleAsOfDate directly, so a future timeline-
-// scrub widget can drive it with an arbitrary date of its own without
-// that widget having to first write the project's own As-Of Date just to
-// preview a different moment.
+// scheduleSyncShadingToAsOfDate() is the one caller that matters today,
+// but this takes asOfDays as a plain argument, not scheduleAsOfDate
+// directly, so a future timeline-scrub widget can drive it with an
+// arbitrary date of its own without first writing the project's own
+// As-Of Date just to preview a different moment.
 int syncAllPhaseRatiosFromActivitiesAsOf (float asOfDays) {
   return syncPhaseRatioSweep((activityIndex) -> allActivities.completionFromAsOfDate(activityIndex, asOfDays));
 }
