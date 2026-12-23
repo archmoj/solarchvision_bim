@@ -237,9 +237,9 @@ class UI_rollout {
     // trigger and,
     // once run, its own read-only results list - the third of the
     // "split activity / parallelize activity / clash detection"
-    // follow-up ideas from the original design discussion, scoped to
-    // Polylines only (attemptClashDetection.pde's own header comment
-    // has the full design).
+    // follow-up ideas, scoped to Polylines only
+    // (attemptClashDetection.pde's own header comment has the full
+    // design).
     CHILD_SCHEDULE_CLASH_DETECTION = pushChild("Clash Detection");
     // "Calendars -> Critical Path -> Resource Overallocation" step 3 -
     // the Resources master list (create/rename/set max availability)
@@ -3565,10 +3565,9 @@ class UI_rollout {
   // Shared guidance-message renderer for every "nothing to show yet"
   // case below (empty selection, mixed-category selection, mixed-Kind
   // Model2D selection, or an unsupported category) - same fill/align/
-  // size every such message already used individually before this was
-  // pulled out, just parameterized by the message text and how far it
-  // advances Y_control. yAdvance is now a FLOOR rather than the actual
-  // height: the message is wrapped (and this.dX itself, not a hardcoded
+  // size for every such message, parameterized by the message text and
+  // how far it advances Y_control. yAdvance is a FLOOR rather than the
+  // actual height: the message is wrapped (and this.dX itself, not a hardcoded
   // per-call-site guess, decides where it wraps) and the taller of
   // yAdvance or the wrapped text's own real height is what Y_control
   // actually advances by, so a caller's existing yAdvance still holds
