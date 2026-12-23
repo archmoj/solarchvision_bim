@@ -1,6 +1,6 @@
 // Critical Path: step 2 of "Calendars -> Critical Path -> Resource
-// Overallocation" (design discussion before this was built, following
-// Calendars - calendars.pde). A non-mutating, one-shot forward/backward
+// Overallocation", following Calendars (calendars.pde). A non-mutating,
+// one-shot forward/backward
 // CPM (Critical Path Method) pass over Activities/Links
 // (activities.pde/links.pde), calendar-aware via Calendars'
 // isWorkingDay()/addWorkingDays()/workingDaysBetween()/
