@@ -259,13 +259,12 @@ class UI_mouseGuide {
   // mouse's own buttons sit, near the front of its body, rather than
   // along the bottom - with a scroll wheel ("dragger") pill nested
   // inside the middle third itself, rather than as a separate zone of
-  // its own. Purely illustrative
-  // past the button row's own three zones, which really are separately
-  // hoverable now (hoveredZone, one of this class's subZoneAt()
-  // results, or null if this pad isn't the one being hovered at all):
-  // only the exact zone the mouse is over lights up, same "the thing
-  // you're pointing at, not the whole widget" idea as
-  // UI_keyboardMap.draw()'s own per-key isHovered check.
+  // its own. The button row's own three zones are separately hoverable
+  // (hoveredZone, one of this class's subZoneAt() results, or null if
+  // this pad isn't the one being hovered at all): only the exact zone
+  // the mouse is over lights up, same "the thing you're pointing at,
+  // not the whole widget" idea as UI_keyboardMap.draw()'s own per-key
+  // isHovered check.
   void drawPad (LaidOutPad p, String hoveredZone) {
     noStroke();
     // A faint overall tint whenever the mouse is anywhere on this pad
