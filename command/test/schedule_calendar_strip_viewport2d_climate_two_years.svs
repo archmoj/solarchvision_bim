@@ -1,105 +1,47 @@
 # A further duplicate of schedule_calendar_strip_viewport2d_climate_
-# year.svs, exercising the same plotLayoutIndex==-3 viewport2D layout
-# (setupPlot_schedule()/plotGantt(), viewport2D.pde) over a project
-# spanning almost two years (2026-10-23..2028-09-02, 680 days - every
-# date below simply that script's own dates stretched a further 2x out
-# from the same anchor/live-start, keeping every FS/SF link,
-# overallocation pair, Baseline divergence and exception day it already
-# has, each Activity's own duration doubling right along with its own
-# position - a uniform stretch, not a re-plan) instead of its own
-# ~11-month span. See that script's own header comment for everything
-# about this layout, this WBS/Activity tree (itself adapted from
-# tower_green_schedule.svs) and these divergence/overallocation/
-# exception-day/SF-link techniques that still applies unchanged; this
-# comment only covers what a span this much longer actually adds.
+# year.svs, over a project spanning almost two years
+# (2026-10-23..2028-09-02, 680 days - every date simply that script's
+# own dates stretched a further 2x out from the same anchor/live-start)
+# instead of its own ~11-month span. See that script's own header
+# comment for everything about this layout, WBS/Activity tree and
+# divergence/overallocation/exception-day/SF-link techniques; this
+# comment only covers what a span this much longer adds.
 #
-# The point of going this much further, rather than just re-running
-# that script's own ~11-month span again: a project that long only ever
-# crosses ONE Toronto winter and reaches into ONE Toronto summer -
-# GenerateClimateSeason's own CLIMATE_SEASON days recur by day-of-year
+# GenerateClimateSeason's CLIMATE_SEASON days recur by day-of-year
 # (buildClimateMask(), calendars.pde), not by a specific calendar year,
-# so a project crossing two full New Year boundaries instead of one
-# (2026->2027 and 2027->2028, both inside this project's own live span)
-# should show the SAME Freeze Risk season appear a second time further
-# along the strip, and Heat Risk's own summer window appear a second
-# time too - exercising whether the calendar-strip feature actually
-# repeats a season correctly across a year rollover, something no
-# single-winter/single-summer project before this one could ever show.
-# This is also simply the longest span this layout's own calendar strip
-# and Gantt axis have been asked to draw at once so far, worth a look in
-# its own right for how axis ticks, the "As-Of" line, label crowding and
-# this session's own new Activity-bar hover all hold up over almost two
-# years of ticks instead of under one.
+# so a project crossing two full New Year boundaries (2026->2027 and
+# 2027->2028, both inside this span) should show Freeze Risk and Heat
+# Risk each appear a second time further along the strip - exercising
+# whether the calendar-strip feature repeats a season correctly across
+# a year rollover.
 RUN.STAMP 20261202_23
 RUN.NOW 20261202_23
 
 New projects/test/test.xml
 
-# default clear
 Delete all
 
-# TIME.year/month/day is the sun-angle clock every other schedule
-# script here sets (schedule_gantt.svs's own comment) - set to this
-# script's own project start, unchanged from schedule_calendar_strip_
-# viewport2d_climate_year.svs's own anchor (only what comes AFTER this
-# date stretches further out, not this date itself). No live forecast
-# is used anywhere in this script (see the Calendar section just
-# below), so unlike calendar_season_schedule.svs this date has no
-# second job as a forecast-fixture anchor.
 Year 2026
 Month 12
 Day 2
 Hour 10
 
-# One Calendar, made the project's own default automatically (New
-# Calendar's own doc comment, command/README.md) - the strip below
-# reflects this one Calendar, per the design this feature was built to
-# (a shared band for the project default, not a per-Activity one). One
-# exception day added on an otherwise-ordinary weekday (2028-02-15 is a
-# Tuesday, same as 2027-07-10 was in the script this stretches) puts
-# HOLIDAY into the strip alongside whatever CLIMATE_SEASON days the
-# real climate record below contributes, and lands inside Install
-# Hyperboloid Facade Shell's own (baseline-slipped) range below, same
-# as it did before stretching.
 New Calendar
 SetCalendarName 0 Site Calendar
 AddCalendarExceptionDay 0 2028-02-15
 
-# Real multi-year CWEEDS historical record for Toronto
-# (input/climate/CWEEDS/, calendar_season_schedule.svs's own comment has
-# the full reasoning) - no live forecast anywhere in this script, since
-# this project's own ~22-month span runs the Gantt's date axis far past
-# any forecast's own real-world horizon: the long-run climate record is
-# the only kind of weather data that actually covers a window this
-# wide, and the only kind that can show the SAME season recurring a
-# second time the way this script's own header comment describes. Days
-# Merged Count 31 (STUDY.daysMergedCount, this project's own default -
-# see command/README.md's own entry on it) pools a +/-15-day window of
-# that record around each day of year before GenerateClimateSeason
-# below thresholds it (calendars.pde's own buildClimateMask(), the same
-# day-merging convention findScenarioCloseToDailyStatistic.pde's own
-# "+/-15days" charts already use). Two seasons on the one Calendar,
-# below/above the same Well-tempered statistic: Freeze Risk, same rule
-# calendar_season_schedule.svs already uses, plus Heat Risk - both now
-# expected to appear TWICE along this project's own longer strip.
 Days Merged Count 31
 SetClimateEngineeringFilename CAN_ON_TORONTO-INTL-A_6158731_CWEEDS2011_1998-2017
 Use Climate Engineering
 GenerateClimateSeason 0 Surface Air Temperature Well-tempered below 0 Freeze Risk
 GenerateClimateSeason 0 Surface Air Temperature Well-tempered above 18 Heat Risk
 
-# A second, plain Calendar with no season - explicitly assigned to the
-# two overallocation-pair Activities below instead of letting them fall
-# back to Calendar 0 (which, being the project default, they'd
-# otherwise inherit). Calendar 0's own season above would otherwise mark
-# their shared 2027-06-20..09-08 overlap as non-working
-# (computeResourceOverallocation()'s own
+# A second, plain Calendar assigned explicitly to the overallocation
+# pair below instead of letting them inherit Calendar 0 - Calendar 0's
+# own season would otherwise mark their shared 2027-06-20..09-08
+# overlap as non-working (computeResourceOverallocation()'s own
 # "if (!allCalendars.isWorkingDay(...)) continue", resources.pde),
 # silently zeroing out the overallocation this pair exists to trigger.
-# The strip itself always reflects Calendar 0 regardless (by design -
-# "a dedicated thin strip" for the project default, not per-Activity),
-# so this only affects what governs THEIR OWN working days/overallocation,
-# not what the strip itself draws.
 New Calendar
 SetCalendarName 1 General Calendar
 
@@ -107,20 +49,6 @@ New Resource
 SetResourceName 0 Crew A
 SetResourceMaxAvailability 0 1
 
-# WBS/Activity tree, adapted (via schedule_calendar_strip_viewport2d_
-# climate_year.svs) from tower_green_schedule.svs: same 9 root WBS
-# nodes, same 9 Activities (names kept verbatim), same FS-link
-# structure (every "AddLink <index> from FS 0" below names the same
-# predecessor, by creation-order index, that script's own identical
-# line names) - only the dates are this script's own, stretched twice
-# as far across almost two years instead of almost one, and Resource/
-# Calendar assignments are added where this script's own overallocation/
-# calendar-blocking exercises need them. Each Activity below is also
-# now linked to real 3D geometry, the same recipe and the same
-# tower_green_schedule.svs-derived geometry schedule_calendar_strip_
-# viewport2d_climate_year.svs's own identical comment explains in full
-# - this script's own uniform 2x date-stretch leaves every Activity's
-# own geometry untouched, since geometry doesn't depend on dates.
 Mesh4 m:18 tes:0 lyr:0 x1:-15 y1:-15 z1:0 x2:15 y2:-15 z2:0 x3:15 y3:15 z3:0 x4:-15 y4:15 z4:0
 Select faces last
 
@@ -129,17 +57,12 @@ SetWbsName Site Works
 New Activity
 SetActivityName Site Survey and Clearing
 
-# This Activity's own ORIGINAL plan - site works starting 2026-10-23,
-# forty days before this project's own live start (2026-12-02) - is
-# what Baseline 1 below (set once, after every Activity below is
-# created, with this one and the other three further down still
-# sitting at their own ORIGINAL dates) actually captures for it; its
-# own live Planned Start/Finish are pushed out to the project's real
-# start, further below too, well after this script's own single Set
-# Baseline 1 call - see schedule_calendar_strip_viewport2d_climate_
-# year.svs's own identical comment on this same Activity for why a
-# script with more than one diverging Activity can't capture any one
-# of them immediately the way a single-Activity script safely could.
+# ORIGINAL plan (2026-10-23, captured by Set Baseline 1 below); live
+# dates pushed to the project's real start further down, well after
+# that one Baseline call - Set Baseline 1 snapshots every Activity's
+# CURRENT dates at once (scheduleMenuActions.pde), so with four
+# Activities diverging here it can only be called once, right after
+# every Activity exists.
 SetActivityPlannedStart 2026-10-23
 SetActivityPlannedFinish 2026-10-23
 Link Current Selection
@@ -191,10 +114,8 @@ Select last
 Link Current Selection
 
 # Erect Upper Floors and Roof Structure/Install Spiral Stair Core below
-# are this script's own overallocation pair - sharing one Resource
-# between them (same unit count, genuinely overlapping 2027-06-20..
-# 09-08) is this test's own exercise of that same parallelism, not a
-# change to the plan's own intent.
+# share one Resource (Crew A) over their genuinely overlapping
+# 2027-06-20..09-08 span - this script's overallocation-exercise pair.
 New Root WBS
 SetWbsName Structural Frame
 New Activity
@@ -265,15 +186,9 @@ Select Groups
 Select last
 Link Current Selection
 
-# Install Hyperboloid Facade Shell and Entrance Canopy is this script's
-# own baseline-divergence Activity (schedule_gantt.svs's own technique,
-# applied here at this script's own stretched dates) - left on the
-# project's own default Calendar 0, so it (and its FS-successor Erect
-# Hyperbolic Disc Roof below) are the Activities actually exercising
-# Calendar 0's own season-blocked-day routing during Reschedule. Its
-# own ORIGINAL plan (2027-10-18..11-27) is set here; Baseline 1 (below,
-# after every Activity is created) and its own live Planned Finish
-# pushed out (via Select Activity, also below) both come later.
+# Install Hyperboloid Facade Shell and Entrance Canopy is a baseline-
+# divergence Activity: ORIGINAL plan set here, live Planned Finish
+# pushed out further via Select Activity further below.
 Parametric m:9 tes:0 lyr:0 n:10 x:0 y:0 z:6 dx:10 dy:10 dz:13 u:16 v:24
 Select faces last
 Modifier Inset Depth 0.08
@@ -299,12 +214,9 @@ Modifier Opening Depth 0.2
 Extrude Face Edges
 Link Current Selection
 
-# Install Spiral Stair Core's own ORIGINAL plan ran strictly AFTER the
-# structural climb (Erect Upper Floors and Roof Structure, 2027-06-20
-# to 2027-09-08 above) rather than alongside it - set here, with its
-# own live dates (below, after every Activity is created) pulled
-# forward into the overlap that makes Crew A (shared with that same
-# Activity) actually overallocated.
+# Install Spiral Stair Core's ORIGINAL plan ran strictly after the
+# structural climb above; its live dates (below) are pulled forward
+# into the Crew A overlap instead.
 Parametric m:12 tes:0 lyr:0 n:11 x:0 y:0 z:6 dx:2.4 dy:2.4 dz:12.3 turns:4 u:16 v:40
 Select Groups
 Select last
@@ -320,10 +232,6 @@ AssignResource 0 1
 SetActivityCalendar 1
 Link Current Selection
 
-# Erect Hyperbolic Disc Roof, Solar Panels and Rainwater System's own
-# ORIGINAL plan, set here, is this script's own third, unrelated reason
-# for a slip (its own live dates, below, stand in for an ordinary
-# supply delay).
 Parametric m:16 tes:0 lyr:0 n:8 x:0 y:0 z:14 dx:14 dy:14 dz:3
 Select Groups
 Select last
@@ -362,44 +270,10 @@ Select Groups
 Select last
 Link Current Selection
 
-# Plant Perimeter Trees runs with generous float across most of the
-# structural phase, same as tower_green_schedule.svs's own comment on
-# this same Activity describes.
-#
-# Reworked from the original tight ring of five same-species trees at
-# radius ~14 (all "m=4", Birch - input/images/trees/, sorted index 4):
-# at this script's own close-dollied "_gantt_3d4d" quarter-pane camera
-# (see "+MoveTowardsSelection -1.5" far below), that ring sat close
-# enough, and squarely enough in front of the building's own south/
-# east faces, to read as a single dense clump masking the facade
-# rather than as perimeter landscaping. These are unchanged billboard
-# "TREES" Model2Ds (Tree2's own m=file-index into that sorted folder,
-# h=billboard height) - fifteen species ship there in total; nine are
-# used here for real variety instead of one repeated. Positions are
-# pushed out to radius ~20-27 (comfortably past the building's own
-# widest extent, the hyperbolic disc roof's dx:14/dy:14 ~7 half-width
-# above) and weighted toward the back/east/west (positive-Y or near-
-# zero-Y with large |X|), away from the south-east camera's own near
-# field, so nothing sits between it and the building: a tall back
-# grove (Sequoia, Maple, Birch, Aspen) reads as a backdrop rather than
-# a screen, and the remaining five (Oak, Spruce, Willow, Palm, Baobab)
-# flank the east and west sides at a near-zero Y, clear of the
-# footprint on either side rather than out in front of it. A first
-# attempt put Willow, Palm and Baobab further south (negative-Y, "in
-# front", matching the ring they replace) on the idea that spreading
-# them to the corners would keep the facade clear between them; it
-# didn't - "_3d4d"'s own un-dollied, wider ENLARGE3D framing (unlike
-# "_gantt_3d4d"'s closer one) showed Willow's own wide droopy canopy
-# still landing dead-centre over the building's base at x=13 y=-15.
-# Every south-of-the-building (negative-Y) position tried the same
-# way risked the same thing, so all five now sit due east/west, at a
-# small positive Y (matching Oak/Spruce's own working y=-2/y=3 rather
-# than Willow's original -15 or Baobab's own first retry at -10,
-# which still left it looming oversized in the near foreground) - the
-# one place confirmed clear of the building from both camera
-# framings, with Baobab's own height also trimmed from 10 to 8 so its
-# already-wide canopy (the one species here with real presence even
-# at a distance) doesn't dominate the frame the way it did at -10.
+# Tree2 m= is a file index into input/images/trees/ (nine species used
+# here); positions pushed out past the building's own widest extent
+# (~7 half-width) and weighted off the south-east camera's own near
+# field, so none of them masks the facade.
 Tree2 m=13 x=-14 y=20  z=0 h=11
 Tree2 m=9  x=6   y=22  z=0 h=8
 Tree2 m=4  x=-20 y=14  z=0 h=6.5
@@ -410,18 +284,8 @@ Tree2 m=11 x=27  y=5   z=0 h=6
 Tree2 m=15 x=-22 y=2   z=0 h=7
 Tree2 m=3  x=28  y=4   z=0 h=8
 
-# A few people for scale and life, in two small, loosely-grouped
-# clusters rather than scattered at random - Person's own "m" is a
-# file index into input/images/people/ (43 portraits there; five
-# distinct ones used here), fixed at human scale (allModel2Ds.create's
-# own hard-coded size, 2.5, same for every Person regardless of "m" -
-# see __PERSON__, extraCommands.pde), so none of them comes close to
-# masking the building the way the original tree ring did. A pair
-# flanks the entrance canopy's own path (south side, between the
-# hyperboloid facade and the camera, but close to the building rather
-# than out at the tree line, and small enough not to block it), one
-# each stands further out to the east and west as if walking the
-# grounds, and one more lingers back in the new grove's own shade.
+# Person's own "m" is a file index into input/images/people/, fixed at
+# human scale regardless of "m" (__PERSON__, extraCommands.pde).
 Person m=5  x=3  y=-9  z=0
 Person m=12 x=-3 y=-9  z=0
 Person m=23 x=9  y=3   z=0
@@ -438,14 +302,10 @@ SetActivityPlannedFinish 2028-06-14
 AddLink 1 from FS 0
 Link Current Selection
 
-# Systems Transition - the one pair of Activities in this whole script
-# exercising a Start-to-Finish (SF) Link, same textbook "resource
-# retention" case schedule_calendar_strip_viewport2d_climate_year.svs's
-# own identical comment explains in full: the legacy system must stay
-# operational (not finish) until the new system has actually started,
-# so the OLD system's own Finish is driven by the NEW system's own
-# Start. Both this Activity and Final Walkthrough and Handover below
-# keep their own 2-day span.
+# Systems Transition: the one Start-to-Finish (SF) Link pair here -
+# the legacy system's own Finish is driven by the new system's own
+# Start, so the predecessor/successor roles are reversed from the
+# Activities' real-world order.
 New Root WBS
 SetWbsName Systems Transition
 New Activity
@@ -459,12 +319,6 @@ SetActivityPlannedStart 2027-04-01
 SetActivityPlannedFinish 2028-06-14
 AddLink 8 from SF 0
 
-# Depends on every terminal branch (roof/solar/rainwater, spiral stair,
-# trees), same as schedule_calendar_strip_viewport2d_climate_year.svs's
-# own identical three-link Final Walkthrough and Handover, plus the
-# Legacy System Decommission Activity just above (FS - handover can't
-# happen until the old system is actually off, same as every other
-# predecessor here).
 New Root WBS
 SetWbsName Project Closeout
 New Activity
@@ -476,18 +330,14 @@ AddLink 5 from FS 0
 AddLink 7 from FS 0
 AddLink 9 from FS 0
 
-# One single Set Baseline 1 for the whole project, now that every
-# Activity exists - see schedule_calendar_strip_viewport2d_climate_
-# year.svs's own identical comment for why a script diverging more than
-# one Activity cannot call this more than once. Every Activity still
-# sits at its own ORIGINAL plan right here, so this one call is this
-# project's whole original baseline, captured in one frame.
+# Captures every Activity's current (still-ORIGINAL, pre-divergence)
+# dates at once - must be the only Set Baseline 1 call in this script,
+# now that every Activity exists.
 Set Baseline 1
 
-# Each diverging Activity's own live (ACTUAL) Start/Finish, applied
-# now that Baseline 1 above has already captured its own original plan.
-# Indices are this script's own creation order, 0-based, exactly as
-# every AddLink <index> above already reads them.
+# Each diverging Activity's own live dates, applied now that Baseline 1
+# already captured the original plan. Select Activity <index> reselects
+# by creation order (0-based, same indices AddLink above already uses).
 Select Activity 0
 SetActivityPlannedStart 2026-12-02
 SetActivityPlannedFinish 2026-12-02
@@ -506,119 +356,52 @@ SetActivityPlannedFinish 2028-05-05
 Compute Critical Path
 Check Resource Overallocation
 
-# As-Of Date mid-way through Install Hyperboloid Facade Shell's own
-# (slipped) span, same positioning schedule_calendar_strip_viewport2d_
-# climate_year.svs's own identical comment describes for this same
-# Activity - structure and stair fully topped out, the facade is the
-# visible construction frontier, with the roof/solar/rainwater package,
-# trees and closeout still ahead.
 SetAsOfDate 2028-01-06
 Reschedule
 
-# Both results just above are re-run here rather than trusted from
-# before Reschedule - see schedule_calendar_strip_viewport2d_climate_
-# year.svs's own identical comment (endScheduleChange()'s own
-# unconditional invalidation, globalFunctions.pde) for the full reason.
+# endScheduleChange() (globalFunctions.pde) invalidates both results
+# above on every Schedule edit, Reschedule's completion sweep included
+# - re-run after Reschedule, not just before it.
 Compute Critical Path
 Check Resource Overallocation
 
-# Drives the 3D viewport's own "Shade Face Phase Ratio Overlay" below
-# - see schedule_calendar_strip_viewport2d_climate_year.svs's own
-# identical comment for why this has to run before that call.
+# Drives the 3D viewport's "Shade Face Phase Ratio Overlay" further
+# below - must run before that call.
 Sync Shading to Activities
 
-# A frame to let every change above (the WBS/Activity/Link tree,
-# Critical Path/Resource Overallocation results, the Baseline 1
-# snapshot, Reschedule's own completion sweep) actually settle before
-# switching layouts and capturing it - same "=" divider mechanism
-# schedule_gantt.svs's own comment explains in full.
 =======
 
-# "Schedule & Climate/Weather Plots" (actions.pde) jumps plotLayoutIndex straight to
-# -3 - the new schedule/calendar layout this script exercises - in one
-# step, rather than the three "Previous Plot Layout" steps from
-# plotLayoutIndex's own default of 0 this used to take.
 Schedule & Climate/Weather Plots
 
-# A frame for the layout switch to actually redraw before capturing it
-# (requestStudyRedraw(), same as every other STUDY redraw in this
-# codebase).
 =======
 
-# Captured BEFORE "Enlarge Time Viewport" below, in the STUDY board's
-# own default (non-enlarged) framing - the regular 2D+3D+Map quarter-
-# pane split, not the full window.
 REC.png schedule_calendar_strip_viewport2d_climate_two_years_default
 
-# RecordFrame()'s own save (saveImage.pde) only actually fires one frame
-# after the "REC.png" line above sets FRAME_record_IMG, not on that same
-# frame - so "Enlarge Time Viewport" right after it, with no divider of
-# its own between them, got its OWN redraw processed before that pending
-# save ever fired, and the capture above ended up being this script's
-# OWN enlarged frame instead. A divider exactly here, before anything
-# advances the view again, gives that save its own frame to actually
-# complete in.
 =======
 
-# "Enlarge Time Viewport" (viewLayout 2, UI_setTo_Viewport(),
-# uiSetTo.pde) gives the STUDY plot board the whole window instead of
-# its own quarter-pane default.
 Enlarge Time Viewport
 
-# The pane resize above only actually redraws on its own next frame -
-# another divider here, not combined with the one above, so REC.png
-# below captures the fully switched-over, fully redrawn frame rather
-# than a stale one.
 =======
 
 REC.png schedule_calendar_strip_viewport2d_climate_two_years
 
-# RecordFrame()'s own save (saveImage.pde) only actually fires one frame
-# after the "REC.png" line above sets FRAME_record_IMG, not on that same
-# frame - so a divider here, before anything changes the view again,
-# gives that save its own frame to actually complete in, rather than
-# ending up with the hover boxes below baked into what this "plain"
-# capture was meant to show.
 =======
 
-# Pin a hover point on a plain Activity bar and one on a Critical Path
-# bar (plotGantt()'s own Activity-bar hover - GanttActivityHoverBox,
-# hoverOnStudyGantt.pde) - the same two-bar-color coverage schedule_
-# calendar_strip_viewport2d_climate_year.svs's own identical pins already
-# exercise, re-pointed at this script's own stretched bar positions.
 hover 700,589 700,755
 
-# A frame for both pins to actually resolve/draw before capturing them
-# (place_STUDY_hover()'s own per-frame hit-test/placement, same as
-# every other STUDY hover already covered this way).
 =======
 
 REC.png schedule_calendar_strip_viewport2d_climate_two_years_hover
 
-# A frame for the hover screenshot above to actually complete before
-# anything below changes the view again.
 =======
 
-# The real building this project's Activities are linked to, colored
-# by schedule status - see schedule_calendar_strip_viewport2d_climate_
-# year.svs's own identical final step for why this sequence (and the
-# divider right after ENLARGE3D) looks the way it does.
 ENLARGE3D
 =======
 
 S.E.
-# Select Faces All/Dolly to Fit Selection in place of 3DModelSize -
-# see schedule_calendar_strip_viewport2d_climate_year.svs's own
-# identical pairing (and, past that, tower_green_schedule.svs) for why.
-# No separate "Look at Selection" needed before the fit call - see tower_
-# green_schedule.svs's own comment on this same cleanup for why.
-#
-# "Orthographic" added explicitly too - see
-# schedule_shading_from_activities.svs's own comment on this same line
-# for why relying on this viewport's own default projection (already
-# orthographic here, which is why this capture never showed a problem)
-# rather than stating it was the real bug behind that script's own
-# broken camera.
+# Orthographic forced, "Select Faces All"/"Dolly to Fit Selection" in
+# place of 3DModelSize - see schedule_shading_from_activities.svs's own
+# comment on this same pairing for why.
 Orthographic
 Select Faces All
 Dolly to Fit Selection
@@ -626,80 +409,35 @@ Select Model1Ds nothing
 Shade Face Phase Ratio Overlay
 REC.png schedule_calendar_strip_viewport2d_climate_two_years_3d4d
 
-# A frame for that capture to actually complete before anything below
-# changes the view again.
 =======
 
-# Back to the regular quarter-pane split ("Display All Viewports",
-# UI_setTo_Viewport(0)) rather than the enlarged-3D-only framing just
-# above, so the calendar-strip Gantt (still on plotLayoutIndex==-3, a
-# plot-layout setting entirely separate from viewLayout/viewport
-# framing, so it's still showing from "Schedule & Climate/Weather Plots" way above)
-# and the linked building (still Phase-Ratio-shaded - WIN3D.shadingMode
-# is its own persistent flag, untouched by a viewport-layout switch)
-# are both visible in the same frame, the building in relation to the
-# schedule that drives its own coloring. CLEARHOVER first clears the
-# two pins from the "_hover" capture above (__CLEARHOVER__'s own
-# "allHoverPoints = null;", extraCommands.pde - a bare "hover" with no
-# coordinates does NOT do this; it only prints a usage hint) - left
-# set, their fixed screen coordinates would land somewhere else
-# entirely once this layout switch shrinks the Gantt back down to its
-# quarter-pane size, showing a stray, unrelated hover box in this
-# capture (confirmed by first trying a bare "hover" here, which left
-# the stray box in place).
+# Back to the quarter-pane split. CLEARHOVER clears the two pins from
+# the "_hover" capture above (a bare "hover" with no coordinates does
+# NOT clear them, see __CLEARHOVER__, extraCommands.pde).
 CLEARHOVER
 Display All Viewports
 
-# The quarter-pane 3D viewport is noticeably smaller on screen than
-# the ENLARGE3D capture just above was, so the building (unchanged
-# camera distance from the "S.E." rotation earlier) reads much
-# smaller here too - same world-space camera position, fewer screen
-# pixels to show it in. This used to be patched with a flat
-# "+MoveTowardsSelection -1.5" - a magic-number camera move that, on
-# inspection (Preflight probing plus a direct read of
-# Select Model1Ds nothing above, extraCommands.pde), turned out to be
-# moving towards the world origin by accident rather than the
-# building: "nothing" clears Select3D's ENTIRE selection, not just
-# Model1Ds, so there was nothing left for Select3D's pivot to be by
-# the time that move ran.
+# The quarter-pane 3D viewport is smaller on screen than the ENLARGE3D
+# capture above, so the same world-space camera position needs to move
+# closer. "Select Model1Ds nothing" clears Select3D's ENTIRE selection,
+# not just Model1Ds - so the actual fit selection here is "Select
+# Groups All" (every Box/Cylinder Linked to an Activity above), which
+# excludes the site lawn (linked via a Face selection, never grouped)
+# and the Tree2/Person Model2Ds.
 #
-# The proper fix is to select exactly the building's own Groups -
-# every Box/Cylinder created and "Select Groups"/"Select last"/
-# "Link Current Selection"-ed to an Activity above - which does NOT
-# pull in Activity 0's site lawn (the very first Mesh4 above, linked
-# to its Activity via a FACE selection, never wrapped into a Group)
-# or the decorative trees/people planted below this point (Model2Ds,
-# a different category entirely) - probed directly via Preflight, its
-# selected-vertex world bounds land squarely on the building's own
-# footprint and height, nothing wider.
+# Dolly/Zoom to Fit Selection are not used for this shot (stays in
+# Perspective): both solve a single camera move/FOV to satisfy every
+# selected corner's screen bounds at once, and this building's nearest
+# corner sits at a steep off-axis angle to the eye, which makes that
+# solve diverge into a giant-foreground-triangle blowup. "Look at
+# Selection" instead just rotates onto the selection's pivot, then a
+# single "+MoveTowardsSelection -1.75" dolly closes the distance to
+# roughly this codebase's own 10% fit margin (FIT_SELECTION_MARGIN,
+# viewport3D.pde).
 #
-# That selection isn't fit with "Zoom to Fit Selection"/"Dolly to Fit
-# Selection" here, though, because this shot stays in Perspective
-# (kept deliberately - see schedule_shading_from_activities.svs's own
-# comment for why "Orthographic" was forced elsewhere: those two fit
-# commands solve a single camera move/FOV change to satisfy every
-# selected corner's screen bounds at once, and on a shape whose
-# nearest corner sits at a steep off-axis angle to the eye, that solve
-# diverges - probed directly here too, swapping in "Zoom to Fit
-# Selection" reproduces the exact same giant-foreground-triangle
-# blowup documented there). Instead: "Look at Selection" just rotates
-# the camera onto the selection's pivot (no per-corner fit solve), then
-# a single "+MoveTowardsSelection" dolly closes the distance - checked
-# via Preflight across a range of amounts first, every selected
-# vertex's image position grows smoothly as the camera moves in, no
-# corner diverging off-screen - -1.75 is the amount where the building
-# just fills the pane with roughly this codebase's own 10% fit margin
-# (FIT_SELECTION_MARGIN, viewport3D.pde) to spare.
-#
-# The sun-path grid/path lines (Sun3D.displayGrid/displayPath, drawn
-# at Sky3D's own huge radius) are on by default and read as harmless
-# background clutter in Orthographic, but Perspective's vanishing
-# point drags their far ends across the sky right behind the building
-# here, so they're hidden for this capture only.
-#
-# "Select Model1Ds nothing" at the end clears the Groups selection so
-# the capture below shows the Phase-Ratio shading, not a selection
-# highlight on the building.
+# Sun-path/grid lines are hidden for this capture only: Perspective's
+# vanishing point drags their far ends across the sky right behind the
+# building (harmless background clutter in Orthographic, not here).
 Perspective
 Hide Sun Grid
 Hide Sun Path
@@ -708,10 +446,6 @@ Look at Selection
 +MoveTowardsSelection -1.75
 Select Model1Ds nothing
 
-# The pane-layout switch and camera move above only actually redraw
-# on their own next frame - a divider here, same reasoning as every
-# other layout switch in this script, so REC.png below captures the
-# fully redrawn frame.
 =======
 
 REC.png schedule_calendar_strip_viewport2d_climate_two_years_gantt_3d4d

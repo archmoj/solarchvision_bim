@@ -1,6 +1,3 @@
-# set test time - same pinned 2026-01-15 10:00 every other command/test/
-# *.svs script uses, see schedule_gantt.svs's own comment for why this
-# has no bearing on the separate Schedule day-count system below.
 Year 2026
 Month 1
 Day 15
@@ -8,106 +5,35 @@ Hour 10
 
 Delete all
 
-# Two bookend Milestones (a plain Activity with Planned Start ==
-# Planned Finish, both non-zero - ganttDateRangeDays()'s own header
-# comment, scheduleGantt.pde) spanning the WHOLE calendar year, never
-# linked to any geometry: the Gantt board's own date axis is always
-# exactly [min, max] across every non-deleted Activity's own Planned/
-# Baseline dates (ganttDateRangeDays() again - there is no separate
-# "show the full year regardless" setting to flip), so with no bookend
-# at all the axis would auto-zoom to just the real work below (itself
-# only a few months), the same tight "±15days" window an earlier
-# version of this script rendered. These two milestones cost nothing -
-# they drive no shading, no Gantt bar worth mentioning beyond a single
-# marker on Jan 1 and Dec 31 - but they widen that [min, max] back out
-# to the full year the "SOLARCHVISION" climate chart below the Gantt
-# board already shows by default, so the real, few-months-long
-# construction sequence reads against its own full annual context
-# rather than being the entire visible world.
+# Bookend Milestones force the Gantt axis to the full year (it's always
+# [min,max] of every Activity's own dates, ganttDateRangeDays()) so the
+# real work below isn't the whole visible window.
 New Activity
 SetActivityName Project Start
 SetActivityPlannedStart 2026-01-01
 SetActivityPlannedFinish 2026-01-01
 
-# Four linked Activities instead of the original two flat panels' worth
-# - Grade Site, Erect Support Columns, Install Elevated Tank, Plant
-# Site Landscaping - each with its own STORED completion (Sync Shading
-# to Activities below reads only this field, never the Planned dates),
-# so Phase Ratio Overlay below paints four visibly different colors
-# instead of two. Real work still runs Feb 2 - Apr 30, a few months,
-# not the full year the two bookends above stretch the AXIS to.
+# Stored completion (not Planned dates) is what Sync Shading to
+# Activities reads below, so each linked Activity gets its own overlay
+# color.
 New Activity
 SetActivityName Grade Site
 SetActivityCompletion 0.85
 SetActivityPlannedStart 2026-02-02
 SetActivityPlannedFinish 2026-02-20
 
-# Swapped from n:9 "Paraboloid Dome" to n:1 "Dome Surface" - the
-# engine's own literally-named dome preset (z = cos(domefreq*u*PI) *
-# cos(domefreq*v*PI), create3D.pde) - per the explicit ask for "an
-# actual dome surface". Its local z (at the default domefreq:0.5) runs
-# 0 at the rim (u or v = +-1) up to 1 at the dead center, the OPPOSITE
-# scaling convention from n:9's own local 0..2 range - so the same dz
-# now buys only HALF the physical crest height (apex = dz/2 above the
-# z:0 rim, not dz), not just a cosmetic swap. That halving is also
-# exactly the separate "reduce its height by 50%" ask: the previous
-# pass's dz:8 n:9 dome crested at a physical 8 units; dz:8 on this n:1
-# dome crests at only 4 (dz/2) - half, for free, without touching the
-# dz number at all. dx:24/dy:24 (half-width 12) is unchanged, so the
-# footprint - and every "stays clear of the camera" distance below -
-# carries over exactly; only the profile (now a true cosine dome
-# bulge instead of a paraboloid) and the crest height changed. x:-10/
-# y:0/z:0 (same axis as the columns/drum, rim flush on the ground)
-# also carries over unchanged from the previous "put it under the
-# columns" pass.
-#
-# x:-10 keeps the near edge at x:-10+12=+2 (same margin the previous
-# pass already proved safe against the FIRST attempt's own x:+25
-# overflow failure, a 70-unit-wide dome at this same x) - unaffected
-# by this round's shape-formula and height change, since only z
-# scaling changed, not dx/dy. u:/v: stay at 16/24, the same 384-face
-# grid every Parametric shape in this script uses, so "Select last
-# 384" still covers this shape too.
+# n:1 Dome Surface's local z range is 0 (rim) to 1 (center) - half of
+# n:9 Paraboloid's 0..2 - so physical crest height is dz/2 above the
+# z:0 rim (create3D.pde).
 Parametric m:3 tes:0 lyr:0 n:1 x:-10 y:0 z:0 dx:24 dy:24 dz:8 u:16 v:24
 Select Faces
 Select last 384
 Link Current Selection
 Select nothing
 
-# Four Cylinder columns holding the drum up by its own sides, like a
-# water tower's own legs - Cylinder (unlike Parametric) DOES wrap its
-# own output in an implicit Group on creation (groups.pde, the same
-# convention tower_green_schedule.svs's own Cylinder-column cistern
-# supports already rely on), so all four are grabbed in one "Select
-# last 4" rather than needing their own per-column Select/Link cycle.
-# Positioned in a ring of radius 5 around the drum's own x:-10/y:0 axis
-# (the drum itself, created next, has an outer ring radius of roughly 4
-# units at these proportions - see its own comment below), so the
-# columns sit just outside the drum's own footprint rather than passing
-# through it.
-#
-# Each spans z:3 up to z:24 (h:21, centered at z:13.5 - Cylinder's own
-# z is its center, same convention Box/Parametric use, confirmed
-# against tower_green_schedule.svs's own Cylinder columns there).
-# z:3 is still roughly the mound's own surface height out at this
-# column ring's own radius-5 distance from its center even after the
-# dome swap above: at world offset (+-5,0)/(0,+-5) from the mound's own
-# center, local u (or v) = 5/12 = 0.4167, so local
-# z = cos(0.5*0.4167*PI) = cos(37.5deg) = 0.793, scaled by rz (dz/2=4)
-# = 3.17 - close enough to this unchanged z:3 that no retune was
-# needed (the mound above crests at its new, halved dz/2=4 only at its
-# own exact center; its surface is lower a few units out from there),
-# so these columns still rise up out of the mound's own slope rather
-# than floating above open ground beside it - the whole point of the
-# earlier "put it under the columns" request, still true after this
-# round's dome-shape/height change.
-# z:24 reaches well past the drum's own ACTUAL base (z:18.4, see its
-# own comment below for why that isn't the z:14 a naive half-height
-# guess would give) and up alongside most of its own height, nearly to
-# its own center (z:22) - not just touching it at one tangent point at
-# the bottom, which read as a gap-with-a-touch rather than the columns
-# visibly gripping the tank from its sides the way a real water tower's
-# legs run most of the way up the tank they carry.
+# Cylinder implicitly wraps its own output in a Group on creation
+# (groups.pde), so "Select last 4" grabs all four columns at once.
+# Cylinder's z is its center, like Box/Parametric.
 New Activity
 SetActivityName Erect Support Columns
 SetActivityCompletion 0.55
@@ -123,22 +49,9 @@ Select last 4
 Link Current Selection
 Select nothing
 
-# The drum itself - n:20 "Supertoroid" tuned into a thick-walled drum
-# (stouter:1/stinner:0.1 for a big tube and almost no "donut" hole,
-# dz:16 taller than dx:8/dy:8 so the shape's own z-extent - driven by
-# its tube radius - reads taller than its x/y footprint - driven by its
-# ring radius - stvr:0.6 squares the tube's own cross-section slightly
-# towards a rounded-edge cylinder rather than a perfect circular tube).
-# Raised to z:22 - its own local z only reaches +-tubeRadius (0.45, a
-# FRACTION of the unit domain from stouter:1/stinner:0.1 above) before
-# that's scaled by rz (half of dz:16, so 8) and offset by z:22, so its
-# real extent is z:22 +- 0.45*8 = 18.4..25.6, not the z:14..30 a naive
-# half-dz guess would give (add_ParametricSurface's own n==20
-# Supertoroid branch and the temp-object scaling step right after it,
-# addTempObjectToScene(), both create3D.pde) - the columns' own
-# comment above relies on this same number to reach it properly.
-# Left unmoved through this round's whole redesign of the mound/
-# columns around it; only their own position and height changed.
+# n:20 Supertoroid's local z only reaches +-tubeRadius (set by stouter/
+# stinner, not +-1), scaled by rz=dz/2 - so its real z extent is
+# z +- tubeRadius*dz/2, not the naive z-dz/2..z+dz/2 (create3D.pde).
 New Activity
 SetActivityName Install Elevated Tank
 SetActivityCompletion 0.15
@@ -151,63 +64,22 @@ Select last 384
 Link Current Selection
 Select nothing
 
-# A small roof cap on top of the tank - n:3 "Saddle Surface"
-# (create3D.pde, z = u*v, a genuine hyperbolic paraboloid), per the
-# explicit ask to "add a saddle surface on top". Unlike n:1 Dome's
-# 0..1 local z range above, this preset's local z is symmetric,
-# -1..+1 (its own four quadrants alternate a ridge/valley pair, same
-# "genuine saddle" shape tower_green_schedule.svs's own n:8 Hyperbolic
-# Disc roof plays there), so the WHOLE dz (not dz/2) becomes the
-# physical peak-to-valley span once scaled by rz (dz/2) across that
-# +-1 range. dz:3 at z:27 puts that span at 25.5..28.5 - its lowest
-# point sits right at the tank's own real top (z:25.6, see that
-# shape's own comment above for why that isn't a naive dz-based
-# guess), so the cap reads as flush with the tank rather than floating
-# above or clipping through it. dx/dy:10 overhangs the tank's own
-# ~8-unit footprint slightly, like a roof eave. m:16 (MEP/Plastics,
-# the same material tower_green_schedule.svs's own green-roof trades
-# use) keeps it visually distinct from the tank's own m:5 beneath it.
-# Still linked to the same "Install Elevated Tank" Activity as the
-# tank itself below (no "New Activity" in between, so
-# UI_rollout.currentActivityIndex - what "Link Current Selection"
-# reads, scheduleMenuActions.pde's own scheduleLinkCurrentSelectionTo
-# CurrentActivity() - is still that same Activity) - this cap is part
-# of installing the tank, not its own trade.
+# n:3 Saddle Surface's local z is -1..+1 (symmetric, unlike Dome's
+# 0..1 above), so the WHOLE dz - not dz/2 - is the physical peak-to-
+# valley span (create3D.pde). No "New Activity" before this: Link
+# Current Selection stays on the previous Activity
+# (currentActivityIndex persists, scheduleMenuActions.pde).
 Parametric m:16 tes:0 lyr:0 n:3 x:-10 y:0 z:27 dx:10 dy:10 dz:3 u:16 v:24
 Select Faces
 Select last 384
 Link Current Selection
 Select nothing
 
-# Trees and people scattered around the mound now sitting directly
-# under the columns/drum, each placed with a deliberately tall z:100
-# (well above the mound's own 8-unit crest) and then snapped down onto
-# the mound's actual curved surface with "Drop on ModelSurface (Down)"
-# - Drop3D.castDrop() (drop3D.pde) fires one ray straight down from
-# each object's own (x, y, z) and moves it to wherever that ray first
-# meets allFaces, so every one of these ends up resting right on the
-# mound's own slope at its own x/y, not floating at one flat shared z
-# the way a hand-picked height per tree would. x/y are kept within
-# roughly 10-11 units of the mound's own center (x:-10/y:0) - inside
-# its own dx:24/dy:24 (half-width 12) footprint but outside the column
-# ring's own radius 5 - so each one lands on open slope around the
-# tower's own base rather than inside the column/drum structure itself
-# or off the mound's edge entirely.
-#
-# Both Tree2 and Person actually create Model2D-category objects
-# (allModel2Ds.create(), extraCommands.pde's own __TREE2__/__PERSON__)
-# - NOT Model1D, despite tower_green_schedule.svs's own "Select All
-# Model1Ds" sweep over an identical Tree2/Person block elsewhere in
-# this codebase (a pre-existing, harmless-there mismatch: Link Current
-# Selection still runs without error against an empty Model1D
-# selection, so that script's own baseline never caught it). Drop3D.
-# selection() (drop3D.pde) only acts on Select3D.model1DSelection when
-# currentObjectCategory is MODEL1D, or model2DSelection when it's
-# MODEL2D - copying that same Model1D convention here would make
-# "Select All" select nothing at all, and Drop would silently move
-# nothing. "Select Model2Ds"/"Select All" below is the one category
-# that actually matches what Tree2/Person really are, so Drop has an
-# actual selection to act on.
+# Drop3D fires a ray straight down from each object's (x,y,z) and snaps
+# it onto whatever face it first hits (Drop3D.castDrop()), so these
+# land on the mound's own slope rather than at one flat shared z.
+# Tree2/Person create Model2D objects, not Model1D - "Select Model2Ds"
+# is the category that actually matches them.
 Tree2 m=2  x=-19 y=6   z=100 h=9
 Tree2 m=6  x=-19 y=-6  z=100 h=7
 Tree2 m=10 x=-1  y=7   z=100 h=8
@@ -229,124 +101,40 @@ SetActivityPlannedFinish 2026-04-30
 Link Current Selection
 Select nothing
 
-# The second bookend - see the first one's own comment, far above, for
-# why this exists at all.
 New Activity
 SetActivityName Project Finish
 SetActivityPlannedStart 2026-12-31
 SetActivityPlannedFinish 2026-12-31
 
-# A frame to let every Activity link above actually settle before the
-# sync/shading-mode/layout/REC.png section below runs - same "=" divider
-# mechanism edits.svs/tiling_area.svs's own comments explain in full.
 =======
 
-# The "4D" static sync - scheduleSyncShadingToActivities(), reading each
-# linked Activity's own STORED completion field, not any date-derived
-# value (that's Sync Shading to As-Of Date instead - see schedule_
-# shading_as_of_date.svs, which never sets a stored completion at all,
-# to keep the two scripts' own evidence clearly separated). The two
-# bookend Milestones above are never linked to anything, so this sync
-# simply has nothing to do for them.
+# Sync Shading to Activities reads each linked Activity's stored
+# completion field, not a date-derived value (that's "Sync Shading to
+# As-Of Date" instead).
 Sync Shading to Activities
 
-# "Shade Face Phase Ratio Overlay" rather than plain "Shade Face Phase
-# Ratio" (== SHADE.PHASERATIO) deliberately - the plain mode draws each
-# face at its true as-built, phase-ratio-SHRUNK size (shrunk toward the
-# face's own center), so a low ratio like the tank's own 0.15 above
-# would shrink its every face toward its own center and read as a
-# shattered, gap-riddled mess rather than a recognizably-smaller-but-
-# whole drum. The Overlay mode (SHADE.PHASERATIOOVERLAY) paints the
-# same per-face Phase Ratio color onto each face's original, UN-shrunk
-# polygon instead (shade.pde's own Face_PhaseRatioOverlay comment), so
-# every shape stays full-size and whole here and the color alone is
-# what this test is actually asserting on.
+# "...Overlay" paints each face's Phase Ratio color on its full,
+# un-shrunk shape; the plain mode instead shrinks each face toward its
+# own center by that ratio, which would look like a shattered mess for
+# a low ratio like the tank's 0.15 above (shade.pde).
 Shade Face Phase Ratio Overlay
 
-# Another divider before switching the main 2D plot board over to the
-# schedule view - same "let the previous change settle before issuing
-# the next one" reasoning schedule_calendar_strip_viewport2d.svs's own
-# header comment on chaining several layout switches explains in full
-# (found there by comparing a rendered frame against the console's own
-# per-frame log, not visible from script text alone).
 =======
 
-# "Schedule & Climate/Weather Plots" (actions.pde) switches the main 2D plot board
-# itself over to a full schedule/Gantt view, still in its own regular
-# quarter-pane framing (not enlarged) - see the main schedule README's
-# own "A standalone Gantt board, alongside the 3D/map/weather
-# viewports" section for the feature this exercises.
 Schedule & Climate/Weather Plots
 
 =======
 
-# "Show Schedule Gantt" switches the Schedule tab's own dedicated
-# rollout sidebar to its Gantt sub-view too, so both schedule-facing
-# panels this engine offers - the plot-board layout above and the
-# dedicated rollout - show the same six Activities and their bars at
-# once, the rollout sidebar included rather than left on Location &
-# Data.
 Show Schedule Gantt
 
 =======
 
-# The structure (mound + columns + tank + new roof cap) now reaches a
-# real z of about 28.5, tall enough that the default camera's own
-# framing clipped the roof cap's own top two wingtips against the
-# viewport's upper edge. "3DModelSize" alone does NOT fix this in a
-# scripted/headless run - UI_setTo_View_3DModelSize() (uiSetTo.pde)
-# only arms a mouse-drag tool; mouseDragged.pde/mouseWheel.pde are what
-# actually move the camera once that tool is armed, and nothing here
-# drags a mouse.
-#
-# Tried and rejected first: "+RotationX" (a direct WIN3D.rotationX
-# mutation - the same mechanism fxy_phase_ratio.svs's own
-# "+RotationX -9" uses) and "+OrbitSelectionZ" (the proper "orbit
-# around the current selection's pivot" command, armed here by
-# reselecting the roof cap's own last-384-faces first) were both tried
-# at several magnitudes. Both ROTATE the whole scene around world
-# origin (0,0,0) before translating it into view (put_3DViewport(),
-# viewport3D.pde: translate(position) THEN rotateX/rotateZ, so every
-# vertex is rotated about the origin before that fixed translation
-# lands it on screen) - since this structure sits ~10-28 units off
-# that origin (not near it), even small rotation deltas swing its
-# on-screen position/size wildly and non-monotonically (a handful of
-# tested values ranged from "no visible change" to "extreme close-up
-# of bare ground" to "the whole model rotated out of the frustum
-# entirely"), with no small, reliable "raise the camera a bit" step
-# available this way for a structure this far off-origin.
-#
-# "+PanViewY" (a positionY nudge, == "+PositionY") was what this script
-# used to reach here with, since replaced by "Select Faces All"/"Dolly
-# to Fit Selection" (same idiom as house_site_schedule.svs and
-# tower_green_schedule.svs) - that swap is why the rotation-based
-# attempts above, and the original "+PanViewY 0.15" one that replaced
-# them, are now history rather than this script's own current camera
-# line, but are kept here for whoever revisits the rotation approaches.
-#
-# This building's own camera needs one thing those two other scripts'
-# don't: an explicit "Orthographic" first. This viewport's own default
-# projection here is PERSPECTIVE, not orthographic (confirmed by
-# instrumenting projectionTypeIndex directly - the "this engine's
-# default 3D view is ORTHOGRAPHIC" claim an earlier version of this
-# comment made was true of a fresh project's camera, not of whatever
-# this saved project's own camera happens to carry). Left in
-# perspective, both "Dolly to Fit Selection" and "Zoom to Fit
-# Selection" (viewport3D.pde) go badly wrong on this particular
-# mound/tank/roof shape: its nearest bounding-box corner to the default
-# eye sits at a steep off-axis angle (close in depth, wide in camera-
-# space Y), and fitting every corner via a straight dolly or a single
-# FOV change - both solved with the camera's rotation held fixed, see
-# dollyToFitSelection()'s/zoomToFitSelection()'s own header comment -
-# has no good answer for a corner like that: Dolly solves for an eye
-# position so far past the pivot the structure shrinks to a speck,
-# Zoom solves for a near-fisheye FOV that blows the structure up into
-# the same handful of pixels from the opposite direction. Orthographic
-# projection doesn't have a "near corner at a steep angle" blowup in
-# the same way (there's no eye-distance term for a corner to diverge
-# against), so forcing it first sidesteps the whole problem rather than
-# attempting to fix the perspective solve's own math for this one
-# shape.
+# 3DModelSize is a no-op in a scripted run (mouse-tool only, see
+# mouseDragged.pde/mouseWheel.pde). Forcing Orthographic first, then
+# "Select Faces All"/"Dolly to Fit Selection", avoids a perspective
+# fisheye blowup for a bounding box this far off-origin at a steep
+# viewing angle - the viewport's default projection here is Perspective,
+# not Orthographic.
 Orthographic
 Select Faces All
 Dolly to Fit Selection
