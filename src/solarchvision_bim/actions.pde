@@ -1439,12 +1439,11 @@ void build_allActions() {
 
   // Calendar Seasons - climate/forecast-aware recurring blackouts on
   // top of the plain weekday mask/exceptionDays above. Single
-  // camelCase tokens, not the multi-word captions discussed while
-  // designing this feature, because of runScriptDispatch.pde's own
-  // dispatch-tier limits (this section's own header comment above
-  // AddLink's precedent, scheduleMenuActions.pde, has the full
-  // reasoning). See calendars.pde's own CalendarSeason class for what
-  // each command is actually building.
+  // camelCase tokens, not multi-word captions, because of
+  // runScriptDispatch.pde's own dispatch-tier limits (this section's
+  // own header comment above AddLink's precedent, scheduleMenuActions.pde,
+  // has the full reasoning). See calendars.pde's own CalendarSeason
+  // class for what each command is actually building.
 
   putAction("AddCalendarSeason", (args) -> {
     if (args.length < 5) { printError("AddCalendarSeason <calendarIndex> <startMM-dd> <endMM-dd> <name>"); return; }

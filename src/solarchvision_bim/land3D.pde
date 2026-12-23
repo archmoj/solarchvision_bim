@@ -67,9 +67,7 @@ class Terrain {
   // walls on, writeLandDepthWalls() draws extra geometry per cell that
   // this cache doesn't track at all, so that combination always falls
   // back to the original live path, unconditionally (see
-  // win3DCache_isValid()'s displayDepth check below) - same scoping
-  // decision as excluding textured terrain entirely used to be, just
-  // narrower now.
+  // win3DCache_isValid()'s displayDepth check below).
   //
   // Textured cells pick their own texture tile per cell
   // (selectLandTextureMap()), and texture() binds once per shape - so
