@@ -21,10 +21,10 @@ String faceEdgesOverlay_cachedPath = null;
 long faceEdgesOverlay_cachedModified = -1;
 
 // Returns the face-edges PNG for the current camera/location, or null if
-// none has been baked yet (preBakeViewport() hasn't run, or ran before
-// this feature existed) - mirrors exactly how calculate_Impact_
-// CurrentPreBaked() locates its own Model2Ds mask (solarImpacts.pde), and
-// how preBakeViewport() itself names the file it saves.
+// none has been baked yet (preBakeViewport() hasn't run) - mirrors
+// exactly how calculate_Impact_CurrentPreBaked() locates its own Model2Ds
+// mask (solarImpacts.pde), and how preBakeViewport() itself names the
+// file it saves.
 PImage faceEdgesOverlay_load () {
   String path = Folder_Shadings + "/" + NearLatitude_Stamp() + "/" + SceneName + "FaceEdges_Camera" + nf(cameraIndex, 2) + ".png";
   File file = new File(path);

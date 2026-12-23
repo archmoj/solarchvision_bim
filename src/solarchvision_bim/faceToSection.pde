@@ -16,20 +16,16 @@ float FACE_TO_SECTION_LIFT = 0.01;
 
 // Reuses computeSectionParamsFromFace() (mouseClicked.pde) for each
 // face's own plane - the exact same centroid and 3 Euler angles a live
-// left-click on that face would have produced, now including a genuine
-// tilted-plane fit for a sloped face (that function's own comment on
-// newellNormal()/fitTiltedSectionPlane() has the detail) rather than
-// just the old flat-or-vertical-only choice. The one thing this adds on
-// top of computeSectionParamsFromFace() itself: every one of the face's
-// own vertices, projected into the new section's local X-Y plane via
+// left-click on that face would have produced, including a genuine
+// tilted-plane fit for a sloped face. The one thing this adds on top of
+// computeSectionParamsFromFace() itself: every one of the face's own
+// vertices, projected into the new section's local X-Y plane via
 // arbitrarySection_pointWorldToLocal() (arbitrarySection.pde), become
 // the section's real corners - not just its bounding rectangle - so the
-// section's mask crops down to the face's actual shape (see sections
-// .pde's own comment on sectionInsideMask()/applySectionMask()). Since
-// Sections now store an arbitrary n-gon (sections.pde's own corners
-// field) rather than a fixed 4-corner quad, this is an EXACT fit for
-// any face, a pentagon or hexagon included - no bounding-rectangle
-// fallback needed anymore for a face with more than 4 sides.
+// section's mask crops down to the face's actual shape. Since Sections
+// store an arbitrary n-gon (sections.pde's own corners field) rather
+// than a fixed 4-corner quad, this is an EXACT fit for any face, a
+// pentagon or hexagon included.
 void convertSelectedFacesToSections () {
   beginScene3DChange();
 
