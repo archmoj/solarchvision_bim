@@ -20,12 +20,10 @@ String[] extraParamsSplitPath (String path) {
 }
 
 // obj's existing value at key, but only if it's actually a JSONObject -
-// same defensive shape as importGeojson.pde's own geojsonGetObjectOrNull
-// (hasKey() alone is true for an explicit JSON null too, and a
-// non-object value must never be handed back as if it were one), just
-// checked by instanceof instead of a getJSONObject() call, since here
-// the key's value could legitimately be anything at all, not something
-// a format spec already promises is an object or null.
+// hasKey() alone is true for an explicit JSON null too, and a non-object
+// value must never be handed back as if it were one; checked by
+// instanceof rather than a getJSONObject() call, since here the key's
+// value could legitimately be anything at all.
 JSONObject extraParamsExistingChildObject (JSONObject obj, String key) {
   if (obj == null || !obj.hasKey(key) || obj.isNull(key)) return null;
   Object v = obj.get(key);

@@ -205,16 +205,13 @@ String sonificationFirstDayStamp (float firstDayGenericIndex, int dataSource, in
 // merged/interval, sonificationExportFilenameStem() below). Deliberately
 // much less detailed than that filename: just enough to say what city,
 // what's being measured, and whether it's a real-dated forecast/
-// observation or one of the three sources with no single real year
-// (dataID_climateEngineering and the two dataIDs above it,
-// sonificationFirstDayStamp()'s own comment on the same split) -
+// observation or one of the three sources with no single real year -
 // nothing about the exact day range, step, or hour interval, which stay
 // in the filename for whoever needs them. Spliced into the exported
-// MusicXML as <movement-title> (exportSonificationMusicXML.pde) and
-// read back out of it by render_sonification_video.py (.github/scripts)
-// to caption the rendered video - not meant to be unique the way the
-// filename is (every mode/run under the same city-layer-source-date
-// shares one title), just legible at a glance.
+// MusicXML as <movement-title> (exportSonificationMusicXML.pde) and read
+// back out of it by render_sonification_video.py (.github/scripts) to
+// caption the rendered video - not meant to be unique the way the
+// filename is, just legible at a glance.
 String sonificationTitle (int dataSource, int year) {
   String verb;
   if (dataSource == dataID_ensembleForecast) {
@@ -364,38 +361,26 @@ void exportSonificationMidi (int mode) {
 
   // Each of the 3 modes gets its own filename (rather than overwriting a
   // single shared "..._sonification.mid") so running one mode right
-  // after another - the obvious thing to do, with all three sitting
-  // right next to each other in the menu (uiMenuBar.pde) - still leaves
-  // every file on disk to compare, instead of a later run silently
-  // clobbering an earlier one. The same reasoning extends to the
-  // STUDY-range tag appended below: STUDY.startDay/endDay/dayIncrement/
-  // daysMergedCount all change which columns actually get sonified (the
-  // main loop above reads every one of them, directly or via
-  // sonificationGatherNormals()'s own daysMergedCount-pooling), so two
-  // exports of the same layer/mode taken under different Case Bar
-  // settings land as two distinct, individually traceable files instead
-  // of one silently overwriting the other - the file's own name is then
-  // enough on its own to know which STUDY window it came from, without
-  // having to still have that project open to check. databaseString[
-  // currentDataSource] (globalVariables.pde - "Ensemble Observation",
-  // "NAEFS Forecast", "Climate Engineering", "Climate Archive", or
-  // "Climate Typical Year") and STATION.getCity() are folded in for the
-  // same reason: openPerDayOutputFiles()'s own raw/normal/probability
-  // export filenames (viewport2D.pde) already tag themselves with both,
-  // since the actual numbers a weather layer sonifies depend on which
-  // data source and station they came from, not just which layer/mode/
-  // STUDY window - two exports of the same layer/mode/range pulled from
-  // different forecasts or stations should land as two distinct files
-  // too, not just overwrite one another. The "_from<stamp>" tag right
-  // before it (sonificationFirstDayStamp() above) answers what the
+  // after another still leaves every file on disk to compare, instead of
+  // a later run silently clobbering an earlier one. The same reasoning
+  // extends to the STUDY-range tag appended below: STUDY.startDay/
+  // endDay/dayIncrement/daysMergedCount all change which columns
+  // actually get sonified, so two exports of the same layer/mode taken
+  // under different Case Bar settings land as two distinct, individually
+  // traceable files instead of one silently overwriting the other.
+  // databaseString[currentDataSource] and STATION.getCity() are folded
+  // in for the same reason: the actual numbers a weather layer sonifies
+  // depend on which data source and station they came from, not just
+  // which layer/mode/STUDY window. The "_from<stamp>" tag right before
+  // it (sonificationFirstDayStamp() above) answers what the
   // "_days0-12"-style index range above doesn't by itself: which actual
   // calendar day that range starts on - "days0-12" alone means nothing
   // without still having the project open to know what STUDY.
-  // dayIncrement/TIME.beginDay were at export time, so the real first
-  // day is folded straight into the filename instead. The stem itself
-  // (everything but this ".mid") is shared with exportSonificationMusicXML()'s
-  // own .musicxml and sonificationHeaderPngFilename()'s own .png for the
-  // exact same mode/export - sonificationExportFilenameStem() above.
+  // dayIncrement/TIME.beginDay were at export time. The stem itself
+  // (everything but this ".mid") is shared with
+  // exportSonificationMusicXML()'s own .musicxml and
+  // sonificationHeaderPngFilename()'s own .png for the exact same
+  // mode/export - sonificationExportFilenameStem() above.
   String midiFilename = sonificationExportFilenameStem(mode) + ".mid";
   try {
     javax.sound.midi.MidiSystem.write(sequence, 1, new File(midiFilename));
