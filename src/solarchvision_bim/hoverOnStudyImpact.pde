@@ -6,33 +6,28 @@
 // position it was pinned at, expressed as a FRACTION of STUDY's own panel
 // size (STUDY.dX/STUDY.dY), within STUDY's own UNZOOMED/UNPANNED local
 // coordinate space - i.e. the fraction-of-panel-size position
-// corresponding to where the point would have been captured
-// (UrbanThumbnailHoverInfo.centerX/centerY and the other hover-info
-// structs' own this.graphics.screenX()/screenY() calls, viewport2D.pde)
-// if STUDY.userZoom were 1 and STUDY.userPanX/userPanY were both 0. A row
+// corresponding to where the point would have been captured if
+// STUDY.userZoom were 1 and STUDY.userPanX/userPanY were both 0. A row
 // with no entry here is a plain WIN3D-style pin, fixed in screen space
-// for good, same as before STUDY zoom/pan existed; a row WITH one is
-// instead kept in sync with it, every frame, by
-// syncStudyHoverPointPositions() below - so a STUDY pin tracks the same
-// spot ON THE GRAPH as the user zooms/pans STUDY, exactly the way
-// worldHoverPointGeo/syncWorldHoverPointPositions() (hoverOnWorldStations.pde)
-// already keep a WORLD pin tracking a place on the map rather than a
-// fixed screen pixel, rather than drifting onto whatever different
-// thumbnail/data point happens to land under that same pixel once the
-// graph is rescaled.
+// for good; a row WITH one is instead kept in sync with it, every
+// frame, by syncStudyHoverPointPositions() below - so a STUDY pin
+// tracks the same spot ON THE GRAPH as the user zooms/pans STUDY,
+// exactly the way worldHoverPointGeo/syncWorldHoverPointPositions()
+// (hoverOnWorldStations.pde) already keep a WORLD pin tracking a place
+// on the map rather than a fixed screen pixel, rather than drifting
+// onto whatever different thumbnail/data point happens to land under
+// that same pixel once the graph is rescaled.
 //
 // Storing a FRACTION of STUDY.dX/dY, rather than an absolute local pixel
 // position, is what also makes a STUDY pin survive a save/load onto a
-// different screen size: this app launches fullScreen() by default (see
-// settings(), solarchvision_bim.pde), so STUDY's own panel pixel
-// dimensions (derived from pixel_W/pixel_H, in turn derived from the
-// real screen's own width/height) genuinely differ across devices.
-// STUDY's own plot layout (setupPlot() and friends, viewport2D.pde)
-// already scales its content to fill whatever dX/dY it's given each
-// session, so a position expressed as a fraction of the CURRENT dX/dY
-// lands on the same relative spot on the graph regardless of which
-// device's own panel size that turns out to be - an absolute pixel
-// position captured on one device's panel size would not.
+// different screen size: this app launches fullScreen() by default, so
+// STUDY's own panel pixel dimensions genuinely differ across devices.
+// STUDY's own plot layout already scales its content to fill whatever
+// dX/dY it's given each session, so a position expressed as a fraction
+// of the CURRENT dX/dY lands on the same relative spot on the graph
+// regardless of which device's own panel size that turns out to be -
+// an absolute pixel position captured on one device's panel size would
+// not.
 //
 // Populated by mouseClicked.pde's own STUDY left-click handling, right
 // after the addHoverPoint() call that creates the row; read (and
@@ -106,10 +101,9 @@ float studyScreenYFromLocalFrac (float fracY) {
 // nailed to wherever it first landed on screen - called once per pass,
 // by drawAllHovers() (hover.pde), alongside
 // syncWorldHoverPointPositions(), before anything in that pass gets
-// resolved, for the exact same reason that function's own comment gives
-// (both this pass's own pin-position resolution and its
+// resolved, since both this pass's own pin-position resolution and its
 // collision-avoidance "peek" need to see this pass's already-up-to-date
-// positions, not last frame's).
+// positions, not last frame's.
 //
 // For each STUDY-tracked row: re-derives its own screen position fresh
 // from studyScreenXFromLocalFrac()/studyScreenYFromLocalFrac() (which
@@ -122,8 +116,7 @@ float studyScreenYFromLocalFrac (float fracY) {
 // since last frame, the row's own x/y (mutated in place) is updated to
 // the new position, AND, if this pin already has its own remembered box
 // position (hoverPointPreferredPosition, hover.pde), that's shifted by
-// the exact same delta - same reasoning as
-// syncWorldHoverPointPositions()'s own comment for why.
+// the exact same delta.
 void syncStudyHoverPointPositions () {
   if (allHoverPoints == null) return;
   if (studyHoverPointLocalFrac.isEmpty()) return;
@@ -228,15 +221,15 @@ float[] win3DOverlay_rawValuesAt_fromSnapshot (int q, float[][][][] daySnapshot,
 // Unlike WIN3D's own overlay, which drawViewport3DLayers.pde repaints fresh
 // every single frame (so a hover box drawn on top of it is naturally
 // gone the moment the next frame's overlay is painted over it), STUDY's
-// own graph only redraws when STUDY.update is true - solarchvision_bim.
-// pde's main loop skips STUDY.draw() entirely otherwise, leaving
-// whatever was already on screen untouched. So a hover box drawn here
-// would otherwise stick around on every later frame until something else
-// happens to paint over that same screen region. The pre_screen
-// capture/restore technique (precedented in uiMenuBar.pde's own dropdown
-// menus) handles exactly this: capture a clean, hover-free snapshot right
-// after STUDY genuinely redraws, then each frame restore that snapshot
-// first (erasing whatever hover box was drawn last frame, if any) before
+// own graph only redraws when STUDY.update is true - the main loop
+// skips STUDY.draw() entirely otherwise, leaving whatever was already
+// on screen untouched. So a hover box drawn here would otherwise stick
+// around on every later frame until something else happens to paint
+// over that same screen region. The pre_screen capture/restore
+// technique (precedented in uiMenuBar.pde's own dropdown menus) handles
+// exactly this: capture a clean, hover-free snapshot right after STUDY
+// genuinely redraws, then each frame restore that snapshot first
+// (erasing whatever hover box was drawn last frame, if any) before
 // drawing a new one at the current mouse position. No need to restore
 // anything the moment STUDY itself redraws - that redraw already
 // overwrites any stale hover box on its own, so the next capture below
@@ -253,12 +246,11 @@ boolean studyHover_wasShownLastFrame = false;
 // any of this pass's hover points are drawn.
 //
 // This used to be folded into place_STUDY_hover() itself, gated behind
-// "only clear when zIndex == 0" - which relied on drawAllHovers() always
-// presenting its very first point at zIndex 0, happened to be true, but
-// tied the STUDY panel's own clearing to an unrelated detail: how many
-// other points are being hovered this pass and in what order. A point
-// that lands on WIN3D rather than over STUDY has nothing to do with
-// whether STUDY's own last hover box needs erasing, so a point like that
+// "only clear when zIndex == 0" - which happened to work but tied the
+// STUDY panel's own clearing to an unrelated detail: how many other
+// points are being hovered this pass and in what order. A point that
+// lands on WIN3D rather than over STUDY has nothing to do with whether
+// STUDY's own last hover box needs erasing, so a point like that
 // landing first shouldn't be able to affect it either way; pulling the
 // clear out into its own function, called once up front regardless of
 // where any point lands, removes that coupling entirely.
@@ -303,47 +295,37 @@ void place_STUDY_hover (int xMouse, int yMouse) {
   // AND a Pose Potential dome in the very same render pass, temporarily
   // flipping this.impactGraphIndex to URBAN_* for one plotImpact() call
   // and to GLOBAL_* for the other, then restoring it to whatever it was
-  // before setupPlot_1()/setupPlot_2() ran - so by the time draw_STUDY_
-  // hover() reads it here, it reflects only one of the two graphs (or
-  // neither), even though both were just drawn and both have hover data
-  // waiting in their own lists. Checking those lists directly keys
-  // "showing" to what was actually drawn this frame, which is exactly
-  // right for both the single-graph layouts (only one list ends up
-  // non-empty) and setupPlot_1()/setupPlot_2() (both do).
+  // before setupPlot_1()/setupPlot_2() ran - so by the time this runs,
+  // it reflects only one of the two graphs (or neither), even though
+  // both were just drawn and both have hover data waiting in their own
+  // lists. Checking those lists directly keys "showing" to what was
+  // actually drawn this frame, which is exactly right for both the
+  // single-graph layouts (only one list ends up non-empty) and
+  // setupPlot_1()/setupPlot_2() (both do).
   boolean showingSkinPotential = (STUDY.urbanThumbnailHoverInfo != null) && !STUDY.urbanThumbnailHoverInfo.isEmpty();
   boolean showingPosePotential = (STUDY.globalPoseHoverInfo != null) && !STUDY.globalPoseHoverInfo.isEmpty();
-  // Same reasoning as showingSkinPotential/showingPosePotential just
-  // above, and the same fix: Hourly Sun and Sun Path have exactly the
-  // same exposure those two do, via setupPlot_cycles() (plotLayoutIndex
-  // -2/-1, the "Direct Solar Energy/Effects Along Sun-Path Cycles" menu
-  // actions) and the WIND_PASSIVE/
-  // SUNPATH_PASSIVE combined-layout branches elsewhere in viewport2D.pde - all
-  // of which temporarily flip this.impactGraphIndex to draw a second
-  // graph within the same pass, then restore it before returning. By the
-  // time draw_STUDY_hover() runs, impactGraphIndex no longer reflects
-  // what was actually drawn, so checking it directly misses hover data
-  // that's sitting right there in sunpathHoverPoints/cyclesHoverPoints.
+  // Same reasoning and fix as above: Hourly Sun and Sun Path have the
+  // same exposure, via setupPlot_cycles() and the WIND_PASSIVE/
+  // SUNPATH_PASSIVE combined-layout branches, all of which temporarily
+  // flip impactGraphIndex to draw a second graph within the same pass,
+  // then restore it before returning - checking it directly would miss
+  // hover data sitting right there in sunpathHoverPoints/cyclesHoverPoints.
   boolean showingHourlySun = (STUDY.sunpathHoverPoints != null) && !STUDY.sunpathHoverPoints.isEmpty();
   boolean showingSunPath = (STUDY.cyclesHoverPoints != null) && !STUDY.cyclesHoverPoints.isEmpty();
-  // Wind has the same exposure (impactGraphIndex_WIND_PASSIVE gets set
-  // temporarily too), but no per-point hover list of its own to switch
-  // this check to - plotImpact_wind() isn't hovered yet, so this flag is
-  // currently only ever read as part of showingAPalette below (whether
-  // to offer the palette legend's own hover), not gated behind any
-  // dedicated hit-test the way the others above are. Left as-is; revisit
-  // if/when wind gets its own hover and this becomes the same kind of gap.
+  // Wind has the same exposure but no per-point hover list of its own to
+  // switch this check to - plotImpact_wind() isn't hovered yet, so this
+  // flag is currently only ever read as part of showingAPalette below
+  // (whether to offer the palette legend's own hover).
   boolean showingWind = (STUDY.impactGraphIndex == impactGraphIndex_WIND_ACTIVE) || (STUDY.impactGraphIndex == impactGraphIndex_WIND_PASSIVE);
   boolean showingNormalLines = STUDY.showNormalLines;
   boolean showingProbabilities = STUDY.showProbabilities;
   boolean showingStatisticalRanges = STUDY.showStatisticalRanges;
   boolean showingAPalette = showingSkinPotential || showingPosePotential || showingHourlySun || showingSunPath || showingWind || showingProbabilities || showingStatisticalRanges;
   // Gated on this pass's own recorded boxes (STUDY.ganttHoverBoxes,
-  // reset once per render pass in renderFrame() and populated only
-  // while plotGantt() actually drew - viewport2D.pde), the same way
-  // showingProbabilities/showingNormalLines are each gated on their own
-  // STUDY field rather than on which plot layout is currently selected
-  // - correct for every layout plotGantt() can be reached from without
-  // this file needing to know which ones those are.
+  // reset once per render pass and populated only while plotGantt()
+  // actually drew), the same way showingProbabilities/showingNormalLines
+  // are each gated on their own STUDY field rather than on which plot
+  // layout is currently selected.
   boolean showingScheduleGantt = (STUDY.ganttHoverBoxes != null) && !STUDY.ganttHoverBoxes.isEmpty();
 
   UrbanHoverHit urbanHit = null;
