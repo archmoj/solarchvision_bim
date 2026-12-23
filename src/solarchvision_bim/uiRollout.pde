@@ -203,20 +203,19 @@ class UI_rollout {
     CHILD_SCENE_EXPLORER_ISOLATE = pushChild("Isolate");
     CHILD_SCENE_EXPLORER_LOOK_AT = pushChild("Look At");
 
-    // Phase A (read-only tree) of the Activities-picker plan - see
-    // scheduleExplorer.pde's own header comment. "Selected Activity"
-    // detail editing (Phase B) and WBS/Activity create, tombstone and
-    // the separate, explicit Purge action (Phase C) are later children
-    // of this same PARENT_SCHEDULE tab, added on top of this one
-    // unchanged, not a replacement for it.
+    // The Activities-picker's read-only tree - see scheduleExplorer.pde's
+    // own header comment. "Selected Activity" detail editing and
+    // WBS/Activity create, tombstone and the separate, explicit Purge
+    // action are later children of this same PARENT_SCHEDULE tab, added
+    // on top of this one unchanged, not a replacement for it.
     PARENT_SCHEDULE = pushParent("Schedule");
     CHILD_SCHEDULE_ACTIVITIES = pushChild("Activities");
-    // Phase B - editable fields for whichever Activity the Activities
-    // tab's own tree last selected (currentActivityIndex), and the
-    // object<->Activity linking panel (scheduleLinking.pde) for it.
-    // Relationship (Links) creation between two Activities is
-    // deliberately NOT here yet - held off per discussion, a later
-    // increment on top of this same tab, not a blocker for it.
+    // Editable fields for whichever Activity the Activities tab's own
+    // tree last selected (currentActivityIndex), and the object<->
+    // Activity linking panel (scheduleLinking.pde) for it. Relationship
+    // (Links) creation between two Activities is deliberately not here
+    // yet - a later increment on top of this same tab, not a blocker for
+    // it.
     CHILD_SCHEDULE_SELECTED_ACTIVITY = pushChild("Selected Activity");
     CHILD_SCHEDULE_LINK_SELECTION = pushChild("Link Selection");
     // "Calendars -> Critical Path -> Resource Overallocation" step 1 -
@@ -5557,11 +5556,11 @@ class UI_rollout {
   // beginScheduleChange()/endScheduleChange() (Activities is a
   // Schedule-history entity, never a Scene3D one - undoRedoSchedule.pde's
   // own header comment on why these two histories are independent).
-  // Relationship (Links) creation is deliberately not here yet - held
-  // off per discussion; this tab only shows the current Activity's
-  // already-existing Links (e.g. from a P6 XML import) read-only, by
-  // name, so an import's own relationships are at least visible before
-  // there's a way to add more by hand.
+  // Relationship (Links) creation is deliberately not here yet; this tab
+  // only shows the current Activity's already-existing Links (e.g. from
+  // a P6 XML import) read-only, by name, so an import's own
+  // relationships are at least visible before there's a way to add more
+  // by hand.
   //
   // Every _SpinnerText() call below resets this.textEditJustCommitted
   // back to false immediately after reading it, not just checks it -
