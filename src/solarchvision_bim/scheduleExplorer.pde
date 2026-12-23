@@ -17,18 +17,14 @@
 // work, since a WBS node (unlike "Faces"/"Polylines"/...) is not itself
 // a category spanning several different child kinds, just the one.
 //
-// v1 scope (Phase A of the Activities-picker plan): read-only - a row
-// click selects it (becomes "current"), nothing here edits a WBS node's
-// or Activity's own fields or creates/deletes anything. Editing
-// (Phase B) and create/tombstone/purge (Phase C) build on top of this
-// same tree, unchanged.
+// v1 scope: read-only - a row click selects it (becomes "current"),
+// nothing here edits a WBS node's or Activity's own fields or
+// creates/deletes anything.
 
 // Every non-deleted Activity is either "wbs" (kind="activity", under a
 // real WBS node) or ends up in the "No WBS" bucket (kind="bucket") -
 // tombstoned Activities (Activities.isDeleted()) are left out of the
-// tree entirely, the same way a purged one already would be; nothing
-// here shows a deleted-but-not-yet-purged count (that's Phase C's own
-// concern, once there's a Purge action for it to sit next to).
+// tree entirely, the same way a purged one already would be.
 class ScheduleExplorerRow {
   String label;
   int depth;
@@ -123,12 +119,10 @@ void scheduleExplorerAppendWbsRow (
   visiting.remove(wbsIndex); // leaving this path - a sibling subtree may legitimately re-reach wbsIndex's own ancestors
 }
 
-// true when wbsIndex is a real, in-range, already-created WBS node -
-// shared by this file's own root-finding loop (below) and by whatever
-// a future "WBS" dropdown (Phase B/C) uses to validate a chosen parent,
-// so a dangling/out-of-range wbsNodeIndex (the only way an Activity
-// should ever end up in the "No WBS" bucket, below, besides a
-// genuine -1) is recognized consistently in one place.
+// true when wbsIndex is a real, in-range, already-created WBS node - so
+// a dangling/out-of-range wbsNodeIndex (the only way an Activity should
+// ever end up in the "No WBS" bucket, below, besides a genuine -1) is
+// recognized consistently in one place.
 boolean scheduleExplorerIsValidWbsIndex (int wbsIndex) {
   return wbsIndex >= 0 && wbsIndex < allWbsNodes.num;
 }

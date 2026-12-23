@@ -20,12 +20,10 @@
 // *optimization* TopoJSON encoders are free to perform, never a
 // requirement the format itself imposes - and this app's own Face/
 // Polyline storage keeps no "these two Faces share an edge" adjacency
-// link to exploit for it anyway (the same "don't invent data the model
-// has already discarded" restraint exportGeojson.pde's own header comment
-// already takes for holes and extruded solids). So every exported ring/
-// line here gets its own distinct arc, never shared with any other
-// geometry - still entirely valid, spec-conformant TopoJSON, just without
-// that particular optimization.
+// link to exploit for it anyway. So every exported ring/line here gets
+// its own distinct arc, never shared with any other geometry - still
+// entirely valid, spec-conformant TopoJSON, just without that
+// particular optimization.
 //
 // No "transform" (quantization) is written at all - the same "the file
 // simply isn't quantized" case importTopojson.pde's own
@@ -38,20 +36,14 @@
 //
 // Each visible Face/Polyline becomes its own top-level entry under
 // "objects" (a bare Polygon/LineString geometry object, not wrapped in a
-// GeometryCollection), named "face_N"/"line_N" - the same generated-id
-// convention exportCitygml.pde's own `gml:id="face_N"` already uses, and
-// for the same structural reason: importTopojson.pde's own
+// GeometryCollection), named "face_N"/"line_N": importTopojson.pde's own
 // topojsonHandleNamedObject() applies this import's material/layer
-// grouping option exactly ONCE PER TOP-LEVEL "objects" ENTRY (this file's
-// own header comment explains why - a GeometryCollection's own nested
-// geometries would otherwise all share one enclosing grouping call,
-// losing per-Face material/layer distinctions on the way back in), the
-// same once-per-Feature granularity exportGeojson.pde's own Features
-// array and exportKml.pde's own one-Placemark-per-Face/Polyline already
-// give GeoJSON/KML. Each entry's own "properties" carries its source
-// Face's/Polyline's material and layer as "material"/"layer" integers,
-// the exact same round-trip exportGeojson.pde's own header comment
-// documents: typing "material" or "layer" into IMPORT.TOPOJSON's own
+// grouping option exactly ONCE PER TOP-LEVEL "objects" ENTRY - a
+// GeometryCollection's own nested geometries would otherwise all share
+// one enclosing grouping call, losing per-Face material/layer
+// distinctions on the way back in. Each entry's own "properties" carries
+// its source Face's/Polyline's material and layer as "material"/"layer"
+// integers: typing "material" or "layer" into IMPORT.TOPOJSON's own
 // group-property option regroups it exactly the way it was grouped here.
 //
 // Written with Processing's own saveJSONObject() - the write side of the
