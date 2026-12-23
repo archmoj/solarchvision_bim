@@ -124,7 +124,7 @@ Hide Leaves
 #
 # A "=" divider follows ENLARGE3D (matching solids.svs's/sections.svs's
 # own convention) so the layout change gets a draw() frame of its own
-# to actually apply before Top/Zoom to Fit Selection/Shade.Area/REC.png below run
+# to actually apply before Camera/Next Camera/Shade.Area/REC.png below run
 # - without it, this whole script (no divider anywhere else in it
 # either) runs as a single batch within one frame, and REC.png captures
 # a stale pre-layout, pre-camera-reframe render: a blank 3D viewport
@@ -133,88 +133,6 @@ Hide Leaves
 ENLARGE3D
 =======
 
-# A camera built directly from the grid's own (known, since it's laid
-# out explicitly above) bounding box, rather than either of the two
-# built-in "fit the camera to what's selected" paths - both tried first,
-# both rejected for a reason worth recording here so nobody re-reaches
-# for them:
-#
-# - 3DModelSize alone does nothing in a scripted run: it only arms a
-#   tool (UITASK.ModelSize_Pan_TargetRoll) that needs an actual mouse
-#   drag/scroll to move anything (mouseDragged.pde/mouseWheel.pde),
-#   neither of which this runner ever generates - so the camera is left
-#   at its default distance, far enough out that the grid only fills a
-#   small, off-center patch of the frame (what was committed to
-#   test/image/baseline/tiling_area.png before this fix).
-# - "Select All Faces" + "Zoom to Fit Selection" (WIN3D.zoomToFitSelection(),
-#   actions.pde) looked right - it's a real, immediate action, not a
-#   mouse-only tool - but it calls look_3DViewport_towards_Selection()
-#   first to re-aim at the selection's own pivot, and that turns out to
-#   be unstable for a camera that's already looking straight down.
-#   rotateZTowards() (viewport3D.pde) derives its yaw correction from
-#   atan2() of the camera's CURRENT look direction projected onto the xy
-#   plane - which is always (0,0) for a perfectly vertical camera,
-#   whatever its actual x/y position is (a straight-down ray has no
-#   horizontal component) - against atan2() of the vector to the NEW
-#   target. Confirmed by instrumenting zoomToFitSelection() directly:
-#   after Top, WIN3D's eye sits at (cameraX, cameraY) = (0, 5), not (0,
-#   0) - a leftover quirk of Top's own orbit-around-the-default-camera
-#   math, not anything this script's geometry caused - so the "current
-#   direction" atan2(0,0) and the "new direction" atan2(-5,0) disagree
-#   by a full -90 degrees, and that whole difference lands straight in
-#   rotationZ: the result was a camera yawed 90 degrees (the rendered
-#   grid came out transposed, 3 columns by 4 rows instead of 4 by 3) AND
-#   tilted ~9 degrees off vertical (rotationX left at 0 going in, ~9
-#   coming out) - exactly the "still perpendicular to the xy plane"
-#   requirement this view has to keep broken, from a function whose own
-#   job here should have been a no-op (the camera was already aimed at
-#   the selection).
-#
-# Sidestepping both: "Camera px=.. py=.. pz=.. rx=.. rz=.. a=.. t=.."
-# (extraCommands.pde's own __CAMERA__ -> Cameras.create()) is a third,
-# different script command - not a mouse tool, and not a "re-aim at a
-# pivot" solve either, just a direct, immediate write of an absolute
-# camera (position/rotation/field-of-view/projection) that "Next Camera"
-# then switches the viewport to. Figuring out what px/py/pz/rx/rz/a must
-# be for an exact, perpendicular, snugly-framed top-down shot of this
-# grid took reading how the viewport turns those same fields into a
-# render, every frame, in transform_3DViewport()/put_3DViewport()
-# (viewport3D.pde):
-#   - rx=0, rz=0 (rotationX/rotationZ, straight into Cameras.options) is
-#     what Top's own view-preset computation produces too (confirmed
-#     above: 0/0 going in, before Zoom to Fit Selection's -90/+9 ever
-#     touched it) - a literal 0/0 here is what "perpendicular to the xy
-#     plane, no yaw" means in this engine's own terms, so these two are
-#     fixed, not tuned. No separate "Top" call is needed before this -
-#     the Camera command below writes rx/rz straight into the new
-#     camera, and "Next Camera" applies all of it (position, rotation,
-#     zoom) in one step.
-#   - px=0, py=0 centers the eye exactly over this grid's own bounding-
-#     box center (it spans x:-19..19, y:-14..14 - see the Mesh4 calls
-#     above - center (0,0), same as world origin) - transform_3DViewport()
-#     computes cameraX = 0 - positionX, cameraY = 0 + positionY (both
-#     before rx/rz are applied, which are 0 here anyway), so px=py=0
-#     puts the eye's own x/y at (0,0) directly, with no leftover offset
-#     for a later "look towards" step to ever have to correct (the
-#     instability above never had a reason to exist in the first place).
-#   - a=60 (degrees) is this camera's vertical field of view - an
-#     arbitrary but ordinary choice (put_3DViewport()'s perspective()
-#     call treats WIN3D.zoom as the vertical FOV; width is this times
-#     dX/dY, 1920/1080 here, see view_R/aspect just above it).
-#   - pz is what actually sizes the shot: transform_3DViewport() works
-#     out cameraZ as C - positionZ, where C = 0.5*referenceScale /
-#     tan(30 deg) is a fixed constant (referenceScale is a flat 100,
-#     viewport3D.pde's own field declaration - not screen-size-
-#     dependent) - so pz = C - H solves for whatever eye height H above
-#     the z=0 grid plane we actually want. For a half-extent of 19 (x)
-#     by 14 (y) at FOV 60 deg on a 1920x1080 (16:9) frame, with the same
-#     10% breathing-room margin WIN3D.FIT_SELECTION_MARGIN itself uses
-#     (so every tile stays inside the frame, not flush against its
-#     edge): the y half-extent is the binding one on this wide a frame
-#     (height = H*tan(30 deg) must clear 14*1.1 = 15.4, vs. width only
-#     needing to clear 19*1.1 = 20.9 out of a much larger available
-#     27.38), giving H = 15.4 / tan(30 deg) = ~26.674 and pz = C - H =
-#     86.603 - 26.674 = ~59.929.
 Camera px:0 py:0 pz:59.928958 rx:0 ry:0 rz:0 a:60 t:1
 Next Camera
 
