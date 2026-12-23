@@ -244,11 +244,11 @@ class Faces {
   String[] extraParams;
 
   // A per-face completion fraction, 0..1, independent of (and NOT
-  // folded into) extraParams - see the design discussion this
-  // implements: a typed, bounded, directly-editable field (mirroring
-  // Material/Layer/Weight's own getter/setter + Modify-Selected-Spinner
-  // treatment) rather than freeform JSON, since it's meant to be
-  // readable/settable/filterable the same reliable way those are.
+  // folded into) extraParams: a typed, bounded, directly-editable field
+  // (mirroring Material/Layer/Weight's own getter/setter +
+  // Modify-Selected-Spinner treatment) rather than freeform JSON, since
+  // it's meant to be readable/settable/filterable the same reliable way
+  // those are.
   // Parallel array, same "one entry per face, same length as nodes/
   // options" contract and same defensive-read/ensurePhaseRatioLength()
   // self-heal as extraParams above - see getPhaseRatio()'s/
