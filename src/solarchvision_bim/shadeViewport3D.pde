@@ -317,12 +317,10 @@ void ShadeViewport () {
   // only its own np's slot of Shade_RGBA.pixels[]/faceEdgeHit[]/
   // faceEdgeNormalX,Y,Z[] - so there's nothing for two pixels' work to
   // race on, same reasoning as preBakeViewport3D.pde's own parallel
-  // ray-casting loop (see that loop's own comment). ray_start/
-  // ray_direction used to be declared once above the loop and mutated in
-  // place every pixel - each pixel below now gets its own fresh pair
-  // instead, same as preBakeViewport3D.pde's own loop: matches that
-  // proven-safe pattern exactly, rather than reusing one mutable pair
-  // per chunk across many pixels on the same thread.
+  // ray-casting loop (see that loop's own comment). Each pixel below
+  // gets its own fresh ray_start/ray_direction pair, same as
+  // preBakeViewport3D.pde's own loop, rather than reusing one mutable
+  // pair per chunk across many pixels on the same thread.
   //
   // intersectAll()/isIntersected_Faces() are called here through their
   // explicit-stamp overloads (isIntersectedFaces.pde), passing each
@@ -336,14 +334,9 @@ void ShadeViewport () {
   // single-triangle scene simple enough that nothing else could explain
   // it. A plain local array/counter that one thread owns outright for a
   // chunk's whole duration doesn't have that problem: declared once per
-  // chunk below (not once per pixel - this lambda runs start to finish
-  // on one thread, so there's no one else to share these with), reused
-  // across every pixel that chunk processes, the same way the
-  // ThreadLocal path reuses one RayStampState across every pixel a given
-  // thread ever touches. The single shadow ray this function casts per
-  // pixel has always been called with firstGuess=0 (no coherence hint
-  // carried between pixels even before any of this), so there's nothing
-  // else to seed here beyond the stamp state itself.
+  // chunk below, reused across every pixel that chunk processes, the
+  // same way the ThreadLocal path reuses one RayStampState across every
+  // pixel a given thread ever touches.
   //
   // Chunking also matches preBakeViewport3D.pde's own choice, not a single
   // big chunk per thread: numChunks here comes out far larger than
@@ -644,72 +637,6 @@ void ShadeViewport () {
     shadeFixSuspectsMillis += millis() - shadeFixSuspectsT0;
   }
 
-  /*
-  // DIAGNOSTIC BUILD: redundantly recompute just the primary ray's hit/
-  // miss decision for every pixel, single-threaded, with its own fresh
-  // local stamp state (no sharing with anything the parallel pass above
-  // used), and compare it against what shadeBuffer actually got from the
-  // parallel run. This is a ground-truth check, not a performance path -
-  // a single thread casting rays one at a time cannot race with itself,
-  // so any mismatch here is proof the parallel run computed a genuinely
-  // different answer for that exact pixel, not just noise from comparing
-  // two separate program runs' PNGs. Only meaningful in non-mask,
-  // non-face-edges mode, where shadeBuffer's alpha channel (0 vs. >0)
-  // directly reflects RxP[0]'s hit/miss - the mode this is being run
-  // against right now. Prints the first 25 mismatches with enough detail
-  // (coordinates, which face each run thought it hit) to chase further;
-  // remove this block once the remaining race is found.
-  if (!noShadeOnlyVisible2DTextures && !noShadeOnlyVisibleFaceEdges) {
-    int[] seqStamp = new int[faceTestStampSize];
-    int[] seqCounter = { 0 };
-    int mismatches = 0;
-
-    for (int np = 0; np < totalPixels; np++) {
-      int Image_X_i = np % resX;
-      int Image_Y_i = np / resX;
-      float Image_X = Image_X_i - halfResX;
-      float Image_Y = Image_Y_i - halfResY;
-
-      float[] ray_start = new float[3];
-      float[] ray_direction = new float[3];
-
-      float[] ray_end = WIN3D.calculate_Click3D(Image_X * invQuality, Image_Y * invQuality);
-      ray_end[0] *= invScale;
-      ray_end[1] *= invScale;
-      ray_end[2] *= invScale;
-
-      ray_start[0] = baseX;
-      ray_start[1] = baseY;
-      ray_start[2] = baseZ;
-
-      if (isOrtho) {
-        ray_start[0] += ray_end[0] - centerX;
-        ray_start[1] += ray_end[1] - centerY;
-        ray_start[2] += ray_end[2] - centerZ;
-      }
-
-      ray_direction[0] = ray_end[0] - ray_start[0];
-      ray_direction[1] = ray_end[1] - ray_start[1];
-      ray_direction[2] = ray_end[2] - ray_start[2];
-
-      float[] seqRxP = intersectAll(ray_start, ray_direction, 0, seqStamp, seqCounter);
-      boolean seqHit = seqRxP[0] >= 0;
-      boolean parallelHit = ((shadeBuffer[np] >> 24) & 0xFF) != 0;
-
-      if (seqHit != parallelHit) {
-        mismatches++;
-        if (mismatches <= 25) {
-          println("MISMATCH np=" + np + " (x=" + Image_X_i + ", y=" + Image_Y_i + "): " +
-            "sequential=" + (seqHit ? ("HIT face " + (int) seqRxP[0]) : "MISS") + ", " +
-            "parallel=" + (parallelHit ? "HIT" : "MISS") + ", " +
-            "parallel alpha=" + ((shadeBuffer[np] >> 24) & 0xFF));
-        }
-      }
-    }
-    println("Self-verification: " + mismatches + " / " + totalPixels + " pixels disagreed between the parallel run and a fresh single-threaded recompute.");
-  }
-*/
-
   // Second pass for the face-edges mode: now that every pixel's hit face
   // and normal are known, paint a pixel black wherever isFaceEdgeBetween()
   // says it and its right or below neighbor are actually a genuine edge
@@ -955,22 +882,20 @@ long impactDayToEpochDay (int day) {
 // TIME's own (year, month, day) anchor, stepped by impactDayToRawDayOffset's
 // real calendar days via true epoch-day arithmetic (daysFromRealCivilEpoch/
 // realDateFromEpochDay) rather than impactDayToDayOfYear's
-// generic-calendar wraparound. This is what resolves this function's own
-// former open question (see its previous comment, now out of date): a
-// step that crosses Dec31->Jan1 advances TIME.year by itself, and a step
-// through where a non-leap year's Feb 29 would fall simply has no such
-// day to land on - landing on Mar 1 stepping forward, or Feb 28 stepping
-// backward - both for free, from ordinary date arithmetic, with no
-// special-casing needed.
+// generic-calendar wraparound: a step that crosses Dec31->Jan1 advances
+// TIME.year by itself, and a step through where a non-leap year's Feb 29
+// would fall simply has no such day to land on - landing on Mar 1
+// stepping forward, or Feb 28 stepping backward - both for free, from
+// ordinary date arithmetic, with no special-casing needed.
 TIME.RealDate impactDayToRealDate (int day) {
   return TIME.realDateFromEpochDay(impactDayToEpochDay(day));
 }
 
 void sync_SHADE_DATE_ANGLE () {
   // impactDayToDayOfYear's own generic-calendar index is still computed
-  // and relied on elsewhere (e.g. tropo3D.pde's selectedDayHasForecastAvailable())
-  // - unchanged by this rewrite, and no longer needed here now that the
-  // angle itself is driven by the real date above instead.
+  // and relied on elsewhere (e.g. tropo3D.pde's selectedDayHasForecastAvailable()),
+  // but is no longer needed here now that the angle itself is driven by
+  // the real date above instead.
   long epochDay = impactDayToEpochDay(impactDisplayDay);
   TIME.RealDate realDate = TIME.realDateFromEpochDay(epochDay);
 
