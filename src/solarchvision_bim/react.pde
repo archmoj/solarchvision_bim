@@ -51,15 +51,6 @@ class react {
   // no change, d/r/s below would be 0/0/1 (a genuine no-op), but calling
   // Move3D/Rotate3D/Scale3D.selection() unconditionally every frame would
   // still force a constant, needless redraw.
-  //
-  // No trailing endScene3DChange() call here (there used to be one,
-  // redundant with whichever Move3D/Rotate3D/Scale3D sub-method the
-  // selection() call below reaches - each of those already wraps its own
-  // beginScene3DChange()/endScene3DChange() pair, see that file's own
-  // comments). Harmless when model_changed() had no state of its own to
-  // double up on; with undo/redo history now tied to that same pairing,
-  // an extra unpaired endScene3DChange() here would record a second,
-  // spurious step for what's one spinner drag.
   OnChange applyPosValue = (o, n) -> {
     if (o == n) return;
     float d = n - o;
@@ -104,11 +95,7 @@ class react {
     UI_caseBar.revise();
   };
   // TIME.updateDate() derives month/day/hour from date (the inverse of
-  // applyTimeChange, which derives date from month/day). The original
-  // applyRolloutUpDate.pde relied on this cascading into month/day/hour
-  // changing and being picked up by a second, separate diff check later in
-  // the same frame to reload the Ensemble Forecast; made explicit here
-  // instead of relying on that ordering. Its call site in
+  // applyTimeChange, which derives date from month/day). Its call site in
   // applyRolloutUpdate.pde keeps its own if-wrapper (rather than an o == n
   // guard here) because it also needs an immediate UI_rollout.draw() -
   // unsafe to fold into a callback that may itself run from inside

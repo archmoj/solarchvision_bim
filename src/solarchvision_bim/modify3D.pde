@@ -2172,23 +2172,15 @@ class Modify3D {
   // hyperbolic-paraboloid-shaped quad). This matters because the
   // ordinary flat-plane tiling approach below (applyTiling_Selection()/
   // applySemiRegularTiling_Selection()) silently loses most of a
-  // non-planar face's own area - confirmed numerically while
-  // investigating a reported case (a quad with corners (0,0,1),(1,0,0),
-  // (1,1,1),(0,1,0) only ended up with 16.7% of its own footprint
-  // actually tiled) - so it must never be used on one; see those
-  // functions' own "non-planar quad" branch for the fix. Vertex 0 is
+  // non-planar face's own area, so it must never be used on one; see
+  // those functions' own "non-planar quad" branch instead. Vertex 0 is
   // trivially in its own plane (dx/dy/dz are all 0 against itself), so
-  // only vertices 1..n-1 need checking - NOT 2..n-2 the way an earlier
-  // version of this function had it, back when faceNormalUnit() built
-  // the normal from exactly vertices 0, 1, and n-1, which put those 3
-  // trivially in-plane by construction too. faceNormalUnit() now sums
-  // over every edge (Newell's method, see its own comment) instead, so
-  // vertices 1 and n-1 are no longer automatically in-plane and have to
-  // be checked like any other vertex, or a non-planar face with its only
-  // deviation at one of those two indices would slip through undetected.
-  // The tolerance is scaled to the face's own size (its largest pairwise
-  // vertex distance) rather than a fixed absolute number, so this reads
-  // the same at both architectural and tiny-test-fixture scales.
+  // only vertices 1..n-1 need checking: faceNormalUnit() sums over every
+  // edge (Newell's method, see its own comment), so no other vertex is
+  // automatically in-plane by construction. The tolerance is scaled to
+  // the face's own size (its largest pairwise vertex distance) rather
+  // than a fixed absolute number, so this reads the same at both
+  // architectural and tiny-test-fixture scales.
   boolean isFacePlanar3D (float[][] base_Vertices, float[] faceNormal) {
     int n = base_Vertices.length;
 
@@ -3917,29 +3909,13 @@ class Modify3D {
   // uses the B-D diagonal (DAB+BCD) - never compared against any
   // neighboring quad's own label.
   //
-  // This used to color the QUADS themselves (flood-filling face
-  // adjacency instead of vertex adjacency, with the diagonal fixed by
-  // which color the flood-fill gave that face), and before that, a
-  // vote (whichever of the two choices left more of the cluster's own
-  // single-quad-owned "true corner" vertices off of any diagonal). The
-  // vote heuristic ties on anything but a plain rectangular grid - a
-  // single quad tessellated into its own 4-quad "pinwheel" around one
-  // shared center ties 2-vs-2, for instance - and a tie silently fell
-  // back to an arbitrary default, which could leave a whole selection
-  // using the SAME diagonal throughout instead of actually alternating.
-  // Coloring the quads fixed that tie, but is NOT rotation-safe across
-  // a nested, multi-level Quad Tessellate: each pinwheel sector's own
-  // quads are wound/rotated differently relative to world space, so
-  // two face-adjacent quads landing in "opposite" boolean colors can
-  // still end up choosing the SAME geometric diagonal direction once
-  // each quad's own corner order is accounted for - verified by hand
-  // and with a standalone numeric check while tracking this down.
-  // Coloring the VERTICES instead sidesteps that entirely: a quad's
-  // diagonal is read off its own corner A alone, so it can never be
-  // thrown off by how that quad happens to be rotated relative to its
-  // neighbors, only by whether A's own position is one color or the
-  // other - which the shared position-keyed vertex graph still gets
-  // right for every pinwheel sector simultaneously.
+  // Coloring the VERTICES (rather than the quads/faces themselves)
+  // matters because a quad's diagonal is read off its own corner A
+  // alone, so it can never be thrown off by how that quad happens to be
+  // rotated relative to its neighbors, only by whether A's own position
+  // is one color or the other - which the shared position-keyed vertex
+  // graph still gets right for every pinwheel sector of a nested,
+  // multi-level Quad Tessellate simultaneously.
   // Every raw vertex index at (or within corrugatePosKey()'s own rounding
   // of) this position, rounded to resolve floating-point noise while
   // keeping genuinely distinct vertices distinct - every shape this
@@ -4955,16 +4931,13 @@ class Modify3D {
     this.selectFacesAndGroups_fromCurrentSelection();
 
     // Captured BEFORE deselect_Faces() clears Select3D.faceSelection out
-    // from under us (same reason every sibling fix - corrugateFaces_
+    // from under us (same reason every sibling method - corrugateFaces_
     // Selection()/extrudeFaceEdges_Selection()/thickenFaces_Selection()/
     // mergeCoplanarFaces_Selection() - captures its own primary_list
     // first): the ungrouped-face loop below needs the ORIGINAL selection
-    // to find which selected faces have no owning group, and reading
-    // Select3D.faceSelection directly there (as this used to) always saw
-    // the just-cleared empty array instead - silently making every
-    // ungrouped face invisible to capHoles_Selection() specifically,
-    // even though the surrounding comment already claimed this was
-    // handled.
+    // to find which selected faces have no owning group, which reading
+    // Select3D.faceSelection directly there would no longer provide once
+    // it's been cleared.
     int[] primary_list = Select3D.faceSelection;
 
     Select3D.deselect_Faces();
@@ -5704,17 +5677,17 @@ class Modify3D {
   // endScene3DChange() pair - without this outer pair too, each would
   // independently record its own step, turning one "Isolate" into many.
   //
-  // Previously Faces/Polylines only. Now also Solids/Model1Ds/Model2Ds,
-  // isolated together as one "visible-geometry" family whenever ANY
-  // member of that family is the active category (isGeometryCategorySelected()
-  // above) - not just the two that happen to be selected: isolating a
-  // Solid now also hides every Face/Polyline/tree/person in the scene
-  // except what's selected, the same way isolating a Face already hid
-  // every OTHER face/polyline. Cameras/Sections are a different kind of
-  // entity (viewpoints/analysis planes, not visible scene geometry) and
-  // keep their own independent isolate, only when THEIR OWN category is
-  // the one active - isolating a Face/Solid/etc. does not touch cameras
-  // or sections, and vice versa.
+  // Faces/Polylines/Solids/Model1Ds/Model2Ds are isolated together as one
+  // "visible-geometry" family whenever ANY member of that family is the
+  // active category (isGeometryCategorySelected() above) - not just
+  // whichever one happens to be selected: isolating a Solid hides every
+  // Face/Polyline/tree/person in the scene except what's selected, the
+  // same way isolating a Face hides every OTHER face/polyline.
+  // Cameras/Sections are a different kind of entity (viewpoints/analysis
+  // planes, not visible scene geometry) and keep their own independent
+  // isolate, only when THEIR OWN category is the one active - isolating
+  // a Face/Solid/etc. does not touch cameras or sections, and vice
+  // versa.
   void isolate_Selection () {
     boolean isGeometry = isGeometryCategorySelected();
     boolean isCamera = (currentObjectCategory == ObjectCategory.CAMERA);

@@ -205,16 +205,14 @@ String[] __shiftImportArgs__ (String[] parts, int dropCount, String newFirst) {
 // word - two words for "P6 XML" specifically) to work out which real
 // command was meant, reshapes the remaining tokens into that command's
 // own expected args (via __shiftImportArgs__ above), and delegates.
-// Without this, "Import OBJ <path>" and friends either silently
-// discarded the path and opened that format's own file dialog instead
-// (whichever of the 16 already had a same-named bare, no-args menu
+// Without this, "Import OBJ <path>" and friends would either silently
+// discard the path and open that format's own file dialog instead
+// (whichever of the 16 already has a same-named bare, no-args menu
 // action reached via allActions' own trailing-word-removed match -
 // runScriptDispatch.pde), or - for the rest, already listed in
 // bypassAllActionsFor specifically so they'd reach this switch instead -
-// failed outright with "Unrecognized command!" (parts[0] alone is
-// "Import", and there was no case "IMPORT" at all until now). See
-// command/README.md's own note on this for the full, previously-
-// documented list of which commands hit which of those two symptoms.
+// fail outright with "Unrecognized command!" (parts[0] alone is
+// "Import", with no case "IMPORT" of its own).
 String __IMPORT__ (String[] parts) {
     if (parts.length < 2) return "Unrecognized command!";
     String format = parts[1].toUpperCase();
@@ -1730,12 +1728,11 @@ String __RIGHTCLICK__ (String[] parts) {
     return hint;
 }
 
-// MAPLEFTCLICK (the left-click counterpart that used to sit here) is gone -
-// a real left click on the map pins a hover point now (mouseClicked.pde's
-// own WORLD click handling), not this map-click-to-act behavior, so there
-// was nothing left for it to simulate. MAPRIGHTCLICK remains: a real
-// right click still reaches handleWorldClickAt() (placing STATION and
-// zooming in to confirm), so this still simulates that.
+// There is no MAPLEFTCLICK counterpart: a real left click on the map pins
+// a hover point (mouseClicked.pde's own WORLD click handling), not this
+// map-click-to-act behavior, so there is nothing for one to simulate. A
+// real right click reaches handleWorldClickAt() (placing STATION and
+// zooming in to confirm), which this does simulate.
 String __MAPRIGHTCLICK__ (String[] parts) {
     String hint = "";
     if (parts.length > 1) {
@@ -3963,10 +3960,9 @@ String extraParamsRestAfterFirstToken (String s) {
 // it being stripped or collapsed before this ever sees it. The actual
 // write wraps in beginScene3DChange()/endScene3DChange() like every
 // other mutating command here, so Ctrl+Z undoes it the same as any
-// other edit - this one previously didn't, which is also why
-// EXTRAPARAMS.REMOVE (below) and PARENT_EXTRA_PARAMS's own three tabs
-// (uiRollout.pde) write through setExtraParamsObjectForSelection() the
-// same, now-wrapped way.
+// other edit - EXTRAPARAMS.REMOVE (below) and PARENT_EXTRA_PARAMS's own
+// three tabs (uiRollout.pde) write through
+// setExtraParamsObjectForSelection() the same wrapped way.
 String __EXTRAPARAMS_SET__ (String lineSTR) {
     String hint = "";
     String usage = "EXTRAPARAMS.SET <key> <value>";
