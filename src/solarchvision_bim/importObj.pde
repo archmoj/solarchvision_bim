@@ -38,7 +38,7 @@ void import_objects_OBJ (String FileName, int m, int tes, int lyr, int vsb, int 
 
   println("\nImporting OBJ. Please wait...");
   showWaitCursor();
-  isImportingInProgress = true; // see this flag's own comment (globalFunctions.pde) for why - bare statement (this function has only the one exit point below, so nothing further to guard); cleared alongside showArrowCursor() at this function's own end
+  isImportingInProgress = true; // cleared alongside showArrowCursor() at this function's own end
 
   if (m == -1) current_Material = 0;
   else current_Material = m;
@@ -69,9 +69,7 @@ void import_objects_OBJ (String FileName, int m, int tes, int lyr, int vsb, int 
   // unguarded, FileALL.length just below throws an uncaught
   // NullPointerException that wedges the whole script-queue/draw loop
   // (isImportingInProgress, set true above, is never cleared) rather
-  // than just failing this one import - confirmed via a headless
-  // `Import OBJ <path-to-nonexistent-file>` run (`timeout 90`, exit 124,
-  // nothing printed past "Importing OBJ. Please wait...").
+  // than just failing this one import.
   if (FileALL == null) {
     println("\nOBJ import: could not read '" + FileName + "'");
     isImportingInProgress = false;
