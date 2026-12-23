@@ -6,9 +6,7 @@
 // geojsonApplyGrouping()/geojsonResolveHeight()/geojsonStripClosingDuplicate()
 // /geojsonNoteSkipped() and this same import's own running point/line/
 // face/solid/skipped counters, reused exactly as GeoJSON/TopoJSON/KML/
-// CityGML import already use it, not duplicated) - the fifth format of
-// the GIS-import run, after the discussion that followed CityGML
-// ("Any other interesting format to support?").
+// CityGML import already use it, not duplicated).
 //
 // UNLIKE every GIS format this app already imports (all plain text -
 // JSON or XML), a shapefile's own main file (.shp) is BINARY, so this
@@ -36,13 +34,9 @@
 // "Coordinate system" below). This importer finds the sibling .dbf/.prj
 // files itself (shpSiblingFile() below, same base name as the selected
 // .shp, case-insensitive extension) - the person only ever picks the one
-// .shp file, same as picking one .kml/.gml file already works for the
-// other formats. The index file (.shx) is never read - this importer
-// walks the main file's own record-length chain directly (same "no
-// index needed for a single sequential pass" approach a point cloud/
-// mesh importer already takes), and there is no .shz (zipped shapefile)
-// support in this version, the same "no KMZ" limitation importKml.pde's
-// own header comment already documents for KML.
+// .shp file. The index file (.shx) is never read - this importer walks
+// the main file's own record-length chain directly, and there is no
+// .shz (zipped shapefile) support in this version.
 //
 // v1 scope - the shape types the spec defines (Shapefile Technical
 // Description, "Shape Types" table), minus MultiPatch:
@@ -87,11 +81,9 @@
 //     edge case this simple v1 algorithm does not specially handle -
 //     documented, not silently "fixed").
 //   - MultiPatch (code 31) is NOT supported in this version - skipped
-//     (geojsonNoteSkipped()), not an error - the same deliberately
-//     narrow-scope choice importCitygml.pde's own header comment already
-//     makes for CityGML's own out-of-scope feature types. A null shape
-//     (code 0, a legitimate placeholder the spec explicitly allows) is
-//     likewise skipped, not an error.
+//     (geojsonNoteSkipped()), not an error. A null shape (code 0, a
+//     legitimate placeholder the spec explicitly allows) is likewise
+//     skipped, not an error.
 //
 // Attributes: a .dbf row has a strict one-to-one positional
 // correspondence with its own .shp record (the spec's own words: "Each
@@ -112,24 +104,22 @@
 // shape with null properties, exactly like a GeoJSON Feature with no
 // "properties" member already does.
 //
-// Coordinate system: like CityGML (importCitygml.pde's own header
-// comment's "Coordinate system" paragraph) and UNLIKE GeoJSON/TopoJSON/
-// KML (always longitude/latitude degrees per their own specs), a
-// shapefile's own X/Y/Z values could be either - there is nothing in the
-// .shp/.dbf format itself to say which. When a sibling .prj file is
-// present, its own WKT text is read just far enough to tell a geographic
-// CRS ("GEOGCS[...]" at the top level - plain longitude/latitude
-// degrees) from a projected one ("PROJCS[...]", or anything else -
-// already real, local-planar-meters-ish coordinates, the same as
-// importDxf.pde's/importObj.pde's own planar-CAD coordinates) -
-// shpDetectLonLatFromPrj() below - and shpCoordinatesAreLonLat is set
-// from that guess automatically, every import, before this importer's
-// own options dialog is ever shown; its own checkbox still lets the
-// person looking at the result override that guess by hand (a WKT
-// string this simple substring check reads wrong, or a shapefile with no
-// .prj file at all - defaulting to already-local-planar-meters, the
-// same default importCitygml.pde's own identical checkbox already uses,
-// for the same "most real-world files are already projected" reason).
+// Coordinate system: like CityGML and UNLIKE GeoJSON/TopoJSON/KML
+// (always longitude/latitude degrees per their own specs), a shapefile's
+// own X/Y/Z values could be either - there is nothing in the .shp/.dbf
+// format itself to say which. When a sibling .prj file is present, its
+// own WKT text is read just far enough to tell a geographic CRS
+// ("GEOGCS[...]" at the top level - plain longitude/latitude degrees)
+// from a projected one ("PROJCS[...]", or anything else - already real,
+// local-planar-meters-ish coordinates, the same as importDxf.pde's/
+// importObj.pde's own planar-CAD coordinates) - shpDetectLonLatFromPrj()
+// below - and shpCoordinatesAreLonLat is set from that guess
+// automatically, every import, before this importer's own options
+// dialog is ever shown; its own checkbox still lets the person looking
+// at the result override that guess by hand (a WKT string this simple
+// substring check reads wrong, or a shapefile with no .prj file at all -
+// defaulting to already-local-planar-meters, the same default
+// importCitygml.pde's own identical checkbox already uses).
 
 boolean shpImportShowOptionsDialog = false;
 
@@ -144,20 +134,16 @@ boolean shpCoordinatesAreLonLat = false;
 
 void import_objects_SHP (String FileName, int m, int tes, int lyr, int vsb, int wgt, int clz, float cx, float cy, float cz, float sx, float sy, float sz) {
   // Best-effort .prj auto-detection happens BEFORE the options dialog
-  // check below (this file's own header comment) - unconditionally, on
-  // every import, whether or not the dialog ever actually shows (a
-  // script-driven IMPORT.SHAPEFILE with a path already given, same as
-  // extraCommands.pde's own __IMPORT_SHAPEFILE__, bypasses the dialog
-  // entirely but should still benefit from this guess).
+  // check below - unconditionally, on every import, whether or not the
+  // dialog ever actually shows (a script-driven IMPORT.SHAPEFILE with a
+  // path already given bypasses the dialog entirely but should still
+  // benefit from this guess).
   String prjPath = shpSiblingFile(FileName, "prj");
   if (prjPath != null) {
     String prjText = shpReadTextFile(prjPath);
     if (prjText != null) shpCoordinatesAreLonLat = shpDetectLonLatFromPrj(prjText);
   }
 
-  // Same shape as import_objects_GEOJSON()'s/import_objects_CITYGML()'s
-  // own identical blocks - see either one's own comment for why this
-  // sits here rather than earlier, and what a cancelled dialog does.
   if (shpImportShowOptionsDialog) {
     shpImportShowOptionsDialog = false;
     if (!shpShowImportOptionsDialog()) return;
@@ -178,8 +164,7 @@ void import_objects_SHP (String FileName, int m, int tes, int lyr, int vsb, int 
   current_Closed = clz;
 
   // Every one of these is importGeojson.pde's own running state, reused
-  // as-is (this file's own header comment) rather than kept separately
-  // per format.
+  // as-is rather than kept separately per format.
   geojsonCurrentGroupKey = null;
   geojsonGroupStarted = false;
   geojsonCurrentImportIsGeoReferenced = shpCoordinatesAreLonLat; // only geographic if the .prj (or the options dialog) says so
