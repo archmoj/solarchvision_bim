@@ -3617,10 +3617,9 @@ class STUDY {
   // every frame, and this.dY itself doubles in the enlarged view
   // (update_frame_layout(), updateFrameLayout.pde) - so a FIXED local y
   // actually drifts upward on screen by half of pixel_H's worth when
-  // switching to the enlarged view, as a screenshot comparison showed).
-  // The actual fix is the same +300 default-to-enlarged shift every
-  // other setupPlot_N() already applies to its own plotHourly() call
-  // (150->450, exactly this file's own convention) - that shift is
+  // switching to the enlarged view). The actual fix is the same +300
+  // default-to-enlarged shift every other setupPlot_N() already applies
+  // to its own plotHourly() call (150->450, exactly this file's own convention) - that shift is
   // what cancels the recentering drift and holds plotHourly() still;
   // nothing len-specific to Layout 9 was needed here after all. The
   // freed room an enlarged view provides still goes entirely into

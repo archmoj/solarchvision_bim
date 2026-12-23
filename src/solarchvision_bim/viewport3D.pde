@@ -1414,9 +1414,8 @@ class WIN3D {
     if (this.projectionTypeIndex == 1) { // perspective: move the eye toward/away from pivot, FOV untouched
 
       // cameraFieldOfView is otherwise only refreshed from zoom inside
-      // reverseTransform_3DViewport() (plus XML load - confirmed via a
-      // full-codebase grep for its other writers); explicitly refresh it
-      // here too so this solve is correct even if no other camera
+      // reverseTransform_3DViewport() (plus XML load); explicitly refresh
+      // it here too so this solve is correct even if no other camera
       // command has run yet this session.
       this.cameraFieldOfView = this.zoom * PI / 180;
 

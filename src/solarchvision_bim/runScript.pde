@@ -36,9 +36,7 @@ void queuePendingScriptLines (String[] lines) {
   // RUN=<file> startup in parseArgs.pde) pass its result straight
   // through. Left unguarded, the for-each below throws an uncaught
   // NullPointerException that wedges the whole script-queue/draw loop
-  // (confirmed via a headless `Import Commands <path-to-nonexistent-
-  // file>`/`RUN.SCRIPT <path-to-nonexistent-file>` run) rather than just
-  // skipping this one, already-reported-as-missing file.
+  // rather than just skipping this one, already-reported-as-missing file.
   if (lines == null) return;
   for (String line : lines) pendingScriptLines.add(line);
 }
