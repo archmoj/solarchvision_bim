@@ -1,49 +1,44 @@
 // EXPORT.SUNMOON.UTC - exports a time series of computed Sun/Moon
-// apparent positions to an XML "ephemeris" (see this feature's own
-// design-discussion session for why that root name, not "sunmoon" or
-// "solar system": a table of a celestial object's computed position
-// over time is exactly what the term already means, for any body -
-// Sun, Moon, a future planet or star alike - so it never needs
-// renaming as more bodies are added; each new body is just one more
-// "<xxx_estimate>" sibling inside <sample>, same shape sun_estimate/
-// moon_estimate already use).
+// apparent positions to an XML "ephemeris" file (root name chosen to
+// cover any celestial body, not just Sun/Moon, without needing a rename
+// later - each new body would just be one more "<xxx_estimate>" sibling
+// inside <sample>, same shape sun_estimate/moon_estimate already use).
 //
 // DELIBERATELY UTC-NATIVE, UNLIKE EVERY OTHER DATE/TIME SITE IN THIS
 // APP: SHADE_HOUR_ANGLE (shadeViewport3D.pde) - the HourAngleOrigin
 // every *other* SunPosition()/MoonPosition() call site in this app
 // ultimately feeds - is the station's own LOCAL civil clock hour, not
-// UTC (confirmed empirically this session against Heavens-Above: the
-// Moon-position calibration fix only matched real-world Alt/Az using
-// local, not UTC, hour). That's the right convention for this app's
-// own simulated "what does the sky look like right now, here" use, but
-// it ties the result to this app's own simulated civil-timezone
-// state, and makes "which calendar day" ambiguous for an explicit
-// lat/lon far from the station (the International Date Line problem).
-// This command sidesteps both: HourAngleOrigin here is always
-// `UTC_hour + longitude/15` - exact local mean solar time computed
-// directly from the exact longitude involved (station's own or an
-// explicit override alike), with no civil/political timezone anywhere
-// in the computation. startDate/endDate are UTC calendar dates for the
-// same reason - there is exactly one unambiguous "which day" everywhere
-// on Earth at a given UTC instant, which is the whole point.
+// UTC (confirmed empirically against Heavens-Above: the Moon-position
+// calibration fix only matched real-world Alt/Az using local, not UTC,
+// hour). That's the right convention for this app's own simulated "what
+// does the sky look like right now, here" use, but it ties the result
+// to this app's own simulated civil-timezone state, and makes "which
+// calendar day" ambiguous for an explicit lat/lon far from the station
+// (the International Date Line problem). This command sidesteps both:
+// HourAngleOrigin here is always `UTC_hour + longitude/15` - exact local
+// mean solar time computed directly from the exact longitude involved
+// (station's own or an explicit override alike), with no civil/
+// political timezone anywhere in the computation. startDate/endDate are
+// UTC calendar dates for the same reason - there is exactly one
+// unambiguous "which day" everywhere on Earth at a given UTC instant,
+// which is the whole point.
 //
 // EpochDay (Moon's own input, MoonPosition() in functions.pde) IS kept
 // continuously fractional here (epochDay + minuteOfDay/1440.0, inside
 // the per-sample loop below) - unlike every existing call site
 // (SHADE_EPOCH_DAY, a long, floored to a whole UTC day, with all
-// intraday motion left to HourAngleOrigin alone). That floored
-// approach was tried first and is a fine approximation for the live
-// 3D viewport's own ~once-a-frame refresh cadence, but this session's
-// own EXPORT.SUNMOON.UTC verification against real-world lunar-phase
-// timestamps found it alone accounted for about 5.5 degrees of a ~9
-// degree real-world phase/illumination gap - nearly half a day of
-// unaccounted phase motion from discarding a sample's own time-of-day
+// intraday motion left to HourAngleOrigin alone). That floored approach
+// is a fine approximation for the live 3D viewport's own ~once-a-frame
+// refresh cadence, but for this export, verification against real-world
+// lunar-phase timestamps found it alone accounted for about 5.5 degrees
+// of a ~9 degree real-world phase/illumination gap - nearly half a day
+// of unaccounted phase motion from discarding a sample's own time-of-day
 // before computing phaseAngle/declinationDateAngle. MoonPosition()'s
 // EpochDay parameter is already a float, so feeding it a continuous
 // value needed no change to that function at all - only to how this
-// file's own samples call it. Deliberately NOT changed at either of
-// the other, live-viewport call sites (shadeViewport3D.pde/
-// moon3D.pde) - this fix is scoped to this export alone.
+// file's own samples call it. Deliberately NOT changed at either of the
+// other, live-viewport call sites (shadeViewport3D.pde/moon3D.pde) -
+// this fix is scoped to this export alone.
 //
 // declination/hour_angle/phase_angle/illuminated_fraction are not
 // returned by SunPosition()/MoonPosition() (both return only the final
@@ -51,16 +46,16 @@
 // formulas that derive them are duplicated here rather than changing
 // either function's signature/return shape, which ~20 other call sites
 // across sun3D.pde/moon3D.pde/shadeViewport3D.pde already depend on
-// unchanged. Each duplicated line is the exact formula from the
-// function it mirrors - functions.pde's own SunPosition()/MoonPosition()
-// - so the two can never drift apart silently; a future change to
-// either belongs in both places.
+// unchanged. Each duplicated line is the exact formula from the function
+// it mirrors - functions.pde's own SunPosition()/MoonPosition() - so the
+// two can never drift apart silently; a future change to either belongs
+// in both places.
 
 // Validates a candidate stepMinutes: must divide 60 evenly (a whole
-// number of samples per hour - 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30,
-// 60) or be a whole multiple of 60 (one sample every N hours, up to
-// once a day at 1440) - no fractional-minute steps, since a sample's
-// own utc_minute field is an integer.
+// number of samples per hour - 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60)
+// or be a whole multiple of 60 (one sample every N hours, up to once a
+// day at 1440) - no fractional-minute steps, since a sample's own
+// utc_minute field is an integer.
 boolean sunMoonUtcStepMinutesIsValid (int stepMinutes) {
   if (stepMinutes <= 0 || stepMinutes > 1440) return false;
   if (stepMinutes <= 60) return (60 % stepMinutes) == 0;
@@ -69,9 +64,9 @@ boolean sunMoonUtcStepMinutesIsValid (int stepMinutes) {
 
 // Parses a "yyyy-MM-dd" UTC calendar date into {year, month, day}, or
 // null if malformed - the same thin substring-based parse as
-// scheduleParseCalendarExceptionDateArg (scheduleMenuActions.pde),
-// kept separate since that one returns a single epoch-day int and this
-// needs the (year, month, day) triple itself, for TIME.dateAngleFromRealDate.
+// scheduleParseCalendarExceptionDateArg (scheduleMenuActions.pde), kept
+// separate since that one returns a single epoch-day int and this needs
+// the (year, month, day) triple itself, for TIME.dateAngleFromRealDate.
 int[] sunMoonUtcParseDate (String raw) {
   if (raw == null || raw.trim().length() < 10) return null;
   try {
@@ -89,11 +84,11 @@ int[] sunMoonUtcParseDate (String raw) {
 // (Folder_Project + "/export/3D/" + RunStamp, updateFolders.pde), so -
 // unlike EXPORT.P6XML's own <ProjectName>_schedule.xml, whose filename
 // has nothing else varying - ProjectName would be pure redundant
-// repetition here and is deliberately left out. lat/lon only appears
-// in the filename when isOverride is true (an explicit lat/lon was
-// given), so looping this command once per site in a .svs script still
-// produces one distinctly-named file per site; the station-default
-// case needs no such suffix since there is only ever one station.
+// repetition here and is deliberately left out. lat/lon only appears in
+// the filename when isOverride is true (an explicit lat/lon was given),
+// so looping this command once per site in a .svs script still produces
+// one distinctly-named file per site; the station-default case needs no
+// such suffix since there is only ever one station.
 String sunMoonUtcFilename (String startDate, String endDate, boolean isOverride, double latitude, double longitude) {
   String dateTag = startDate.equals(endDate) ? startDate : (startDate + "_" + endDate);
   String suffix = "";
@@ -110,11 +105,10 @@ String sunMoonUtcFilename (String startDate, String endDate, boolean isOverride,
 // own parsed/checked arguments). Written as child ELEMENTS
 // (p6xmlAddChildText/p6xmlAddChildFloat, exportP6xml.pde), not this
 // app's own internal attribute convention (XML_setFloat/XML_setLatLon,
-// xmlHelpers.pde) - same reasoning exportP6xml.pde's own header
-// comment already gives for P6XML's shape: a file meant to be read
-// (here, by whatever consumes NAEFS-style ephemeris XML) needs real
-// elements, not this app's own compact attribute-on-one-element save
-// format.
+// xmlHelpers.pde) - same reasoning exportP6xml.pde's own header comment
+// already gives for P6XML's shape: a file meant to be read (here, by
+// whatever consumes NAEFS-style ephemeris XML) needs real elements, not
+// this app's own compact attribute-on-one-element save format.
 void exportSunMoonUtcCore (int startYear, int startMonth, int startDay, int endYear, int endMonth, int endDay, int stepMinutes, double latitude, double longitude, boolean isOverride, String startDateStr, String endDateStr) {
   isFileOperationInProgress = true;
 
@@ -143,23 +137,10 @@ void exportSunMoonUtcCore (int startYear, int startMonth, int startDay, int endY
       float hourAngleOrigin = utcHourFrac + lonF / 15.0;
 
       // The continuous fractional EpochDay for this exact sample
-      // instant, not the floored whole day. MoonPosition()'s own
-      // EpochDay parameter is already a float - it only ever LOOKS
-      // like a whole-day quantity because every other call site (the
-      // live 3D viewport, shadeViewport3D.pde/moon3D.pde's
-      // SHADE_EPOCH_DAY) passes a floored whole day and leaves all
-      // intraday motion to HourAngleOrigin alone, which is a fine
-      // approximation at that call site's own ~once-a-frame refresh
-      // cadence. It is NOT fine here: this session's own
-      // EXPORT.SUNMOON.UTC verification against real-world lunar-
-      // phase timestamps found that flooring to midnight UTC alone
-      // accounted for about 5.5 degrees of a ~9 degree real-world
-      // phase/illumination gap (at a sample roughly 11 hours into the
-      // day) - nearly half a day of unaccounted phase motion, simply
-      // from discarding the sample's own time-of-day before computing
-      // phaseAngle/declinationDateAngle below. Deliberately NOT
-      // changed at either of those other, live-viewport call sites -
-      // this fix is scoped to this export alone.
+      // instant, not the floored whole day - see this file's own header
+      // comment, "EpochDay ... IS kept continuously fractional here",
+      // for why this matters (and why the other, live-viewport call
+      // sites are deliberately left floored).
       float fractionalEpochDay = epochDay + minuteOfDay / 1440.0;
 
       // Moon's own phase/declination cycles, now keyed off this exact
@@ -174,20 +155,19 @@ void exportSunMoonUtcCore (int startYear, int startMonth, int startDay, int endY
       // declination (+N of the celestial equator in June, -S in
       // December). Harmless there: Declination is a private intermediate
       // feeding straight into that function's own x/y/z unit-vector
-      // formula, which stays self-consistent (and already verified
-      // correct - this session's own Moon-position calibration fix
-      // against Heavens-Above) regardless of which sign convention its
-      // own internal variable happens to use. It matters here, the first
-      // place either body's own "declination" is ever written out under
-      // that exact name for an external reader to take at face value.
+      // formula, which stays self-consistent regardless of which sign
+      // convention its own internal variable happens to use. It matters
+      // here, the first place either body's own "declination" is ever
+      // written out under that exact name for an external reader to take
+      // at face value.
       float moonDeclination = -23.45 * funcs.sin_ang(moonDeclinationDateAngle - 180.0);
       float illuminatedFraction = (1.0 - funcs.cos_ang(moonPhaseAngle)) / 2.0;
 
       // Sun - funcs.SunPosition()'s own formula, mirrored here only for
       // the declination/hour_angle fields it doesn't itself return.
-      // (Unaffected by the fractional-EpochDay fix above - the Sun's
-      // own declination/hour_angle already use the exact sample
-      // instant via dateAngle/hourAngleOrigin, never a floored day.)
+      // (Unaffected by the fractional-EpochDay fix above - the Sun's own
+      // declination/hour_angle already use the exact sample instant via
+      // dateAngle/hourAngleOrigin, never a floored day.)
       float sunHourAngle = funcs.correctHourAngle(dateAngle, hourAngleOrigin);
       // Sign-flipped from SunPosition()'s own internal formula - see
       // moonDeclination above for the full reasoning; identical fix,
@@ -199,9 +179,9 @@ void exportSunMoonUtcCore (int startYear, int startMonth, int startDay, int endY
 
       // Moon - same mirroring, for the fields funcs.MoonPosition()
       // doesn't itself return. moonHourAngle uses exactly the formula
-      // MoonPosition() itself uses internally for its own HourAngle,
-      // fed the same fractionalEpochDay-derived moonPhaseAngle, so the
-      // two can never drift apart.
+      // MoonPosition() itself uses internally for its own HourAngle, fed
+      // the same fractionalEpochDay-derived moonPhaseAngle, so the two
+      // can never drift apart.
       float moonHourAngle = hourAngleOrigin - (moonPhaseAngle / 360.0) * 24.0;
       float[] moonR = funcs.MoonPosition(latF, fractionalEpochDay, hourAngleOrigin);
       float moonAltitude = 90 - funcs.acos_ang(moonR[3]);
@@ -243,14 +223,13 @@ void exportSunMoonUtcCore (int startYear, int startMonth, int startDay, int endY
 // Bare menu default ("Export 3D > SUNMOON" in actions.pde, and
 // EXPORT.SUNMOON.UTC typed with no arguments at all): today's UTC
 // calendar date only, hourly, at the station's own position - the same
-// "daily, hourly, station" default regardless of whether a climate
-// file is currently loaded, since Climate (STATION's own
-// climateTypicalYearDownload, station.pde/downloadClimateArchive.pde)
-// is an entirely separate subsystem with no date range of its own and
-// no coupling anywhere else in this app to any other command's
-// defaults - Sun/Moon geometry depends only on the calendar date and
-// the station's lat/lon, never on whether a climate file happens to be
-// loaded.
+// "daily, hourly, station" default regardless of whether a climate file
+// is currently loaded, since Climate (STATION's own
+// climateTypicalYearDownload, station.pde/downloadClimateArchive.pde) is
+// an entirely separate subsystem with no date range of its own and no
+// coupling anywhere else in this app to any other command's defaults -
+// Sun/Moon geometry depends only on the calendar date and the station's
+// lat/lon, never on whether a climate file happens to be loaded.
 void exportSunMoonUtc () {
   java.time.LocalDate todayUTC = java.time.LocalDate.now(java.time.ZoneOffset.UTC);
   int y = todayUTC.getYear();

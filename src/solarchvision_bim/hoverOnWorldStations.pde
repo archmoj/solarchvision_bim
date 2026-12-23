@@ -43,12 +43,10 @@ boolean worldHover_wasShownLastFrame = false;
 // hoverPointPreferredPosition (hover.pde) already uses for a pin's own
 // remembered box position) to the (lon, lat) it was actually pinned at.
 // A row with no entry here is a plain STUDY/WIN3D-style pin, fixed in
-// screen space for good, same as before this existed; a row WITH one is
-// instead kept in sync with it, every frame, by
-// syncWorldHoverPointPositions() below - so a WORLD pin tracks a place ON
-// THE MAP, not a spot on screen, surviving a pan or a zoom the way a
-// label on the map itself would, rather than drifting away from whatever
-// station(s) it was actually pinned to point out. Populated by
+// screen space for good; a row WITH one is instead kept in sync with it,
+// every frame, by syncWorldHoverPointPositions() below - so a WORLD pin
+// tracks a place ON THE MAP, not a spot on screen, surviving a pan or a
+// zoom the way a label on the map itself would. Populated by
 // mouseClicked.pde's own WORLD left-click handling, right after the
 // addHoverPoint() call that creates the row; read (and pruned, for a pin
 // that's since been dropped) only here.
@@ -229,15 +227,15 @@ void place_WORLD_hover (int xMouse, int yMouse) {
   // mouse position needs that same cX/cY offset removed before the two are
   // compared. Unlike STUDY's own hit-tests (e.g. studyUrbanHover_hitTest(),
   // hoverOnStudyImpact.pde), there's no further ImageScale correction
-  // needed here: those re-use POSITIONS CACHED mid-draw, while this panel's
-  // graphics was still at its scaled-up resolution, so converting the
-  // mouse into that same scaled space takes an explicit multiply. Here,
-  // projX()/projY() are instead called fresh, right now, against WORLD's
-  // CURRENT dX/dY/sX/sY/oX/oY - which by this point (outside WORLD.draw()'s
-  // own update block) are already back at their final, unscaled, on-screen
-  // values (see WORLD.draw()'s own "this.dX /= this.ImageScale;" at the
-  // end of that block) - so both sides of the comparison are already in
-  // the same, plain on-screen pixel space with nothing further to correct.
+  // needed here: those re-use positions cached mid-draw, while this
+  // panel's graphics was still at its scaled-up resolution, so converting
+  // the mouse into that same scaled space takes an explicit multiply.
+  // Here, projX()/projY() are instead called fresh, right now, against
+  // WORLD's CURRENT dX/dY/sX/sY/oX/oY - which by this point (outside
+  // WORLD.draw()'s own update block) are already back at their final,
+  // unscaled, on-screen values - so both sides of the comparison are
+  // already in the same, plain on-screen pixel space with nothing
+  // further to correct.
   String[] names = collectNearbyWorldStationNames(xMouse - destX, yMouse - destY);
   if (names == null || names.length == 0) return;
 
