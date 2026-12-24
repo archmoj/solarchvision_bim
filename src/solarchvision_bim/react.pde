@@ -1,7 +1,7 @@
 // Shared OnChange follow-up callbacks: the work a field needs done
 // beyond a plain revise() when its value actually changes (see
-// applyRolloutUpdate.pde for the equivalent logic this used to run once
-// per frame via a before/after diff). Declared as fields, once, here -
+// applyRolloutUpdate.pde for the equivalent before/after-diff logic run
+// once per frame). Declared as fields, once, here -
 // rather than on UI_rollout - so the exact same callback object can be
 // reused from anywhere that isn't UI_rollout itself: passed straight into
 // the interactive this.Spinner(...) call in UI_rollout.draw() so it fires

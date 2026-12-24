@@ -2,10 +2,8 @@
 // tab's own buttons (uiRollout.pde's own drawScheduleActivitiesTab()/
 // drawScheduleSelectedActivityTab()) and the top menu bar's new
 // "Schedule" tab (uiMenuBar.pde/actions.pde), so the two entry points
-// can never drift out of sync with each other - each function here is
-// exactly the logic that used to live inline in uiRollout.pde's own
-// click handlers, moved out rather than rewritten, with uiRollout.pde's
-// own handlers now calling these instead of duplicating them.
+// can never drift out of sync with each other - uiRollout.pde's own
+// click handlers call these instead of duplicating the logic.
 //
 // Each operates on UI_rollout's own "currently selected" Activity/WBS
 // pointers (currentActivityIndex/currentWbsNodeIndex/
@@ -94,14 +92,13 @@ void scheduleDeleteCurrentActivity () {
 // (uiRollout.pde's drawScheduleExplorerRows() click handler, just above
 // this file's own header comment) - sets exactly what that click sets
 // (currentActivityIndex/currentScheduleSelectionKind), nothing more.
-// Added because no earlier command could do this at all: every script-
-// level Activity/WBS field-setter (SetActivityName, AddLink, Set
-// Baseline 1, ...) acts on "whichever Activity is currently selected",
-// and the ONLY things that ever changed that selection were New
-// Activity/New Root WBS/New Child WBS themselves (each one auto-
-// selecting the thing it just created) - so a script that wanted to go
-// back and edit an EARLIER Activity, once a later one had been created,
-// previously had no way to do it at all.
+// Every script-level Activity/WBS field-setter (SetActivityName,
+// AddLink, Set Baseline 1, ...) acts on "whichever Activity is
+// currently selected", and the ONLY things that ever change that
+// selection otherwise are New Activity/New Root WBS/New Child WBS
+// themselves (each one auto-selecting the thing it just created) - this
+// lets a script go back and edit an EARLIER Activity once a later one
+// has been created.
 void scheduleSelectActivityByIndex (int n) {
   if (n < 0 || n >= allActivities.num || allActivities.isDeleted(n)) {
     displayDirective("Select Activity: " + n + " is not a valid Activity index (0.." + max(0, allActivities.num - 1) + ").");

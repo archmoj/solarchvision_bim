@@ -2273,8 +2273,8 @@ String __PARAMETRIC__ (String[] parts) {
     float craterpow = getF(p, "craterpow", 2); // n==30 Four-Spike Crater - the shared exponent |u| and |v| are raised to; 2 reproduces Mesh-A2.3dx's own u^2*v^2 formula
 
     // A second tier of the same idea, for 4 shapes whose own constants
-    // used to be bare, unnamed inline literals rather than named locals
-    // - defaults here match add_ParametricSurface's own former hardcoded
+    // are promoted here from bare, unnamed inline literals to named
+    // locals - defaults here match add_ParametricSurface's own hardcoded
     // values exactly.
     float domefreq = getF(p, "domefreq", 0.5); // n==1 Dome Surface
     float eggamp = getF(p, "eggamp", 0.5); // n==2 Egg-Crate Surface
@@ -3093,14 +3093,12 @@ String __REANCHORGROUP__ (String[] parts) {
 // Same point-list/key:value syntax as __MESH__/__POLYLINE__/__SPLINE__
 // above - a single pass over parts[1:], splitting each token on ':'
 // first (a key:value named parameter) and on ',' otherwise (a local
-// (x,y) corner). Replaces the old fixed p1x/p1y..p4x/p4y named-param
-// quad: any n>=3 corners now makes a genuine n-gon section (a pentagon,
-// a hexagon, ...), not just a triangle/quad - see sections.pde's own
-// comment on its corners field for what that unlocks (an exact mask,
-// not a bounding-rectangle approximation, for every shape this command
-// can build). A command naming fewer than 3 points, or none at all,
-// falls back to the same old 20x20 default rectangle a bare
-// "Section x:0 y:0 z:0" used to make.
+// (x,y) corner). Any n>=3 corners makes a genuine n-gon section (a
+// pentagon, a hexagon, ...), not just a triangle/quad - see
+// sections.pde's own comment on its corners field for what that unlocks
+// (an exact mask, not a bounding-rectangle approximation, for every
+// shape this command can build). A command naming fewer than 3 points,
+// or none at all, falls back to a 20x20 default rectangle.
 String __SECTION__ (String[] parts) {
     String hint = "";
     if (parts.length > 1) {

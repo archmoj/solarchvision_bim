@@ -747,8 +747,8 @@ class Modify3D {
     endScene3DChange();
   }
 
-  // The {dx,dy} skewVertices_Selection()'s own loop used to compute
-  // inline, now shared with the overlay gizmo's own deformed-preview
+  // The {dx,dy} skewVertices_Selection()'s own loop computes inline,
+  // shared with the overlay gizmo's own deformed-preview
   // cage (Overlay3D.draw()'s previewModifierDeformation() call) - one
   // source on purpose, so the preview can never silently show a
   // different shear than committing the operation would actually
@@ -818,8 +818,8 @@ class Modify3D {
     endScene3DChange();
   }
 
-  // The rotation twistVertices_Selection()'s own loop used to compute
-  // inline, now shared with the overlay gizmo's own deformed-preview
+  // The rotation twistVertices_Selection()'s own loop computes inline,
+  // shared with the overlay gizmo's own deformed-preview
   // cage - see skewDelta()'s own comment for why. Each axis's own
   // rotation amount comes from the point's ORIGINAL (pre-twist) offset
   // along that same axis, then the three rotations are applied in a
@@ -928,8 +928,8 @@ class Modify3D {
     endScene3DChange();
   }
 
-  // The {dx,dy} bendVertices_Selection()'s own loop used to compute
-  // inline, now shared with the overlay gizmo's own deformed-preview
+  // The {dx,dy} bendVertices_Selection()'s own loop computes inline,
+  // shared with the overlay gizmo's own deformed-preview
   // cage - see skewDelta()'s own comment for why.
   // previewModifierDeformation() always wants the plain forward bend,
   // so it goes through this 2-arg overload (direction fixed at +1).
@@ -3969,12 +3969,11 @@ class Modify3D {
 
     // Bucket every selected quad by which group (if any) owns it, so
     // the checkerboard coloring below still runs once per connected
-    // bucket of quads, exactly as it always has for a real group's own
-    // quads - but a quad with no owning group at all is no longer
-    // skipped outright (the old behavior, via isFaceInGroupRange()
-    // never matching anything for it): every ungrouped quad in the
-    // selection is gathered into one shared "no group" bucket instead,
-    // and processed through the exact same per-bucket logic below.
+    // bucket of quads, exactly as it does for a real group's own
+    // quads - a quad with no owning group at all is not skipped: every
+    // ungrouped quad in the selection is gathered into one shared "no
+    // group" bucket instead, and processed through the exact same
+    // per-bucket logic below.
     // allGroups.inserted_nFaces(f, ...) in Pass 3 further down works out
     // f's own owning group (if any) directly from f itself, so nothing
     // here needs to track which bucket is which group anymore.
@@ -4035,31 +4034,26 @@ class Modify3D {
       // when their own vertex arrays are unwelded duplicates. Every
       // quad's own 4 sides contribute one undirected edge each.
       //
-      // The checkerboard is colored on these VERTICES, not on the
-      // quads themselves (as an earlier version of this function did,
-      // by flood-filling a quad-adjacency graph and picking A-C vs B-D
-      // from which color each quad's own BFS cell landed on). That
-      // quad-coloring approach is only correct when every quad's own
-      // stored corner order (A,B,C,D) carries the SAME rotation
-      // relative to world space - true for a plain NxM grid (every
-      // cell's own A,B,C,D is always its own bottom-left, bottom-right,
-      // top-right, top-left, with zero rotation, uniformly) but FALSE
-      // for a Quad-Tessellate pinwheel, where different sectors' own
-      // A,B,C,D are rotated by different amounts relative to each other
-      // (the sector near original corner A has its own "B" sitting at
-      // its sector's own bottom-left; the sector near original corner B
-      // has ITS own "B" sitting at its sector's own bottom-right, one
-      // quarter-turn further around; and so on). Once two adjacent
-      // quads' own rotations differ by an odd number of quarter-turns,
-      // their "A-C" and "B-D" semantics are actually SWAPPED relative
-      // to each other, and a rule built on comparing those labels
-      // across quads (whether by a 2-way vote or by a fixed BFS color)
-      // can end up choosing the SAME geometric diagonal for every quad
-      // in a cluster instead of actually alternating - exactly the "all
-      // the diagonals are in one direction" bug reported against a
-      // plane that had Quad Tessellate applied (repeatedly, nesting one
-      // pinwheel's own sectors into further pinwheels of their own,
-      // which only sharpens the effect).
+      // The checkerboard is colored on these VERTICES, not on the quads
+      // themselves: a quad-coloring approach (flood-filling a
+      // quad-adjacency graph and picking A-C vs B-D from which color
+      // each quad's own BFS cell landed on) is only correct when every
+      // quad's own stored corner order (A,B,C,D) carries the SAME
+      // rotation relative to world space - true for a plain NxM grid
+      // (every cell's own A,B,C,D is always its own bottom-left,
+      // bottom-right, top-right, top-left, with zero rotation,
+      // uniformly) but FALSE for a Quad-Tessellate pinwheel, where
+      // different sectors' own A,B,C,D are rotated by different amounts
+      // relative to each other (the sector near original corner A has
+      // its own "B" sitting at its sector's own bottom-left; the sector
+      // near original corner B has ITS own "B" sitting at its sector's
+      // own bottom-right, one quarter-turn further around; and so on).
+      // Once two adjacent quads' own rotations differ by an odd number
+      // of quarter-turns, their "A-C" and "B-D" semantics are actually
+      // SWAPPED relative to each other, and a rule built on comparing
+      // those labels across quads (whether by a 2-way vote or by a fixed
+      // BFS color) can end up choosing the SAME geometric diagonal for
+      // every quad in a cluster instead of actually alternating.
       //
       // Coloring the VERTICES instead sidesteps all of that: a quad's 4
       // corners always alternate color going around it (each is
@@ -4422,12 +4416,12 @@ class Modify3D {
     ArrayList<Integer> newfaceSelection_L = new ArrayList<Integer>();
 
     // Bucket every selected face by which group (if any) owns it - one
-    // new destination group gets created per bucket below, exactly as
-    // before for each real selected group, but a face with no owning
-    // group at all is no longer skipped outright: every ungrouped face
-    // in the selection is gathered into one shared "no group" bucket,
-    // which still gets its own fresh destination group for its own
-    // extruded walls+cap, same as a real group's own bucket would.
+    // new destination group gets created per bucket below for each real
+    // selected group; a face with no owning group at all is not skipped:
+    // every ungrouped face in the selection is gathered into one shared
+    // "no group" bucket, which still gets its own fresh destination
+    // group for its own extruded walls+cap, same as a real group's own
+    // bucket would.
     ArrayList<int[]> faceBuckets = new ArrayList<int[]>();
     for (int o = Select3D.groupSelection.length - 1; o >= 0; o--) {
       int OBJ_ID = Select3D.groupSelection[o];
@@ -4624,8 +4618,8 @@ class Modify3D {
 
     // Bucket every selected face by which group (if any) owns it - same
     // reasoning as extrudeFaceEdges_Selection()'s own identical bucket-
-    // building above: a face with no owning group at all is no longer
-    // skipped outright, it's gathered into one shared "no group" bucket
+    // building above: a face with no owning group at all is not
+    // skipped, it's gathered into one shared "no group" bucket
     // that gets its own fresh destination group and its own boundary-
     // edge detection, same as a real group's own bucket would.
     ArrayList<int[]> faceBuckets = new ArrayList<int[]>();
@@ -5073,8 +5067,8 @@ class Modify3D {
 
     // Bucket every selected face by which group (if any) owns it - same
     // reasoning as corrugateFaces_Selection()'s own identical bucket-
-    // building above: a face with no owning group at all is no longer
-    // skipped outright, it's gathered into one shared "no group" bucket
+    // building above: a face with no owning group at all is not
+    // skipped, it's gathered into one shared "no group" bucket
     // (OBJ_ID -1, a sentinel meaning "there is no group to extend" -
     // guarded below wherever OBJ_ID would otherwise be used to grow a
     // group's own face range) and run through the exact same coplanar-
