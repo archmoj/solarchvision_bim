@@ -188,10 +188,8 @@ class TilingSelectionTest {
 
   @Test
   void tilingRhombille_selectsOnlyTheWholeUnclippedRhombi () {
-    // Same selection discipline as tilingHexagon_Selection: every tile
-    // still gets created, but only the whole, unclipped ones end up
-    // selected afterward (full replace, not append) - including any
-    // clipped boundary fragment that happened to still land on 4 vertices.
+    // Same selection discipline as tilingHexagon_selectsOnlyTheWholeUnclippedHexagons
+    // above, see its comment for why - here landing on 4 vertices instead.
     setUpOneFace(new float[][]{{0, 0, 0}, {5, 0, 0}, {5, 5, 0}, {0, 5, 0}});
     app.User3D.tileEdgeSize = 1.0f;
     app.User3D.tileRotation = 0;
@@ -243,10 +241,8 @@ class TilingSelectionTest {
 
   @Test
   void tilingEquilateral_selectsOnlyTheWholeUnclippedTriangles () {
-    // Same selection discipline as the Semi-Regular family: every tile
-    // still gets created, but only the whole, unclipped ones end up
-    // selected afterward (full replace, not append) - including any
-    // clipped boundary fragment that happened to still land on 3 vertices.
+    // Same selection discipline as tilingHexagon_selectsOnlyTheWholeUnclippedHexagons
+    // above, see its comment for why - here landing on 3 vertices instead.
     setUpOneFace(new float[][]{{0, 0, 0}, {5, 0, 0}, {5, 5, 0}, {0, 5, 0}});
     app.User3D.tileEdgeSize = 1.0f;
     app.User3D.tileRotation = 0;

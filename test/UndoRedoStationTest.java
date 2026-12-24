@@ -42,20 +42,15 @@ class UndoRedoStationTest {
     app.update_input_folders(); // Folder_climateTypicalYear/Folder_climateEngineering/... are null until this runs
   }
 
-  // A bare `new solarchvision_bim()` never runs drawInitialFrames.pde's
-  // frame-22 branch, so seedStationHistory() - the one thing that
-  // actually establishes the baseline - needs calling explicitly here,
-  // same as seed() does in the other two undo/redo test files.
+  // Same explicit-seed-call reasoning as UndoRedoTest.java's own seed(),
+  // see its comment for why - here for seedStationHistory() instead.
   private void seed () {
     app.seedStationHistory();
   }
 
-  // One frame of a station "gesture": sets frameCount, nudges
-  // STATION.latitude to some new value (the one field every test below
-  // needs to tell snapshots apart), and runs the same per-frame check
-  // draw() calls for real. Callers space frame numbers apart by more
-  // than 1 to get separate, non-coalescing gestures, and keep them
-  // consecutive to simulate one continuous spinner drag.
+  // Same per-frame gesture-recording pattern as UndoRedoViewport2DTest.java's
+  // recordViewport2DStep(), see its comment for why - here against
+  // STATION.latitude instead, simulating a spinner drag.
   private void recordStationStep (int frame, float latitude) {
     app.frameCount = frame;
     app.STATION.setLatitude(latitude);
@@ -349,12 +344,10 @@ class UndoRedoStationTest {
 
   @Test
   void restoreProjectStationSnapshot_isNotMistakenForANewGestureOnTheNextFramesPoll () {
-    // The actual bug this guards against: without
-    // isRestoringStationSnapshot, undoStationChange()'s own
-    // STATION.from_XML() write would look, to the very next frame's
-    // trackStationChange(), exactly like a user-driven change - and get
-    // recorded as a brand new gesture, turning every undo into a
-    // redo-able "change" of its own.
+    // Same not-mistaken-for-a-new-gesture bug/guard as UndoRedoViewport2DTest.java's
+    // own equivalent test, see its comment for why - here against
+    // isRestoringStationSnapshot/STATION.from_XML()/trackStationChange()
+    // instead.
     seed();
     recordStationStep(10, ((float) app.STATION.getLatitude()) + 5);
     int sizeBeforeUndo = app.stationHistory.size();

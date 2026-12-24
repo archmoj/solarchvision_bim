@@ -31,21 +31,15 @@ class UndoRedoViewport3DTest {
     app.Terrain.Mesh = new float[app.Terrain.rowCount][app.Terrain.columnCount][3]; // needed by Terrain.to_XML(), reached whenever a test also drives app.seedScene3DHistory()/beginScene3DChange() - same setup UndoRedoTest.java uses
   }
 
-  // A bare `new solarchvision_bim()` never runs drawInitialFrames.pde's
-  // frame-22 branch (gated on the real Processing draw loop), so
-  // seedViewport3DHistory() - the one thing that actually establishes
-  // the baseline - needs calling explicitly here, same as seed() does
-  // for Scene3D in UndoRedoTest.java.
+  // Same explicit-seed-call reasoning as UndoRedoTest.java's own seed(),
+  // see its comment for why - here for seedViewport3DHistory() instead.
   private void seed () {
     app.seedViewport3DHistory();
   }
 
-  // One frame of a viewport "gesture": sets frameCount, nudges
-  // WIN3D.cameraX to some new value (the one WIN3D field every test
-  // below needs to tell snapshots apart), and runs the same per-frame
-  // check draw() calls for real. Callers space frame numbers apart by
-  // more than 1 to get separate, non-coalescing gestures, and keep them
-  // consecutive to simulate one continuous drag.
+  // Same per-frame gesture-recording pattern as UndoRedoViewport2DTest.java's
+  // recordViewport2DStep(), see its comment for why - here against
+  // WIN3D.cameraX instead.
   private void recordViewportStep (int frame, float cameraX) {
     app.frameCount = frame;
     app.WIN3D.cameraX = cameraX;
@@ -294,12 +288,10 @@ class UndoRedoViewport3DTest {
 
   @Test
   void restoreProjectViewport3DSnapshot_isNotMistakenForANewGestureOnTheNextFramesPoll () {
-    // The actual bug this guards against: without
-    // isRestoringViewport3DSnapshot, undoViewport3DChange()'s own
-    // WIN3D.from_XML() write would look, to the very next frame's
-    // trackViewport3DChange(), exactly like a user-driven change - and
-    // get recorded as a brand new gesture, turning every undo into a
-    // redo-able "change" of its own.
+    // Same not-mistaken-for-a-new-gesture bug/guard as UndoRedoViewport2DTest.java's
+    // own equivalent test, see its comment for why - here against
+    // isRestoringViewport3DSnapshot/WIN3D.from_XML()/trackViewport3DChange()
+    // instead.
     seed();
     recordViewportStep(10, 5);
     int sizeBeforeUndo = app.viewport3DHistory.size();

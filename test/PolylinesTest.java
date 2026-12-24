@@ -330,10 +330,8 @@ class PolylinesTest {
 
   @Test
   void create_picksUpCurrentExtraParamsWhenACallerHasSetIt () {
-    // Mirrors current_Material/current_Tessellation/etc.'s own ambient-
-    // global pattern (globalVariables.pde) - a caller sets this
-    // immediately before calling create(), the same way it already sets
-    // current_Material = m; today.
+    // Same ambient-global pattern as FacesTest.java's own equivalent
+    // test, see its comment for why.
     app.current_ExtraParams = "{\"globalId\":\"abc123\"}";
     app.allPolylines.create(new int[]{0, 1, 2});
     app.current_ExtraParams = ""; // restore the default for every other test

@@ -27,10 +27,8 @@ class UndoRedoViewport2DTest {
     app = new solarchvision_bim();
   }
 
-  // A bare `new solarchvision_bim()` never runs drawInitialFrames.pde's
-  // frame-22 branch, so seedViewport2DHistory() - the one thing that
-  // actually establishes the baseline - needs calling explicitly here,
-  // same as seed() does in the other two frame-polled test files.
+  // Same explicit-seed-call reasoning as UndoRedoTest.java's own seed(),
+  // see its comment for why - here for seedViewport2DHistory() instead.
   private void seed () {
     app.seedViewport2DHistory();
   }
@@ -448,12 +446,8 @@ class UndoRedoViewport2DTest {
     boolean foundRedo = false;
     for (String[] menu : items) {
       if ((menu.length > 0) && "Edit".equals(menu[0])) {
-        // Some entries here are null on a bare, just-constructed app
-        // instance (divider slots - a separate, pre-existing field-init-
-        // order issue unrelated to this feature - see
-        // UndoRedoStationTest.java's own comment on the same thing), so
-        // this checks each item defensively rather than assuming every
-        // slot is a string.
+        // Same defensive-item-check reasoning as UndoRedoStationTest.java's
+        // own equivalent check, see its comment for why.
         for (String item : menu) {
           if ("Undo Viewport2D Change".equals(item)) foundUndo = true;
           if ("Redo Viewport2D Change".equals(item)) foundRedo = true;

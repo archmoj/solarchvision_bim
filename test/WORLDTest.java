@@ -38,10 +38,9 @@ class WORLDTest {
   }
 
   // ================= Save JPG/PNG/TIFF/BMP Map Graph ======================
-  // Each sets only its own one-shot flag (never the other formats'), plus
-  // WORLD.update via revise() - the actual file-extension choice happens
-  // later, inside endFrame(), which isn't runnable headlessly (real
-  // graphics.save() I/O - see test/README.md's "Extending this" section).
+  // Same one-shot-flag-plus-revise() pattern as STUDYActionsTest.java's
+  // "Save JPG/PNG/TIFF/BMP Time Graph" section, see its comment for why -
+  // here against WORLD.update instead of STUDY.update.
 
   @Test
   void saveJPGMapGraph_setsRecordJPGOnlyAndRevises () {
@@ -219,12 +218,9 @@ class WORLDTest {
   }
 
   // ================= keyPressed (top-level guard only) ===================
-  // The rest of keyPressed(KeyEvent e) - the '`'/'~' zoom-cycle switch -
-  // touches e.isAltDown()/e.isControlDown() unconditionally right after
-  // this guard, so it isn't callable with a real event here without
-  // constructing one (see test/README.md - no test in this suite
-  // constructs a KeyEvent). The include guard itself is still safely
-  // testable, since it returns before e is ever touched.
+  // Same untestable-without-a-real-KeyEvent reasoning as STUDYTest.java's
+  // own equivalent section, see its comment for why - here for the
+  // '`'/'~' zoom-cycle switch instead.
 
   @Test
   void keyPressed_doesNothingAndDoesNotTouchTheEventWhenIncludeIsFalse () {

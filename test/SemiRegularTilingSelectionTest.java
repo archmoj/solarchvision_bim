@@ -242,10 +242,9 @@ class SemiRegularTilingSelectionTest {
 
   @Test
   void tilingTruncatedHexagon_tilesATooSmallFaceWithAnEmptySelection () {
-    // Same whole-plane-coverage reasoning as the Rhombitrihexagon version:
-    // a face much smaller than one tile still gets covered exactly by
-    // whatever single piece it falls inside, and a fragment this small can
-    // only ever be a clipped (not whole) piece, so the selection is empty.
+    // Same whole-plane-coverage reasoning as
+    // tilingRhombitrihexagon_tilesATooSmallFaceWithAnEmptySelection above,
+    // see its comment for why.
     setUpOneFace(new float[][]{{0, 0, 0}, {0.05f, 0, 0}, {0.05f, 0.05f, 0}, {0, 0.05f, 0}});
     app.User3D.tileEdgeSize = 1.0f;
     app.User3D.tileRotation = 0;
@@ -333,10 +332,9 @@ class SemiRegularTilingSelectionTest {
 
   @Test
   void tilingTrihexagon_tilesATooSmallFaceWithAnEmptySelection () {
-    // Same whole-plane-coverage reasoning as the other two patterns: a face
-    // much smaller than one tile still gets covered exactly by whatever
-    // single piece it falls inside, and a fragment this small can only ever
-    // be a clipped (not whole) piece, so the selection is empty.
+    // Same whole-plane-coverage reasoning as
+    // tilingRhombitrihexagon_tilesATooSmallFaceWithAnEmptySelection above,
+    // see its comment for why.
     setUpOneFace(new float[][]{{0, 0, 0}, {0.05f, 0, 0}, {0.05f, 0.05f, 0}, {0, 0.05f, 0}});
     app.User3D.tileEdgeSize = 1.0f;
     app.User3D.tileRotation = 0;
@@ -438,10 +436,9 @@ class SemiRegularTilingSelectionTest {
 
   @Test
   void tilingTruncatedSquare_tilesATooSmallFaceWithAnEmptySelection () {
-    // Same whole-plane-coverage reasoning as the other patterns: a face
-    // much smaller than one tile still gets covered exactly by whatever
-    // single piece it falls inside, and a fragment this small can only ever
-    // be a clipped (not whole) piece, so the selection is empty.
+    // Same whole-plane-coverage reasoning as
+    // tilingRhombitrihexagon_tilesATooSmallFaceWithAnEmptySelection above,
+    // see its comment for why.
     setUpOneFace(new float[][]{{0, 0, 0}, {0.05f, 0, 0}, {0.05f, 0.05f, 0}, {0, 0.05f, 0}});
     app.User3D.tileEdgeSize = 1.0f;
     app.User3D.tileRotation = 0;
@@ -532,10 +529,9 @@ class SemiRegularTilingSelectionTest {
 
   @Test
   void tilingTruncatedTrihexagon_tilesATooSmallFaceWithAnEmptySelection () {
-    // Same whole-plane-coverage reasoning as every other pattern: a face
-    // much smaller than one tile still gets covered exactly by whatever
-    // single piece it falls inside, and a fragment this small can only ever
-    // be a clipped (not whole) piece, so the selection is empty.
+    // Same whole-plane-coverage reasoning as
+    // tilingRhombitrihexagon_tilesATooSmallFaceWithAnEmptySelection above,
+    // see its comment for why.
     setUpOneFace(new float[][]{{0, 0, 0}, {0.05f, 0, 0}, {0.05f, 0.05f, 0}, {0, 0.05f, 0}});
     app.User3D.tileEdgeSize = 1.0f;
     app.User3D.tileRotation = 0;
@@ -640,8 +636,9 @@ class SemiRegularTilingSelectionTest {
 
   @Test
   void tilingSnubSquare_tilesATooSmallFaceWithAnEmptySelection () {
-    // Same whole-plane-coverage reasoning as tilingTruncatedTrihexagon's
-    // own equivalent test above, see its comment for why.
+    // Same whole-plane-coverage reasoning as
+    // tilingRhombitrihexagon_tilesATooSmallFaceWithAnEmptySelection above,
+    // see its comment for why.
     setUpOneFace(new float[][]{{0, 0, 0}, {0.05f, 0, 0}, {0.05f, 0.05f, 0}, {0, 0.05f, 0}});
     app.User3D.tileEdgeSize = 1.0f;
     app.User3D.tileRotation = 0;
