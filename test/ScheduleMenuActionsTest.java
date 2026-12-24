@@ -618,9 +618,8 @@ class ScheduleMenuActionsTest {
 
   @Test
   void reschedule_neverMovesPlannedOrActualDatesOrStatus () {
-    // Scope guardrail explicitly settled in discussion before this was
-    // built - completion-only, see scheduleReschedule()'s own header
-    // comment.
+    // Scope guardrail: completion-only, see scheduleReschedule()'s own
+    // header comment.
     int a = app.allActivities.create("A", -1);
     app.allActivities.setScheduleStart(a, 100);
     app.allActivities.setScheduleFinish(a, 110);

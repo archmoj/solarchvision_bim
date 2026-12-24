@@ -167,9 +167,8 @@ class Sun3DTest {
     float dy1 = frame.Fy * app.funcs.cos_ang(frame.ta) - frame.Fz * app.funcs.sin_ang(frame.ta);
     float dz1 = frame.Fy * app.funcs.sin_ang(frame.ta) + frame.Fz * app.funcs.cos_ang(frame.ta);
     float lat = app.funcs.asin_ang(Math.max(-1f, Math.min(1f, dz1))); // constrain() is a
-                                    // PApplet/Processing built-in, in scope inside the
-                                    // .pde sketch classes via inheritance but not here -
-                                    // this test file is a plain standalone Java class.
+                                    // Same PApplet-not-in-scope note as Moon3DTest.java's own
+                                    // equivalent helper, see its comment for why.
     float lon = app.funcs.atan2_ang(dy1, frame.Fx) + 90;
     return new float[]{lat, lon};
   }

@@ -453,9 +453,9 @@ class UndoRedoStationTest {
 
   @Test
   void menuBar_editMenuListsUndoAndRedoStationChange () {
-    // uiMenuBar.pde's own Items array, not actions.pde's allActions map -
-    // this is what actually proves the menu entry exists for a person to
-    // click, not just that the backing action is callable.
+    // Same Items-array-over-allActions-map reasoning as
+    // UndoRedoViewport2DTest.java's own equivalent test, see its comment
+    // for why.
     String[][] items = app.UI_menuBar.Items;
 
     boolean foundUndo = false;

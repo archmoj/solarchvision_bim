@@ -524,11 +524,7 @@ class FacesTest {
 
   @Test
   void fromXML_defaultsExtraParamsToEmptyString_whenTheAttributeIsMissingEntirely () {
-    // Simulates a save file written before extraParams existed at all -
-    // no "extraParams" attribute on the <item> element whatsoever, not
-    // even an empty one. XML_getString()'s own 3-arg overload
-    // (xmlHelpers.pde) is what makes this fall back to "" instead of
-    // null.
+    // Same missing-attribute-defaults-to-empty-string reasoning as SectionsTest.java's own equivalent test, see its comment for why.
     processing.data.XML root = new processing.data.XML("root");
     processing.data.XML parent = root.addChild(app.allFaces.CLASS_STAMP);
     parent.setInt("ni", 1);
@@ -561,13 +557,8 @@ class FacesTest {
 
   @Test
   void fromXML_defaultsVisibilityToOne_whenTheAttributeIsMissingEntirely () {
-    // Simulates a save file written before visibility existed at all -
-    // no "visibility" attribute on the <item> element whatsoever. Before
-    // this fix, children[i].getInt("visibility") with no default fell
-    // back to XML's own bare default of 0 (hidden) for a missing
-    // attribute - now it falls back to 1 (visible), matching the
-    // "omitted means visible" convention Solids/Model1Ds/Model2Ds/
-    // Cameras/Sections also use.
+    // Same missing-attribute-defaults-to-visible regression as PolylinesTest.java's
+    // own equivalent test, see its comment for why.
     processing.data.XML root = new processing.data.XML("root");
     processing.data.XML parent = root.addChild(app.allFaces.CLASS_STAMP);
     parent.setInt("ni", 1);

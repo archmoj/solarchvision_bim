@@ -311,8 +311,7 @@ class RunScriptTest {
   // ================= Calendar Seasons ========================================
   // AddCalendarSeason/GenerateClimateSeason/
   // RefineCalendarSeasonWithEnsembleForecast/RemoveCalendarSeason -
-  // single camelCase tokens (not the multi-word captions discussed
-  // while designing the feature), each needing more than one trailing
+  // single camelCase tokens, each needing more than one trailing
   // argument, which is exactly what forces that naming - see this
   // section's own comment in actions.pde. CalendarsTest.java covers
   // the underlying Calendars methods directly (mask-building, pooling,

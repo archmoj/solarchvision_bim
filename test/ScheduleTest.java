@@ -6,12 +6,11 @@ import static org.junit.jupiter.api.Assertions.*;
 // links.pde) - the Schedule data model, independent of its own undo
 // history (undoRedoSchedule.pde) and of the UI/linking work that comes
 // later. Three things get the most attention here because they're the
-// least obvious to get right, and were the actual subject of the
-// design discussion that produced this file: persistentId staying
-// stable and unique, completion's clamp-on-write (same policy as Phase
-// Ratio's own field), and purgeDeleted()'s Links reindexing - the one
-// place a bug would silently corrupt the project network rather than
-// just throw.
+// least obvious to get right: persistentId staying stable and unique,
+// completion's clamp-on-write (same policy as Phase Ratio's own
+// field), and purgeDeleted()'s Links reindexing - the one place a bug
+// would silently corrupt the project network rather than just
+// throw.
 class ScheduleTest {
 
   private solarchvision_bim app;
@@ -2883,12 +2882,11 @@ class ScheduleTest {
 
   @Test
   void attemptClashDetection_tessellatedCurvesOn_leavesAPlainCurveStraightPolylineAlone () {
-    // Scope check (settled in discussion: "just curve spline, arc") -
-    // a CURVE_STRAIGHT Polyline with a nonzero weight has its OWN,
-    // separate weight-bulge mechanism (Polylines' own header comment),
-    // but clashEffectiveVertices() never tessellates it either way -
-    // the toggle must produce the EXACT SAME result for one, not just
-    // "probably similar".
+    // Scope check: a CURVE_STRAIGHT Polyline with a nonzero weight has
+    // its OWN, separate weight-bulge mechanism (Polylines' own header
+    // comment), but clashEffectiveVertices() never tessellates it either
+    // way - the toggle must produce the EXACT SAME result for one, not
+    // just "probably similar".
     int actA = app.allActivities.create("Road", -1);
     app.allActivities.setScheduleStart(actA, 0);
     app.allActivities.setScheduleFinish(actA, 10);

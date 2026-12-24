@@ -235,11 +235,7 @@ class Model1DsTest {
 
   @Test
   void fromXML_defaultsExtraParamsToEmptyString_whenTheAttributeIsMissingEntirely () {
-    // Simulates a save file written before extraParams existed at all -
-    // no "extraParams" attribute on the <item> element whatsoever, not
-    // even an empty one. XML_getString()'s own 3-arg overload
-    // (xmlHelpers.pde) is what makes this fall back to "" instead of
-    // null.
+    // Same missing-attribute-defaults-to-empty-string reasoning as SectionsTest.java's own equivalent test, see its comment for why.
     processing.data.XML root = new processing.data.XML("root");
     processing.data.XML parent = root.addChild(app.allModel1Ds.CLASS_STAMP);
     parent.setInt("ni", 1);
@@ -328,9 +324,8 @@ class Model1DsTest {
 
   @Test
   void fromXML_defaultsVisibilityToOne_whenTheAttributeIsMissingEntirely () {
-    // Simulates a save file written before visibility existed on this
-    // class at all - no "visibility" attribute on the <item> element
-    // whatsoever.
+    // Same missing-attribute-defaults-to-visible regression as PolylinesTest.java's
+    // own equivalent test, see its comment for why.
     processing.data.XML root = new processing.data.XML("root");
     processing.data.XML parent = root.addChild(app.allModel1Ds.CLASS_STAMP);
     parent.setInt("ni", 1);

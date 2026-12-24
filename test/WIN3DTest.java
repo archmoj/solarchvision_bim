@@ -1104,9 +1104,9 @@ class WIN3DTest {
 
   @Test
   void handleCommandKey_enter_flagsBothSolarCachesForRebuild_regardlessOfTheActiveShadeMode () {
-    // Both caches are now flagged unconditionally, not just the one
-    // matching the currently active shading mode - see
-    // find_which_bakings_to_regenerate's own test for the rationale.
+    // Same unconditional-both-caches reasoning as
+    // keyShiftTab_flagsBothSolarCachesForRebuild_regardlessOfTheActiveShadeMode
+    // above, see its comment for why.
     app.WIN3D.shadingMode = app.SHADE.Surface_Materials;
     app.GlobalSolar_rebuild_array = false;
     app.VertexSolar_rebuild_array = false;
@@ -1471,9 +1471,9 @@ class WIN3DTest {
 
   @Test
   void handleCommandKey_aAndCapitalA_flagsBothSolarCachesForRebuild_regardlessOfTheActiveShadeMode () {
-    // Both caches are now flagged unconditionally, not just the one
-    // matching the currently active shading mode - see
-    // find_which_bakings_to_regenerate's own test for the rationale.
+    // Same unconditional-both-caches reasoning as
+    // keyShiftTab_flagsBothSolarCachesForRebuild_regardlessOfTheActiveShadeMode
+    // above, see its comment for why.
     app.WIN3D.shadingMode = app.SHADE.Vertex_Solar;
     app.GlobalSolar_rebuild_array = false;
     app.VertexSolar_rebuild_array = false;

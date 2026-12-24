@@ -525,9 +525,8 @@ class SectionsTest {
 
   @Test
   void fromXML_defaultsVisibilityToOne_whenTheAttributeIsMissingEntirely () {
-    // Simulates a save file written before visibility existed on this
-    // class at all - no "visibility" attribute on the <item> element
-    // whatsoever.
+    // Same missing-attribute-defaults-to-visible regression as PolylinesTest.java's
+    // own equivalent test, see its comment for why.
     processing.data.XML root = new processing.data.XML("root");
     processing.data.XML parent = root.addChild(app.allSections.CLASS_STAMP);
     parent.setInt("ni", 1);

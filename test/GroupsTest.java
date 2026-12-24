@@ -336,11 +336,7 @@ class GroupsTest {
 
   @Test
   void fromXML_defaultsExtraParamsToEmptyString_whenTheAttributeIsMissingEntirely () {
-    // Simulates a save file written before extraParams existed at all -
-    // no "extraParams" attribute on the <item> element whatsoever, not
-    // even an empty one. XML_getString()'s own 3-arg overload
-    // (xmlHelpers.pde) is what makes this fall back to "" instead of
-    // null.
+    // Same missing-attribute-defaults-to-empty-string reasoning as SectionsTest.java's own equivalent test, see its comment for why.
     processing.data.XML root = new processing.data.XML("root");
     processing.data.XML parent = root.addChild(app.allGroups.CLASS_STAMP);
     parent.setInt("ni", 1);

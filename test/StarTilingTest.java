@@ -62,8 +62,7 @@ class StarTilingTest {
     // A square's own floor is 360/4 = 90 deg; spikeAngle = 90 pushes
     // gamma to exactly 90+90 = 180, the universal "no visible star"
     // degenerate case - every notch should land exactly on its edge's
-    // own midpoint, same as the design discussion verified before this
-    // was ever implemented.
+    // own midpoint.
     float[][] square = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
     float[][] star = app.Modify3D.appendStarTransform_UV(square, 90);
 

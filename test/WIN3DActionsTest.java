@@ -392,9 +392,8 @@ class WIN3DActionsTest {
 
   @Test
   void keyD_alsoRequestsTheSolarImpactOverlayOverride () {
-    // See SolarImpactsTest.java's win3DOverlay_needsClearRect tests for
-    // what this flag actually controls: showing the WIN3D solar-impact
-    // overlay even with the camera mismatched.
+    // Same showSolarImpactOverride reasoning as above, see
+    // SolarImpactsTest.java's win3DOverlay_needsClearRect tests for why.
     app.STUDY.endDay = 5;
     app.WIN3D.showSolarImpactOverride = false;
 
@@ -428,9 +427,9 @@ class WIN3DActionsTest {
 
   @Test
   void keyEnter_flagsBothSolarCachesForRebuild_regardlessOfTheActiveShadeMode () {
-    // Both caches are now flagged unconditionally, not just the one
-    // matching the currently active shading mode - see
-    // find_which_bakings_to_regenerate's own test for the rationale.
+    // Same unconditional-both-caches reasoning as
+    // keyShiftTab_flagsBothSolarCachesForRebuild_regardlessOfTheActiveShadeMode
+    // above, see its comment for why.
     app.WIN3D.shadingMode = app.SHADE.Surface_White;
     app.GlobalSolar_rebuild_array = false;
     app.VertexSolar_rebuild_array = false;
