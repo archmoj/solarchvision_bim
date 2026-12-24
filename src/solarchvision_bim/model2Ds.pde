@@ -1656,10 +1656,9 @@ class Model2Ds {
         this.FileIndex[i] = localIndex;
         this.Mirror[i] = (parts.length > 6) && parts[6].equals("1");
 
-        // Falls back to "" (this field's own "nothing here" default) for
-        // a save file written before extraParams existed at all - see
-        // the 3-arg XML_getString() overload's own comment
-        // (xmlHelpers.pde).
+        // Same "" fallback for a pre-extraParams save file as sections.pde's
+        // own from_XML() - see its comment, or XML_getString()'s own
+        // 3-arg overload (xmlHelpers.pde), for why.
         this.setExtraParams(i, XML_getString(children[i], "extraParams", ""));
         // Falls back to 1 (visible) for a save file written before
         // visibility existed on this class at all - same reasoning as

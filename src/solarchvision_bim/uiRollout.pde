@@ -7106,13 +7106,9 @@ class UI_rollout {
       float ah = 10 * this.view_S;
       GanttLinkPath linkPath = computeGanttLinkPath(fromX, fromY, toX, toY, ah, 6 * this.view_S);
 
-      // One continuous beginShape()/endShape() path, not several
-      // separate line()/bezier() calls - Processing's default
-      // strokeCap() is ROUND, so each separately-stroked call would get
-      // its own round cap at both of its own endpoints, putting one of
-      // those caps at every internal joint too, even where the joints
-      // already match position and tangent exactly; a single path has
-      // only its own two true end caps, at the bar edges themselves.
+      // One continuous beginShape()/endShape() path, not several separate
+      // line()/bezier() calls - same strokeCap()-ROUND reasoning as
+      // viewport2D.pde's own drawGanttLink(), see its comment.
       noFill();
       strokeWeight(1);
       stroke(100);

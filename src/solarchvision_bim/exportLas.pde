@@ -43,10 +43,7 @@
 
 void exportLas (String suffix) {
 
-  // See isFileOperationInProgress's own comment (globalFunctions.pde)
-  // for why - bare statement (this function has only the one exit
-  // point below, so nothing further to guard); cleared at this
-  // function's own end.
+  // Same bare-statement isFileOperationInProgress guard as exportObj.pde's own exportObj() - see its comment, or globalFunctions.pde's, for why.
   isFileOperationInProgress = true;
 
   String fileBasename = ProjectName + suffix;

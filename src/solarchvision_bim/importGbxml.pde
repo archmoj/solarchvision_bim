@@ -702,12 +702,9 @@ void import_objects_GBXML (String FileName, int m, int tes, int lyr, int vsb, in
   // file gives no usable Latitude/Longitude.
   gbxmlImportGotoLatLon = gbxmlImportRelocate ? gbxmlSiteLatLonDecimalDegrees(location) : null;
   if (gbxmlImportGotoLatLon != null) {
-    // Queued, not called directly - see pendingGotoLatLon's own comment
-    // (globalFunctions.pde) for why: update_station() (what
-    // __SETLATLON__() actually calls) isn't safe to run synchronously
-    // on this thread. draw() (solarchvision_bim.pde) picks this up and
-    // prints its own "Now navigating to..." message once it actually
-    // performs the move.
+    // Queued, not called directly - same reasoning as importIfc.pde's own
+    // equivalent queuing (see its comment, or pendingGotoLatLon's own in
+    // globalFunctions.pde, for why).
     pendingGotoLatLon = gbxmlImportGotoLatLon;
     redraw(); // make sure draw() actually runs again soon to pick this up, in case the app isn't already looping every frame on its own
   }

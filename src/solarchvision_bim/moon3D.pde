@@ -312,10 +312,7 @@ class Moon3D {
   class SkyFrame {
     float ta;
     float tA, tB;
-    // F ("forward"): direction from the sphere toward the station. Used
-    // for the translation step below (equivalent to -d*F, see its own
-    // comment) regardless of displayTexture, and additionally as the
-    // tidal-locking frame's forward axis when displayTexture is on.
+    // F ("forward") - same meaning as sun3D.pde's own SkyFrame.F.
     float Fx, Fy, Fz;
     // Rup/Rright: only meaningful (and only computed) when displayTexture
     // is on - see buildSubFace's own comment on why locking F alone isn't

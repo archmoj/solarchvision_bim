@@ -51,22 +51,17 @@
 // two can never drift apart silently; a future change to either belongs
 // in both places.
 
-// Validates a candidate stepMinutes: must divide 60 evenly (a whole
-// number of samples per hour - 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60)
-// or be a whole multiple of 60 (one sample every N hours, up to once a
-// day at 1440) - no fractional-minute steps, since a sample's own
-// utc_minute field is an integer.
+// Same stepMinutes validation as exportEphemerisUtc.pde's own
+// ephemerisUtcStepMinutesIsValid() - see its comment for why.
 boolean sunMoonUtcStepMinutesIsValid (int stepMinutes) {
   if (stepMinutes <= 0 || stepMinutes > 1440) return false;
   if (stepMinutes <= 60) return (60 % stepMinutes) == 0;
   return (stepMinutes % 60) == 0;
 }
 
-// Parses a "yyyy-MM-dd" UTC calendar date into {year, month, day}, or
-// null if malformed - the same thin substring-based parse as
-// scheduleParseCalendarExceptionDateArg (scheduleMenuActions.pde), kept
-// separate since that one returns a single epoch-day int and this needs
-// the (year, month, day) triple itself, for TIME.dateAngleFromRealDate.
+// Same "yyyy-MM-dd" UTC date parse as exportEphemerisUtc.pde's own
+// ephemerisUtcParseDate() - see its comment for why it's kept separate
+// from scheduleParseCalendarExceptionDateArg.
 int[] sunMoonUtcParseDate (String raw) {
   if (raw == null || raw.trim().length() < 10) return null;
   try {
@@ -80,15 +75,9 @@ int[] sunMoonUtcParseDate (String raw) {
   }
 }
 
-// Folder_Export3D is already project-and-run-scoped by its own path
-// (Folder_Project + "/export/3D/" + RunStamp, updateFolders.pde), so -
-// unlike EXPORT.P6XML's own <ProjectName>_schedule.xml, whose filename
-// has nothing else varying - ProjectName would be pure redundant
-// repetition here and is deliberately left out. lat/lon only appears in
-// the filename when isOverride is true (an explicit lat/lon was given),
-// so looping this command once per site in a .svs script still produces
-// one distinctly-named file per site; the station-default case needs no
-// such suffix since there is only ever one station.
+// Same filename-scoping reasoning as exportEphemerisUtc.pde's own
+// ephemerisUtcFilename() - see its comment for why ProjectName is left
+// out and lat/lon only appears when isOverride is true.
 String sunMoonUtcFilename (String startDate, String endDate, boolean isOverride, double latitude, double longitude) {
   String dateTag = startDate.equals(endDate) ? startDate : (startDate + "_" + endDate);
   String suffix = "";
@@ -136,11 +125,9 @@ void exportSunMoonUtcCore (int startYear, int startMonth, int startDay, int endY
       float utcHourFrac = hh + mm / 60.0;
       float hourAngleOrigin = utcHourFrac + lonF / 15.0;
 
-      // The continuous fractional EpochDay for this exact sample
-      // instant, not the floored whole day - see this file's own header
-      // comment, "EpochDay ... IS kept continuously fractional here",
-      // for why this matters (and why the other, live-viewport call
-      // sites are deliberately left floored).
+      // Continuous fractional EpochDay for this exact sample instant -
+      // same reasoning as exportEphemerisUtc.pde's own equivalent line,
+      // see its comment for why.
       float fractionalEpochDay = epochDay + minuteOfDay / 1440.0;
 
       // Moon's own phase/declination cycles, now keyed off this exact
@@ -163,11 +150,8 @@ void exportSunMoonUtcCore (int startYear, int startMonth, int startDay, int endY
       float moonDeclination = -23.45 * funcs.sin_ang(moonDeclinationDateAngle - 180.0);
       float illuminatedFraction = (1.0 - funcs.cos_ang(moonPhaseAngle)) / 2.0;
 
-      // Sun - funcs.SunPosition()'s own formula, mirrored here only for
-      // the declination/hour_angle fields it doesn't itself return.
-      // (Unaffected by the fractional-EpochDay fix above - the Sun's own
-      // declination/hour_angle already use the exact sample instant via
-      // dateAngle/hourAngleOrigin, never a floored day.)
+      // Sun - same mirroring as exportEphemerisUtc.pde's own equivalent
+      // block, see its comment for why.
       float sunHourAngle = funcs.correctHourAngle(dateAngle, hourAngleOrigin);
       // Sign-flipped from SunPosition()'s own internal formula - see
       // moonDeclination above for the full reasoning; identical fix,
@@ -177,11 +161,8 @@ void exportSunMoonUtcCore (int startYear, int startMonth, int startDay, int endY
       float sunAltitude = 90 - funcs.acos_ang(sunR[3]);
       float sunAzimuth = 180 - funcs.atan2_ang(sunR[1], sunR[2]);
 
-      // Moon - same mirroring, for the fields funcs.MoonPosition()
-      // doesn't itself return. moonHourAngle uses exactly the formula
-      // MoonPosition() itself uses internally for its own HourAngle, fed
-      // the same fractionalEpochDay-derived moonPhaseAngle, so the two
-      // can never drift apart.
+      // Moon - same mirroring as exportEphemerisUtc.pde's own equivalent
+      // block, see its comment for why.
       float moonHourAngle = hourAngleOrigin - (moonPhaseAngle / 360.0) * 24.0;
       float[] moonR = funcs.MoonPosition(latF, fractionalEpochDay, hourAngleOrigin);
       float moonAltitude = 90 - funcs.acos_ang(moonR[3]);
