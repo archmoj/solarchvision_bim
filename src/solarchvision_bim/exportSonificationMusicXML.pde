@@ -83,25 +83,30 @@ String sonificationMusicXMLNoteElement (int midiPitch, int duration, String type
 }
 
 // Copies lastSavedStudyPNG (saveImage.pde - the path "Save PNG Time
-// Graph" most recently actually wrote) into Folder_Export under this
-// mode's own sonificationExportFilenameStem() (exportSonificationMidi.pde),
-// so the screenshot ends up sitting right next to that mode's own
-// .mid/.musicxml under an obviously-matching name, rather than staying
+// Graph" most recently actually wrote, set by viewport2D.pde's own
+// endFrame() hook) into Folder_Export under this mode's own
+// sonificationExportFilenameStem() (exportSonificationMidi.pde), so the
+// screenshot ends up sitting right next to that mode's own .mid/
+// .musicxml under an obviously-matching name, rather than staying
 // under "Save PNG Time Graph"'s own generic, counter-based name buried
 // in Folder_Export/screenshots/<RunStamp>/. The original screenshot is
-// left in place, not moved or renamed. Returns the copy's own bare
-// filename (no directory) - every one of a mode's three files
-// (.mid/.musicxml/.png) lands in this same Folder_Export, so a bare name
-// is everything a <credit-image source="..."> (sonificationMusicXMLCreditImage()
-// below) needs to resolve it - or null if lastSavedStudyPNG is itself
-// null (no screenshot has actually been saved yet this session) or the
-// copy itself fails for any reason, so a missing or failed screenshot
-// degrades this export to a plain, headerless score rather than
-// aborting it outright.
-String sonificationHeaderPngFilename (int mode) {
+// left in place, not moved or renamed - "Save PNG Time Graph" is a
+// general, pre-existing feature with its own established naming and
+// organization, and this is a copy for this export's own purposes
+// only. Returns the copy's own bare filename (no directory) - every
+// one of a mode's three files (.mid/.musicxml/.png) lands in this same
+// Folder_Export, so a bare name is everything a <credit-image
+// source="..."> (sonificationMusicXMLCreditImage() below) needs to
+// resolve it - or null if lastSavedStudyPNG is itself null (no
+// screenshot has actually been saved yet this session - a caller
+// building a header without first running the capture sequence, or a
+// capture that silently failed) or the copy itself fails for any
+// reason, so a missing or failed screenshot degrades this export to a
+// plain, headerless score rather than aborting it outright.
+String sonificationHeaderPngFilename (int mode, int melodyShape) {
   if (lastSavedStudyPNG == null) return null;
 
-  String destinationPath = sonificationExportFilenameStem(mode) + ".png";
+  String destinationPath = sonificationExportFilenameStem(mode, melodyShape) + ".png";
   try {
     java.nio.file.Files.copy(
       java.nio.file.Paths.get(lastSavedStudyPNG),
@@ -113,6 +118,15 @@ String sonificationHeaderPngFilename (int mode) {
   }
 
   return new File(destinationPath).getName();
+}
+
+// Old, single-argument signature kept as a plain delegate to the
+// 2-argument version above with melodyShape fixed at SONIFICATION_
+// MELODY_SHAPE_MIRROR - any existing caller/test built against the
+// original signature keeps compiling and keeps resolving exactly the
+// same filename it always did, unchanged by this option's addition.
+String sonificationHeaderPngFilename (int mode) {
+  return sonificationHeaderPngFilename(mode, SONIFICATION_MELODY_SHAPE_MIRROR);
 }
 
 // Escapes the 3 characters MusicXML's own element text content can't
@@ -131,27 +145,36 @@ String sonificationXMLEscapeText (String text) {
 // composer-credit position, top-right of page 1, no custom <credit>
 // positioning needed) and sonificationTitle()'s own short, plain-
 // language caption (exportSonificationMidi.pde), tucked into
-// <miscellaneous> instead of a <movement-title>. <movement-title> would
-// render too - as a large, centered page heading, right on top of
-// render_sonification_video.py's own identically-worded caption bar
-// below the header PNG, a visible duplicate. <miscellaneous-field>
-// carries arbitrary named text with no rendering of its own at all, so
-// moving the caption there drops the on-page duplicate without dropping
-// the caption itself - render_sonification_video.py's own
-// extract_movement_title() reads it back out of here, by that same
-// field name, for the title bar it draws into the rendered video. No
-// <rights>/acknowledgement element belongs here - this .musicxml is
-// purely solarchvision_bim's own output, with no MuseScore or FFmpeg
-// involvement in producing it (both only come into play later,
-// downstream, when the video-rendering workflow plays this file back
-// and encodes the result). MusicXML's own element order (score-
-// partwise's own work?/movement-number?/movement-title?/identification?/
-// defaults?/credit*/part-list/part*) puts this ahead of every <credit>,
-// including sonificationMusicXMLCreditImage()'s own header-image one
-// below; <creator> must come before <miscellaneous> within
-// <identification> itself. Always returns the composer credit; the
-// caption's own <miscellaneous-field> is left out entirely for a
-// null/empty title.
+// <miscellaneous> instead of a <movement-title>. <movement-title> was
+// this feature's own first attempt at carrying that caption, but
+// MuseScore renders it too - as a large, centered page heading, right
+// on top of render_sonification_video.py's own identically-worded
+// caption bar below the header PNG, a visible duplicate the composer
+// credit here replaces. <miscellaneous-field> carries arbitrary named
+// text with no rendering of its own at all (MusicXML has no other
+// element built to hold data meant for a reader of the file rather
+// than a page of the score), so moving the caption there drops the
+// on-page duplicate without dropping the caption itself -
+// render_sonification_video.py's own extract_movement_title() reads it
+// back out of here now, by that same field name, for the title bar it
+// draws into the rendered video. No <rights>/acknowledgement element
+// of any kind belongs here - this .musicxml is purely solarchvision_bim's
+// own output, written straight from this project's own data with no
+// MuseScore or FFmpeg involvement at any point in producing it (both
+// only come into play later, downstream, when the video-rendering
+// workflow plays this file back and encodes the result - see
+// ACKNOWLEDGEMENTS.md and render_sonification_video.py's own credit
+// line for where that belongs instead). MusicXML's own element order
+// (score-partwise's own work?/movement-number?/movement-title?/
+// identification?/defaults?/credit*/part-list/part*) puts this ahead
+// of every <credit>, including sonificationMusicXMLCreditImage()'s
+// own header-image one below; <creator> must come before
+// <miscellaneous> within <identification> itself (identification's
+// own child order). Always returns the composer credit; the caption's
+// own <miscellaneous-field> is left out entirely for a null/empty
+// title, the same "degrade gracefully" fallback
+// sonificationMusicXMLCreditImage() below already uses for a missing
+// header image.
 String sonificationMusicXMLIdentification (String title) {
   String xml = "  <identification>\n"
     + "    <creator type=\"composer\">Mojtaba Samimi (solarchvision)</creator>\n";
@@ -169,16 +192,18 @@ String sonificationMusicXMLIdentification (String title) {
 // relative to the .musicxml file sitting right next to it in
 // Folder_Export, so a bare name is all a notation program needs) atop
 // the score's first page, as a plain external reference rather than
-// embedded bytes - MusicXML has no element for embedding an image's own
-// data inline, only <credit-image>'s "source" attribute, which points at
-// a sibling file. default-x/default-y/width are a plain, workable
-// default (top-left of the page, wide enough to read, in tenths of a
-// staff space - MusicXML's own page-layout unit) for a title-page
-// graphic above the first system; not tied to the image's own real
-// pixel dimensions, since MusicXML doesn't carry those and a notation
-// program scales to fit regardless. Returns "" for a null/empty
-// headerImageFilename, so a caller with no header image gets the exact
-// same plain score.
+// embedded bytes - MusicXML has no element for embedding an image's
+// own data inline, only <credit-image>'s "source" attribute, which
+// points at a sibling file (this format's own header-image comment,
+// above, explains why). default-x/default-y/width are a plain,
+// workable default (top-left of the page, wide enough to read, in
+// tenths of a staff space - MusicXML's own page-layout unit) for a
+// title-page graphic above the first system; not tied to the image's
+// own real pixel dimensions, since MusicXML doesn't carry those and a
+// notation program scales to fit regardless. Returns "" (nothing
+// spliced into the document) for a null/empty headerImageFilename, so
+// a caller with no header image gets the exact same plain score this
+// export always wrote before this parameter existed.
 String sonificationMusicXMLCreditImage (String headerImageFilename) {
   if (headerImageFilename == null || headerImageFilename.isEmpty()) return "";
   return "  <credit page=\"1\">\n"
@@ -250,30 +275,44 @@ String sonificationMusicXMLMeasure (int measureNumber, int[] pitches, int mode, 
 // makes about exportSonificationMidi(int)/exportSonificationMusicXML(int)
 // staying usable on their own).
 void exportSonificationMusicXML (int mode) {
-  exportSonificationMusicXML(mode, null);
+  exportSonificationMusicXML(mode, SONIFICATION_MELODY_SHAPE_MIRROR, null);
+}
+
+// 2-argument overload kept for any caller that wants a header image but
+// doesn't care about melody shape - delegates to the 3-argument version
+// below with melodyShape fixed at SONIFICATION_MELODY_SHAPE_MIRROR, same
+// delegation this file's/exportSonificationMidi.pde's every other
+// melodyShape-added overload above already uses.
+void exportSonificationMusicXML (int mode, String headerImageFilename) {
+  exportSonificationMusicXML(mode, SONIFICATION_MELODY_SHAPE_MIRROR, headerImageFilename);
 }
 
 // Writes one MusicXML score (score-partwise, the same part-per-
 // instrument document shape every notation program reads) to
-// Folder_Export, named exactly like exportSonificationMidi()'s own file
-// but with a .musicxml extension instead of .mid - same folder, same
-// databaseString[currentDataSource]/STATION.getCity()/layer/mode/
-// STUDY-range tag, so two distinct exports never silently overwrite each
-// other. Columns with no defined data that hour/division are skipped
-// entirely, same as the MIDI export - if STUDY's current range has no
-// defined columns at all, writes a single attributes-only empty measure
-// instead of zero measures, so the file stays a valid score-partwise
-// document (a <part> with no <measure> at all isn't) rather than
-// silently producing nothing. mode selects one of sonification.pde's own
-// SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/_OVERLAID/_OVERLAPPED/_CHORD/
-// _CHORD3/_CHORD5 - a plain parameter, independent of Layout 9's own
-// STUDY.sonificationMode visualization toggle (viewport2D.pde).
-// headerImageFilename (a bare filename, expected to already sit in this
-// same Folder_Export - see sonificationHeaderPngFilename() below) is
-// spliced in as a <credit-image> on the score's first page
-// (sonificationMusicXMLCreditImage() above) when given, or left out
-// entirely (plain score) when null/empty.
-void exportSonificationMusicXML (int mode, String headerImageFilename) {
+// Folder_Export, named exactly like exportSonificationMidi()'s own
+// file but with a .musicxml extension instead of .mid - same folder,
+// same databaseString[currentDataSource]/STATION.getCity()/layer/mode/
+// STUDY-range tag, for the exact same "two distinct exports shouldn't
+// silently overwrite each other" reasoning that file's own comment
+// already explains. Columns with no defined data that hour/division
+// are skipped entirely, same as the MIDI export - if STUDY's current
+// range has no defined columns at all, writes a single attributes-only
+// empty measure instead of zero measures, so the file stays a valid
+// score-partwise document (a <part> with no <measure> at all isn't)
+// rather than silently producing nothing. mode selects one of
+// sonification.pde's own SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/
+// _OVERLAID/_OVERLAPPED/_CHORD/_CHORD3/_CHORD5 - a plain parameter,
+// independent of Layout 9's own
+// STUDY.sonificationMode visualization toggle (viewport2D.pde), since
+// "Export Sonification > Well-Tempered Variations" (actions.pde) calls
+// this once per mode in the same run that also calls
+// exportSonificationMidi() once per mode. headerImageFilename (a bare
+// filename, expected to already sit in this same Folder_Export - see
+// sonificationHeaderPngFilename() below) is spliced in as a <credit-
+// image> on the score's first page (sonificationMusicXMLCreditImage()
+// above) when given, or left out entirely (plain score, this export's
+// original behavior) when null/empty.
+void exportSonificationMusicXML (int mode, int melodyShape, String headerImageFilename) {
   isFileOperationInProgress = true;
 
   LAYER currentLayer = allLayers[currentLayerId];
@@ -291,7 +330,7 @@ void exportSonificationMusicXML (int mode, String headerImageFilename) {
       float[] normals = sonificationGatherNormals(i, j, currentLayerId);
 
       if (is_defined(normals[STAT_N_Min])) {
-        int[] pitches = sonificationColumnPitches(normals, mode, layerRangeLow, layerRangeHigh);
+        int[] pitches = sonificationColumnPitches(normals, mode, melodyShape, layerRangeLow, layerRangeHigh);
         measureNumber += 1;
         measures.append(sonificationMusicXMLMeasure(measureNumber, pitches, mode, divisions, measureNumber == 1));
       }
@@ -322,9 +361,12 @@ void exportSonificationMusicXML (int mode, String headerImageFilename) {
     + "  </part>\n"
     + "</score-partwise>\n";
 
-  // Same filename stem as exportSonificationMidi.pde's own midiFilename,
+  // Same filename stem as exportSonificationMidi.pde's own midiFilename
+  // (its own "_from<stamp>" tag included, and the same stem
+  // sonificationHeaderPngFilename() below reuses for headerImageFilename
+  // itself) - sonificationExportFilenameStem() (exportSonificationMidi.pde),
   // just .musicxml instead of .mid.
-  String musicXMLFilename = sonificationExportFilenameStem(mode) + ".musicxml";
+  String musicXMLFilename = sonificationExportFilenameStem(mode, melodyShape) + ".musicxml";
 
   PrintWriter musicXMLOutput = createWriter(musicXMLFilename);
   musicXMLOutput.print(xml);

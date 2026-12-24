@@ -244,6 +244,21 @@ class STUDY {
   // without needing a UI control of its own beyond that one action.
   int sonificationMode = SONIFICATION_MODE_ABSOLUTE;
 
+  // Which of sonification.pde's own two melody shapes (SONIFICATION_
+  // MELODY_SHAPE_MIRROR, the default/original up-and-back-down sweep, or
+  // SONIFICATION_MELODY_SHAPE_ASCENT, the alternate up-dip-up-again
+  // sweep) plotMusicSheet() below draws for whichever of Absolute/
+  // Normalized/Overlaid sonificationMode above currently selects - an
+  // independent field from sonificationMode itself, same "persistent
+  // STUDY field a script/user can inspect or cycle without a UI control
+  // of its own" pattern that field's own comment explains, here cycled
+  // by "Next/Previous Sonification Melody Shape" (actions.pde) instead.
+  // Has no visible effect at all for any mode sonificationModeUsesMelodyShape()
+  // (sonification.pde) says false for - Overlapped sweeps its own,
+  // different, fixed shape, and every Chord-like mode isn't swept at
+  // all.
+  int sonificationMelodyShape = SONIFICATION_MELODY_SHAPE_MIRROR;
+
   // How many hours apart the sonification/piano-roll column loop steps
   // (plotMusicSheet() below, exportSonificationMidi()/
   // exportSonificationMusicXML()) - 1 sonifies every hour (0, 1, 2, ...,
@@ -1579,7 +1594,16 @@ class STUDY {
   // Shared by drawDayHeader() (just below - plotHourly()'s own per-day
   // temperature/humidity/wind column labels) and drawDailyGrid()
   // (plotImpact()'s own, the row above the hemisphere/wind-rose/sunpath
-  // panels). This measures each label's own rendered pixel width against
+  // panels) - both used to thin their labels with a fixed
+  // "this.horizontalUnitScale >= 0.75" guess, tuned for whatever day
+  // count a layout's own default window happened to have. That guess
+  // silently stopped thinning (and let labels overlap) the moment a
+  // window widened past it without getting proportionally MORE days
+  // than it was tuned for - exactly what setupPlot_schedule()'s own
+  // recomputed horizontalUnitScale (18.0/dayCount, same file) still
+  // hits once an earlier Baseline (the project's own real start, say)
+  // pulls the schedule's date range wider than its default 16-18 days.
+  // This measures each label's own rendered pixel width against
   // sx_Plot - the actual day-to-day pitch both callers already draw
   // at - the same approach plotGantt()'s own per-day axis (this file,
   // its own sxDay/dayStep, right next to the baseline-divergence
@@ -2692,16 +2716,22 @@ class STUDY {
     // rescaled - Y_plot already holds exactly how much of plotH that
     // fixed-size header consumed, so what's left (avail) is this budget
     // divided across the rows themselves only.
-    // No hard legibility floor here: a fixed floor (e.g. clamping vS to
-    // never go below 50% of this.view_S) can still overflow out of this
-    // budget and over whatever plotHourly() itself draws directly below
-    // it (setupPlot_schedule()'s own non-enlarged branch, this file)
-    // once a project has enough WBS/Activity rows (this layout's own
-    // calendar-strip example script, a ~year-long project, builds 22 of
-    // them). Fitting the budget is the whole reason a caller passes
-    // plotH>0 in the first place (this function's own header comment),
-    // so rows shrink as far as actually needed - down to a small nonzero
-    // floor purely to keep this division sane, not a legibility target.
+    // No hard legibility floor here (there used to be one, clamping vS
+    // to never go below 50% of this.view_S) - with enough WBS/Activity
+    // rows (this layout's own calendar-strip example script, a ~year-
+    // long project, builds 22 of them) even that 50%-floor-compressed
+    // height still ran well past avail, overflowing out of this budget
+    // and over whatever plotHourly() itself draws directly below it
+    // (setupPlot_schedule()'s own non-enlarged branch, this file) -
+    // exactly the dead giveaway a fixed floor like that always risks:
+    // "never shrink past legibility" quietly wins over "actually fit
+    // the caller's own budget" once a project has enough rows, instead
+    // of failing loudly. Fitting the budget is the whole reason a
+    // caller passes plotH>0 in the first place (this function's own
+    // header comment), so letting rows shrink as far as actually
+    // needed - down to a small nonzero floor purely to keep this
+    // division sane, not a legibility target - is what keeps that
+    // promise instead of breaking it silently.
     float vS = this.view_S;
     if (plotH > 0 && rows.size() > 0) {
       float avail = plotH - Y_plot;
@@ -2713,7 +2743,7 @@ class STUDY {
     }
 
     float barH = 10 * vS;
-    float rowH = 24 * vS; // 24 when vS == this.view_S (the enlarged view's own unconstrained case, with ganttY/setupPlot_schedule() reclaiming the space above this whole board) - scaled down with everything else above via vS when a caller is fitting this into a fixed budget instead
+    float rowH = 24 * vS; // raised from 20 (now that ganttY, setupPlot_schedule(), reclaims the dead space that used to sit above this whole board) when vS == this.view_S (the enlarged view's own unconstrained case) - scaled down with everything else above via vS when a caller is fitting this into a fixed budget instead
 
     // Every left-column row label actually drawn below (WBS/bucket rows,
     // plus any Activity with no live bar to put its own name on
@@ -3000,12 +3030,13 @@ class STUDY {
     }
 
     // As-Of Date line - now that the row loop above has run, Y_plot
-    // holds the actual bottom of the last WBS/Activity row, so the line
-    // runs the row area's own full height (asOfLineTop, captured just
-    // before that loop started), splitting every row's own bar into
-    // what's before/after the As-Of date the way the name "As-Of" is
-    // meant to read, not just flagging the date along the axis above
-    // them.
+    // holds the actual bottom of the last WBS/Activity row, so the
+    // line can run the row area's own full height (asOfLineTop,
+    // captured just before that loop started) rather than the short
+    // tick-mark-only version this used to be - splitting every row's
+    // own bar into what's before/after the As-Of date the way the
+    // name "As-Of" is meant to read, not just flagging the date along
+    // the axis above them.
     if (drawAsOfLine) {
       this.graphics.strokeWeight(1);
       this.graphics.stroke(0, 0, 200);
@@ -3431,9 +3462,9 @@ class STUDY {
     }
 
     // The outer border plus one separator line per semitone boundary
-    // (keyboardSpan+1 lines total, including both ends) - opaque and
-    // noticeably thicker than a hairline, drawn once here rather than
-    // via each key's own stroke.
+    // (keyboardSpan+1 lines total, including both ends) - opaque,
+    // noticeably thicker than the hairline this used to rely on each
+    // key's own now-removed stroke for.
     this.graphics.stroke(0);
     this.graphics.strokeWeight(this.strokeScale * 1.5);
     for (int boundary = 0; boundary <= keyboardSpan; boundary++) {
@@ -3494,7 +3525,7 @@ class STUDY {
     // own first) - voices never connect to each other - drawn all at
     // once at the end instead of line-by-line as the loop runs.
     int laneCount = SONIFICATION_STAT_ORDER.length;
-    int[] laneOrder = sonificationLaneOrderForMode(this.sonificationMode);
+    int[] laneOrder = sonificationLaneOrderForMode(this.sonificationMode, this.sonificationMelodyShape);
     int stepsPerColumn = laneOrder.length;
     int voicesPerStep = sonificationVoicesPerStep(this.sonificationMode);
     float columnWidth = sx_Plot / 24.0;
@@ -3516,7 +3547,7 @@ class STUDY {
         float[] normals = sonificationGatherNormals(i, j, currentLayerId);
 
         if (is_defined(normals[STAT_N_Min])) {
-          int[] pitches = sonificationColumnPitches(normals, this.sonificationMode, layerRangeLow, layerRangeHigh);
+          int[] pitches = sonificationColumnPitches(normals, this.sonificationMode, this.sonificationMelodyShape, layerRangeLow, layerRangeHigh);
           float columnStartX = (j + i / 24.0) * sx_Plot;
 
           for (int step = 0; step < stepsPerColumn; step++) {
@@ -3593,17 +3624,20 @@ class STUDY {
   //
   // weather (plotHourly()) keeps the exact same ON-SCREEN position in
   // both views, the same way it already does in every other
-  // setupPlot_N() - NOT by using the same local-y value in both modes:
-  // an unchanged local y does not keep an unchanged screen position,
-  // since draw()'s own translate(positionX*-0.425, positionY*0.5) (this
-  // file) recenters the whole plot on this.dY*0.5 every frame, and
-  // this.dY itself doubles in the enlarged view (update_frame_layout(),
-  // updateFrameLayout.pde) - so a FIXED local y would drift upward on
-  // screen by half of pixel_H's worth when switching to the enlarged
-  // view. The same +300 default-to-enlarged shift every other
-  // setupPlot_N() already applies to its own plotHourly() call (150->450,
-  // exactly this file's own convention) cancels that recentering drift
-  // and holds plotHourly() still. The
+  // setupPlot_N() - NOT by using the same local-y value in both modes
+  // (an earlier version of this function tried that, on the mistaken
+  // assumption that an unchanged local y keeps an unchanged screen
+  // position - it doesn't: draw()'s own translate(positionX*-0.425,
+  // positionY*0.5) (this file) recenters the whole plot on this.dY*0.5
+  // every frame, and this.dY itself doubles in the enlarged view
+  // (update_frame_layout(), updateFrameLayout.pde) - so a FIXED local y
+  // actually drifts upward on screen by half of pixel_H's worth when
+  // switching to the enlarged view, as a screenshot comparison showed).
+  // The actual fix is the same +300 default-to-enlarged shift every
+  // other setupPlot_N() already applies to its own plotHourly() call
+  // (150->450, exactly this file's own convention) - that shift is
+  // what cancels the recentering drift and holds plotHourly() still;
+  // nothing len-specific to Layout 9 was needed here after all. The
   // freed room an enlarged view provides still goes entirely into
   // growing the piano roll (below) taller, since - unlike every other
   // layout - this one has no second panel above plotHourly() competing
@@ -3627,10 +3661,11 @@ class STUDY {
     // there, just with a fixed rather than data-dependent height.
     //
     // Enlarged: rather than reusing that same function's own enlarged
-    // anchor (-450*view_S), goes all the way up to the pane's own actual
-    // top edge instead (-0.5*this.dY - the top of the visible canvas,
-    // draw()'s own translate(..., this.dY*0.5) this file - minus a small
-    // margin) - setupPlot_schedule()'s own -450 was tuned for ITS OWN enlarged
+    // anchor (-450*view_S) the way an earlier version of this function
+    // did, go all the way up to the pane's own actual top edge instead
+    // (-0.5*this.dY - the top of the visible canvas, draw()'s own
+    // translate(..., this.dY*0.5) this file - minus a small margin) -
+    // setupPlot_schedule()'s own -450 was tuned for ITS OWN enlarged
     // view, which still has an extra plotImpact() panel competing for
     // the same freed room above the Gantt board; this layout has
     // nothing else up there, so the piano roll is free to claim all of
@@ -4349,6 +4384,9 @@ class STUDY {
         this.graphics.textSize(sx_Plot * 0.250 / this.horizontalUnitScale);
 
         String scenario_text = "";
+        //if (currentDataSource == dataID_climateEngineering) scenario_text += "Year: " + nf(nk + climateEngineeringStart - 1, 0);
+        //if (currentDataSource == dataID_climateArchive) scenario_text += "Year: " + nf(nk + climateArchiveStart - 1, 0);
+        //if (currentDataSource == dataID_ensembleForecast) scenario_text += "Member: " + nf(nk, 0);
         this.graphics.text(scenario_text, (j - ((0 - 12) / 24.0)) * sx_Plot, 0.9 * sx_Plot / this.horizontalUnitScale);
       }
 
@@ -4385,6 +4423,9 @@ class STUDY {
       }
 
       String scenario_text = "";
+      //if (currentDataSource == dataID_climateEngineering) scenario_text += "Year: " + nf(nk + climateEngineeringStart - 1, 0);
+      //if (currentDataSource == dataID_climateArchive) scenario_text += "Year: " + nf(nk + climateArchiveStart - 1, 0);
+      //if (currentDataSource == dataID_ensembleForecast) scenario_text += "Member: " + nf(nk, 0);
       this.graphics.text(scenario_text, ((this.startDay - 1) - ((0 - 12) / 24.0)) * sx_Plot, 0.9 * sx_Plot / this.horizontalUnitScale);
 
       this.graphics.textSize(sx_Plot * 0.250 / this.horizontalUnitScale);
@@ -4540,8 +4581,9 @@ class STUDY {
       int[] allNk = FIND_SCENARIOS_CLOSE_TO_DAILY_STAT(l, start_k, end_k, j, DATE_ANGLE, this.impactTypeIndex);
       if (allNk.length == 0) continue;
 
-      // Same (now_k, now_j)-per-scenario sampling as calculateGlobalSolarArray.pde's
-      // own equivalent block, see its comment for why.
+      // One (now_k, now_j) pair per sampled scenario - averagedScenarioHourlyValues()
+      // below reads and averages across these instead of a single scenario's
+      // own (possibly noisy/extreme) hourly values.
       int[] sampleNowK = new int[allNk.length];
       int[] sampleNowJ = new int[allNk.length];
       for (int s = 0; s < allNk.length; s++) {
@@ -4723,6 +4765,9 @@ class STUDY {
       this.graphics.textSize(sx_Plot * 0.250 / this.horizontalUnitScale);
 
       String scenario_text = "";
+      //if (currentDataSource == dataID_climateEngineering) scenario_text += "Year: " + nf(nk + climateEngineeringStart - 1, 0);
+      //if (currentDataSource == dataID_climateArchive) scenario_text += "Year: " + nf(nk + climateArchiveStart - 1, 0);
+      //if (currentDataSource == dataID_ensembleForecast) scenario_text += "Member: " + nf(nk, 0);
       this.graphics.text(scenario_text, (j - ((0 - 12) / 24.0)) * sx_Plot, 0.95 * sx_Plot / this.horizontalUnitScale);
     }
 
@@ -4817,6 +4862,9 @@ class STUDY {
       this.graphics.textSize(sx_Plot * 0.250 / this.horizontalUnitScale);
 
       String scenario_text = "";
+      //if (currentDataSource == dataID_climateEngineering) scenario_text += "Year: " + nf(nk + climateEngineeringStart - 1, 0);
+      //if (currentDataSource == dataID_climateArchive) scenario_text += "Year: " + nf(nk + climateArchiveStart - 1, 0);
+      //if (currentDataSource == dataID_ensembleForecast) scenario_text += "Member: " + nf(nk, 0);
       this.graphics.text(scenario_text, (j - ((0 - 12) / 24.0)) * sx_Plot, 0.95 * sx_Plot / this.horizontalUnitScale);
 
       int keep_STUDY_startDay = this.startDay;
@@ -4830,6 +4878,9 @@ class STUDY {
 
 
     String scenario_text = "";
+    //if (currentDataSource == dataID_climateEngineering) scenario_text += "Year: " + nf(nk + climateEngineeringStart - 1, 0);
+    //if (currentDataSource == dataID_climateArchive) scenario_text += "Year: " + nf(nk + climateArchiveStart - 1, 0);
+    //if (currentDataSource == dataID_ensembleForecast) scenario_text += "Member: " + nf(nk, 0);
     this.graphics.text(scenario_text, ((this.startDay - 1) - ((0 - 12) / 24.0)) * sx_Plot, 0.9 * sx_Plot / this.horizontalUnitScale);
 
     this.graphics.textSize(sx_Plot * 0.250 / this.horizontalUnitScale);
@@ -4958,8 +5009,9 @@ class STUDY {
       int[] allNk = FIND_SCENARIOS_CLOSE_TO_DAILY_STAT(l, start_k, end_k, j, DATE_ANGLE, this.impactTypeIndex);
       if (allNk.length == 0) continue;
 
-      // Same (now_k, now_j)-per-scenario sampling as calculateGlobalSolarArray.pde's
-      // own equivalent block, see its comment for why.
+      // One (now_k, now_j) pair per sampled scenario - averagedScenarioHourlyValues()
+      // below reads and averages across these instead of a single scenario's
+      // own (possibly noisy/extreme) hourly values.
       int[] sampleNowK = new int[allNk.length];
       int[] sampleNowJ = new int[allNk.length];
       for (int s = 0; s < allNk.length; s++) {
@@ -5068,10 +5120,16 @@ class STUDY {
       this.graphics.textSize(sx_Plot * 0.250 / this.horizontalUnitScale);
 
       String scenario_text = "";
+      //if (currentDataSource == dataID_climateEngineering) scenario_text += "Year: " + nf(nk + climateEngineeringStart - 1, 0);
+      //if (currentDataSource == dataID_climateArchive) scenario_text += "Year: " + nf(nk + climateArchiveStart - 1, 0);
+      //if (currentDataSource == dataID_ensembleForecast) scenario_text += "Member: " + nf(nk, 0);
       this.graphics.text(scenario_text, (j - ((0 - 12) / 24.0)) * sx_Plot, 0.95  * sx_Plot / this.horizontalUnitScale);
     }
 
     String scenario_text = "";
+    //if (currentDataSource == dataID_climateEngineering) scenario_text += "Year: " + nf(nk + climateEngineeringStart - 1, 0);
+    //if (currentDataSource == dataID_climateArchive) scenario_text += "Year: " + nf(nk + climateArchiveStart - 1, 0);
+    //if (currentDataSource == dataID_ensembleForecast) scenario_text += "Member: " + nf(nk, 0);
     this.graphics.text(scenario_text, ((this.startDay - 1) - ((0 - 12) / 24.0)) * sx_Plot, 0.9 * sx_Plot / this.horizontalUnitScale);
 
     this.graphics.textSize(sx_Plot * 0.250 / this.horizontalUnitScale);

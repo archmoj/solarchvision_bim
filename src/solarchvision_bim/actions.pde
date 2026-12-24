@@ -862,7 +862,9 @@ void build_allActions() {
 
   // Schedule's own undo/redo history (undoRedoSchedule.pde) - separate
   // from Scene3D's/Viewport3D's/Station's/Viewport2D's own, same
-  // independence those already have from each other.
+  // independence those already have from each other. Never previously
+  // reachable from any menu or keyboard shortcut, only ever called
+  // internally by the Schedule-history machinery itself until now.
   putAction("Undo Schedule Change", () -> {
     undoScheduleChange();
   });
@@ -1437,11 +1439,12 @@ void build_allActions() {
 
   // Calendar Seasons - climate/forecast-aware recurring blackouts on
   // top of the plain weekday mask/exceptionDays above. Single
-  // camelCase tokens, not multi-word captions, because of
-  // runScriptDispatch.pde's own dispatch-tier limits (this section's
-  // own header comment above AddLink's precedent, scheduleMenuActions.pde,
-  // has the full reasoning). See calendars.pde's own CalendarSeason
-  // class for what each command is actually building.
+  // camelCase tokens, not the multi-word captions discussed while
+  // designing this feature, because of runScriptDispatch.pde's own
+  // dispatch-tier limits (this section's own header comment above
+  // AddLink's precedent, scheduleMenuActions.pde, has the full
+  // reasoning). See calendars.pde's own CalendarSeason class for what
+  // each command is actually building.
 
   putAction("AddCalendarSeason", (args) -> {
     if (args.length < 5) { printError("AddCalendarSeason <calendarIndex> <startMM-dd> <endMM-dd> <name>"); return; }
@@ -1609,17 +1612,20 @@ void build_allActions() {
     exportTopojson();
   });
 
-  // One combined command rather than twenty-one separate ones - all 7
-  // modes (sonification.pde's own SONIFICATION_MODE_ABSOLUTE/
-  // _NORMALIZED/_OVERLAID/_OVERLAPPED/_CHORD/_CHORD3/_CHORD5), in three
-  // outputs now (exportSonificationMidi.pde's own Standard MIDI Files for
+  // One combined command rather than thirty separate ones - all 7 modes
+  // (sonification.pde's own SONIFICATION_MODE_ABSOLUTE/_NORMALIZED/
+  // _OVERLAID/_OVERLAPPED/_CHORD/_CHORD3/_CHORD5), with Absolute/
+  // Normalized/Overlaid each sounded twice more - once per melody shape
+  // (SONIFICATION_MELODY_SHAPE_MIRROR/_ASCENT, sonificationModeUsesMelodyShape()
+  // below is exactly this 3-mode list) - for 10 captures total, in three
+  // outputs each (exportSonificationMidi.pde's own Standard MIDI Files for
   // playback, exportSonificationMusicXML.pde's own MusicXML scores for
   // real engraved sheet music, and - new - a PNG of that mode's own
   // piano-roll/hourly-chart panel, embedded as the MusicXML's own
   // title-page <credit-image> so the printed score carries a picture
   // of the very data it's made from) are cheap to produce and someone
-  // comparing them would otherwise have to run this seven times by hand
-  // (switching view/mode each time) anyway, so a single action
+  // comparing them would otherwise have to run this ten times by hand
+  // (switching view/mode/shape each time) anyway, so a single action
   // produces every file in one go.
   //
   // Unlike the .mid/.musicxml writes, the PNG can't be captured
@@ -1679,13 +1685,45 @@ void build_allActions() {
       lines.add("=======");
     }
 
+    // Absolute/Normalized/Overlaid each now get a SECOND capture+export
+    // pass, at SONIFICATION_MELODY_SHAPE_ASCENT, right after their
+    // Mirror-shaped one - sonificationModeUsesMelodyShape() (sonification.pde)
+    // is exactly the 3-mode list this decides against, so a future mode
+    // this feature adds only grows this sequence automatically if it
+    // also returns true there, with no separate list to remember to
+    // update here too. "Reset Sonification Melody Shape" (above) runs
+    // right after every mode switch, before that mode's own first
+    // (always Mirror-shaped) capture - cheaper and far less fragile than
+    // tracking which shape the previous mode's own last pass left
+    // selected and emitting a conditional toggle to match, especially
+    // since a person's own earlier manual browsing (also via "Next
+    // Sonification Melody Shape") could have left it on Ascent before
+    // this action ever ran at all.
     for (int mode = 0; mode < SONIFICATION_MODE_COUNT; mode++) {
       if (mode > 0) lines.add("Next Sonification Visualization Mode");
+      lines.add("Reset Sonification Melody Shape");
       lines.add("Save PNG Time Graph");
       lines.add("=======");
       lines.add("Export Sonification Finish Mode Step");
-      if (mode < SONIFICATION_MODE_COUNT - 1) lines.add("=======");
+      lines.add("=======");
+
+      if (sonificationModeUsesMelodyShape(mode)) {
+        lines.add("Next Sonification Melody Shape"); // Mirror -> Ascent, unambiguous right after the Reset above
+        lines.add("Save PNG Time Graph");
+        lines.add("=======");
+        lines.add("Export Sonification Finish Mode Step");
+        lines.add("=======");
+      }
     }
+    // The loop above always appends a trailing divider after its very
+    // last "Export Sonification Finish Mode Step" (needed as a
+    // SEPARATOR between every pair but this one), so it's trimmed off
+    // here instead of each iteration re-deriving "is this the actual
+    // last line this whole sequence will ever add" (which, once Ascent
+    // passes aren't evenly one-per-mode anymore, is no longer as simple
+    // as the old "mode < SONIFICATION_MODE_COUNT - 1" check this
+    // replaced).
+    if (!lines.isEmpty() && lines.get(lines.size() - 1).equals("=======")) lines.remove(lines.size() - 1);
 
     queuePendingScriptLines(lines.toArray(new String[0]));
   });
@@ -1702,9 +1740,10 @@ void build_allActions() {
   // or null if none has run yet this session).
   putAction("Export Sonification Finish Mode Step", () -> {
     int mode = STUDY.sonificationMode;
-    String headerImageFilename = sonificationHeaderPngFilename(mode);
-    exportSonificationMidi(mode);
-    exportSonificationMusicXML(mode, headerImageFilename);
+    int melodyShape = STUDY.sonificationMelodyShape;
+    String headerImageFilename = sonificationHeaderPngFilename(mode, melodyShape);
+    exportSonificationMidi(mode, melodyShape);
+    exportSonificationMusicXML(mode, melodyShape, headerImageFilename);
 
     // On the LAST mode only (Chord5, SONIFICATION_MODE_COUNT-1 - the
     // cycle runs Absolute/Normalized/Overlaid/Overlapped then
@@ -2539,14 +2578,18 @@ void build_allActions() {
   });
 
   // Named "...Polylines Vertices" (matching polylineDisplayVertices'
-  // own field name), not the bare "Show/Hide Selected Polylines": that
-  // caption would collide with the Modify menu's own "Hide/Unhide
-  // Selected Polylines" (a geometry visibility change,
-  // Modify3D.changeVisibilityPolylines_Selection()) - the two must stay
-  // distinct captions, the same way the Faces pair uses "...Faces Edges"
-  // for its own overlay, since allActions is keyed by caption and a
-  // collision would silently bind both menu items to whichever putAction
-  // ran last.
+  // own field name), not the bare "Show/Hide Selected Polylines" this
+  // used to be registered under - that exact caption collided with the
+  // Modify menu's own "Hide/Unhide Selected Polylines" (a geometry
+  // visibility change, Modify3D.changeVisibilityPolylines_Selection()),
+  // the identical bug CommandRegistryTest.java was written to catch for
+  // "Hide Selected Faces" - but the Faces pair avoided it by using
+  // distinct captions ("...Faces Edges" for the overlay) from the
+  // start, so CommandRegistryTest's duplicate-key scan (which only
+  // flags the SAME caption registered twice) never saw this one: there
+  // was only ONE putAction for "Hide Selected Polylines" (this one),
+  // silently serving both menu items - the Modify menu's own entry was
+  // never actually missing, just invisibly bound to the wrong handler.
   putAction("Show/Hide Selected Polylines Vertices", () -> {
     Select3D.polylineDisplayVertices = !Select3D.polylineDisplayVertices;
 
@@ -3127,10 +3170,14 @@ void build_allActions() {
 
   putAction("Previous Camera", () -> {
     WIN3D.currentCameraIndex -= 1;
-    // "allCameras.num - 1" wrap-around assumes at least one camera exists -
-    // with zero cameras in the scene it would compute -1, not a valid
-    // index, crashing downstream (model2Ds.pde) the next time anything
-    // renders, so it is clamped to 0 here.
+    // Pre-existing bug, found (not introduced) while testing this move:
+    // the original "allCameras.num - 1" wrap-around assumes at least one
+    // camera exists - with zero cameras in the scene it computes -1, not
+    // a valid index, which crashes downstream (model2Ds.pde,
+    // ArrayIndexOutOfBoundsException) the next time anything renders.
+    // Confirmed via `git show` that this exact line, unchanged, already
+    // existed before this file started reusing it as an action -
+    // clamping to 0 here rather than leaving it as still-latent.
     if (WIN3D.currentCameraIndex < 0) WIN3D.currentCameraIndex = max(0, allCameras.num - 1);
     WIN3D.apply_currentCameraIndex();
     modify_Viewport_Title();
@@ -3145,16 +3192,19 @@ void build_allActions() {
     view_changed();
   });
 
-  // In Perspective (put_3DViewport(), viewport3D.pde), increasing
-  // positionZ translates the model toward Processing's default eye
-  // position (which sits at a large positive Z looking toward the
-  // origin), making the scene closer/bigger - i.e. zooming IN. In
-  // Orthographic, Orthographic_ZOOM() sizes the ortho() frustum directly
-  // off WIN3D.zoom, so shrinking zoom narrows the frustum and also makes
-  // the scene bigger - again zooming IN. Both bodies below, and every
-  // call site that reaches these by name (handleCommandKey's ','/'0'/'.'
-  // cases, keyboardMapBindings.pde, command/test/fxy_phase_ratio.svs),
-  // agree on this direction.
+  // These two bodies' names used to be swapped (a real bug, not just a
+  // naming quirk): in Perspective (put_3DViewport(), viewport3D.pde),
+  // increasing positionZ translates the model toward Processing's
+  // default eye position (which sits at a large positive Z looking
+  // toward the origin), making the scene closer/bigger - i.e. really
+  // zooming IN, not out. In Orthographic, Orthographic_ZOOM() sizes the
+  // ortho() frustum directly off WIN3D.zoom, so shrinking zoom narrows
+  // the frustum and also makes the scene bigger - again zooming IN.
+  // Fixed by swapping which name each body is registered under here;
+  // every call site that reaches these by name (handleCommandKey's ','/
+  // '0'/'.' cases, keyboardMapBindings.pde, command/test/fxy_phase_ratio.svs)
+  // was updated the same way, so no key's own physical behavior changed -
+  // only the names now describe what each one actually does.
   putAction("Zoom In", () -> {
     if (WIN3D.projectionTypeIndex == 1) WIN3D.positionZ += WIN3D.positionStep * overallScale;
     else WIN3D.zoom /= pow(2.0, 0.25);
@@ -3391,7 +3441,9 @@ void build_allActions() {
   // Jumps straight to plotLayoutIndex == -3 (the schedule/calendar
   // layout, setupPlot_schedule()/plotGantt(), viewport2D.pde) from
   // whichever layout is currently active, rather than three
-  // "Previous Plot Layout" steps from the default (0 -> -1 -> -2 -> -3).
+  // "Previous Plot Layout" steps from the default (0 -> -1 -> -2 -> -3)
+  // - the exact sequence every script exercising this layout used to
+  // need, spelled out as one direct action instead.
   putAction("Schedule & Climate/Weather Plots", () -> {
     STUDY.plotLayoutIndex = -3;
     requestStudyRedraw();
@@ -3418,10 +3470,10 @@ void build_allActions() {
   // same universal zoom-in/zoom-out pairing already used in just about
   // every browser and editor, echoing the plain "+"/"-" WIN3D's own
   // handleCommandKey() uses for 3D-view zoom (viewport3D.pde), just with
-  // Ctrl for the Study-graph version. Not Q/Shift+Q: Ctrl+Q is "Quit" on
-  // many desktop apps and window managers, risking an accidental app
-  // close while trying to zoom a graph. One keypress reads as one
-  // mouse-wheel "click"
+  // Ctrl for the Study-graph version. (Previously Ctrl+Q/Ctrl+Shift+Q -
+  // moved off Q/Shift+Q since Ctrl+Q is "Quit" on many desktop apps and
+  // window managers, risking an accidental app close while trying to
+  // zoom a graph.) One keypress reads as one mouse-wheel "click"
   // towards/away from the graph: same runScriptLine("+StudyZoom ...")
   // path handleStudyWheel() (mouseWheel.pde) itself calls, so
   // __$STUDYZOOM__'s own clamping and pow(2.0, wheelValue) step live in
@@ -3565,6 +3617,55 @@ void build_allActions() {
 
   putAction("Previous Sonification Visualization Mode", () -> {
     STUDY.sonificationMode = (STUDY.sonificationMode - 1 + SONIFICATION_MODE_COUNT) % SONIFICATION_MODE_COUNT;
+    requestStudyRedraw();
+  });
+
+  // Cycles STUDY.sonificationMelodyShape (viewport2D.pde) between
+  // sonification.pde's own SONIFICATION_MELODY_SHAPE_MIRROR (the
+  // default) and _ASCENT - an independent toggle from sonificationMode
+  // above, not a third/fourth/fifth mode, since it's the exact same
+  // mode/lanes/pitch-option/voice-count either way, just a different
+  // order to sweep those same lanes in (sonification.pde's own comment
+  // on SONIFICATION_MELODY_SHAPE_MIRROR explains why this wasn't folded
+  // into the mode enum the way Chord3/Chord5 were). Unlike "Next/
+  // Previous Sonification Visualization Mode" above, there's no spare
+  // Ctrl+Arrow slot left on Layout 9 to repurpose for this one (Up/Down
+  // already does something meaningful there - cycling LAYER, which
+  // changes what's actually being sonified - so, unlike Left/Right's own
+  // otherwise-redundant impactGraphIndex, it can't be borrowed), so this
+  // gets its own menu row instead (uiMenuBar.pde) - the one exception to
+  // "a Next/Previous Sonification * pair never gets a menu row" that
+  // pair's own comment above describes, precisely because this pair has
+  // no keyboard route at all otherwise. Only one of the two is given a
+  // menu row (same "forward only" choice as that comment's own
+  // reasoning), "Previous..." stays named/scriptable but keyboard-and-
+  // menu-free - with exactly 2 shapes, both directions do the same
+  // single toggle anyway, so there's nothing a dedicated "Previous" menu
+  // row would let someone reach that clicking "Next" twice doesn't
+  // already reach just as fast.
+  putAction("Next Sonification Melody Shape", () -> {
+    STUDY.sonificationMelodyShape = (STUDY.sonificationMelodyShape + 1) % SONIFICATION_MELODY_SHAPE_COUNT;
+    requestStudyRedraw();
+  });
+
+  putAction("Previous Sonification Melody Shape", () -> {
+    STUDY.sonificationMelodyShape = (STUDY.sonificationMelodyShape - 1 + SONIFICATION_MELODY_SHAPE_COUNT) % SONIFICATION_MELODY_SHAPE_COUNT;
+    requestStudyRedraw();
+  });
+
+  // Unconditionally sets STUDY.sonificationMelodyShape back to
+  // SONIFICATION_MELODY_SHAPE_MIRROR, rather than toggling - used only by
+  // "Export Sonification > Well-Tempered Variations" below, right before
+  // switching to each new mode in its own queued sequence, so that
+  // sequence never has to track or assume which shape a PREVIOUS mode's
+  // own export run happened to leave selected (including one left over
+  // from a person's earlier manual browsing with "Next Sonification
+  // Melody Shape" above, not just this same export run). No menu row of
+  // its own, same as "Export Sonification Finish Mode Step" below -
+  // purely an internal step of that one queued sequence, not something a
+  // person would run on its own.
+  putAction("Reset Sonification Melody Shape", () -> {
+    STUDY.sonificationMelodyShape = SONIFICATION_MELODY_SHAPE_MIRROR;
     requestStudyRedraw();
   });
 
@@ -4616,12 +4717,17 @@ void build_allActions() {
   putAction("Hide Modifier Bounding Box",           () -> {Select3D.modifierDisplayBoundingBox = false; view_changed();});
 
   // The 11 numbered "Layout N" plot layouts (plotLayoutIndex -2..8,
-  // viewport2D.pde's own setupPlot_N()/setupPlot_cycles()) each have a
-  // real, descriptive name (matching what each layout actually plots -
-  // see each setupPlot_N()'s own header comment) and are registered
-  // individually here as their own literal putAction(...) call, same as
-  // every other named menu action, so scripts/extract_command_names.py's
-  // putAction(...) pattern finds all 11 with no special-casing needed.
+  // viewport2D.pde's own setupPlot_N()/setupPlot_cycles()) were
+  // previously registered by this same loop, concatenating "Layout " +
+  // the index - a literal name nowhere in source, so invisible to
+  // scripts/extract_command_names.py's putAction(...) pattern (the
+  // "Layout " prefix was one of check_command_coverage.py's three
+  // known, accepted "missing" artifacts). Given real, descriptive
+  // names instead (matching what each layout actually plots - see each
+  // setupPlot_N()'s own header comment), each is registered
+  // individually here as its own literal putAction(...) call, same as
+  // every other named menu action, so pattern 2 now finds all 11 with
+  // no special-casing needed.
   putAction("Direct Solar Energy Along Sun-Path Cycles", () -> {
     STUDY.plotLayoutIndex = -2;
     STUDY.revise();
@@ -4686,11 +4792,12 @@ void build_allActions() {
     }
   });
 
-  // The 11 default 3D-model presets each have their own individual
-  // literal-string registration with a name describing what
-  // Create3D.add_DefaultModel(n) actually builds, so
-  // extract_command_names.py's pattern 2 (a literal name in quotes)
-  // picks them up with no special-casing.
+  // The 11 default 3D-model presets used to be registered via a loop
+  // over "3D-model " + n, same pattern as the old "Layout " + n loop
+  // above - each is now its own individual literal-string registration
+  // with a name describing what Create3D.add_DefaultModel(n) actually
+  // builds, so extract_command_names.py's pattern 2 (a literal name in
+  // quotes) picks them up with no special-casing.
   putAction("Single Sphere Test Model", () -> {
     deleteAll();
     Create3D.add_DefaultModel(1);

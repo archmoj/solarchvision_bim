@@ -51,8 +51,8 @@
 // relative offset every step. Pure - takes already-computed values, no
 // reading of live STUDY/LAYER state itself - same split sonification.pde's
 // own functions already use, so this is unit-testable the same way.
-int[] sonificationColumnPitches (float[] normals, int mode, float layerRangeLow, float layerRangeHigh) {
-  int[] laneOrder = sonificationLaneOrderForMode(mode);
+int[] sonificationColumnPitches (float[] normals, int mode, int melodyShape, float layerRangeLow, float layerRangeHigh) {
+  int[] laneOrder = sonificationLaneOrderForMode(mode, melodyShape);
   int voicesPerStep = sonificationVoicesPerStep(mode);
   int[] pitches = new int[laneOrder.length * voicesPerStep];
 
@@ -77,6 +77,15 @@ int[] sonificationColumnPitches (float[] normals, int mode, float layerRangeLow,
   }
 
   return pitches;
+}
+
+// Old, single-argument signature kept as a plain delegate to the
+// 5-argument version above with melodyShape fixed at SONIFICATION_
+// MELODY_SHAPE_MIRROR - any existing caller/test built against the
+// original signature keeps compiling and keeps seeing exactly the shape
+// it always saw, unchanged by this option's addition.
+int[] sonificationColumnPitches (float[] normals, int mode, float layerRangeLow, float layerRangeHigh) {
+  return sonificationColumnPitches(normals, mode, SONIFICATION_MELODY_SHAPE_MIRROR, layerRangeLow, layerRangeHigh);
 }
 
 // The MIDI tick a columnIndex-th column's own melody starts on - one
@@ -205,13 +214,16 @@ String sonificationFirstDayStamp (float firstDayGenericIndex, int dataSource, in
 // merged/interval, sonificationExportFilenameStem() below). Deliberately
 // much less detailed than that filename: just enough to say what city,
 // what's being measured, and whether it's a real-dated forecast/
-// observation or one of the three sources with no single real year -
+// observation or one of the three sources with no single real year
+// (dataID_climateEngineering and the two dataIDs above it,
+// sonificationFirstDayStamp()'s own comment on the same split) -
 // nothing about the exact day range, step, or hour interval, which stay
 // in the filename for whoever needs them. Spliced into the exported
-// MusicXML as <movement-title> (exportSonificationMusicXML.pde) and read
-// back out of it by render_sonification_video.py (.github/scripts) to
-// caption the rendered video - not meant to be unique the way the
-// filename is, just legible at a glance.
+// MusicXML as <movement-title> (exportSonificationMusicXML.pde) and
+// read back out of it by render_sonification_video.py (.github/scripts)
+// to caption the rendered video - not meant to be unique the way the
+// filename is (every mode/run under the same city-layer-source-date
+// shares one title), just legible at a glance.
 String sonificationTitle (int dataSource, int year) {
   String verb;
   if (dataSource == dataID_ensembleForecast) {
@@ -244,10 +256,21 @@ String sonificationTitle (int dataSource, int year) {
 // themselves already do - not unit-tested directly for that reason
 // (sonificationGatherNormals()'s own comment above explains the same
 // split).
-String sonificationExportFilenameStem (int mode) {
+String sonificationExportFilenameStem (int mode, int melodyShape) {
   String firstDayStamp = sonificationFirstDayStamp(STUDY.startDay * STUDY.dayIncrement + 286 + TIME.beginDay, currentDataSource, TIME.year);
-  return Folder_Export + "/" + ProjectName + "_" + databaseString[currentDataSource] + "_" + STATION.getCity() + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + sonificationModeName(mode)
+  return Folder_Export + "/" + ProjectName + "_" + databaseString[currentDataSource] + "_" + STATION.getCity() + "_" + CurrentLayer_descriptions[Language_EN] + "_sonification_" + sonificationModeName(mode) + sonificationMelodyShapeFilenameTag(mode, melodyShape)
     + "_from_" + firstDayStamp + "_days" + STUDY.startDay + "-" + STUDY.endDay + "_step" + nf(STUDY.dayIncrement, 0, 1) + "_merged" + STUDY.daysMergedCount + "_interval" + STUDY.sonificationHourInterval;
+}
+
+// Old, single-argument signature kept as a plain delegate to the
+// 2-argument version above with melodyShape fixed at SONIFICATION_
+// MELODY_SHAPE_MIRROR - any existing caller/test built against the
+// original signature keeps compiling and keeps producing the exact same
+// filename it always did, unchanged by this option's addition (the
+// Mirror tag is "", sonificationMelodyShapeFilenameTag()'s own comment
+// above).
+String sonificationExportFilenameStem (int mode) {
+  return sonificationExportFilenameStem(mode, SONIFICATION_MELODY_SHAPE_MIRROR);
 }
 
 // Writes one Standard MIDI File (type 1 - one tempo track plus one note
@@ -267,7 +290,7 @@ String sonificationExportFilenameStem (int mode) {
 // alongside exportSonificationMusicXML() (exportSonificationMusicXML.
 // pde) once per mode too, regardless of whichever mode the piano roll
 // currently happens to be showing.
-void exportSonificationMidi (int mode) {
+void exportSonificationMidi (int mode, int melodyShape) {
   isFileOperationInProgress = true;
 
   LAYER currentLayer = allLayers[currentLayerId];
@@ -275,8 +298,8 @@ void exportSonificationMidi (int mode) {
   float layerRangeLow = layerRange[0];
   float layerRangeHigh = layerRange[1];
 
-  int ticksPerQuarterNote = 96; // divisible by every mode's own step count (8 for Absolute/Normalized/Overlaid - SONIFICATION_MELODY_SUBDIVISIONS's own value - 4 for Overlapped, 3 for Chord), with enough resolution to spare
-  int stepTicks = sonificationMelodyStepTicks(ticksPerQuarterNote, sonificationLaneOrderForMode(mode).length);
+  int ticksPerQuarterNote = 96; // divisible by every mode's own step count (8 for Absolute/Normalized/Overlaid - SONIFICATION_MELODY_SUBDIVISIONS's own value, either shape, since SONIFICATION_MELODY_LANE_ORDER_ASCENT is the same length - 4 for Overlapped, 3 for Chord), with enough resolution to spare
+  int stepTicks = sonificationMelodyStepTicks(ticksPerQuarterNote, sonificationLaneOrderForMode(mode, melodyShape).length);
   int velocity = 90;
 
   javax.sound.midi.Sequence sequence;
@@ -312,7 +335,7 @@ void exportSonificationMidi (int mode) {
       float[] normals = sonificationGatherNormals(i, j, currentLayerId);
 
       if (is_defined(normals[STAT_N_Min])) {
-        int[] pitches = sonificationColumnPitches(normals, mode, layerRangeLow, layerRangeHigh);
+        int[] pitches = sonificationColumnPitches(normals, mode, melodyShape, layerRangeLow, layerRangeHigh);
         int columnStartTick = sonificationColumnStartTick(columnIndex, ticksPerQuarterNote);
 
         // pitches is voicesPerStep notes wide per step (2 for Overlaid/
@@ -361,27 +384,39 @@ void exportSonificationMidi (int mode) {
 
   // Each of the 3 modes gets its own filename (rather than overwriting a
   // single shared "..._sonification.mid") so running one mode right
-  // after another still leaves every file on disk to compare, instead of
-  // a later run silently clobbering an earlier one. The same reasoning
-  // extends to the STUDY-range tag appended below: STUDY.startDay/
-  // endDay/dayIncrement/daysMergedCount all change which columns
-  // actually get sonified, so two exports of the same layer/mode taken
-  // under different Case Bar settings land as two distinct, individually
-  // traceable files instead of one silently overwriting the other.
-  // databaseString[currentDataSource] and STATION.getCity() are folded
-  // in for the same reason: the actual numbers a weather layer sonifies
-  // depend on which data source and station they came from, not just
-  // which layer/mode/STUDY window. The "_from<stamp>" tag right before
-  // it (sonificationFirstDayStamp() above) answers what the
+  // after another - the obvious thing to do, with all three sitting
+  // right next to each other in the menu (uiMenuBar.pde) - still leaves
+  // every file on disk to compare, instead of a later run silently
+  // clobbering an earlier one. The same reasoning extends to the
+  // STUDY-range tag appended below: STUDY.startDay/endDay/dayIncrement/
+  // daysMergedCount all change which columns actually get sonified (the
+  // main loop above reads every one of them, directly or via
+  // sonificationGatherNormals()'s own daysMergedCount-pooling), so two
+  // exports of the same layer/mode taken under different Case Bar
+  // settings land as two distinct, individually traceable files instead
+  // of one silently overwriting the other - the file's own name is then
+  // enough on its own to know which STUDY window it came from, without
+  // having to still have that project open to check. databaseString[
+  // currentDataSource] (globalVariables.pde - "Ensemble Observation",
+  // "NAEFS Forecast", "Climate Engineering", "Climate Archive", or
+  // "Climate Typical Year") and STATION.getCity() are folded in for the
+  // same reason: openPerDayOutputFiles()'s own raw/normal/probability
+  // export filenames (viewport2D.pde) already tag themselves with both,
+  // since the actual numbers a weather layer sonifies depend on which
+  // data source and station they came from, not just which layer/mode/
+  // STUDY window - two exports of the same layer/mode/range pulled from
+  // different forecasts or stations should land as two distinct files
+  // too, not just overwrite one another. The "_from<stamp>" tag right
+  // before it (sonificationFirstDayStamp() above) answers what the
   // "_days0-12"-style index range above doesn't by itself: which actual
   // calendar day that range starts on - "days0-12" alone means nothing
   // without still having the project open to know what STUDY.
-  // dayIncrement/TIME.beginDay were at export time. The stem itself
-  // (everything but this ".mid") is shared with
-  // exportSonificationMusicXML()'s own .musicxml and
-  // sonificationHeaderPngFilename()'s own .png for the exact same
-  // mode/export - sonificationExportFilenameStem() above.
-  String midiFilename = sonificationExportFilenameStem(mode) + ".mid";
+  // dayIncrement/TIME.beginDay were at export time, so the real first
+  // day is folded straight into the filename instead. The stem itself
+  // (everything but this ".mid") is shared with exportSonificationMusicXML()'s
+  // own .musicxml and sonificationHeaderPngFilename()'s own .png for the
+  // exact same mode/export - sonificationExportFilenameStem() above.
+  String midiFilename = sonificationExportFilenameStem(mode, melodyShape) + ".mid";
   try {
     javax.sound.midi.MidiSystem.write(sequence, 1, new File(midiFilename));
     // Same "\nFile created:<path>" wording exportTopojson()/exportKml()
@@ -397,4 +432,13 @@ void exportSonificationMidi (int mode) {
   }
 
   isFileOperationInProgress = false;
+}
+
+// Old, single-argument signature kept as a plain delegate to the
+// 2-argument version above with melodyShape fixed at SONIFICATION_
+// MELODY_SHAPE_MIRROR - any existing caller/test built against the
+// original signature keeps compiling and keeps writing exactly the file
+// it always did, unchanged by this option's addition.
+void exportSonificationMidi (int mode) {
+  exportSonificationMidi(mode, SONIFICATION_MELODY_SHAPE_MIRROR);
 }

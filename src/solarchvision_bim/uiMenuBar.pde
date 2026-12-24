@@ -45,9 +45,13 @@ class UI_menuBar {
   // UI_menuBar before UI_consoleBar within one frame, so calling
   // UI_consoleBar.revise() here would just have UI_consoleBar.draw()
   // immediately repaint over (erase) the hint this same frame.
-  // Silent (no fallback text) for the many labels with no matching entry
-  // - composite/fragment strings such as ___divider___ were never meant
-  // to resolve here.
+  // Per the user's own call: silent (no fallback text) for the many
+  // labels with no matching entry - composite/fragment strings such as
+  // ___divider___ were never meant to resolve here. (The "Layout N"/
+  // "3D-model N" dynamically-numbered buttons used to be this kind of
+  // unresolvable label too, until both were converted to individual
+  // literal putAction(...) calls with their own commands.json entries -
+  // see actions.pde.)
   void showMenuItemHint (String label) {
     if (label == null) return;
 
@@ -55,8 +59,11 @@ class UI_menuBar {
     if (summary != null && !summary.equals("")) {
       // Re-drawn unconditionally every time this row is the selected one
       // on a drawChildMenu() pass - deliberately NOT skipped just because
-      // label is unchanged from the previous call: drawChildMenu() (below)
-      // starts every single redraw with image(pre_screen, 0, pixel_A), restoring the
+      // label is unchanged from the previous call (an earlier version of
+      // this method cached that to avoid redundant redraws, and ended up
+      // with the hint disappearing again within a frame or two of first
+      // showing it). The reason: drawChildMenu() (below) starts every
+      // single redraw with image(pre_screen, 0, pixel_A), restoring the
       // ENTIRE region below the menu bar - menu, viewport, AND the
       // console bar alike, since pre_screen was captured as get(0,
       // pixel_A, width, height - pixel_A) - back to how it looked the
@@ -207,8 +214,8 @@ class UI_menuBar {
   // time too).
   //
   // Doing this once, up front, rather than skipping dividers over and
-  // over while drawing or navigating, means every child row index in
-  // Items from here on refers
+  // over while drawing or navigating (as an earlier version of this
+  // code did), means every child row index in Items from here on refers
   // to one real, selectable item - consistently, across every parent -
   // so moveSelection()'s Left/Right (which carries the same child index
   // over to a different parent) lands on the same visual row position
@@ -456,6 +463,14 @@ class UI_menuBar {
       // either (Ctrl+Right/Left-only, like these).
       ___divider___,
       "Sonification Piano-Roll and Hourly Climate/Weather Plots",
+      // "Next Sonification Melody Shape" (actions.pde) IS listed here,
+      // unlike "Next/Previous Sonification Visualization Mode" just
+      // above - that pair's own Ctrl+Right/Left route (viewport2D.pde)
+      // is the reason THEY stay menu-free; this one has no keyboard
+      // route at all (that same action's own comment explains why no
+      // spare key combo was free to repurpose for it), so without a menu
+      // row it would be reachable only from scripts, not from a click.
+      "Next Sonification Melody Shape",
       "Export Sonification > Well-Tempered Variations",
       ___divider___,
       "Single Sphere Test Model",
@@ -1766,14 +1781,14 @@ class UI_menuBar {
 
     text(label, cx + padChildrenWidth, rowTop + cr - 0.1 * MessageSize);
 
-    // A divider directly above this row has no row of its own to draw it
-    // in (cleanDividersFromParent() strips dividers out of this.Items),
-    // so its line is drawn here instead, right on this row's own top
-    // edge. Drawn last (after this row's own background/text, just
-    // above), it stays on top instead of being covered by them; nothing
-    // drawn afterward - the next row down starts a full rowHeight below
-    // here - ever touches this exact y again, so it isn't painted over
-    // later either.
+    // A divider that used to sit directly above this row, before
+    // cleanDividersFromParent() stripped it out of this.Items, left no
+    // row of its own to draw it in - draw its line here instead, right
+    // on this row's own top edge. Drawn last (after this row's own
+    // background/text, just above), it stays on top instead of being
+    // covered by them; nothing drawn afterward - the next row down
+    // starts a full rowHeight below here - ever touches this exact y
+    // again, so it isn't painted over later either.
     if (this.childDividerBeforeRow[i][j]) {
       // Under PARENT_SELECT_ALL ("%") only, where every row around a
       // divider now carries its own status tint, drawing the divider in
@@ -1933,7 +1948,8 @@ class UI_menuBar {
     }
   }
 
-  // Same global-keyReleased() convention as uiConsoleBar.pde's own, see its comment.
+  // Matches the global keyReleased() convention (no KeyEvent overload
+  // needed): uses the sketch's global key/keyCode.
   void keyReleased () {
     if (!this.navKeyHeld) return;
     if ((key == CODED) && (keyCode == this.navKeyCode)) {

@@ -549,6 +549,23 @@ triggering a computation:
       instead), but both stay reachable from the command line/scripts
       and from these keys, since `impactGraphIndex` has no visible
       effect on that layout anyway
+-   `Next Sonification Melody Shape`, `Previous Sonification Melody
+    Shape`: toggles the piano roll/export between the two shapes the
+    8-step Absolute/Normalized/Overlaid melody can sweep in - the
+    original up-from-Min-to-Max-and-mirrored-back-down shape, or an
+    alternate that instead climbs back up to Max a second time
+    (`{Min, MidLow, Middle, MidHigh, Max, Middle, MidHigh, Max}` instead
+    of `{Min, MidLow, Middle, MidHigh, Max, MidHigh, Middle, MidLow}`).
+    Has no effect on Overlapped (its own, different, shorter sweep) or
+    any Chord-like mode (not swept at all). Unlike the mode pair just
+    above, there's no spare Ctrl+Arrow slot left to give this one on
+    Layout 9, so `Next...` (only) gets a menu row of its own instead -
+    with just the two shapes, `Previous...` would only ever reach the
+    same place one click of `Next...` already does
+-   `Reset Sonification Melody Shape`: unconditionally sets the shape
+    back to Mirror rather than toggling it - internal to `Export
+    Sonification > Well-Tempered Variations`' own queued sequence below,
+    not meant to be run on its own
 -   `Next Plot Layout`, `Previous Plot Layout`
 -   `Schedule & Climate/Weather Plots`: jumps straight to the
     schedule/calendar layout (plotLayoutIndex -3) from wherever the
