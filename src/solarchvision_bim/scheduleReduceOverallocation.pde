@@ -7,7 +7,7 @@
 // why that's safe: the candidate file format is identical, just with a
 // different root tag and score field.
 //
-// WHY THIS EXISTS, SETTLED IN DISCUSSION: Reduce Duration's own header
+// WHY THIS EXISTS: Reduce Duration's own header
 // comment flags a real, explicit gap - "only within-subtree [Resource]
 // demand is levelled; an outside Activity sharing the same Resource is
 // out of scope for this command". A Reduce Duration candidate can still
