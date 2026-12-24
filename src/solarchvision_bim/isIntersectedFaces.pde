@@ -383,10 +383,10 @@ float testFaceHit(int f, float[] ray_pnt, float[] ray_dir, float[] P, float[] N)
 
     // Normalize before the parallel test: the raw cross product's magnitude
     // scales with the face's size (diagonals squared), so comparing it
-    // directly against a fixed FLOAT_tiny made the "is this ray parallel to
-    // the face" test depend on face area instead of angle -- small faces at
-    // grazing angles (common when the view is near-horizontal) were being
-    // wrongly rejected as "parallel" and silently dropped from render.
+    // directly against a fixed FLOAT_tiny would make the "is this ray
+    // parallel to the face" test depend on face area instead of angle --
+    // small faces at grazing angles (common when the view is
+    // near-horizontal) would be wrongly rejected as "parallel".
     float nLen = sqrt(nx * nx + ny * ny + nz * nz);
     if (nLen < FLOAT_tiny) return FLOAT_huge; // degenerate, zero-area face
     float invNLen = 1.0 / nLen;

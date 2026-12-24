@@ -153,17 +153,11 @@ class Sun3D {
     // SHADE_DATE_ANGLE, part of SunPosition's own inputs, feeding tA/tB
     // here too) instead of its hour-to-hour one.
     if (this.displayTexture) {
-      // This is the NORTH celestial pole, not the south one - confirmed
-      // by hand against the real compiled app: dot this against
-      // funcs.SunPosition()'s own output at a genuinely high (northern)
-      // vs. low (southern) declination and the north one comes out
-      // positive here, the south one negative. (An earlier derivation
-      // here assumed the negated version - substituting Declination = 90
-      // into SunPosition()'s own x/y/z formula - was already north,
-      // which was backwards; see moon3D.pde's buildRightUp(), which this
-      // same construction was later copied from, for the real bug that
-      // caused - the Moon's north pole visibly at the bottom of its own
-      // texture.)
+      // This is the NORTH celestial pole, not the south one: dotting
+      // this against funcs.SunPosition()'s own output at a genuinely
+      // high (northern) vs. low (southern) declination gives the north
+      // one as positive here, the south one negative. moon3D.pde's
+      // buildRightUp() uses the same construction.
       float poleX = 0;
       float poleY = funcs.cos_ang(stationLat);
       float poleZ = funcs.sin_ang(stationLat);

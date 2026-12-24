@@ -14,7 +14,7 @@ class StudyDayHighlightCandidate {
 // a frame with no hover box at all (mouse over WIN3D/WORLD, nothing
 // pinned on STUDY) would otherwise never trigger studyHover_pre_screen's
 // own restore - leaving a highlight from a now-stale impactDisplayDay
-// stuck on screen forever, the exact bug report this file exists to fix.
+// stuck on screen.
 boolean studyLayers_wasShownLastFrame = false;
 
 // Draws impactDisplayDay's own highlight rectangle live, every frame,
