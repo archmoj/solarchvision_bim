@@ -32,18 +32,14 @@ class LAYER {
   // Cameras, Polylines, Model1Ds, Model2Ds) serializes as one wrapper
   // element carrying a declared "ni" count plus N generic
   // <item id="i"> children - a file can say how many of itself it
-  // holds without the reader already knowing. LAYER used to be the
-  // lone exception, baking its own array index straight into a unique
-  // top-level element name (<layer0>, <layer1>, ...) with no wrapper
-  // and no declared count, so only code that already knew
-  // allLayers.length could find them all. Each LAYER instance still
+  // holds without the reader already knowing. Each LAYER instance still
   // serializes itself (there's no single "Layers" container class the
-  // way Solids/Sections have one), but now shares one <layer> wrapper
+  // way Solids/Sections have one), but shares one <layer> wrapper
   // across every call - created on the first instance's to_XML() and
   // reused by the rest - and appends itself as a generic <item>,
   // matching everyone else's on-disk shape. Callers
-  // (saveProject.pde/parseXmlVariables.pde) are unchanged: each still
-  // just calls allLayers[i].to_XML(xml)/from_XML(xml) once per layer.
+  // (saveProject.pde/parseXmlVariables.pde) each just call
+  // allLayers[i].to_XML(xml)/from_XML(xml) once per layer.
   public void to_XML (XML xml) {
 
     XML parent = xml.getChild(this.CLASS_STAMP);

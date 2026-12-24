@@ -1,7 +1,5 @@
 // Decides how many scenarios FIND_SCENARIOS_CLOSE_TO_DAILY_STAT() samples
-// for a given stat - replacing what used to be a single global
-// SCENARIO_SAMPLE_COUNT every caller passed in regardless of which stat
-// it asked for: each stat family gets however many samples actually
+// for a given stat: each stat family gets however many samples actually
 // suits the shape of thing it's estimating, instead of one setting
 // trying to fit all nine at once.
 //

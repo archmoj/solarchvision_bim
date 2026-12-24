@@ -22,9 +22,8 @@ void mouseDragged() {
 
   // Not mutually exclusive: both handlers internally gate on whether the
   // mouse is actually within their own view's rectangle, so a drag over
-  // WORLD still reaches handleWorldDrag() even when WIN3D.include is also
-  // true (previously this was an else-if chain, so handleWorldDrag()
-  // could never run whenever WIN3D happened to be included).
+  // WORLD still reaches handleWorldDrag() even when WIN3D.include is
+  // also true.
   if (WIN3D.include) {
     handleWin3DDrag();
   }

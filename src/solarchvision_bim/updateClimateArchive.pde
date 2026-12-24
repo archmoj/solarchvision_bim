@@ -57,11 +57,8 @@ void updateClimateArchive () {
 // sets climateArchiveNearestStationIndex/climateArchiveNearestStationDist
 // (globalVariables.pde) accordingly. Factored out of updateClimateArchive()
 // (above) so downloadClimateArchive() (downloadClimateArchive.pde) can call
-// it directly too: that function used to rely on "Use Climate Archive"
-// (actions.pde) having already run updateClimateArchive() at least once to
-// populate climateArchiveNearestStationIndex - until then it stayed at its
-// never-a-real-index default (-1, globalVariables.pde), so "Download
-// Climate Archive" (actions.pde) silently did nothing on its own.
+// it directly too, without depending on "Use Climate Archive" (actions.pde)
+// having already run updateClimateArchive() first.
 void findClimateArchiveNearestStation () {
   climateArchiveNearestStationIndex = -1;
   climateArchiveNearestStationDist = FLOAT_undefined;

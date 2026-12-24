@@ -10,7 +10,7 @@ class WindRose {
 
   int renderedResolution = 1;
   int imageResolution = 400;
-  float planeSize = 400; // horizontal world-space footprint of the quad drawn in draw() (X/Y only - height is fixed separately below); renamed from textureSize, which no longer described what this does once the fix below stopped using it as a texture-coordinate multiplier
+  float planeSize = 400; // horizontal world-space footprint of the quad drawn in draw() (X/Y only - height is fixed separately below)
 
   void resize_Image_array () {
 

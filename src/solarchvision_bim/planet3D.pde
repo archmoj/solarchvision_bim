@@ -250,17 +250,11 @@ class Planet3D {
     // currently-selected calendar day is impactDisplayDay steps away
     // from that anchor (STUDY.dayIncrement per step), exactly what
     // sync_SHADE_DATE_ANGLE() already resolves for Sun3D/Moon3D via
-    // SHADE_DATE_ANGLE/SHADE_EPOCH_DAY. Using raw TIME.year/month/day
-    // here instead used to leave Planet3D frozen on the anchor date
-    // whenever impactDisplayDay != its baseline (e.g. after pressing
-    // 'd'/'D', which only updates impactDisplayDay and calls
-    // sync_SHADE_DATE_ANGLE() - it never touches TIME.year/month/day
-    // itself) - stepping hours ('t'/'T') from there then advanced the
-    // WRONG day's planets, which could easily look like a planet
-    // stepping backward relative to where Sun/Moon (correctly on the
-    // new day) put the horizon. impactDayToRealDate() is the same
-    // real-date resolution sync_SHADE_DATE_ANGLE() itself uses, so this
-    // keeps Planet3D on the exact date the rest of the sky is showing.
+    // SHADE_DATE_ANGLE/SHADE_EPOCH_DAY. impactDayToRealDate() is the
+    // same real-date resolution sync_SHADE_DATE_ANGLE() itself uses, so
+    // this keeps Planet3D on the exact date the rest of the sky is
+    // showing, rather than frozen on the anchor date whenever
+    // impactDisplayDay != its baseline.
     TIME.RealDate planetsRealDate = impactDayToRealDate(impactDisplayDay);
     double utcHourFrac = ((double) SHADE_HOUR_ANGLE) - (stationLon / 15.0);
     double planetsD = ephemerisUtcPlanetsDayNumber(planetsRealDate.year, planetsRealDate.month, planetsRealDate.day, utcHourFrac);

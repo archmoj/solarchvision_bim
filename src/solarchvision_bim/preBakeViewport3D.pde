@@ -124,11 +124,11 @@ void preBakeViewport () {
   PImage[][] Direct_RGBA = new PImage [n_Map][2];
 
   // lastHitDirect/lastHitDiffuse (the isIntersected_Faces() firstGuess
-  // coherence hints) used to be single arrays shared and carried across
-  // every pixel in raster order. Now that the pixel loop below is
-  // parallelized, each chunk gets its own fresh pair instead - see that
-  // loop's own comment on why this doesn't change any pixel's final
-  // value, only how much of the hint survives at a chunk boundary.
+  // coherence hints) are shared and carried across every pixel in raster
+  // order within a chunk - the pixel loop below is parallelized, so each
+  // chunk gets its own fresh pair, see that loop's own comment on why
+  // this doesn't change any pixel's final value, only how much of the
+  // hint survives at a chunk boundary.
 
   float[][] UnitDiffuseVectors = new float [DiffuseVectors.length][3];
   for (int n_Ray = 0; n_Ray < DiffuseVectors.length; n_Ray++) {

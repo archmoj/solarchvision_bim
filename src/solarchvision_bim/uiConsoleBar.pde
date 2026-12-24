@@ -351,19 +351,16 @@ class UI_consoleBar {
   // immediately, one at a time right here, so a "=" section divider
   // among them defers correctly to a later draw() frame instead of
   // every line running synchronously, back to back, in this one
-  // keyPressed() call. Running each line immediately (the old
-  // behavior, via runCurrentCommand()) is exactly what silently
-  // discarded every section but the last whenever a multi-section .svs
-  // file got pasted in: each later section's dispatch - also
-  // synchronous, also right here - overwrote the previous one's
+  // keyPressed() call. Running each line immediately here would let
+  // each later section's dispatch overwrite the previous one's
   // camera/REC.png state before a draw() frame ever got a chance to
-  // render and save it. The echoed console history (allCommands) still
-  // reflects every pasted line immediately, even though its command may
-  // not actually run until a later frame. The last pasted line stays
-  // live in the editor, exactly as before the fix - the user can keep
+  // render and save it, silently discarding every section but the last
+  // whenever a multi-section .svs file got pasted in. The echoed console
+  // history (allCommands) still reflects every pasted line immediately,
+  // even though its command may not actually run until a later frame.
+  // The last pasted line stays live in the editor - the user can keep
   // typing/editing it, or press Enter themselves (cursor at its start,
-  // matching runCurrentCommand()'s own editCursor = 0 reset, which the
-  // old per-line loop relied on here too).
+  // matching runCurrentCommand()'s own editCursor = 0 reset).
   void pasteLines (String[] allLines) {
     if (allLines.length > 0) {
       this.editText =

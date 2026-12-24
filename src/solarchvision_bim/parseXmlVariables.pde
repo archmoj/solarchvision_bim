@@ -136,19 +136,14 @@ void parse_XML_variables (XML xml, boolean desired_diag, boolean restoreViewport
 
   // Matches buildProjectSnapshot()'s own four named groups
   // (saveProject.pde) - every file this writes from here on has all
-  // four, every time. A file saved before this grouping existed has
-  // none of them: each affected class's own CLASS_STAMP child sits
-  // directly on the document root instead, exactly where it always
-  // did. Falling back to the bare root xml for any group that isn't
-  // found reproduces that old lookup exactly - each class's own
-  // from_XML() still just does xml.getChild(this.CLASS_STAMP) against
-  // whatever "xml" it's handed, so no change there is needed, and an
-  // old file's actual saved geometry/environment/view/impacts data is
-  // found and restored rather than silently reset to defaults (unlike
-  // this session's earlier attribute-level renames, where the old
-  // value genuinely no longer exists anywhere in the file under any
-  // name). Call order is unchanged from before grouping existed - see
-  // buildProjectSnapshot()'s matching comment.
+  // four, every time. A file with none of them (each affected class's
+  // own CLASS_STAMP child sitting directly on the document root instead)
+  // falls back to the bare root xml for any group that isn't found:
+  // each class's own from_XML() still just does
+  // xml.getChild(this.CLASS_STAMP) against whatever "xml" it's handed,
+  // so an old file's actual saved geometry/environment/view/impacts data
+  // is found and restored rather than silently reset to defaults. See
+  // buildProjectSnapshot()'s matching comment for call order.
   XML geometryGroup = xml.getChild("geometry");
   if (geometryGroup == null) geometryGroup = xml;
   XML environmentGroup = xml.getChild("environment");

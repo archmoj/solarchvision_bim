@@ -170,9 +170,7 @@ void handleMoveWheel(float wheelValue) {
   // Same axis-zeroing-by-Select3D.positionVectorIndex logic as
   // computeMoveDelta (mouseClicked.pde): moving the same
   // distance d on all three axes from the origin, then letting that
-  // function zero out whichever axes positionVectorIndex excludes, is exactly
-  // equivalent to the dx=dy=dz=d then zero-by-positionVectorIndex this used to do
-  // inline.
+  // function zero out whichever axes positionVectorIndex excludes.
   //
   // No dedicated Wheel* command here, unlike every other handler in this
   // file: this already builds the exact same (dx,dy,dz) the existing

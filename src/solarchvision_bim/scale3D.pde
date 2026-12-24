@@ -142,11 +142,10 @@ class Scale3D {
 
     for (int q = 0; q < Select3D.sectionSelection.length; q++) {
       int f = Select3D.sectionSelection[q];
-      // setSizeX/setSizeY no longer exist - size is derived from the
-      // real corners now, so scaling means scaling each corner's own
-      // local offset directly (around the section's own local origin,
-      // same as every other object's scale3D.pde handling) - now over
-      // however many corners this section actually has, not a fixed 4.
+      // Size is derived from the real corners, so scaling means scaling
+      // each corner's own local offset directly (around the section's
+      // own local origin, same as every other object's scale3D.pde
+      // handling), over however many corners this section actually has.
       int numCorners = allSections.getNumCorners(f);
       for (int k = 0; k < numCorners; k++) {
         allSections.setCornerX(f, k, allSections.getCornerX(f, k) * sx);
