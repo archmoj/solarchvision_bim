@@ -445,8 +445,8 @@ boolean ifcImportOutdoorSpace = IFC_IMPORT_OUTDOOR_SPACE;
 // IfcAnnotation's 2D/3D drafting geometry - a dimension line, a grid
 // line, a property-boundary sketch - or wrapped in an
 // IfcGeometricCurveSet/IfcGeometricSet alongside others like it),
-// carrying no building fabric of its own. Every one of those entity
-// types, with no toggle to opt in, used to just fall through
+// carrying no building fabric of its own. With this toggle off, every
+// one of those entity types falls through
 // ifcProcessRepresentationItem()'s own final ifcNoteSkipped(e.type) -
 // "swept curves, etc." - the same as a genuinely unsupported item
 // (IfcRevolvedAreaSolid, say); turning this on instead reads the
@@ -713,8 +713,7 @@ HashSet<String> ifcSolarProductTypes = new HashSet<String>(Arrays.asList(
 // as a side effect worth knowing about, Faces.castShadows() only casts
 // a shadow for a material whose alpha is > 127, so material 9 (and
 // IFC_MATERIAL_INSULATION below, which shares its 50% alpha) don't cast
-// one; material 10 would, which is part of why windows no longer cycle
-// into it.
+// one; material 10 would, which is why windows don't cycle into it.
 //
 // IFC_MATERIAL_SOLAR is material 0, materials.pde's orange - not a
 // separate convention invented for this importer, but the app's own
@@ -1373,8 +1372,7 @@ float[] ifcApply2DPlacement (float[] placement, float px, float py) {
 // hundreds to thousands - each firing a full selection/bounding-box/
 // WIN3D-cache refresh mid-import is both very slow and, in practice,
 // capable of reading other selection/model state mid-update and
-// crashing (an ArrayIndexOutOfBoundsException was seen here on a real
-// IFC file). importObj.pde already avoids exactly this, the
+// crashing. importObj.pde already avoids exactly this, the
 // same way, for exactly this reason - it bypasses Create3D entirely and
 // calls endScene3DChange() exactly once, right at the end of the whole
 // import, not per face. import_objects_IFC() does the same (see its own
@@ -1432,14 +1430,7 @@ PVector ifcLocalToAppPoint (PVector local, IfcFrame productFrame,
 // O(n) of copying per call, so O(n^2) overall across n calls. That's
 // invisible for an interactive create (a handful of points/faces at a
 // time) but becomes the dominant cost once a single IFC import can mean
-// hundreds of thousands of faces: profiling a real ~200,000-face Revit
-// export showed import throughput visibly degrading as the import
-// progressed (the array getting bigger making each subsequent copy
-// bigger too) - the textbook signature of this exact kind of quadratic
-// growth, confirmed to account for effectively the entire import time
-// (parsing the file and walking the entity graph were each a few
-// hundred milliseconds; the point/face creation itself was everything
-// else).
+// hundreds of thousands of faces.
 //
 // So every point/face this importer creates is queued here instead,
 // and flushed - one single array of the right size allocated once,
@@ -1986,10 +1977,7 @@ ArrayList<float[]> ifcClosePolygon2D (ArrayList<float[]> pts) {
 // real Revit export: every single one of its own 610 IfcIndexedPolyCurve
 // instances omits Segments entirely - the overwhelmingly common case in
 // practice - which per the IFC4 spec means an implicit polyline through
-// every point in the list, in order; that's the case this fix actually
-// targets (it was the root cause of several real missing objects - a
-// generic floor slab, a roof slab, a curtain-wall panel - that all
-// otherwise had perfectly ordinary IfcExtrudedAreaSolid geometry). The
+// every point in the list, in order. The
 // explicit-Segments case is handled too, for files from other tools:
 // consecutive segments share their boundary point per spec, so a
 // segment's own first index is skipped when it repeats the last point

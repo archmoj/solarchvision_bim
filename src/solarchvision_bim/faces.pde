@@ -43,9 +43,9 @@ class Faces {
 
   // --- WIN3D retained-mode cache -------------------------------------------
   // Orbiting/panning/zooming the WIN3D camera does not change face geometry,
-  // material, tessellation or shading - only the view matrix. draw() used to
-  // re-tessellate and re-color every face from scratch on every such frame.
-  // Instead we build a PShape once and reuse it until something that
+  // material, tessellation or shading - only the view matrix, so there is no
+  // need to re-tessellate and re-color every face from scratch on every such
+  // frame. Instead a PShape is built once and reused until something that
   // actually affects the cached geometry/color changes:
   //  - structural/material edits bump winCacheGeneration (see the global
   //    endScene3DChange() in global_functions.pde, already called pervasively
@@ -57,9 +57,9 @@ class Faces {
   //    colors without changing winCacheGeneration via endScene3DChange())
   //  - the handful of cheap scalar knobs below (shading mode, impact type,
   //    display-edges toggle, tessellation level, colorScale params) are
-  //    compared frame-to-frame in win3DCache_isValid(), so we don't have to
-  //    chase every UI control (sliders, menus, XML load, ...) that can touch
-  //    them - there turned out to be a lot of those (valueModifier.pde,
+  //    compared frame-to-frame in win3DCache_isValid(), so there is no need
+  //    to chase every UI control (sliders, menus, XML load, ...) that can
+  //    touch them - there are a lot of those (valueModifier.pde,
   //    uiRollout.pde, extraCommands.pde, actions.pde, ...).
   int winCacheGeneration = 0;
 
@@ -92,12 +92,12 @@ class Faces {
   int win3DCache_impactDisplayDay = Integer.MIN_VALUE;
 
   // --- raycasting grid cache (buildFaceGrid(), isIntersectedFaces.pde) ---
-  // No longer a separate build pass: with Surface_Base gone, win3DCache's
-  // own geometry is always fully tessellated regardless of WIN3D.
-  // shadingMode, exactly what the grid needs too - so build_win3DCache()
-  // below populates these flat, raw/unscaled lists in the very same loop
-  // that builds the PShape chunks, from the very same subFace[s] values,
-  // instead of a second independent walk re-deriving identical geometry.
+  // Not a separate build pass: win3DCache's own geometry is always fully
+  // tessellated regardless of WIN3D.shadingMode, exactly what the grid
+  // needs too - so build_win3DCache() below populates these flat,
+  // raw/unscaled lists in the very same loop that builds the PShape
+  // chunks, from the very same subFace[s] values, instead of a second
+  // independent walk re-deriving identical geometry.
   // addToFaceGrid() just makes sure win3DCache itself is current (the
   // same mechanism draw() already uses) and copies whatever that build
   // produced - these lists are tree-local indices, offset into the
@@ -1680,8 +1680,7 @@ class Faces {
   // tessellation memory - see WIN3D_CACHE_CHUNK_POLYGONS's own comment
   // for why these are chunked rather than one unbounded shape each), or
   // a one-off generic-mode child for anything else (5+-sided n-gons),
-  // added to fallbackGroup - same as every face/subface used to be
-  // built, just now only for the rare case that still needs it.
+  // added to fallbackGroup for that rare case.
   void emitPolygon (PShape fallbackGroup, float[][] verts, float[][] colors) {
     int n = verts.length;
 

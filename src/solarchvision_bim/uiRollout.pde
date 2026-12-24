@@ -4737,14 +4737,15 @@ class UI_rollout {
   // system - scheduleLinking.pde's own header comment on why linking an
   // Activity to a scene entity goes through extraParams instead, not
   // through adding Activities to EXTRAPARAMS_CATEGORIES). -1 means
-  // nothing is currently chosen. The field-editing panel
-  // (CHILD_SCHEDULE_SELECTED_ACTIVITY) reads currentActivityIndex.
+  // nothing is currently chosen. Phase B's own field-editing panel reads
+  // currentActivityIndex; nothing writes to either Activity/WbsNodes
+  // fields yet in this Phase A.
   java.util.HashSet<String> scheduleExplorerExpandedKeys = new java.util.HashSet<String>();
   int currentActivityIndex = -1;
   int currentWbsNodeIndex = -1;
   // Which of the two a tree click/creation most recently set - "wbs",
   // "activity", or "" (neither yet) - so drawScheduleActivitiesTab()'s
-  // own detail panel knows which one to show below the tree:
+  // own detail panel (Phase C) knows which one to show below the tree:
   // currentActivityIndex/currentWbsNodeIndex are two independent
   // pointers (a WBS and an Activity can each have their own "last
   // chosen" value at once), so neither alone says which was chosen most
@@ -5139,8 +5140,8 @@ class UI_rollout {
     return rowClicked;
   }
 
-  // CHILD_SCHEDULE_ACTIVITIES - the WBS/Activities tree
-  // (scheduleExplorer.pde's own header comment).
+  // CHILD_SCHEDULE_ACTIVITIES - the WBS/Activities tree (Phase A of the
+  // Activities-picker plan - scheduleExplorer.pde's own header comment).
   // buildScheduleExplorerRows() does all the actual data work; this just
   // walks its result and draws/clicks each row, reusing
   // drawSceneExplorerRow() unchanged (that widget has no Scene3D-
@@ -5153,13 +5154,13 @@ class UI_rollout {
   // own Cameras/Sections header rows already have, just with
   // targets.size()==0 there instead of a dedicated "bucket" kind).
   //
-  // "New Root WBS"/"New Child WBS"/"New Activity" creation buttons above
-  // the tree, and - below it - an editable detail panel for whichever of
-  // a WBS node or an Activity was most recently chosen
+  // Phase C: "New Root WBS"/"New Child WBS"/"New Activity" creation
+  // buttons above the tree, and - below it - an editable detail panel
+  // for whichever of a WBS node or an Activity was most recently chosen
   // (currentScheduleSelectionKind). Activity tombstone-delete and the
-  // separate, explicit Purge action live in
-  // drawScheduleSelectedActivityTab() instead (not this tree tab) - see
-  // its own header comment.
+  // separate, explicit Purge action live in drawScheduleSelectedActivityTab()/
+  // a later increment instead (not this tree tab) - see those methods'
+  // own header comments.
   void drawScheduleActivitiesTab () {
     float panelX0 = this.cX + 10 * this.view_S; // left margin for this tab's own full-width rows (buttons, headers, separator lines) - NOT X_control, which is the right edge of a label+Spinner-box's own 300px-wide column (this.Spinner()/this._SpinnerText() calls below keep using X_control directly - see drawScheduleGanttTab()'s own comment on this same X_control vs left-margin distinction).
 
@@ -5374,9 +5375,9 @@ class UI_rollout {
         && this.currentActivityIndex >= 0 && this.currentActivityIndex < allActivities.num
         && !allActivities.isDeleted(this.currentActivityIndex)) {
       // A minimal, read-only look at the current Activity here - full
-      // editing lives in CHILD_SCHEDULE_SELECTED_ACTIVITY, this is just
-      // enough to confirm a click landed on the right row without
-      // switching tabs.
+      // editing lives in CHILD_SCHEDULE_SELECTED_ACTIVITY (Phase B),
+      // this is just enough to confirm a click landed on the right row
+      // without switching tabs.
       fill(0);
       textAlign(LEFT, CENTER);
       textSize(12 * this.view_S);

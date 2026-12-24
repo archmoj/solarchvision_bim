@@ -3593,17 +3593,19 @@ class STUDY {
   //
   // weather (plotHourly()) keeps the exact same ON-SCREEN position in
   // both views, the same way it already does in every other
-  // setupPlot_N() - NOT by using the same local-y value in both modes:
-  // an unchanged local y does not keep an unchanged screen position,
-  // since draw()'s own translate(positionX*-0.425, positionY*0.5) (this
-  // file) recenters the whole plot on this.dY*0.5 every frame, and
-  // this.dY itself doubles in the enlarged view (update_frame_layout(),
-  // updateFrameLayout.pde) - so a FIXED local y would drift upward on
-  // screen by half of pixel_H's worth when switching to the enlarged
-  // view. The same +300 default-to-enlarged shift every other
-  // setupPlot_N() already applies to its own plotHourly() call (150->450,
-  // exactly this file's own convention) cancels that recentering drift
-  // and holds plotHourly() still. The
+  // setupPlot_N() - NOT by using the same local-y value in both modes
+  // (an earlier version of this function tried that, on the mistaken
+  // assumption that an unchanged local y keeps an unchanged screen
+  // position - it doesn't: draw()'s own translate(positionX*-0.425,
+  // positionY*0.5) (this file) recenters the whole plot on this.dY*0.5
+  // every frame, and this.dY itself doubles in the enlarged view
+  // (update_frame_layout(), updateFrameLayout.pde) - so a FIXED local y
+  // actually drifts upward on screen by half of pixel_H's worth when
+  // switching to the enlarged view). The actual fix is the same +300
+  // default-to-enlarged shift every other setupPlot_N() already applies
+  // to its own plotHourly() call (150->450, exactly this file's own convention) - that shift is
+  // what cancels the recentering drift and holds plotHourly() still;
+  // nothing len-specific to Layout 9 was needed here after all. The
   // freed room an enlarged view provides still goes entirely into
   // growing the piano roll (below) taller, since - unlike every other
   // layout - this one has no second panel above plotHourly() competing
@@ -3627,10 +3629,11 @@ class STUDY {
     // there, just with a fixed rather than data-dependent height.
     //
     // Enlarged: rather than reusing that same function's own enlarged
-    // anchor (-450*view_S), goes all the way up to the pane's own actual
-    // top edge instead (-0.5*this.dY - the top of the visible canvas,
-    // draw()'s own translate(..., this.dY*0.5) this file - minus a small
-    // margin) - setupPlot_schedule()'s own -450 was tuned for ITS OWN enlarged
+    // anchor (-450*view_S) the way an earlier version of this function
+    // did, go all the way up to the pane's own actual top edge instead
+    // (-0.5*this.dY - the top of the visible canvas, draw()'s own
+    // translate(..., this.dY*0.5) this file - minus a small margin) -
+    // setupPlot_schedule()'s own -450 was tuned for ITS OWN enlarged
     // view, which still has an extra plotImpact() panel competing for
     // the same freed room above the Gantt board; this layout has
     // nothing else up there, so the piano roll is free to claim all of

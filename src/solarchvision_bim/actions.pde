@@ -862,9 +862,7 @@ void build_allActions() {
 
   // Schedule's own undo/redo history (undoRedoSchedule.pde) - separate
   // from Scene3D's/Viewport3D's/Station's/Viewport2D's own, same
-  // independence those already have from each other. Never previously
-  // reachable from any menu or keyboard shortcut, only ever called
-  // internally by the Schedule-history machinery itself until now.
+  // independence those already have from each other.
   putAction("Undo Schedule Change", () -> {
     undoScheduleChange();
   });
@@ -2541,18 +2539,14 @@ void build_allActions() {
   });
 
   // Named "...Polylines Vertices" (matching polylineDisplayVertices'
-  // own field name), not the bare "Show/Hide Selected Polylines" this
-  // used to be registered under - that exact caption collided with the
-  // Modify menu's own "Hide/Unhide Selected Polylines" (a geometry
-  // visibility change, Modify3D.changeVisibilityPolylines_Selection()),
-  // the identical bug CommandRegistryTest.java was written to catch for
-  // "Hide Selected Faces" - but the Faces pair avoided it by using
-  // distinct captions ("...Faces Edges" for the overlay) from the
-  // start, so CommandRegistryTest's duplicate-key scan (which only
-  // flags the SAME caption registered twice) never saw this one: there
-  // was only ONE putAction for "Hide Selected Polylines" (this one),
-  // silently serving both menu items - the Modify menu's own entry was
-  // never actually missing, just invisibly bound to the wrong handler.
+  // own field name), not the bare "Show/Hide Selected Polylines": that
+  // caption would collide with the Modify menu's own "Hide/Unhide
+  // Selected Polylines" (a geometry visibility change,
+  // Modify3D.changeVisibilityPolylines_Selection()) - the two must stay
+  // distinct captions, the same way the Faces pair uses "...Faces Edges"
+  // for its own overlay, since allActions is keyed by caption and a
+  // collision would silently bind both menu items to whichever putAction
+  // ran last.
   putAction("Show/Hide Selected Polylines Vertices", () -> {
     Select3D.polylineDisplayVertices = !Select3D.polylineDisplayVertices;
 
@@ -3133,14 +3127,10 @@ void build_allActions() {
 
   putAction("Previous Camera", () -> {
     WIN3D.currentCameraIndex -= 1;
-    // Pre-existing bug, found (not introduced) while testing this move:
-    // the original "allCameras.num - 1" wrap-around assumes at least one
-    // camera exists - with zero cameras in the scene it computes -1, not
-    // a valid index, which crashes downstream (model2Ds.pde,
-    // ArrayIndexOutOfBoundsException) the next time anything renders.
-    // Confirmed via `git show` that this exact line, unchanged, already
-    // existed before this file started reusing it as an action -
-    // clamping to 0 here rather than leaving it as still-latent.
+    // "allCameras.num - 1" wrap-around assumes at least one camera exists -
+    // with zero cameras in the scene it would compute -1, not a valid
+    // index, crashing downstream (model2Ds.pde) the next time anything
+    // renders, so it is clamped to 0 here.
     if (WIN3D.currentCameraIndex < 0) WIN3D.currentCameraIndex = max(0, allCameras.num - 1);
     WIN3D.apply_currentCameraIndex();
     modify_Viewport_Title();
@@ -3155,19 +3145,16 @@ void build_allActions() {
     view_changed();
   });
 
-  // These two bodies' names used to be swapped (a real bug, not just a
-  // naming quirk): in Perspective (put_3DViewport(), viewport3D.pde),
-  // increasing positionZ translates the model toward Processing's
-  // default eye position (which sits at a large positive Z looking
-  // toward the origin), making the scene closer/bigger - i.e. really
-  // zooming IN, not out. In Orthographic, Orthographic_ZOOM() sizes the
-  // ortho() frustum directly off WIN3D.zoom, so shrinking zoom narrows
-  // the frustum and also makes the scene bigger - again zooming IN.
-  // Fixed by swapping which name each body is registered under here;
-  // every call site that reaches these by name (handleCommandKey's ','/
-  // '0'/'.' cases, keyboardMapBindings.pde, command/test/fxy_phase_ratio.svs)
-  // was updated the same way, so no key's own physical behavior changed -
-  // only the names now describe what each one actually does.
+  // In Perspective (put_3DViewport(), viewport3D.pde), increasing
+  // positionZ translates the model toward Processing's default eye
+  // position (which sits at a large positive Z looking toward the
+  // origin), making the scene closer/bigger - i.e. zooming IN. In
+  // Orthographic, Orthographic_ZOOM() sizes the ortho() frustum directly
+  // off WIN3D.zoom, so shrinking zoom narrows the frustum and also makes
+  // the scene bigger - again zooming IN. Both bodies below, and every
+  // call site that reaches these by name (handleCommandKey's ','/'0'/'.'
+  // cases, keyboardMapBindings.pde, command/test/fxy_phase_ratio.svs),
+  // agree on this direction.
   putAction("Zoom In", () -> {
     if (WIN3D.projectionTypeIndex == 1) WIN3D.positionZ += WIN3D.positionStep * overallScale;
     else WIN3D.zoom /= pow(2.0, 0.25);
@@ -3404,9 +3391,7 @@ void build_allActions() {
   // Jumps straight to plotLayoutIndex == -3 (the schedule/calendar
   // layout, setupPlot_schedule()/plotGantt(), viewport2D.pde) from
   // whichever layout is currently active, rather than three
-  // "Previous Plot Layout" steps from the default (0 -> -1 -> -2 -> -3)
-  // - the exact sequence every script exercising this layout used to
-  // need, spelled out as one direct action instead.
+  // "Previous Plot Layout" steps from the default (0 -> -1 -> -2 -> -3).
   putAction("Schedule & Climate/Weather Plots", () -> {
     STUDY.plotLayoutIndex = -3;
     requestStudyRedraw();
@@ -3433,10 +3418,10 @@ void build_allActions() {
   // same universal zoom-in/zoom-out pairing already used in just about
   // every browser and editor, echoing the plain "+"/"-" WIN3D's own
   // handleCommandKey() uses for 3D-view zoom (viewport3D.pde), just with
-  // Ctrl for the Study-graph version. (Previously Ctrl+Q/Ctrl+Shift+Q -
-  // moved off Q/Shift+Q since Ctrl+Q is "Quit" on many desktop apps and
-  // window managers, risking an accidental app close while trying to
-  // zoom a graph.) One keypress reads as one mouse-wheel "click"
+  // Ctrl for the Study-graph version. Not Q/Shift+Q: Ctrl+Q is "Quit" on
+  // many desktop apps and window managers, risking an accidental app
+  // close while trying to zoom a graph. One keypress reads as one
+  // mouse-wheel "click"
   // towards/away from the graph: same runScriptLine("+StudyZoom ...")
   // path handleStudyWheel() (mouseWheel.pde) itself calls, so
   // __$STUDYZOOM__'s own clamping and pow(2.0, wheelValue) step live in
@@ -4631,17 +4616,12 @@ void build_allActions() {
   putAction("Hide Modifier Bounding Box",           () -> {Select3D.modifierDisplayBoundingBox = false; view_changed();});
 
   // The 11 numbered "Layout N" plot layouts (plotLayoutIndex -2..8,
-  // viewport2D.pde's own setupPlot_N()/setupPlot_cycles()) were
-  // previously registered by this same loop, concatenating "Layout " +
-  // the index - a literal name nowhere in source, so invisible to
-  // scripts/extract_command_names.py's putAction(...) pattern (the
-  // "Layout " prefix was one of check_command_coverage.py's three
-  // known, accepted "missing" artifacts). Given real, descriptive
-  // names instead (matching what each layout actually plots - see each
-  // setupPlot_N()'s own header comment), each is registered
-  // individually here as its own literal putAction(...) call, same as
-  // every other named menu action, so pattern 2 now finds all 11 with
-  // no special-casing needed.
+  // viewport2D.pde's own setupPlot_N()/setupPlot_cycles()) each have a
+  // real, descriptive name (matching what each layout actually plots -
+  // see each setupPlot_N()'s own header comment) and are registered
+  // individually here as their own literal putAction(...) call, same as
+  // every other named menu action, so scripts/extract_command_names.py's
+  // putAction(...) pattern finds all 11 with no special-casing needed.
   putAction("Direct Solar Energy Along Sun-Path Cycles", () -> {
     STUDY.plotLayoutIndex = -2;
     STUDY.revise();
@@ -4706,12 +4686,11 @@ void build_allActions() {
     }
   });
 
-  // The 11 default 3D-model presets used to be registered via a loop
-  // over "3D-model " + n, same pattern as the old "Layout " + n loop
-  // above - each is now its own individual literal-string registration
-  // with a name describing what Create3D.add_DefaultModel(n) actually
-  // builds, so extract_command_names.py's pattern 2 (a literal name in
-  // quotes) picks them up with no special-casing.
+  // The 11 default 3D-model presets each have their own individual
+  // literal-string registration with a name describing what
+  // Create3D.add_DefaultModel(n) actually builds, so
+  // extract_command_names.py's pattern 2 (a literal name in quotes)
+  // picks them up with no special-casing.
   putAction("Single Sphere Test Model", () -> {
     deleteAll();
     Create3D.add_DefaultModel(1);
