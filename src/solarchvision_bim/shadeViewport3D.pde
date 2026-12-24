@@ -198,21 +198,11 @@ void ShadeViewport () {
   // shadeBuffer is the only thing pass 1/pass 2 below ever write into -
   // Shade_RGBA itself (a shared global) is built fresh, as a purely local
   // PImage, right next to the arraycopy that actually fills it, further
-  // down. Building it here instead, this early, used to mean the
-  // arraycopy's destination was whatever Shade_RGBA happened to point to
-  // by the time this function reached it minutes later - itself, as long
-  // as nothing else touched the global in between, but a *different*
-  // (differently-sized) image whenever a second ShadeViewport() call
-  // managed to run its own createImage() against the same global before
-  // this call's own pass 1/pass 2 finished (observed from users on
-  // Windows as ArrayIndexOutOfBoundsException: arraycopy: last
-  // destination index ... out of bounds - this call's own shadeBuffer,
-  // sized off this call's own resX/resY, copied into a Shade_RGBA some
-  // other, since-finished call had already swapped in at a different
-  // size). Deferring both the allocation and the publish to right around
-  // the copy itself (below) means this call's destination can only ever
-  // be sized off this call's own resX/resY, no matter what any
-  // concurrently-running call does to the shared field in the meantime.
+  // down, rather than built here this early: deferring both the
+  // allocation and the publish to right around the copy itself (below)
+  // means this call's destination can only ever be sized off this call's
+  // own resX/resY, no matter what any concurrently-running call does to
+  // the shared field in the meantime.
   int[] shadeBuffer = new int[resX * resY];
 
   // Maps an offset in resX/resY pixel space back to the click-space
@@ -327,14 +317,10 @@ void ShadeViewport () {
   // chunk's own plain local faceTestStampLocal/currentRayStampLocal,
   // rather than through the ThreadLocal-backed overloads every other
   // caller still uses (preBakeViewport3D.pde, calculate_VertexSolar_array.
-  // pde, mouseClicked, etc. - unaffected). ThreadLocal.get(), not the
-  // grid walk or its dedup logic itself, turned out to be the actual
-  // source of stray per-pixel hit/miss corruption here under real
-  // multi-core concurrency - narrowed down empirically against a
-  // single-triangle scene simple enough that nothing else could explain
-  // it. A plain local array/counter that one thread owns outright for a
-  // chunk's whole duration doesn't have that problem: declared once per
-  // chunk below, reused across every pixel that chunk processes, the
+  // pde, mouseClicked, etc. - unaffected): a plain local array/counter
+  // that one thread owns outright for a chunk's whole duration avoids
+  // ThreadLocal.get() under real multi-core concurrency. Declared once
+  // per chunk below, reused across every pixel that chunk processes, the
   // same way the ThreadLocal path reuses one RayStampState across every
   // pixel a given thread ever touches.
   //
@@ -741,8 +727,7 @@ void ShadeViewport () {
     // be shown over the viewport - flagging it for display here would
     // both pop up an overlay nobody asked for and stretch it wrong.
     //
-    // Sticky from here on (drawViewport3DLayers.pde no longer clears this
-    // itself after one frame) - stays up across camera moves, re-shading
+    // Sticky from here on - stays up across camera moves, re-shading
     // to a new hour/day (this same flag, just set true again over
     // whatever Shade_RGBA this call just produced), anything short of an
     // explicit dismissShading() call below, from Esc.
@@ -796,7 +781,7 @@ void ShadeViewport () {
 // itself wrapped) rather than a periodic trig term, so hour 24 of a
 // given date computes a real ~1-day-later orbital position than hour 0
 // of the nominally same date - stepping t/T straight across that
-// specific wrap (24 -> 0) used to show every planet visibly jump.
+// specific wrap (24 -> 0) would show every planet visibly jump.
 // Never landing on 24 here (jumping straight from 23 to 0, and from 0
 // straight to 23) sidesteps the mismatch entirely, with no change
 // needed to Planet3D itself: SHADE_HOUR_ANGLE==24 remains a valid,
@@ -826,10 +811,9 @@ void previousShadeDay () {
 }
 
 // The day-of-year index (TIME.convert2Date()'s own 0-365, Jan-1-is-0
-// convention; SHADE_DATE_ANGLE itself is no longer built from this -
-// see impactDayToRealDate/sync_SHADE_DATE_ANGLE below, which derive the
-// angle from a real date instead) a given impactDisplayDay
-// slot represents. impactDisplayDay
+// convention - see impactDayToRealDate/sync_SHADE_DATE_ANGLE below,
+// which derive SHADE_DATE_ANGLE from a real date instead) a given
+// impactDisplayDay
 // == 0 ("total") is treated the same as 1 (STUDY.dayIncrement * 0 steps
 // from TIME.beginDay) - "use beginDay for the case of total" below.
 // Pulled out of sync_SHADE_DATE_ANGLE() itself so tropo3D.pde's own
@@ -894,8 +878,7 @@ TIME.RealDate impactDayToRealDate (int day) {
 void sync_SHADE_DATE_ANGLE () {
   // impactDayToDayOfYear's own generic-calendar index is still computed
   // and relied on elsewhere (e.g. tropo3D.pde's selectedDayHasForecastAvailable()),
-  // but is no longer needed here now that the angle itself is driven by
-  // the real date above instead.
+  // but the angle itself is driven by the real date above instead.
   long epochDay = impactDayToEpochDay(impactDisplayDay);
   TIME.RealDate realDate = TIME.realDateFromEpochDay(epochDay);
 

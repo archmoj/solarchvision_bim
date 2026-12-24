@@ -21,10 +21,8 @@
 // Uses its own dedicated pre_screen-style capture/restore field (NOT
 // UI_menuBar's shared `pre_screen` global, and NOT UI_keyboardMap's own
 // keyboardMap_pre_screen), same isolation reasoning as UI_keyboardMap's
-// own header comment - and the same menu-dropdown-safe capture
-// UI_keyboardMap only grew after a bug report: this class starts with
-// that guard already in show(), rather than discovering the same bug a
-// second time.
+// own header comment - and the same menu-dropdown-safe capture guard
+// already in show().
 class UI_mouseGuide {
 
   boolean visible = false;
@@ -129,20 +127,20 @@ class UI_mouseGuide {
   // 2) rather than centered with a tall gap above - the extra vertical
   // room goes to the hint list below instead of to empty space above.
   // The pad itself only needs to be tall enough for its own button row
-  // (now two-line labels, buttonThirdRect()'s own comment) plus a lower
-  // body for the viewport-name label (drawPad()'s own comment) - a
-  // horizontal rectangle, wider than tall, rather than a square or
-  // portrait shape. The scroll wheel no longer needs its own room below
-  // the button row - it's nested inside the middle third itself now
-  // (scrollZoneRect()'s own comment) - which is what leaves this lower
-  // body free for the viewport-name label to move back into.
+  // (two-line labels, buttonThirdRect()'s own comment) plus a lower body
+  // for the viewport-name label (drawPad()'s own comment) - a horizontal
+  // rectangle, wider than tall, rather than a square or portrait shape.
+  // The scroll wheel is nested inside the middle third itself
+  // (scrollZoneRect()'s own comment), needing no room of its own below
+  // the button row, which leaves this lower body free for the
+  // viewport-name label.
   ArrayList<LaidOutPad> buildLayout () {
     ArrayList<LaidOutPad> pads = new ArrayList<LaidOutPad>();
     float unit = padUnit();
     float[] box = boundingBox();
 
     float padWidth = 6 * unit;
-    float padHeight = 4 * unit; // horizontal rectangle - just tall enough for the button row + scroll wheel (buttonThirdRect()/scrollZoneRect()), stretched up from the square/portrait shapes this used to be
+    float padHeight = 4 * unit; // horizontal rectangle - just tall enough for the button row + scroll wheel (buttonThirdRect()/scrollZoneRect())
     float gap = 2 * unit;
 
     float totalWidth = PAD_ORDER.length * padWidth + (PAD_ORDER.length - 1) * gap;
@@ -199,10 +197,8 @@ class UI_mouseGuide {
   }
 
   // Bounding box of the scroll wheel ("dragger") pill - nested inside
-  // the middle-click third itself now, right where the "Middle\nClick"
-  // label used to sit (drawPad()'s own comment dropped that label so
-  // the pill could move in), rather than as a separate zone below the
-  // button row. Sized to sit comfortably within one third's own
+  // the middle-click third itself, rather than as a separate zone below
+  // the button row. Sized to sit comfortably within one third's own
   // square-ish bounds (buttonThirdRect()'s own comment) with a visible
   // margin on every side, centered on that third's center point.
   float[] scrollZoneRect (LaidOutPad p) {
@@ -311,9 +307,8 @@ class UI_mouseGuide {
     text("Left\nClick", p.x + thirdWidth / 2, buttonLabelY);
     text("Right\nClick", p.x + 2.5 * thirdWidth, buttonLabelY);
 
-    // Scroll wheel, nested inside the middle third itself now - right
-    // where the "Middle\nClick" label used to sit - highlighted the
-    // same way a hovered button-row third is.
+    // Scroll wheel, nested inside the middle third itself - highlighted
+    // the same way a hovered button-row third is.
     float[] scroll = scrollZoneRect(p);
     float scrollW = scroll[2] - scroll[0];
     float scrollH = scroll[3] - scroll[1];

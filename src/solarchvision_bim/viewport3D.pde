@@ -212,11 +212,11 @@ class WIN3D {
 
     this.graphics.endDraw();
 
-    // NOTE: the palette is no longer part of this.graphics (see
-    // drawPalette()'s own comment), so a recorded/saved frame here no
-    // longer includes it - it's only composited onto the main canvas
-    // afterward, by drawViewport3DLayers.pde, which saveRecordedFrame() below
-    // doesn't capture.
+    // NOTE: the palette is not part of this.graphics (see drawPalette()'s
+    // own comment), so a recorded/saved frame here does not include it -
+    // it's only composited onto the main canvas afterward, by
+    // drawViewport3DLayers.pde, which saveRecordedFrame() below doesn't
+    // capture.
     if (this.record_JPG || this.record_PNG || this.record_TIFF || this.record_BMP || this.record_AUTO) {
       saveRecordedFrame();
     }
@@ -279,11 +279,9 @@ class WIN3D {
 
   // --- palette overlay -----------------------------------------------------------------
   // Drawn as a flat 2D HUD straight onto the main canvas - not into
-  // this.graphics, the 3D viewport's own PGraphics buffer, the way this
-  // used to work (a pushed/translated matrix inside the 3D scene, sized
-  // off the camera's field of view/zoom). That made it tricky to reason
-  // about and tied its size to the 3D projection for no real benefit, since
-  // it's conceptually just a HUD. drawPalette() is called directly from
+  // this.graphics, the 3D viewport's own PGraphics buffer: it's
+  // conceptually just a HUD, so tying its size to the 3D projection would
+  // buy nothing. drawPalette() is called directly from
   // drawViewport3DLayers.pde, after both WIN3D's own render and the
   // solar-impact overlay, so it always ends up on top of both - including
   // on frames where WIN3D.draw() itself was skipped entirely (see
@@ -473,10 +471,8 @@ class WIN3D {
     // model + date-range caption below) - gated on isSolarPaletteMode(),
     // the same predicate drawPaletteSegment() above already uses to tell
     // solar-impact palette content apart from every other shading mode's
-    // own numbers. A plain "not Vertex_Elevation/Vertex_Solid" negation
-    // used to stand in for this, which left it stale (and wrong) once
-    // Face_Area/Face_PhaseRatio were added - those are an area and a
-    // [0, 1] ratio, neither of them a solar-impact unit.
+    // own numbers, including Face_Area/Face_PhaseRatio (an area and a
+    // [0, 1] ratio, neither of them a solar-impact unit).
     if (isSolarPaletteMode()) {
       if (this.impactTypeIndex == Impact_ACTIVE) text(" kW/m²", pal_ox + pal_length, y);
       if (this.impactTypeIndex == Impact_PASSIVE) text(" %kW°C/m²", pal_ox + pal_length, y);
@@ -828,12 +824,12 @@ class WIN3D {
         break;
 
       case '5':
-        // "Look at Selection" does more than this key used to (also
-        // switches to the CameraDistance tool, see UI_setTo_View_LookAtSelection)
-        // - reused as-is rather than as a stripped-down duplicate, on the
-        // view that "the same thing" means the existing, richer action,
-        // not a new minimal one built to avoid its side effect. No
-        // separate reviseViews() after: that action already calls
+        // "Look at Selection" also switches to the CameraDistance tool
+        // (see UI_setTo_View_LookAtSelection) - reused as-is rather than
+        // as a stripped-down duplicate, on the view that "the same thing"
+        // means the existing, richer action, not a new minimal one built
+        // to avoid its side effect. No separate reviseViews() after: that
+        // action already calls
         // UI_rollout.revise() and view_changed() (= WIN3D.revise())
         // itself, which together are exactly what reviseViews() does.
         runScriptLines(new String[]{"Look at Selection"});
@@ -1351,13 +1347,7 @@ class WIN3D {
   // note below - this command is the third, on purpose). Both call
   // look_3DViewport_towards_Selection() themselves first (same primitive
   // "Look at Selection"/key 5 drives) to aim at that same pivot before
-  // fitting around it - previously left to the caller to do explicitly
-  // first, which every .svs script using these from command/test/ had to
-  // remember (and, in a couple of cases, only "worked" because whatever
-  // view happened to already be active was coincidentally close enough -
-  // see schedule_calendar_strip_viewport2d.svs's own comment on this same
-  // addition for how large a difference actually aiming first can make).
-  // Baking it in here means the fit itself is correct by construction
+  // fitting around it, so the fit itself is correct by construction
   // regardless of whatever rotationX/rotationZ the camera already had.
   //
   // Both do nothing at all when nothing is selected. This is NOT the
@@ -1371,17 +1361,16 @@ class WIN3D {
   float FIT_SELECTION_MARGIN = 1.1; // shrink the target by 10% so the fit leaves a visible margin, not an exact edge-to-edge crop
 
   // Every selected vertex's real world-space position, not just the 8
-  // corners of its bounding box. Used to be the 8 AABB corners (still
-  // computed here via calculate_BoundingBox(), since getPivot() right
-  // after this call in both callers below still needs it current) -
-  // fine for a box-shaped selection, but for anything with a curved or
-  // non-rectangular footprint (a round mound, say) none of those 8
-  // corners is an actual point on the selected geometry, and fitting
-  // against them can demand a far more extreme camera move than the
-  // real geometry ever needed (see get_SelectedWorldVertices()'s own
-  // header comment, select3D.pde, for the full reasoning and the
-  // concrete case this was found from). Every caller below already
-  // just iterates whatever this returns without caring how many points
+  // corners of its bounding box (still computed here via
+  // calculate_BoundingBox(), since getPivot() right after this call in
+  // both callers below still needs it current): for anything with a
+  // curved or non-rectangular footprint (a round mound, say) none of
+  // those 8 corners is an actual point on the selected geometry, and
+  // fitting against them can demand a far more extreme camera move than
+  // the real geometry ever needed (see get_SelectedWorldVertices()'s own
+  // header comment, select3D.pde, for the full reasoning). Every caller
+  // below already just iterates whatever this returns without caring how
+  // many points
   // there are, so swapping what feeds them this way needed no other
   // change at any call site.
   float[][] fitSelection_WorldPoints () {
