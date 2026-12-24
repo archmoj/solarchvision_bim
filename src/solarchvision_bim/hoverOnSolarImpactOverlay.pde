@@ -136,9 +136,8 @@ void syncWin3DHoverPointPositions () {
 // fit rect hoverFitRect() above just computed for it. img
 // is only needed here for its width/height - the same resX x resY grid
 // allSolarImpacts.Matrix_ARGB/total_Matrix_ARGB are indexed by, so ix/iy
-// below locate the exact data point under the mouse, same as it used to
-// locate the exact rendered pixel - not for sampling a color from it
-// anymore. drawViewport3DLayers.pde already returns before ever reaching
+// below locate the exact data point under the mouse, not for sampling a
+// color from it. drawViewport3DLayers.pde already returns before ever reaching
 // this call while UI_menuBar.selected_parent != -1, so this doesn't need
 // to check that itself.
 void drawSolarImpactHover (int xMouse, int yMouse) {

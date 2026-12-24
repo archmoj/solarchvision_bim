@@ -70,9 +70,8 @@ class GeoReferences {
 
   // Saves the live "current" lon/lat alongside the array itself,
   // rather than leaving a loader to assume current == the last array
-  // entry - true before reuse existed, but no longer: reusing an
-  // earlier id can leave the array's own last entry representing
-  // somewhere the site isn't currently at all.
+  // entry: reusing an earlier id can leave the array's own last entry
+  // representing somewhere the site isn't currently at all.
   void to_XML (XML xml) {
     XML child = xml.addChild("geoReferences");
     XML_setLatLon(child, "currentLon", locationLongitude);

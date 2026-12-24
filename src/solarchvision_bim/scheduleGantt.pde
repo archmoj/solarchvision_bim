@@ -204,11 +204,10 @@ float ganttSweepInDirection (float a0, float a1, int dirSign) {
 
 // The full dependency-arrow connector path between two Gantt bars -
 // shared geometry for both drawScheduleGanttTab() (uiRollout.pde) and
-// plotGantt() (viewport2D.pde), which used to each carry their own
-// independently-maintained copy of this exact math - a single pure
-// function here can't drift out of sync between the two, and is
-// directly unit-testable (GanttLinkGeometryTest.java) with no canvas or
-// Processing runtime involved, unlike the draw calls themselves.
+// plotGantt() (viewport2D.pde): a single pure function here can't drift
+// out of sync between the two, and is directly unit-testable
+// (GanttLinkGeometryTest.java) with no canvas or Processing runtime
+// involved, unlike the draw calls themselves.
 //
 // fromX/fromY/toX/toY: the two bar edges the link actually runs
 // between. ah: arrowhead size, also used as both straight stubs' own

@@ -72,10 +72,10 @@ int viewport3DHistoryLastChangeFrame = -1;
 // everything buildScene3DSnapshot()'s own header comment explicitly
 // calls out as NOT wired to beginScene3DChange()/endScene3DChange()
 // ("toggling what's displayed... those don't call either function and
-// don't record a step"). Those toggles used to not record ANY undo step
-// at all; they now ride along in this same snapshot/poll pipeline as
-// WIN3D's own camera/view fields, so Ctrl+Shift+Z/Ctrl+Shift+Y undo/redo
-// them - never Ctrl+Z/Ctrl+Y, which stays scoped to actual model/
+// don't record a step"). Those toggles ride along in this same
+// snapshot/poll pipeline as WIN3D's own camera/view fields, so
+// Ctrl+Shift+Z/Ctrl+Shift+Y undo/redo them - never Ctrl+Z/Ctrl+Y, which
+// stays scoped to actual model/
 // geometry edits. Deliberately still NOT the eleven
 // buildScene3DSnapshot() classes themselves, and NOT the per-face/
 // per-polyline Visibility VALUE (allFaces/allPolylines.options[.][3],

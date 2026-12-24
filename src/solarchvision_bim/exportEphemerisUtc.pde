@@ -168,38 +168,7 @@ String ephemerisUtcFilename (String startDate, String endDate, boolean isOverrid
 // twilight boundaries sunriseHourAngle_Raw itself has no way to express,
 // and arbitrary positive altitudes too (for glare flagging below).
 //
-// BUG FOUND AND FIXED while deriving this same formula a second time for
-// glare flagging: the version first shipped with the twilight feature
-// computed "raw" as plain acos_ang(q)/15, with
-// q = sin(altitudeDeg) - sin(Latitude)*sin(Declination) over
-// cos(Latitude)*cos(Declination) - which only happens to be correct at
-// altitudeDeg=0 (where it reduces, sign and all, to
-// sunriseHourAngle_Raw's own formula). For any OTHER altitude it has
-// both a sign error on the sin(Latitude)*sin(Declination) cross term AND
-// is missing a "12 minus" wrapper that sunriseHourAngle_Raw's own
-// 0-degree case gets for free from a coincidental acos(-x) = 180-acos(x)
-// identity, two separate mistakes that cancel out only when
-// altitudeDeg=0. The practical symptom: dawn_civil/dawn_nautical/
-// dawn_astronomical came out LATER than sunrise instead of earlier
-// (verified numerically for Toronto, 2026-12-21: the old formula put
-// dawn_astronomical at 15:22 UTC, nearly 2.5 hours AFTER sunrise at
-// 12:53 UTC, which is physically impossible - astronomical dawn must
-// precede sunrise). The corrected formula below puts it at 11:04 UTC
-// (6:04am local), matching real-world published values for that
-// date/latitude; sunrise/sunset themselves were never affected, since
-// they go through Sunrise()/Sunset() directly, not this function - only
-// the three twilight thresholds (and now the glare threshold) were
-// wrong. Because darkness_hours/moonlit_hours/moonless_hours (below) are
-// built from this same function's dusk_astronomical/dawn_astronomical
-// outputs, this single fix also corrects those - no other code changes
-// needed there, since the "evening crossing is the mirror of the
-// morning crossing around solar noon" relationship those use
-// ("24.0 - raw - eot") is a real symmetry of the underlying physics
-// (constant declination across one day, same approximation
-// Sunrise()/Sunset() already make) and holds at any altitude, not just
-// zero - it was only the morning raw value itself that was wrong.
-//
-// Corrected derivation: this app's own SunPosition()/MoonPosition()
+// This app's own SunPosition()/MoonPosition()
 // internally use a Declination variable with the opposite sign from
 // real-world convention (the same sign flip this file's own per-sample
 // sun_estimate/moon_estimate declination fields already correct for
@@ -219,8 +188,7 @@ String ephemerisUtcFilename (String startDate, String endDate, boolean isOverrid
 // numerically), so Sunrise()/Sunset() still don't need to call this at
 // all; they're kept as direct calls to the unchanged original function.
 //
-// Edge cases, re-derived for the corrected formula (not copied from the
-// old one, whose q had the opposite sign): q > 1 means this altitude is
+// Edge cases: q > 1 means this altitude is
 // unreachable from below anywhere in the day (the day's own maximum, at
 // solar noon, never reaches it) - returning 12.0 collapses both the
 // "dawn" and (via the 24-raw mirror) "dusk" derived from it onto solar

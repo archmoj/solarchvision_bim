@@ -460,9 +460,9 @@ class Activities {
   // (scheduleSelection.pde) AND this with isCompletedAsOf()'s own
   // complement/selection respectively, same "combine the predicates at
   // the selection call site" pattern isOnHoldAsOf()'s own header comment
-  // describes - Select All Completed X no longer silently includes an
-  // Activity nothing has actually confirmed is done, and Select All
-  // Delayed X picks up exactly the ones it dropped.
+  // describes - so Select All Completed X never includes an Activity
+  // nothing has actually confirmed is done, and Select All Delayed X
+  // picks up exactly the ones it excludes.
   boolean isDelayedAsOf (int n, float asOfDays) {
     if (this.actualFinish[n] != 0) return false; // actually finished - never "delayed", whatever asOfDays is
 

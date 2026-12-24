@@ -56,7 +56,7 @@
 // emptied one, means the undo history needs to start fresh from exactly
 // that state.
 
-final int MAX_UNDO_MODEL3D = 16; // bounds memory growth - see this file's own header comment on STORAGE for why each entry no longer means "one more full scene-graph XML tree" the way this bound used to imply
+final int MAX_UNDO_MODEL3D = 16; // bounds memory growth - see this file's own header comment on STORAGE for what each entry actually holds
 
 // One class's own to_XML(XML) (or, for Terrain, the equivalent this
 // file always calls with copyTexturesAlongside=false - see

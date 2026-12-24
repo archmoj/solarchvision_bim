@@ -88,11 +88,10 @@ void deleteAll () {
   allLinks.makeEmpty(0);
   endScheduleChange();
 
-  // Resolves undoRedo.pde's own previously-open question for this path
-  // too (load_project()'s own comment covers the Open/Fetch side of the
-  // same question) - "New" means a genuinely fresh project, so the undo
-  // history should start fresh from exactly this emptied-out state, not
-  // keep referring to whatever was open before it.
+  // "New" means a genuinely fresh project, so the undo history should
+  // start fresh from exactly this emptied-out state, not keep referring
+  // to whatever was open before it (load_project()'s own comment covers
+  // the same question for the Open/Fetch side).
   seedScene3DHistory();
 
   // Same reasoning, Viewport3D's own side - see

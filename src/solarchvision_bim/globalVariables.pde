@@ -161,9 +161,8 @@ String current_ExtraParams = "";
 
 // Same ambient-global pattern as current_ExtraParams directly above, for
 // the NEXT new Face's own phaseRatio (Faces.create()/createBatch() -
-// faces.pde's own comment on why those two previously had "nothing yet
-// sets current_PhaseRatio" hardcoded to 1 instead of reading an ambient
-// value here, the same way current_Material already is). 1 (complete) is
+// faces.pde's own comment on why those two read an ambient value here,
+// the same way current_Material already does). 1 (complete) is
 // this field's own default/"nothing here" value - the exact same default
 // a brand-new Face with no particular source already gets - so every
 // existing call site that never touches this field keeps creating faces
