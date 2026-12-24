@@ -510,17 +510,15 @@ class Sky3D {
   }
 
   // Inverts the exact same (declination, hourAngle, latitude) ->
-  // (x,y,z) transform functions.pde's own SunPosition() (and the now-
-  // removed Starfield3D.positionOf(), same formula) uses, given one of
-  // this dome's own FIXED vertex directions (x,y,z - these never move;
-  // see computeTessellatedSubFaces()'s own vec3_unit call) and the
+  // (x,y,z) transform functions.pde's own SunPosition() uses, given one
+  // of this dome's own FIXED vertex directions (x,y,z - these never
+  // move; see computeTessellatedSubFaces()'s own vec3_unit call) and the
   // (effectively constant for a given project) station latitude:
   // returns the one (declination, hourAngle) pair that currently
   // projects onto that fixed direction. hourAngle here is the TRUE,
-  // current hour angle - the exact quantity the old Starfield3D's own
-  // hourAngleOffsetHours[i] + SHADE_HOUR_ANGLE used to compute - not
-  // yet corrected for the live clock (starsTextureLonLat() below does
-  // that). Derived by solving the forward formula's own
+  // current hour angle, not yet corrected for the live clock
+  // (starsTextureLonLat() below does that). Derived by solving the
+  // forward formula's own
   // [z;-y] = [[-sin(lat),cos(lat)];[cos(lat),sin(lat)]] * [a;b] for its
   // inverse (an orthogonal matrix - its transpose IS its inverse),
   // then back out declination = asin(a) and hourAngle from
@@ -651,9 +649,8 @@ class Sky3D {
 
   // The tessellated sky-dome geometry (positions only) depends solely on
   // skyFaces/skyVertices/displayTessellation - never on the camera or on
-  // sun/impact data. Previously it was rebuilt from scratch on every call
-  // (i.e. every single rendered frame, including every frame of a mouse
-  // drag or a held navigation key). Cache it per tessellation level instead.
+  // sun/impact data, so it is cached per tessellation level rather than
+  // rebuilt from scratch on every rendered frame.
   int cachedTessellationLevel = -1;
   float[][][][] cachedSubFacesByFace = null;
 

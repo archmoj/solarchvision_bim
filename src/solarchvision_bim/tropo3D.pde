@@ -369,15 +369,12 @@ class Tropo3D {
     // (an HTML error page saved under a ".png" name, a truncated
     // response, ...), which loadImage() can't decode into a real image
     // and instead quietly hands back its own tiny (often 1x1) failure
-    // placeholder. Looping np up to the full WIDTH*HEIGHT below against
-    // that placeholder's own much smaller pixels[] is exactly what threw
-    // ArrayIndexOutOfBoundsException here (confirmed against a real
-    // failure, not just in theory) - checking the actual decoded size
-    // first, instead of trusting the WIDTH/HEIGHT this function was
-    // asked to produce, is what import_objects_*'s own "parse what's
-    // actually there, not what was expected" convention already does
-    // for a malformed input file. Deleting the bad file (rather than
-    // leaving it on disk) matters too: download_images()'s own
+    // placeholder. So the actual decoded size must be checked first,
+    // instead of trusting the WIDTH/HEIGHT this function was asked to
+    // produce - the same "parse what's actually there, not what was
+    // expected" convention import_objects_*'s own handling of a
+    // malformed input file already uses. Deleting the bad file (rather
+    // than leaving it on disk) matters too: download_images()'s own
     // "if (!dir.isFile())" check above would otherwise treat this
     // corrupt file as "already downloaded" forever, silently skipping
     // every future retry.
@@ -515,29 +512,22 @@ class Tropo3D {
     int end_turn = (target_window == TypeWindow.OBJ3D) ? 3 : 1;
 
     // Tiles this tile's own boundary edges (BoundariesY/X[n_Map]) with
-    // whole lat_step x lon_step cells, rather than the old fixed global
-    // (90, 180) origin stepping across the WHOLE globe: a cell only gets
-    // drawn when it (and its 3 neighbors, via the s==1/2/3 corner
-    // adjustments in buildSubFace()) falls ENTIRELY inside the tile's own
-    // boundary (allUVsInRange() below), and the old fixed grid's own
-    // integer-degree lines had no relationship to where STATION's
-    // (generally fractional) lat/lon actually puts the boundary - so the
-    // amount clipped off was effectively arbitrary and different on each
-    // edge. That was always true, but stayed small relative to a wide
-    // boundary (TROPO_BOUNDARY_HALF_SPAN used to be 5, a 10 degree span) -
-    // shrink the span and the same absolute clipping becomes a large,
-    // visibly off-center fraction of what's left.
+    // whole lat_step x lon_step cells: a cell only gets drawn when it
+    // (and its 3 neighbors, via the s==1/2/3 corner adjustments in
+    // buildSubFace()) falls ENTIRELY inside the tile's own boundary
+    // (allUVsInRange() below), since STATION's (generally fractional)
+    // lat/lon rarely lands on an integer-degree line, so the amount
+    // clipped off at each edge is effectively arbitrary and different
+    // per edge.
     //
     // vSpan/hSpan won't generally be an exact multiple of lat_step/
     // lon_step (vSpan especially, narrowed by cos(latitude) - see
     // computeDownloadBoundaries()'s own comment - so it depends on the
     // station's own latitude, not just fixed constants), so some leftover
-    // (vSlack/hSlack) is often unavoidable. The key fix versus an earlier
-    // version of this loop (anchor flush against one edge, absorb all the
-    // leftover on the far edge alone) is splitting that leftover evenly
-    // between BOTH edges instead, so whatever sliver is lost is lost
-    // equally on each side rather than mostly on just one - see the
-    // vStart/hStart algebra below.
+    // (vSlack/hSlack) is often unavoidable. That leftover is split evenly
+    // between BOTH edges, so whatever sliver is lost is lost equally on
+    // each side rather than mostly on just one - see the vStart/hStart
+    // algebra below.
     float vSpan = this.BoundariesY[n_Map][1] - this.BoundariesY[n_Map][0];
     int vSteps = max(1, (int) (vSpan / this.lat_step));
     float vSlack = (vSpan - vSteps * this.lat_step) / 2.0;

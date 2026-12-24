@@ -51,11 +51,10 @@ class UI_keyboardMap {
 
   // Esc + F1-F12, grouped visually into 3 groups of 4 (F1-F4, F5-F8,
   // F9-F12) by a small gap after F4 and after F8 - see
-  // keyGapUnitsAfter(). Insert/Home/PageUp/Delete/End/PageDown used to
-  // sit on this same line; they now live in their own block directly
-  // above the arrow cluster instead (buildNavBlockLayout()), matching
-  // where a real keyboard puts them - so they appear here only once,
-  // never duplicated.
+  // keyGapUnitsAfter(). Insert/Home/PageUp/Delete/End/PageDown live in
+  // their own block directly above the arrow cluster instead
+  // (buildNavBlockLayout()), matching where a real keyboard puts them -
+  // so they appear only once, never duplicated.
   final String[][] F_ROW = {
     {"ESC","F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12"}
   };

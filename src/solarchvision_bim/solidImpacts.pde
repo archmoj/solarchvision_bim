@@ -238,9 +238,7 @@ class SolidImpacts {
       // (a, b, c) is a sample offset within the section's own local
       // plane - rotate it into world (a pure direction, no translation -
       // see arbitrarySection.pde) the same way every other local-to-
-      // world conversion in this collapsed model does, replacing the 3
-      // hand-rolled per-type rotations this used to pick between (which
-      // left a type-0/arbitrary section's own rotation unapplied here).
+      // world conversion in this collapsed model does.
       float[] Q = arbitrarySection_rotateLocalToWorld(a, b, c, this.rotX, this.rotY, this.rotZ);
       a = Q[0];
       b = Q[1];
@@ -449,9 +447,8 @@ class SolidImpacts {
   void calculate_Impact_CurrentSection () {
 
     {
-      // Type 0 used to mean "off"/nothing configured, which this guard
-      // existed to skip - it's now the arbitrary-orientation type instead
-      // (see arbitrarySection.pde), so every type, including 0, computes.
+      // Type 0 is the arbitrary-orientation type (see arbitrarySection.pde),
+      // so every type, including 0, computes.
 
       showWaitCursor();
 
@@ -718,8 +715,7 @@ class SolidImpacts {
 
                   // World point -> local (a, b) offset within the
                   // section's own plane (Euler inverse - see
-                  // arbitrarySection.pde), replacing the 3 hand-rolled
-                  // per-type inverses this used to pick between.
+                  // arbitrarySection.pde).
                   float[] local = arbitrarySection_pointWorldToLocal(x0, y0, z0, this.rotX, this.rotY, this.rotZ, this.X, this.Y, this.Z);
 
                   i[p] = this.ResX * ((local[0] - _maskCenterX) / _maskSizeX + 0.5);

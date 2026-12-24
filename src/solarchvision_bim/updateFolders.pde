@@ -6,10 +6,7 @@
 // _fileSelected_Open() and _fileSelected_New()) can call
 // update_project_folders() on its own, AFTER it has already set
 // Folder_Project to the just-opened/just-created project's own real
-// folder - update_project_folders() previously hardcoded this same
-// default assignment itself, silently overwriting whatever
-// update_project_info() had just set and making OPEN/NEW unable to
-// actually switch projects via this path at all.
+// folder, without update_project_folders() overwriting that assignment.
 void reset_project_folder_to_default () {
   Folder_Project = BaseFolder + "/projects/model-01";
 }
@@ -122,10 +119,7 @@ void loadCommandDescriptions () {
 // hint, the toolbar's resolveToolbarCommandName()) are already expected
 // to show nothing for the many names that were never meant to resolve
 // here (a composite label built from fragments such as ___divider___,
-// or resolveToolbarCommandName() returning null outright - the old
-// dynamically-numbered "3D-model N"/"Layout N" buttons used to be in
-// this category too, before both were converted to individual literal
-// putAction(...) calls with their own commands.json entries).
+// or resolveToolbarCommandName() returning null outright).
 //
 // Tries the name exactly as given first - commands.json's keys are
 // normally case-sensitive, matching scripts/extract_command_names.py's

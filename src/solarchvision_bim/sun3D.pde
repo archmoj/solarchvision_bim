@@ -98,13 +98,12 @@ class Sun3D {
     return PAINT.getColorStyle(palType, u);
   }
 
-  // Everything buildSubFace used to recompute from scratch on every one of
-  // its calls (1296 per draw() at the default lat_step=5/lon_step=10 - 36
-  // x 36 - and some of it 4x again per call, once per vertex) that doesn't
-  // actually depend on that call's own (Alpha, Beta): the station tilt,
-  // tA/tB from SunPosition(), and the tidal-locking (forward, up, right)
-  // frame. None of it changes within one draw() call, so it's computed
-  // once there instead and passed in.
+  // Holds everything buildSubFace needs that doesn't depend on that
+  // call's own (Alpha, Beta): the station tilt, tA/tB from SunPosition(),
+  // and the tidal-locking (forward, up, right) frame. None of it changes
+  // within one draw() call (1296 buildSubFace calls at the default
+  // lat_step=5/lon_step=10 - 36 x 36 - some of it 4x again per call, once
+  // per vertex), so it's computed once there instead and passed in.
   class SkyFrame {
     float ta;
     float tA, tB;
@@ -983,8 +982,7 @@ class Sun3D {
             }
             // Same value for every sample and every iteration of the "for i"
             // loop below (see rowCalendarDay's own declaration above) - the
-            // closest sample's (allNk[0]'s) own day stands in for the row,
-            // same as a single scenario's day used to.
+            // closest sample's (allNk[0]'s) own day stands in for the row.
             rowCalendarDay[row_J] = wrapDayIndex(sampleNowJ2[0] - STUDY_dayIncrement / 2);
 
             float valuesSUM_RAD = 0;
@@ -1012,11 +1010,10 @@ class Sun3D {
               // Weight-averages (RAD, EFF) across however many of this
               // hour's samples have BOTH sub-hour positions' four layers
               // defined AND pass the isMemberCounted filter (evaluated
-              // once per sample, at now_i1 only - same as a single
-              // scenario's own filter check used to be) - via
+              // once per sample, at now_i1 only) - via
               // scenarioSampleWeight() (averagedScenarioValues.pde), the
               // same nearest-weighted-most scheme every other call site
-              // uses - instead of a single scenario's own value.
+              // uses.
               int sunPathSampleCount = sampleNowK.length;
               float sumRAD = 0;
               float sumEFF = 0;

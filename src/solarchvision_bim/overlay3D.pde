@@ -715,13 +715,12 @@ class Overlay3D {
             }
           }
 
-          // The three pivot-axis lines - no longer a fixed small marker
-          // (a uniform 10%-of-extent triad), but each stretched the full
-          // way across the selection's own extent along its own axis
-          // (X from minX to maxX at the pivot's Y/Z, and so on), so they
-          // illustrate the actual axis/axes each Skew/Bend factor (XY,
-          // XZ, YZ) or Twist factor (X, Y, Z) reads. Sampled at the same
-          // SEGMENTS count as the bounding box above and run through
+          // The three pivot-axis lines each stretch the full way across
+          // the selection's own extent along its own axis (X from minX
+          // to maxX at the pivot's Y/Z, and so on), so they illustrate
+          // the actual axis/axes each Skew/Bend factor (XY, XZ, YZ) or
+          // Twist factor (X, Y, Z) reads. Sampled at the same SEGMENTS
+          // count as the bounding box above and run through
           // the same previewModifierDeformation() call, so each axis
           // line also doubles as a live preview of how that axis itself
           // deforms - degenerate (zero-length) axes are skipped rather
@@ -877,20 +876,13 @@ class Overlay3D {
               // allModel2Ds.Faces[f][j], allSolids.Faces[f][j], see
               // computeFaceTessellation() and the blocks around this one)
               // goes through that same indirection before indexing its
-              // own vertex/point array. This one used to skip it and
-              // index allPoints directly by the 0..length-1 loop counter
-              // instead - drawing a GROUP's polyline edges by connecting
-              // whichever points happen to sit at allPoints' own indices
+              // own vertex/point array, and this one must too: indexing
+              // allPoints directly by the 0..length-1 loop counter would
+              // draw a GROUP's polyline edges by connecting whichever
+              // points happen to sit at allPoints' own indices
               // 0..(this polyline's node count - 1), wherever those
               // actually are in the model, rather than this polyline's
-              // real points. Since that shape has nothing to do with the
-              // polyline's own (typically small, local) geometry, it can
-              // span arbitrarily far across the model - exactly the
-              // "lines go outside the WIN3D viewport area" symptom,
-              // since drawClosedShape()'s window-clip only ever shrinks
-              // a shape's visible portion down to the window, it can't
-              // make an otherwise-correct shape draw outside it; the
-              // shape itself has to be wrong first, as it was here.
+              // real points.
               for (int j = 0; j < allPolylines.nodes[f].length; j++) {
 
                 int vNo = allPolylines.nodes[f][j];

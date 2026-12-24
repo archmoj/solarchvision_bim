@@ -481,10 +481,10 @@ class ValueModifier {
   // double, not float, like every other Spinner-backed field here - see
   // xmlHelpers.pde's XML_setLatLon header comment for why these two
   // alone need that, and uiRollout.pde's SpinnerDouble for the GUI-
-  // spinner half of the fix this relies on (s3/s4 merge into one
-  // roundStep there - see SpinnerDouble's own comment on why a separate
-  // display-only round step is no longer needed once nothing narrows v
-  // to float on an unchanged frame).
+  // spinner half this relies on (s3/s4 merge into one roundStep there -
+  // see SpinnerDouble's own comment on why no separate display-only
+  // round step is needed once nothing narrows v to float on an
+  // unchanged frame).
   double locationLatitude (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 0; // updateWIN3D
@@ -2916,9 +2916,8 @@ class ValueModifier {
   // The 15 functions below are the per-shape counterparts of
   // creatorSuperellipsoidPowerX/Y/Z above: each one exposes one of
   // Box/Octahedron/Sphere/Cylinder/Cushion's own persistent power fields
-  // (user3D.pde) as an editable spinner/script-command, instead of the
-  // single shared creatorSuperellipsoidPowerX/Y/Z triple those 5 shapes
-  // used to stamp a literal into on every click.
+  // (user3D.pde) as an editable spinner/script-command, rather than all
+  // 5 shapes sharing the single creatorSuperellipsoidPowerX/Y/Z triple.
   float creatorBoxPowerX (int created) {
     int u1 = 0; // updateSTUDY
     int u2 = 0; // updateWIN3D
