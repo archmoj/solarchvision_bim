@@ -245,15 +245,12 @@ boolean studyHover_wasShownLastFrame = false;
 // Called exactly once per pass, by drawAllHovers() (hover.pde), before
 // any of this pass's hover points are drawn.
 //
-// This used to be folded into place_STUDY_hover() itself, gated behind
-// "only clear when zIndex == 0" - which happened to work but tied the
-// STUDY panel's own clearing to an unrelated detail: how many other
-// points are being hovered this pass and in what order. A point that
-// lands on WIN3D rather than over STUDY has nothing to do with whether
-// STUDY's own last hover box needs erasing, so a point like that
-// landing first shouldn't be able to affect it either way; pulling the
-// clear out into its own function, called once up front regardless of
-// where any point lands, removes that coupling entirely.
+// Kept as its own function, called once up front regardless of where any
+// point lands, rather than folded into place_STUDY_hover() and gated on
+// some detail of that pass (how many other points are being hovered and
+// in what order): a point that lands on WIN3D rather than over STUDY has
+// nothing to do with whether STUDY's own last hover box needs erasing,
+// so a point like that landing first can't affect it either way.
 void clearStudyHover () {
   if (isInProgress()) return;
 

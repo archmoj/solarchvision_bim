@@ -153,24 +153,13 @@ class Moon3D {
                                                   // for - see
                                                   // ensureTextureBrightened().
 
-  // brightenTexture()'s own "right after loading" bake used to run
-  // straight out of load_images(), called from setup() before ANY
-  // command/script line (including a project's own saved Hour/Day/Year)
-  // has had a chance to run. Its mixWithSkyColor branch reads
-  // halfSkyColor() -> Sky3D.currentFlatColor() -> Sky3D.skyIsBlack(),
-  // which is itself a live function of STATION/SHADE_DATE_ANGLE/
-  // SHADE_HOUR_ANGLE AND (since "moon space black sky") the camera's own
-  // current position - at setup() time those could easily be wrong for
-  // what the scene actually ends up being shown at, so a bake taken
-  // right then could permanently lock in the wrong sky-color
-  // contribution: if it happened to fire while Sky3D.skyIsBlack() read
-  // true only transiently (e.g. the camera's starting position before a
-  // project's own saved view settles in), the texture's own sky-tint
-  // contribution got stuck at "black" for the rest of the session even
-  // once the camera and sky were correctly back in daylight.
-  // Fixed by only baking inside build_win3DCache() (so SHADE_HOUR_ANGLE/
-  // SHADE_DATE_ANGLE/camera are always this frame's real, settled values)
-  // AND by making the guard track Sky3D.skyIsBlack() itself, not just
+  // brightenTexture()'s own mixWithSkyColor branch reads halfSkyColor()
+  // -> Sky3D.currentFlatColor() -> Sky3D.skyIsBlack(), which is itself a
+  // live function of STATION/SHADE_DATE_ANGLE/SHADE_HOUR_ANGLE AND (since
+  // "moon space black sky") the camera's own current position, so the
+  // bake only happens inside build_win3DCache() (where SHADE_HOUR_ANGLE/
+  // SHADE_DATE_ANGLE/camera are always this frame's real, settled
+  // values), and the guard tracks Sky3D.skyIsBlack() itself rather than
   // "has this run once ever" - so a later flip (sky going from black to
   // lit or back) re-bakes to match, exactly the same cadence
   // win3DCache_isValid() already uses.
@@ -313,13 +302,13 @@ class Moon3D {
     return new float[]{rightX, rightY, rightZ, upX, upY, upZ};
   }
 
-  // Everything buildSubFace used to recompute from scratch on every one of
-  // its calls (1296 per draw() at the default lat_step=5/lon_step=10 - 36
-  // x 36 - and some of it 4x again per call, once per vertex) that doesn't
-  // actually depend on that call's own (Alpha, Beta): the station tilt,
-  // tA/tB from MoonPosition(), and the tidal-locking (forward, up, right)
-  // frame. None of it changes within one draw() call, so it's computed
-  // once there instead and passed in - same refactor as sun3D.pde.
+  // Holds everything buildSubFace needs that doesn't depend on that
+  // call's own (Alpha, Beta): the station tilt, tA/tB from MoonPosition(),
+  // and the tidal-locking (forward, up, right) frame. None of it changes
+  // within one draw() call (1296 buildSubFace calls at the default
+  // lat_step=5/lon_step=10 - 36 x 36 - some of it 4x again per call, once
+  // per vertex), so it's computed once there instead and passed in - same
+  // approach as sun3D.pde.
   class SkyFrame {
     float ta;
     float tA, tB;

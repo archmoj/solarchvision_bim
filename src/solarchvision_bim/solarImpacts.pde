@@ -7,10 +7,7 @@ class SolarImpacts {
   // CurrentPreBaked()'s own parallel work below, read from draw()/
   // keyPressed()/keyReleased() (via isInProgress(), global_
   // functions.pde) on whatever thread runs those, not necessarily the one
-  // that called calculate_Impact_CurrentPreBaked(). Added proactively,
-  // not after the fact this time - see shadeViewport3D.pde's own isShading
-  // Viewport for what tracking this down the hard way, after the fact,
-  // actually looked like.
+  // that called calculate_Impact_CurrentPreBaked().
   volatile boolean isCalculatingImpact = false;
 
   boolean rebuild_Image_array = true;
@@ -18,13 +15,12 @@ class SolarImpacts {
   PImage[][] Image;
 
   // Raw A/R/G/B data calculate_Impact_CurrentPreBaked() builds Image[][]
-  // from, retained (not just computed-and-discarded, the way it used to
-  // be, as purely local variables) so the WIN3D hover tooltip
+  // from, retained so the WIN3D hover tooltip
   // (solarImpactOverlayHover.pde, via win3DOverlay_rawValuesAt() below)
   // can show the actual underlying data instead of the rendered PImage's
   // RGBA - which has already been through a color palette, the Model2Ds
   // billboard override, and the "else gray" fallback for an untouched
-  // pixel, and is no longer the real data (and, for Image[][]'s RGB-
+  // pixel, and isn't the real data (and, for Image[][]'s RGB-
   // format PImages specifically, doesn't even carry a meaningful alpha to
   // gate on - every pixel reads back fully opaque regardless of whether
   // there's real data there).
@@ -518,13 +514,12 @@ class SolarImpacts {
     }
 
     {
-      // Type 0 used to mean "off"/nothing configured, which this guard
-      // existed to skip - it's now the arbitrary-orientation type instead
-      // (see arbitrarySection.pde), so every type, including 0, computes.
-      // preBakeViewport3D.pde's own "allSolarImpacts.sectionType = 1" line
-      // (forcing this guard open for the viewport-preview path, which
-      // doesn't use section geometry/type at all) is now unnecessary but
-      // harmless, and is left as-is.
+      // Type 0 is the arbitrary-orientation type (see arbitrarySection.pde),
+      // so every type, including 0, computes. preBakeViewport3D.pde's own
+      // "allSolarImpacts.sectionType = 1" line (forcing this guard open
+      // for the viewport-preview path, which doesn't use section
+      // geometry/type at all) is unnecessary but harmless, and is left
+      // as-is.
 
       this.isCalculatingImpact = true;
 
@@ -860,10 +855,9 @@ class SolarImpacts {
                       // each be null: a bake for this exact camera/day/
                       // hour (direct) or this camera (diffuse) that was
                       // never run, or that existed when this project was
-                      // saved but isn't there anymore (moved/copied
-                      // project missing its shadings folder, as seen when
-                      // opening a project saved elsewhere - see this
-                      // function's own history). The accumulation loop
+                      // saved but isn't there anymore (a moved/copied
+                      // project missing its shadings folder). The
+                      // accumulation loop
                       // below unconditionally calls .get() on both, so
                       // dispatching it against a null image would throw a
                       // NullPointerException from inside a worker thread
