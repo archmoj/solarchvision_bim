@@ -669,6 +669,49 @@ def enforce_minimum_notated_duration(quantized_notes, min_ticks=MIN_NOTATED_DURA
     return result
 
 
+# --- Optional chord-simplification pass (user-requested: a bass/chord
+# voicing that doubles the root at the octave, or adds a bare 5th above
+# it, reads as clutter in the engraved score for a recording where only
+# the ROOT of each chord is wanted, not every doubling the performer's
+# hand happened to also strike). This is deliberately a flat, global
+# rule applied to the WHOLE simultaneous stack across both hands at
+# once - run BEFORE separate_hands() below, while every note sharing one
+# start_tick is still one combined cluster - rather than re-run
+# independently per hand after the split. The root is the single
+# lowest-sounding note in that cluster, wherever it falls (left hand or
+# right), and any other note anywhere above it that is a 5th or octave
+# away (checked mod 12, so a 12th or two octaves up counts too) gets
+# dropped, regardless of what else is in the chord (a full triad loses
+# its 5th and keeps its 3rd, for instance). This is a real, audible
+# simplification - it removes notes the performer actually played, not
+# an artifact cleanup - so it is opt-in via --drop-fifths-octaves rather
+# than the default.
+def drop_fifths_and_octaves(quantized_notes):
+    """For every simultaneous cluster (notes sharing one start_tick
+    across BOTH hands), keeps the lowest note (the root) unconditionally,
+    and drops every other note in that cluster whose distance from the
+    root, reduced mod 12, is 0 (an octave, at any register) or 7 (a
+    fifth, at any register). Notes that are neither are kept untouched."""
+    by_tick = {}
+    for note in quantized_notes:
+        by_tick.setdefault(note["start_tick"], []).append(note)
+
+    result = []
+    for members in by_tick.values():
+        root = min(m["midi_note"] for m in members)
+        for m in members:
+            if m["midi_note"] == root:
+                result.append(m)
+                continue
+            interval = (m["midi_note"] - root) % 12
+            if interval in (0, 7):
+                continue  # drop: octave or fifth above the root
+            result.append(m)
+
+    result.sort(key=lambda n: (n["start_tick"], n["midi_note"]))
+    return result
+
+
 # --- Hand/voice separation (added after feedback that a single-staff
 # score, however simplified rhythmically, still reads as "no form"
 # because mscore3's own MIDI import voice-splitting is based purely on
@@ -806,6 +849,13 @@ def main():
              "Everything shorter is merged/rounded up onto this grid - see "
              "NOTATED_DURATION_TICKS_BY_NAME's own comment above for the tradeoff.",
     )
+    parser.add_argument(
+        "--drop-fifths-octaves", action="store_true",
+        help="Simplify every simultaneous chord (across both hands) to its root: drop any "
+             "other note in the stack that is a 5th or octave, at any register, above the "
+             "lowest-sounding note at that instant. Off by default - see "
+             "drop_fifths_and_octaves()'s own comment above for why this is opt-in.",
+    )
     args = parser.parse_args()
     min_notated_duration_ticks = NOTATED_DURATION_TICKS_BY_NAME[args.min_note_duration]
 
@@ -860,6 +910,11 @@ def main():
         quantized = enforce_minimum_notated_duration(quantized, min_ticks=min_notated_duration_ticks)
         finer_note_names = {"quarter": "16th/32nd/64th/eighth", "eighth": "16th/32nd/64th"}[args.min_note_duration]
         print(f"merged onto a {args.min_note_duration}-note-or-coarser grid: {before_min_duration} -> {len(quantized)} notes (no {finer_note_names} will be notated)", flush=True)
+
+        if args.drop_fifths_octaves:
+            before_simplify = len(quantized)
+            quantized = drop_fifths_and_octaves(quantized)
+            print(f"dropped 5ths/octaves above each chord's root: {before_simplify} -> {len(quantized)} notes", flush=True)
 
         left_hand, right_hand = separate_hands(quantized)
         print(f"split into 2 hands/staves: {len(left_hand)} left-hand notes, {len(right_hand)} right-hand notes", flush=True)
