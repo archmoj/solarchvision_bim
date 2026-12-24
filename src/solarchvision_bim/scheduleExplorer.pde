@@ -59,7 +59,7 @@ String scheduleExplorerWbsLabel (int wbsIndex) {
 
 // "<name> (<completion>%)" - the one field worth showing at a glance in
 // the tree itself (everything else - status, dates - belongs in the
-// Selected Activity detail panel, Phase B); 0% is still shown rather
+// Selected Activity detail panel); 0% is still shown rather
 // than omitted, since "no progress yet" is itself useful at-a-glance
 // information, not a default to hide.
 String scheduleExplorerActivityLabel (int activityIndex) {

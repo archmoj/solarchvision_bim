@@ -50,25 +50,21 @@ void update_climateTypicalYear () {
 // .pde), itself only called right after a command-line SETLAT/SETLON/
 // SETLATLON/SETLONLAT move, and only once that move's own distance
 // exceeds climateTypicalYearPicker's own "nearby" threshold (mouseClicked
-// .pde). An earlier version of this fix (ebaeecd4aa92, reverted in
-// a9ddae2c93cd) called this unconditionally on every load instead - which
-// also fires at ordinary startup, on the "Load Climate Typical Year"
-// action, after a completed download, and on an explicit TMYEPW marker
-// click, none of which represent an actual relocation, and each of which
-// already has the right filename set some other way. Calling this on
-// every one of those silently overwrote even those already-correct
-// filenames with whatever TMYEPW.csv row the real-world download-
-// coordinates list happens to consider nearest - which, for the
-// hardcoded Toronto/Vancouver/Montreal startup defaults specifically,
-// is a DIFFERENT, same-city-different-source row (TMYEPW.csv carries
-// several near-duplicate Custom/NRC2022v1/SRC-TMYx entries per city, at
-// slightly different coordinates, none matching the handful of CWEC
-// files actually bundled under input/climate/TMYEPW/) - so every image-
-// regression test that depends on this data silently started loading
-// blank/undefined climate data ("FILE NOT FOUND" above) instead. Gating
-// this on an actual, large-enough move means a small command-line nudge
-// leaves the already-loaded station alone, while a real relocation still
-// re-derives and reloads, same as intended.
+// .pde). Calling this unconditionally on every load instead would also
+// fire at ordinary startup, on the "Load Climate Typical Year" action,
+// after a completed download, and on an explicit TMYEPW marker click,
+// none of which represent an actual relocation, and each of which
+// already has the right filename set some other way - overwriting even
+// those already-correct filenames with whatever TMYEPW.csv row the
+// real-world download-coordinates list happens to consider nearest,
+// which, for the hardcoded Toronto/Vancouver/Montreal startup defaults
+// specifically, is a DIFFERENT, same-city-different-source row
+// (TMYEPW.csv carries several near-duplicate Custom/NRC2022v1/SRC-TMYx
+// entries per city, at slightly different coordinates, none matching the
+// handful of CWEC files actually bundled under
+// input/climate/TMYEPW/). Gating this on an actual, large-enough move
+// means a small command-line nudge leaves the already-loaded station
+// alone, while a real relocation still re-derives and reloads.
 //
 // Guarded against climateTypicalYearCoordinates still being null/empty -
 // loadClimateTypicalYearCoordinates() (inputClimateTypicalYearCoordinates

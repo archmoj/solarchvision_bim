@@ -592,14 +592,14 @@ class Sky3D {
 
   // SEAM FIX, done relative to a FIXED reference (this face's own raw
   // longitudes, no per-face offset) rather than each quad's own first
-  // vertex: an earlier version unwrapped relative to subFace[0]'s own
-  // longitude (the same Earth3D.unwrapLon() trick earth3D.pde's own
-  // texture mapping uses for the antimeridian), but that reference is
-  // arbitrary and differs quad to quad, so neighboring quads along
-  // almost any base-icosahedron-face boundary could independently
-  // decide to wrap a SHARED vertex's longitude by a different multiple
-  // of 360 - visible as thin seam lines along many base-face edges,
-  // not just the texture's own true +-180 seam. Checking each quad's
+  // vertex: unwrapping relative to each quad's own first vertex (the
+  // same Earth3D.unwrapLon() trick earth3D.pde's own texture mapping
+  // uses for the antimeridian) would use a reference that is arbitrary
+  // and differs quad to quad, so neighboring quads along almost any
+  // base-icosahedron-face boundary could independently decide to wrap a
+  // SHARED vertex's longitude by a different multiple of 360 - visible as
+  // thin seam lines along many base-face edges, not just the texture's
+  // own true +-180 seam. Checking each quad's
   // own four RAW longitudes for a >180 spread (the standard fix for a
   // quad straddling an atan2 branch cut) and shifting only the
   // negative corners by +360 is deterministic from the raw longitude

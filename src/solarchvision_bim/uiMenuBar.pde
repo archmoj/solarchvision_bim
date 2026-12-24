@@ -55,11 +55,8 @@ class UI_menuBar {
     if (summary != null && !summary.equals("")) {
       // Re-drawn unconditionally every time this row is the selected one
       // on a drawChildMenu() pass - deliberately NOT skipped just because
-      // label is unchanged from the previous call (an earlier version of
-      // this method cached that to avoid redundant redraws, and ended up
-      // with the hint disappearing again within a frame or two of first
-      // showing it). The reason: drawChildMenu() (below) starts every
-      // single redraw with image(pre_screen, 0, pixel_A), restoring the
+      // label is unchanged from the previous call: drawChildMenu() (below)
+      // starts every single redraw with image(pre_screen, 0, pixel_A), restoring the
       // ENTIRE region below the menu bar - menu, viewport, AND the
       // console bar alike, since pre_screen was captured as get(0,
       // pixel_A, width, height - pixel_A) - back to how it looked the
@@ -210,8 +207,8 @@ class UI_menuBar {
   // time too).
   //
   // Doing this once, up front, rather than skipping dividers over and
-  // over while drawing or navigating (as an earlier version of this
-  // code did), means every child row index in Items from here on refers
+  // over while drawing or navigating, means every child row index in
+  // Items from here on refers
   // to one real, selectable item - consistently, across every parent -
   // so moveSelection()'s Left/Right (which carries the same child index
   // over to a different parent) lands on the same visual row position

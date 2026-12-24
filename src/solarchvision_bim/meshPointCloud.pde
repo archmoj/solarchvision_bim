@@ -37,8 +37,7 @@
 // triangles, removing them and finding the hole's own boundary edges
 // are each a single O(T)/O(E) pass (a HashMap keyed by each edge's own
 // canonical (min, max) vertex-index pair, and an Iterator.remove()
-// single pass), cheaper than earlier versions of this file which did
-// both in asymptotically worse ways without changing the result
+// single pass) rather than an asymptotically worse approach
 // (ArrayList.removeAll()'s own O(T x badTriangles.size()) cost, an
 // edge-by-edge O(E^2) pairwise boundary search). meshSpatialSortOrder()
 // below softens the remaining O(n^2)-ish cost further without fixing

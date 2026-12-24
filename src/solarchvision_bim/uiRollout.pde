@@ -1908,15 +1908,14 @@ class UI_rollout {
   // plain `(float) v` in, float Spinner(...) call, double-widen-back-
   // out round trip would silently re-truncate those globals to float
   // precision on every such idle frame, permanently erasing whatever
-  // extra precision SETLATLON/double STATION storage just preserved -
-  // this is exactly the bug the diagnostic round-trip test caught.
+  // extra precision SETLATLON/double STATION storage preserves.
   //
-  // The fix: only ever let a float-precision value escape this function
-  // on a frame that actually changed something through the float-based
-  // widget (a text-edit commit, a drag, a +/- button, or a bar click);
-  // every other frame - the overwhelming majority - returns the
-  // caller's own `v` completely untouched, so the per-frame reassignment
-  // above is a true no-op rather than a creeping precision leak.
+  // So this only ever lets a float-precision value escape on a frame
+  // that actually changed something through the float-based widget (a
+  // text-edit commit, a drag, a +/- button, or a bar click); every other
+  // frame - the overwhelming majority - returns the caller's own `v`
+  // completely untouched, so the per-frame reassignment above is a true
+  // no-op rather than a creeping precision leak.
   //
   // - A text-edit commit is intercepted BEFORE calling _Spinner (which
   //   would otherwise Float.parseFloat() the typed text itself): the
@@ -2434,17 +2433,9 @@ class UI_rollout {
   // _SpinnerText()'s own fixed line height and the pixel width its value
   // text wraps within - factored out so dispatchEditKey()'s Up/Down
   // handling (below) can re-wrap this.editText itself, from scratch,
-  // every time it needs to know which line the cursor is on. An earlier
-  // version instead cached _SpinnerText()'s own wrap for dispatchEditKey
-  // to reuse, but that cache was only refreshed when a row actually drew
-  // itself in edit mode - stale for the rest of the very frame a click
-  // first put a (possibly much shorter) row into edit mode, since the
-  // click is handled further down in the same _SpinnerText() call than
-  // where the wrap/cache used to be computed. An Up/Down press in that
-  // window reused a previous row's offsets against the new row's text
-  // and could send editCursor miles outside it. Recomputing fresh here
-  // is a little more work per keypress, but it can never disagree with
-  // the text it's actually moving a cursor through.
+  // every time it needs to know which line the cursor is on. Recomputing
+  // fresh here is a little more work per keypress, but it can never
+  // disagree with the text it's actually moving a cursor through.
   float spinnerTextLineHeight () {
     return 13 * UI_rollout.view_S;
   }
@@ -3941,11 +3932,9 @@ class UI_rollout {
   // Registers "Reassign <Field>" command-line equivalents of every field
   // drawPropertiesModifySelectedTab() exposes, so each one is reachable
   // from the command bar (e.g. "Reassign Weight 5") the same way a
-  // global setting is through registerSpinnerActions() (above) - closing
-  // the gap README.md used to call out ("Properties -> Modify Selected
-  // ... is one of two exceptions to every setting being reachable as a
-  // named command"). Called once, from build_allActions() (actions.pde),
-  // same timing as registerSpinnerActions().
+  // global setting is through registerSpinnerActions() (above). Called
+  // once, from build_allActions() (actions.pde), same timing as
+  // registerSpinnerActions().
   //
   // "Reassign" rather than the field's own bare name (the way
   // registerSpinnerActions()'s global settings are named, e.g. "Hour"):
@@ -3996,20 +3985,13 @@ class UI_rollout {
   // dialed in afterwards (or before the next click of the same item)
   // without a detour through Geometry > Entourage (where most of these
   // same fields also live, for the ones that have a natural home
-  // there) and back. There used to be a two-stage "select a menu item,
-  // stage its fields here, press a confirm button to actually arm it"
-  // mechanism; it added a click for the ~44 menu items where the
-  // button did nothing the direct click wouldn't already have done,
-  // and the one real problem it was covering for -
-  // Box/Octahedron/Sphere/Cylinder/Cushion clobbering each other's
-  // superellipsoid powers on every click - is now fixed at its actual
-  // source (each of those 5 has its own persistent
-  // creatorXxxPowerX/Y/Z fields, user3D.pde, rather than all 5 sharing
-  // one mutable triple), so nothing is left for staging to buy; and a
-  // persistent "show every field for every operation at once" panel
-  // (an earlier version of this comment/tab) turned out to be too much
-  // all at once, hence dispatching on just the last-selected key below
-  // instead.
+  // there) and back. Each of Box/Octahedron/Sphere/Cylinder/Cushion has
+  // its own persistent creatorXxxPowerX/Y/Z fields (user3D.pde), rather
+  // than all 5 sharing one mutable triple, so a click to one doesn't
+  // clobber another's own superellipsoid powers. Dispatching on just the
+  // last-selected key below, rather than showing every field for every
+  // operation at once, keeps this to one operation's worth of fields at
+  // a time.
   //
   // lastSelectedOperationActionKey (set by noteOperationSelected(),
   // called from UI_menuBar.runSelectedItem() right alongside running
@@ -4167,15 +4149,11 @@ class UI_rollout {
     // Box/Octahedron/Sphere/Cylinder/Cushion - the 5 CREATE.SuperOBJ
     // presets (boxLikeCommandArgs()'s shared 6-field prefix, same as
     // above, plus the superellipsoid powers that actually distinguish
-    // one preset from another). Each of the 5 now owns its own
-    // persistent creatorXxxPowerX/Y/Z fields (user3D.pde) rather than
-    // all 5 sharing one mutable triple that used to get stamped with a
-    // fixed literal - and re-stamped right back over any edit - every
-    // time its own menu item ran (UI_setTo_Create_Box()/Octahedron()/
-    // Sphere()/Cylinder()/Cushion(), uiSetTo.pde), so editing one of
-    // the 5 below is exactly as durable as editing any other creator
-    // default on this tab, and switching between shapes never loses
-    // either one's own edit.
+    // one preset from another). Each of the 5 owns its own persistent
+    // creatorXxxPowerX/Y/Z fields (user3D.pde), so editing one of the 5
+    // below is exactly as durable as editing any other creator default
+    // on this tab, and switching between shapes never loses either
+    // one's own edit.
     } else if (key.equals("box")) {
       this.drawCreatorCommonFields();
       this.drawCreatorSizeFields();
@@ -4248,9 +4226,7 @@ class UI_rollout {
     // comment there still names). ParametricTypeIndex itself is NOT
     // shown here - each menu item's own UI_setTo_Create_Parametric(n)
     // call always stamps its own fixed n at arm time regardless of
-    // what this tab shows (same reasoning as Octahedron/Sphere/
-    // Cylinder/Cushion above used to need, back when they shared one
-    // triple), so showing it would be misleading. "Torus" alone also
+    // what this tab shows, so showing it would be misleading. "Torus" alone also
     // gets TorusOuterRadius/TorusInnerRadius: add_ParametricSurface()'s
     // own comment states plainly that these only mean anything to n==7
     // (Torus) - every other n ignores them outright - so offering them
@@ -4313,11 +4289,10 @@ class UI_rollout {
 
     // These 8 F(x,y) items also get their own extra field(s), same
     // "Torus alone also gets TorusRatio" idea just above - each one is
-    // read by exactly this one item's own add_ParametricSurface branch
-    // (Hyperboloid of Revolution/Catenoid and Tractricoid/Dini's Surface
-    // used to share one constant apiece; each pair now has its own
-    // independent field, so showing one never silently edits the
-    // other's default too).
+    // read by exactly this one item's own add_ParametricSurface branch,
+    // and Hyperboloid of Revolution/Catenoid and Tractricoid/Dini's
+    // Surface each have their own independent field per pair, so showing
+    // one never silently edits the other's default too.
     } else if (key.equals("paraboloid dome")) {
       this.drawParametricStepsFields();
       this.drawCreatorSizeFields();
@@ -4762,15 +4737,14 @@ class UI_rollout {
   // system - scheduleLinking.pde's own header comment on why linking an
   // Activity to a scene entity goes through extraParams instead, not
   // through adding Activities to EXTRAPARAMS_CATEGORIES). -1 means
-  // nothing is currently chosen. Phase B's own field-editing panel reads
-  // currentActivityIndex; nothing writes to either Activity/WbsNodes
-  // fields yet in this Phase A.
+  // nothing is currently chosen. The field-editing panel
+  // (CHILD_SCHEDULE_SELECTED_ACTIVITY) reads currentActivityIndex.
   java.util.HashSet<String> scheduleExplorerExpandedKeys = new java.util.HashSet<String>();
   int currentActivityIndex = -1;
   int currentWbsNodeIndex = -1;
   // Which of the two a tree click/creation most recently set - "wbs",
   // "activity", or "" (neither yet) - so drawScheduleActivitiesTab()'s
-  // own detail panel (Phase C) knows which one to show below the tree:
+  // own detail panel knows which one to show below the tree:
   // currentActivityIndex/currentWbsNodeIndex are two independent
   // pointers (a WBS and an Activity can each have their own "last
   // chosen" value at once), so neither alone says which was chosen most
@@ -5165,8 +5139,8 @@ class UI_rollout {
     return rowClicked;
   }
 
-  // CHILD_SCHEDULE_ACTIVITIES - the WBS/Activities tree (Phase A of the
-  // Activities-picker plan - scheduleExplorer.pde's own header comment).
+  // CHILD_SCHEDULE_ACTIVITIES - the WBS/Activities tree
+  // (scheduleExplorer.pde's own header comment).
   // buildScheduleExplorerRows() does all the actual data work; this just
   // walks its result and draws/clicks each row, reusing
   // drawSceneExplorerRow() unchanged (that widget has no Scene3D-
@@ -5179,13 +5153,13 @@ class UI_rollout {
   // own Cameras/Sections header rows already have, just with
   // targets.size()==0 there instead of a dedicated "bucket" kind).
   //
-  // Phase C: "New Root WBS"/"New Child WBS"/"New Activity" creation
-  // buttons above the tree, and - below it - an editable detail panel
-  // for whichever of a WBS node or an Activity was most recently chosen
+  // "New Root WBS"/"New Child WBS"/"New Activity" creation buttons above
+  // the tree, and - below it - an editable detail panel for whichever of
+  // a WBS node or an Activity was most recently chosen
   // (currentScheduleSelectionKind). Activity tombstone-delete and the
-  // separate, explicit Purge action live in drawScheduleSelectedActivityTab()/
-  // a later increment instead (not this tree tab) - see those methods'
-  // own header comments.
+  // separate, explicit Purge action live in
+  // drawScheduleSelectedActivityTab() instead (not this tree tab) - see
+  // its own header comment.
   void drawScheduleActivitiesTab () {
     float panelX0 = this.cX + 10 * this.view_S; // left margin for this tab's own full-width rows (buttons, headers, separator lines) - NOT X_control, which is the right edge of a label+Spinner-box's own 300px-wide column (this.Spinner()/this._SpinnerText() calls below keep using X_control directly - see drawScheduleGanttTab()'s own comment on this same X_control vs left-margin distinction).
 
@@ -5400,9 +5374,9 @@ class UI_rollout {
         && this.currentActivityIndex >= 0 && this.currentActivityIndex < allActivities.num
         && !allActivities.isDeleted(this.currentActivityIndex)) {
       // A minimal, read-only look at the current Activity here - full
-      // editing lives in CHILD_SCHEDULE_SELECTED_ACTIVITY (Phase B),
-      // this is just enough to confirm a click landed on the right row
-      // without switching tabs.
+      // editing lives in CHILD_SCHEDULE_SELECTED_ACTIVITY, this is just
+      // enough to confirm a click landed on the right row without
+      // switching tabs.
       fill(0);
       textAlign(LEFT, CENTER);
       textSize(12 * this.view_S);
@@ -6798,16 +6772,12 @@ class UI_rollout {
     // area. Anchored on this.cX (the panel's own LEFT edge) with the
     // same "this.cX + 10*view_S" left margin drawSceneExplorer's own
     // full-width rows (drawSceneExplorerRow()) and modifySelectedMessage()
-    // already use for a row that spans the whole panel - NOT X_control,
-    // which this tab's first version wrongly used here: X_control is
-    // this panel's own SPINNER-COLUMN anchor (cX + 307.5*view_S, see
-    // this file's own top-of-draw() comment), positioned close to the
-    // panel's own RIGHT edge for a "label left of X_control, small
-    // control box starting at X_control" row - exactly backwards from
-    // what a wide, left-to-right Gantt row needs. Caught by this tab's
-    // own first image-regression test (command/test/schedule_gantt.svs):
-    // every row's label rendered almost entirely off the right edge of
-    // the screen, 25px of panel left before running out of room.
+    // already use for a row that spans the whole panel - NOT X_control:
+    // X_control is this panel's own SPINNER-COLUMN anchor
+    // (cX + 307.5*view_S, see this file's own top-of-draw() comment),
+    // positioned close to the panel's own RIGHT edge for a "label left of
+    // X_control, small control box starting at X_control" row - exactly
+    // backwards from what a wide, left-to-right Gantt row needs.
     float panelX0 = this.cX + 10 * this.view_S;
     float panelW = this.dX - 20 * this.view_S;
     float labelW = 150 * this.view_S;
@@ -7270,11 +7240,10 @@ class UI_rollout {
 
     // Leaves a small gap below every button this draws - whatever comes
     // next (another stacked button, e.g. "New Root WBS"/"New Child WBS"/
-    // "New Activity", which used to sit flush against each other with
-    // their own borders touching; or a label/Spinner right after a
-    // single standalone button) otherwise starts right at this button's
-    // own bottom edge, since Y_control only advances by this button's
-    // own height (h) above and nothing else.
+    // "New Activity"; or a label/Spinner right after a single standalone
+    // button) otherwise starts right at this button's own bottom edge,
+    // since Y_control only advances by this button's own height (h)
+    // above and nothing else.
     Y_control += 4 * this.view_S;
 
     return clicked;
