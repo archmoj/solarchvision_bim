@@ -476,9 +476,7 @@ boolean objShowImportOptionsDialog () {
 
   if (result != javax.swing.JOptionPane.OK_OPTION) return false;
 
-  // Left exactly where they were unless this dialog's own OK button is
-  // actually pressed - a cancelled dialog must never half-apply a
-  // choice.
+  // Same not-applied-until-OK reasoning as above.
   importSwapAxisYZ = swapAxisBox.isSelected();
   objImportCurves = curvesBox.isSelected();
   importExtraParams = extraParamsBox.isSelected();
@@ -514,9 +512,7 @@ boolean glbShowImportOptionsDialog () {
 
   if (result != javax.swing.JOptionPane.OK_OPTION) return false;
 
-  // Left exactly where they were unless this dialog's own OK button is
-  // actually pressed - a cancelled dialog must never half-apply a
-  // choice.
+  // Same not-applied-until-OK reasoning as above.
   importSwapAxisYZ = swapAxisBox.isSelected();
   glbImportCurves = curvesBox.isSelected();
   importExtraParams = extraParamsBox.isSelected();
@@ -553,9 +549,7 @@ boolean daeShowImportOptionsDialog () {
 
   if (result != javax.swing.JOptionPane.OK_OPTION) return false;
 
-  // Left exactly where they were unless this dialog's own OK button is
-  // actually pressed - a cancelled dialog must never half-apply a
-  // choice.
+  // Same not-applied-until-OK reasoning as above.
   importSwapAxisYZ = swapAxisBox.isSelected();
   daeImportCurves = curvesBox.isSelected();
   importExtraParams = extraParamsBox.isSelected();
@@ -591,9 +585,7 @@ boolean plyShowImportOptionsDialog () {
 
   if (result != javax.swing.JOptionPane.OK_OPTION) return false;
 
-  // Left exactly where they were unless this dialog's own OK button is
-  // actually pressed - a cancelled dialog must never half-apply a
-  // choice.
+  // Same not-applied-until-OK reasoning as above.
   importSwapAxisYZ = swapAxisBox.isSelected();
   plyImportCurves = curvesBox.isSelected();
 
@@ -920,9 +912,7 @@ boolean lasShowImportOptionsDialog (LasHeader header, int totalPoints) {
 
   if (result != javax.swing.JOptionPane.OK_OPTION) return false;
 
-  // Left exactly where they were unless this dialog's own OK button is
-  // actually pressed - a cancelled dialog must never half-apply a
-  // choice.
+  // Same not-applied-until-OK reasoning as above.
   importSwapAxisYZ = swapAxisBox.isSelected();
   lasImportMeshPointCloud = meshBox.isSelected();
   lasImportRelocate = relocateBox.isSelected();

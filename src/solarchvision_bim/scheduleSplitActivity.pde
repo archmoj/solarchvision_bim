@@ -203,9 +203,8 @@ void scheduleSplitActivityIntoSequentialPieces (int a, int n, float gap, boolean
   }
 
   if (lastPiece != lastPieceIndexToBe) {
-    // Defensive - should be unreachable given the accounting above, but
-    // an index mismatch here would silently misdirect every re-pointed
-    // Link onto the wrong Activity, which is worse than a loud failure.
+    // Defensive - same reasoning as scheduleParallelizeActivity.pde's own
+    // equivalent check, see its comment for why.
     printError("Split Activity: internal error - the last piece landed at a different index than expected; undo and try again.");
   }
 

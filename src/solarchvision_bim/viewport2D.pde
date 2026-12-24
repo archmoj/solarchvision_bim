@@ -4546,9 +4546,8 @@ class STUDY {
       int[] allNk = FIND_SCENARIOS_CLOSE_TO_DAILY_STAT(l, start_k, end_k, j, DATE_ANGLE, this.impactTypeIndex);
       if (allNk.length == 0) continue;
 
-      // One (now_k, now_j) pair per sampled scenario - averagedScenarioHourlyValues()
-      // below reads and averages across these instead of a single scenario's
-      // own (possibly noisy/extreme) hourly values.
+      // Same (now_k, now_j)-per-scenario sampling as calculateGlobalSolarArray.pde's
+      // own equivalent block, see its comment for why.
       int[] sampleNowK = new int[allNk.length];
       int[] sampleNowJ = new int[allNk.length];
       for (int s = 0; s < allNk.length; s++) {
@@ -4974,9 +4973,8 @@ class STUDY {
       int[] allNk = FIND_SCENARIOS_CLOSE_TO_DAILY_STAT(l, start_k, end_k, j, DATE_ANGLE, this.impactTypeIndex);
       if (allNk.length == 0) continue;
 
-      // One (now_k, now_j) pair per sampled scenario - averagedScenarioHourlyValues()
-      // below reads and averages across these instead of a single scenario's
-      // own (possibly noisy/extreme) hourly values.
+      // Same (now_k, now_j)-per-scenario sampling as calculateGlobalSolarArray.pde's
+      // own equivalent block, see its comment for why.
       int[] sampleNowK = new int[allNk.length];
       int[] sampleNowJ = new int[allNk.length];
       for (int s = 0; s < allNk.length; s++) {

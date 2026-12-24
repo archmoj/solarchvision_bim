@@ -314,9 +314,7 @@ class Moon3D {
     float tA, tB;
     // F ("forward") - same meaning as sun3D.pde's own SkyFrame.F.
     float Fx, Fy, Fz;
-    // Rup/Rright: only meaningful (and only computed) when displayTexture
-    // is on - see buildSubFace's own comment on why locking F alone isn't
-    // enough.
+    // Rup/Rright - same meaning as sun3D.pde's own SkyFrame.Rup/Rright.
     float Rupx, Rupy, Rupz;
     float Rrightx, Rrighty, Rrightz;
     // The Moon's own position angle of axis (degrees, relative to true

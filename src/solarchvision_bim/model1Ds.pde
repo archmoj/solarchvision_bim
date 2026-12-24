@@ -1401,13 +1401,11 @@ class Model1Ds {
       this.setType(i, children[i].getInt("type"));
       this.setSeed(i, children[i].getInt("seed"));
       this.setDegreeMax(i, children[i].getInt("degreeMax"));
-      // Falls back to "" (this field's own "nothing here" default) for a
-      // save file written before extraParams existed at all - see the
-      // 3-arg XML_getString() overload's own comment (xmlHelpers.pde).
+      // Same "" fallback for a pre-extraParams save file as sections.pde's
+      // own from_XML() - see its comment for why.
       this.setExtraParams(i, XML_getString(children[i], "extraParams", ""));
-      // Falls back to 1 (visible) for a save file written before
-      // visibility existed on this class at all - same reasoning as
-      // extraParams' own fallback just above.
+      // Same "omitted means visible" convention as polylines.pde's own
+      // from_XML() - see its comment for why.
       this.setVisibility(i, children[i].getInt("visibility", 1));
       // Falls back to 1 (complete) for a save file written before
       // phaseRatio existed on this class at all - same reasoning as

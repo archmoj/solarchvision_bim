@@ -196,9 +196,8 @@ class Polylines {
     this.phaseRatio = resized;
   }
 
-  // Convenience wrappers around extraParamsHelpers.pde's own shared
-  // parse/stringify - nothing else in this file should call
-  // JSONObject.parse()/extraParamsFromJSONObject() directly.
+  // Convenience wrapper - same reasoning as model1Ds.pde's own
+  // getExtraParamsObject()/setExtraParamsObject(), see its comment.
   JSONObject getExtraParamsObject (int n) {
     return extraParamsToJSONObject(this.getExtraParams(n));
   }
@@ -937,9 +936,8 @@ class Polylines {
       this.setClose(i, children[i].getInt("close"));
       this.setCurveType(i, children[i].getInt("curveType"));
       this.setIsArc(i, children[i].getInt("isArc"));
-      // Falls back to "" (this field's own "nothing here" default) for a
-      // save file written before extraParams existed at all - see the
-      // 3-arg XML_getString() overload's own comment (xmlHelpers.pde).
+      // Same "" fallback for a pre-extraParams save file as sections.pde's
+      // own from_XML() - see its comment for why.
       this.setExtraParams(i, XML_getString(children[i], "extraParams", ""));
       // Falls back to 1 (this field's own default) for a save file
       // written before phaseRatio existed - same fallback convention as

@@ -134,28 +134,17 @@ void exportSunMoonUtcCore (int startYear, int startMonth, int startDay, int endY
       // sample instant rather than once per day.
       float moonPhaseAngle = (((360.0 * (fractionalEpochDay - REFERENCE_NEW_MOON_EPOCH_DAY) / SYNODIC_MONTH_DAYS) % 360.0) + 360.0) % 360.0;
       float moonDeclinationDateAngle = (360.0 * fractionalEpochDay / 27.3) % 360.0;
-      // Sign-flipped from the formula it mirrors (functions.pde's own
-      // MoonPosition()/SunPosition(), same structure for both bodies) -
-      // verified numerically (DateAngle=90, this app's own Jun-solstice
-      // alignment) that "23.45 * sin_ang(X - 180)" alone gives -23.45 in
-      // June and +23.45 in December, backwards from real-world signed
-      // declination (+N of the celestial equator in June, -S in
-      // December). Harmless there: Declination is a private intermediate
-      // feeding straight into that function's own x/y/z unit-vector
-      // formula, which stays self-consistent regardless of which sign
-      // convention its own internal variable happens to use. It matters
-      // here, the first place either body's own "declination" is ever
-      // written out under that exact name for an external reader to take
-      // at face value.
+      // Sign-flipped from the formula it mirrors - same reasoning as
+      // exportEphemerisUtc.pde's own moonDeclination, see its comment for
+      // the full explanation.
       float moonDeclination = -23.45 * funcs.sin_ang(moonDeclinationDateAngle - 180.0);
       float illuminatedFraction = (1.0 - funcs.cos_ang(moonPhaseAngle)) / 2.0;
 
       // Sun - same mirroring as exportEphemerisUtc.pde's own equivalent
       // block, see its comment for why.
       float sunHourAngle = funcs.correctHourAngle(dateAngle, hourAngleOrigin);
-      // Sign-flipped from SunPosition()'s own internal formula - see
-      // moonDeclination above for the full reasoning; identical fix,
-      // same underlying "23.45 * sin_ang(X - 180)" shape.
+      // Sign-flipped from SunPosition()'s own internal formula - same
+      // "23.45 * sin_ang(X - 180)" reasoning as moonDeclination above.
       float sunDeclination = -23.45 * funcs.sin_ang(dateAngle - 180.0);
       float[] sunR = funcs.SunPosition(latF, dateAngle, hourAngleOrigin);
       float sunAltitude = 90 - funcs.acos_ang(sunR[3]);

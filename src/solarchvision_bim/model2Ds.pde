@@ -325,9 +325,8 @@ class Model2Ds {
     return this.getS(n) * this.getPhaseRatio(n) * 0.5;
   }
 
-  // Convenience wrappers around extraParamsHelpers.pde's own shared
-  // parse/stringify - nothing else in this file should call
-  // JSONObject.parse()/extraParamsFromJSONObject() directly.
+  // Convenience wrapper - same reasoning as model1Ds.pde's own
+  // getExtraParamsObject()/setExtraParamsObject(), see its comment.
   JSONObject getExtraParamsObject (int n) {
     return extraParamsToJSONObject(this.getExtraParams(n));
   }
@@ -1660,13 +1659,11 @@ class Model2Ds {
         // own from_XML() - see its comment, or XML_getString()'s own
         // 3-arg overload (xmlHelpers.pde), for why.
         this.setExtraParams(i, XML_getString(children[i], "extraParams", ""));
-        // Falls back to 1 (visible) for a save file written before
-        // visibility existed on this class at all - same reasoning as
-        // extraParams' own fallback just above.
+        // Same "omitted means visible" convention as polylines.pde's own
+        // from_XML() - see its comment for why.
         this.setVisibility(i, children[i].getInt("visibility", 1));
-        // Falls back to 1 (complete) for a save file written before
-        // phaseRatio existed on this class at all - same reasoning as
-        // visibility's own fallback just above.
+        // Same "omitted means complete" fallback as model1Ds.pde's own
+        // from_XML() - see its comment for why.
         this.setPhaseRatio(i, children[i].getFloat("phaseRatio", 1));
       }
 

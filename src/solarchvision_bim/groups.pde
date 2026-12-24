@@ -158,9 +158,8 @@ class Groups {
     this.extraParams = resized;
   }
 
-  // Convenience wrappers around extraParamsHelpers.pde's own shared
-  // parse/stringify - nothing else in this file should call
-  // JSONObject.parse()/extraParamsFromJSONObject() directly.
+  // Convenience wrapper - same reasoning as model1Ds.pde's own
+  // getExtraParamsObject()/setExtraParamsObject(), see its comment.
   JSONObject getExtraParamsObject (int n) {
     return extraParamsToJSONObject(this.getExtraParams(n));
   }
@@ -827,9 +826,8 @@ class Groups {
         this.setStop_Solid(i, int(parts[1]));
       }
 
-      // Falls back to "" (this field's own "nothing here" default) for a
-      // save file written before extraParams existed at all - see the
-      // 3-arg XML_getString() overload's own comment (xmlHelpers.pde).
+      // Same "" fallback for a pre-extraParams save file as sections.pde's
+      // own from_XML() - see its comment for why.
       this.setExtraParams(i, XML_getString(children[i], "extraParams", ""));
 
       String txt = XML_getContent(children[i]);

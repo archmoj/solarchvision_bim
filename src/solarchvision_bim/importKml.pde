@@ -93,9 +93,8 @@ void import_objects_KML (String FileName, int m, int tes, int lyr, int vsb, int 
   current_Weight = wgt;
   current_Closed = clz;
 
-  // Every one of these is importGeojson.pde's own running state, reused
-  // as-is (this file's own header comment) rather than kept separately
-  // per format.
+  // Same reused importGeojson.pde running state as importCitygml.pde's
+  // own reset block, see its comment for why.
   geojsonCurrentGroupKey = null;
   geojsonPointsImported = 0;
   geojsonLinesImported = 0;

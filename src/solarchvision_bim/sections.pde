@@ -886,9 +886,8 @@ class Sections {
         // the 3-arg XML_getString() overload's own comment
         // (xmlHelpers.pde).
         this.setExtraParams(i, XML_getString(children[i], "extraParams", ""));
-        // Falls back to 1 (visible) for a save file written before
-        // visibility existed on this class at all - same reasoning as
-        // extraParams' own fallback just above.
+        // Same "omitted means visible" convention as polylines.pde's own
+        // from_XML() - see its comment for why.
         this.setVisibility(i, children[i].getInt("visibility", 1));
       }
       this.displayAll = XML_getBoolean(parent, "displayAll");

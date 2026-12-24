@@ -2299,9 +2299,8 @@ class Faces {
       this.setVisibility(i, children[i].getInt("visibility", 1));
       this.setWeight(i, children[i].getInt("weight"));
       this.setClose(i, children[i].getInt("close"));
-      // Falls back to "" (this field's own "nothing here" default) for a
-      // save file written before extraParams existed at all - see the
-      // 3-arg XML_getString() overload's own comment (xmlHelpers.pde).
+      // Same "" fallback for a pre-extraParams save file as sections.pde's
+      // own from_XML() - see its comment for why.
       this.setExtraParams(i, XML_getString(children[i], "extraParams", ""));
       // Falls back to 1 (this field's own default - see its own
       // declaration comment above for why) for a save file written

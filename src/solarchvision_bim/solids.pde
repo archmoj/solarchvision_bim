@@ -336,9 +336,8 @@ class Solids {
     return pow(this.getPhaseRatio(n), 1.0 / 3.0);
   }
 
-  // Convenience wrappers around extraParamsHelpers.pde's own shared
-  // parse/stringify - nothing else in this file should call
-  // JSONObject.parse()/extraParamsFromJSONObject() directly.
+  // Convenience wrapper - same reasoning as model1Ds.pde's own
+  // getExtraParamsObject()/setExtraParamsObject(), see its comment.
   JSONObject getExtraParamsObject (int n) {
     return extraParamsToJSONObject(this.getExtraParams(n));
   }
@@ -806,17 +805,14 @@ class Solids {
       this.set_rotZ(i, float(parts[11]));
       this.set_value(i, float(parts[12]));
 
-      // Falls back to "" (this field's own "nothing here" default) for a
-      // save file written before extraParams existed at all - see the
-      // 3-arg XML_getString() overload's own comment (xmlHelpers.pde).
+      // Same "" fallback for a pre-extraParams save file as sections.pde's
+      // own from_XML() - see its comment for why.
       this.setExtraParams(i, XML_getString(children[i], "extraParams", ""));
-      // Falls back to 1 (visible) for a save file written before
-      // visibility existed on this class at all - same reasoning as
-      // extraParams' own fallback just above.
+      // Same "omitted means visible" convention as polylines.pde's own
+      // from_XML() - see its comment for why.
       this.setVisibility(i, children[i].getInt("visibility", 1));
-      // Falls back to 1 (complete) for a save file written before
-      // phaseRatio existed on this class at all - same reasoning as
-      // visibility's own fallback just above.
+      // Same "omitted means complete" fallback as model1Ds.pde's own
+      // from_XML() - see its comment for why.
       this.setPhaseRatio(i, children[i].getFloat("phaseRatio", 1));
     }
 
