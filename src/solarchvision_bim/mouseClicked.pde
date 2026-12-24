@@ -447,14 +447,11 @@ class CreateParams {
   float x, y, z, rot, rx, ry, rz, px, py, pz;
 }
 
-// Pulled out of mouseClicked()'s UITASK.Create handling: turns a click's
-// hit point (RxP) plus User3D's create_* preferences into the concrete
-// x/y/z/rot/rx/ry/rz/px/py/pz values every CREATE.* branch downstream
-// then reads (but never further recomputes) to actually build the new
-// object via Create3D.add_X()/allModel1Ds.create()/etc. Those add_X()
-// calls are already covered directly in Create3DTest.java, so this
-// extraction focuses purely on the parameter derivation that used to sit
-// in front of them, previously untested on its own. Note this can call
+// Turns a click's hit point (RxP) plus User3D's create_* preferences
+// into the concrete x/y/z/rot/rx/ry/rz/px/py/pz values every CREATE.*
+// branch downstream then reads (but never further recomputes) to
+// actually build the new object via Create3D.add_X()/allModel1Ds.
+// create()/etc. Note this can call
 // random() in two places (when createLength/Width/Height is negative,
 // meaning "randomize within this range", and when createRandomSuperellipsoidPower is on) -
 // callers that want a fully deterministic result should use non-negative
@@ -533,15 +530,12 @@ class CameraParams {
   int type;
 }
 
-// Pulled out of mouseClicked()'s "create a camera" handling: computes
-// what a new camera's own positionX/Y/Z/T and rotationX/Y/Z/T would be
-// if its eye sat at (x, y, z + EyeLevel), by temporarily overwriting
-// WIN3D's own cameraX/y/z and calling its (already directly tested in
-// WIN3DTest.java) reverseTransform_3DViewport(), then restoring every
-// WIN3D field it touched back to what it was - this function's caller
-// used to do that save/compute/restore dance inline, right before
-// allCameras.create(); now it just calls this and passes the result
-// straight through.
+// Computes what a new camera's own positionX/Y/Z/T and rotationX/Y/Z/T
+// would be if its eye sat at (x, y, z + EyeLevel), by temporarily
+// overwriting WIN3D's own cameraX/y/z and calling its
+// reverseTransform_3DViewport(), then restoring every WIN3D field it
+// touched back to what it was. The caller passes the result straight
+// through to allCameras.create().
 CameraParams computeCameraParamsAtPoint (float x, float y, float z) {
   float keep_cameraX = WIN3D.cameraX;
   float keep_cameraY = WIN3D.cameraY;
@@ -783,9 +777,8 @@ SectionParams computeSectionParamsFromFace (int f) {
 
     float[][] ImageVertex = allSections.getCorners(sp.X, sp.Y, sp.Z, sp.RotX, sp.RotY, sp.RotZ, sp.SizeX, sp.SizeY, sp.ResX, sp.ResY);
 
-    // Index 0 is now the first real corner - getCorners() no longer
-    // returns a dedicated center row at index 0 (sections.pde's own
-    // getCorners() comment).
+    // Index 0 is the first real corner (sections.pde's own getCorners()
+    // comment).
     float[] SectionCorner_A = ImageVertex[0];
     float[] SectionCorner_B = ImageVertex[1];
     float[] SectionCorner_C = ImageVertex[2];
@@ -1790,28 +1783,20 @@ void handleWorldClickAt(float Image_X, float Image_Y) {
     float mouse_lat = WORLD.unprojLat(localY);
 
     // Left and right click are combined here: either one zooms in to
-    // confirm a genuine new map click landed (this used to be left-click
-    // only, with right-click deliberately leaving the zoom level alone -
-    // that distinction has been folded away so a click on the map always
-    // behaves the same regardless of which button made it). This is
-    // independent of any station getting selected below: it always runs
-    // for a real click on the map, whatever currentDataSource is and
-    // whether or not that click turns out to be ambiguous for it.
+    // confirm a genuine new map click landed. This is independent of any
+    // station getting selected below: it always runs for a real click on
+    // the map, whatever currentDataSource is and whether or not that
+    // click turns out to be ambiguous for it.
     //
     // What does NOT happen here, deliberately, is moving STATION itself
     // (which is what actually recenters WORLD's own view - viewportMap.pde
     // reads STATION's position directly, every frame) or deciding which
-    // station is "the" clicked one - that used to happen right here too,
-    // unconditionally, before this click was even checked for being
-    // ambiguous: a click that turned out to need a picker list (below)
-    // would already have recentered the map on the clicked point before
-    // the user ever got to pick a row - or cancel - from that list. Each
-    // select*Station() function (this file, below) now only moves
-    // STATION once ITS OWN dataset is both the active one and actually
-    // confirmed: immediately, from handleMapClick() below, for an
-    // unambiguous click, or later, from StationPicker.handleClick(),
-    // once the user actually picks a row - never for a click that lands
-    // on the list only to cancel it.
+    // station is "the" clicked one. Each select*Station() function (this
+    // file, below) only moves STATION once ITS OWN dataset is both the
+    // active one and actually confirmed: immediately, from
+    // handleMapClick() below, for an unambiguous click, or later, from
+    // StationPicker.handleClick(), once the user actually picks a row -
+    // never for a click that lands on the list only to cancel it.
     WORLD.zoom = max(WORLD.zoom, 5);
 
     // Each picker's handleMapClick() finds nearby candidates of its
@@ -2096,10 +2081,9 @@ void handleWin3DClickAt(float Image_X, float Image_Y) {
           } else if (CreateObject == CREATE.Icosahedron) {
 
             // Routes to the same "Icosahedron" script command the
-            // toolbar button already uses correctly (extraCommands.pde),
-            // which calls the dedicated, working Create3D.add_Icosahedron()
-            // - fixing the Create-menu item previously aliasing Octahedron.
-            // Unlike Box/Cone/Octahedron, the "Icosahedron" command takes
+            // toolbar button uses (extraCommands.pde), which calls
+            // Create3D.add_Icosahedron(). Unlike Box/Cone/Octahedron, the
+            // "Icosahedron" command takes
             // a single "d" (diameter, halved internally) rather than
             // dx/dy/dz, so boxLikeCommandArgs() doesn't apply here.
             runScriptLine("Icosahedron" + creatorCommandArgs() +

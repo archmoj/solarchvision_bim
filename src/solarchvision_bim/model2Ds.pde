@@ -98,19 +98,18 @@ class Model2Ds {
     endScene3DChange();
   }
 
-  // `t` ("PEOPLE"/"TREES") picks the kind; `m`'s magnitude is now always
-  // a LOCAL index within that kind's own file list - 0 meaning "pick a
+  // `t` ("PEOPLE"/"TREES") picks the kind; `m`'s magnitude is always a
+  // LOCAL index within that kind's own file list - 0 meaning "pick a
   // random variant", otherwise clamped to [1, kind.fileCount] (both
-  // ends: unlike the old flat-index scheme, trees are no longer able to
-  // silently run past the end of the array, since there's no second
-  // kind's worth of entries sharing the same number space to run into).
-  // `m`'s sign still picks left/right mirroring, same as before.
+  // ends, since there's no second kind's worth of entries sharing the
+  // same number space to run into). `m`'s sign picks left/right
+  // mirroring.
   //
   // Note for callers building a Tree2/Person script command string
-  // (see mouseClicked.pde's click-to-create handling): `m` no longer
-  // needs peopleFileCount added to it first - a tree-local index is
-  // passed through exactly as-is now, regardless of how many PEOPLE
-  // files happen to exist.
+  // (see mouseClicked.pde's click-to-create handling): `m` does not need
+  // peopleFileCount added to it first - a tree-local index is passed
+  // through exactly as-is, regardless of how many PEOPLE files happen to
+  // exist.
   // New-from-scratch instance - no source to inherit extraParams from, so
   // it gets this field's own "nothing here" default (""), same as faces
   // .pde's/polylines.pde's/model1Ds.pde's own create(). Delegates to the
@@ -385,36 +384,30 @@ class Model2Ds {
   // ratio; every quad's vertical extent (2*rh) is still just the tree's
   // or person's own size `s`.
   //
-  // rw (half-width) is the one thing that used to differ by caller: draw()
-  // already multiplied rh by ImageRatios[n] to get the right *rendered*
-  // width for both people and trees, but addToFaceGrid() and
-  // castShadows() each kept their own older copy that assumed a tree's
-  // image was square (rw == rh) and only used ImageRatios[n] for a
-  // person. halfWidthFromHalfHeight() is that one multiplication, now
-  // shared by all three, so a tree's shading quads, its shadow mask and
-  // its WIN3D billboard all agree on the same half-width for the same
-  // image - no more square-only special case for trees.
+  // rw (half-width) is rh multiplied by ImageRatios[n] to get the right
+  // *rendered* width for both people and trees. halfWidthFromHalfHeight()
+  // is that one multiplication, shared by draw(), addToFaceGrid() and
+  // castShadows(), so a tree's shading quads, its shadow mask and its
+  // WIN3D billboard all agree on the same half-width for the same image.
   float halfWidthFromHalfHeight (float rh, float imageRatio) {
     return rh * imageRatio;
   }
 
   // Where the flat tree "canopy cap" plane sits, as a fraction of the
-  // tree's own full height (2*rh) above its base - replaces the
-  // unconditional `ratio = 0.5` constant addToFaceGrid(), draw() and
-  // castShadows() each used to hard-code for this (see addToFaceGrid()'s
+  // tree's own full height (2*rh) above its base (see addToFaceGrid()'s
   // own "canopy cap" comment below for what the cap itself represents).
   //
   // The cap's footprint is a square whose side is the tree's own width
   // (2*rw = 2*rh*imageRatio - see halfWidthFromHalfHeight() above and
   // addToFaceGrid()'s two-wing canopy-cap comment for why). For a square
-  // image (imageRatio 1) the formula below comes out to the previous
-  // constant, 0.5. For a narrower image - say imageRatio 0.5, i.e. width
-  // = 0.5 * height, like a tall narrow conifer - it comes out higher,
-  // 0.75: fraction = 1 - imageRatio / 2. A wider image (imageRatio > 1)
-  // sits correspondingly lower. constrain() keeps an extreme aspect
-  // ratio from pushing the cap below the tree's base (fraction < 0,
-  // imageRatio > 2) or above its own top (fraction > 1, imageRatio < 0,
-  // which can't happen, but keeps the formula honest either way).
+  // image (imageRatio 1) the formula below comes out to 0.5. For a
+  // narrower image - say imageRatio 0.5, i.e. width = 0.5 * height, like
+  // a tall narrow conifer - it comes out higher, 0.75: fraction = 1 -
+  // imageRatio / 2. A wider image (imageRatio > 1) sits correspondingly
+  // lower. constrain() keeps an extreme aspect ratio from pushing the
+  // cap below the tree's base (fraction < 0, imageRatio > 2) or above
+  // its own top (fraction > 1, imageRatio < 0, which can't happen, but
+  // keeps the formula honest either way).
   float canopyCapHeightFraction (float imageRatio) {
     return constrain(1.0 - imageRatio / 2.0, 0.0, 1.0);
   }
@@ -422,13 +415,9 @@ class Model2Ds {
   // How much of the texture's own vertical extent (measured down from
   // its top row) the canopy cap samples - addToFaceGrid()'s own "canopy
   // cap" comment explains the two wings this gets used for, each
-  // capWidthLen x capHeightLen = (2*rw) x rw. Previously every caller
-  // just reused the same `ratio` as canopyCapHeightFraction() above for
-  // this too (fine only because both happened to be the hardcoded 0.5),
-  // which stretched or squashed the cropped region to fit a fixed half
-  // of the image regardless of its actual shape. This keeps that crop's
+  // capWidthLen x capHeightLen = (2*rw) x rw. This keeps that crop's
   // own pixel aspect ratio matched to the wing's physical width:height
-  // (2:1) instead - a narrower image reaches the wing's width in fewer
+  // (2:1) - a narrower image reaches the wing's width in fewer
   // of its own rows, so fewer rows are sampled; a wider one needs more.
   // fraction = imageRatio / 2, constrained to [0, 1] (a wing can never
   // sample more than the whole image, texH*1).
@@ -496,13 +485,12 @@ class Model2Ds {
   // here, not which compass direction angles[0] happens to point at any
   // given moment.
   //
-  // A tree's image no longer has to be square: rh (half-height) and rw
-  // (half-width) are computed the same way draw()'s own billboard already
-  // does - see halfWidthFromHalfHeight() above - so a narrow or wide
-  // image's shading quads keep its real proportions instead of being
-  // stretched into a square the tree's own size `s`. Only rh (the tree's
-  // real-world height) is shared by every quad below; rw now varies per
-  // image via its ImageRatios entry.
+  // rh (half-height) and rw (half-width) are computed the same way
+  // draw()'s own billboard does - see halfWidthFromHalfHeight() above -
+  // so a narrow or wide image's shading quads keep its real proportions
+  // instead of being stretched into a square the tree's own size `s`.
+  // Only rh (the tree's real-world height) is shared by every quad
+  // below; rw varies per image via its ImageRatios entry.
   void addToFaceGrid () {
 
     if (!this.displayAll) return; // hidden entirely - keep hasShadingContribution() above honest

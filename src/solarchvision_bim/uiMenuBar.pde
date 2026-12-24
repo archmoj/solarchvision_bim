@@ -45,13 +45,9 @@ class UI_menuBar {
   // UI_menuBar before UI_consoleBar within one frame, so calling
   // UI_consoleBar.revise() here would just have UI_consoleBar.draw()
   // immediately repaint over (erase) the hint this same frame.
-  // Per the user's own call: silent (no fallback text) for the many
-  // labels with no matching entry - composite/fragment strings such as
-  // ___divider___ were never meant to resolve here. (The "Layout N"/
-  // "3D-model N" dynamically-numbered buttons used to be this kind of
-  // unresolvable label too, until both were converted to individual
-  // literal putAction(...) calls with their own commands.json entries -
-  // see actions.pde.)
+  // Silent (no fallback text) for the many labels with no matching entry
+  // - composite/fragment strings such as ___divider___ were never meant
+  // to resolve here.
   void showMenuItemHint (String label) {
     if (label == null) return;
 
@@ -1773,14 +1769,14 @@ class UI_menuBar {
 
     text(label, cx + padChildrenWidth, rowTop + cr - 0.1 * MessageSize);
 
-    // A divider that used to sit directly above this row, before
-    // cleanDividersFromParent() stripped it out of this.Items, left no
-    // row of its own to draw it in - draw its line here instead, right
-    // on this row's own top edge. Drawn last (after this row's own
-    // background/text, just above), it stays on top instead of being
-    // covered by them; nothing drawn afterward - the next row down
-    // starts a full rowHeight below here - ever touches this exact y
-    // again, so it isn't painted over later either.
+    // A divider directly above this row has no row of its own to draw it
+    // in (cleanDividersFromParent() strips dividers out of this.Items),
+    // so its line is drawn here instead, right on this row's own top
+    // edge. Drawn last (after this row's own background/text, just
+    // above), it stays on top instead of being covered by them; nothing
+    // drawn afterward - the next row down starts a full rowHeight below
+    // here - ever touches this exact y again, so it isn't painted over
+    // later either.
     if (this.childDividerBeforeRow[i][j]) {
       // Under PARENT_SELECT_ALL ("%") only, where every row around a
       // divider now carries its own status tint, drawing the divider in

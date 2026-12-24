@@ -20,22 +20,17 @@ class User3D {
   float creatorUniformSuperellipsoidPower = 8;
   int creatorRandomSuperellipsoidPower = 0;
 
-  // Each of Create's own Box/Octahedron/Sphere/Cylinder/Cushion menu
-  // items used to stamp a fixed power triple straight over the 3 shared
-  // fields just above on every click - fine for the ordinary case, but
-  // it meant any hand edit to one shape's own powers (via Properties >
-  // Defaults, or via Geometry > Solids' own generic creatorSuperellipsoidPower*
-  // fields just before arming) got silently overwritten the moment that
-  // shape's menu item ran again, and switching shapes back and forth
-  // lost each one's own edit entirely - there was nowhere for a
-  // per-shape customization to persist. These 5 fields are that
-  // per-shape memory: each starts at that shape's own classic preset
-  // (matching the literals UI_setTo_Create_Box()/Octahedron()/Sphere()/
-  // Cylinder()/Cushion() - uiSetTo.pde - used to hardcode), stays
-  // user-editable independently of the other 4, and is what those
-  // functions now copy into the shared creatorSuperellipsoidPowerX/Y/Z
-  // triple (via armCreateSuperOBJ(px, py, pz)) when arming the tool,
-  // instead of a hardcoded literal.
+  // These 5 fields are each shape's own per-shape memory for the 3
+  // shared creatorSuperellipsoidPowerX/Y/Z fields just above: each starts
+  // at that shape's own classic preset (matching the literals
+  // UI_setTo_Create_Box()/Octahedron()/Sphere()/Cylinder()/Cushion() -
+  // uiSetTo.pde), stays user-editable independently of the other 4, and
+  // is what those functions copy into the shared
+  // creatorSuperellipsoidPowerX/Y/Z triple (via armCreateSuperOBJ(px, py,
+  // pz)) when arming the tool. This lets a hand edit to one shape's own
+  // powers (via Properties > Defaults, or via Geometry > Solids' own
+  // generic creatorSuperellipsoidPower* fields just before arming)
+  // persist independently of every other shape's own edit.
   float creatorBoxPowerX = CubePower;
   float creatorBoxPowerY = CubePower;
   float creatorBoxPowerZ = CubePower;
@@ -62,14 +57,12 @@ class User3D {
   int creatorParametricStepsV = 36;
 
   // --- add_ParametricSurface's own per-shape constants (create3D.pde),
-  // promoted from hardcoded locals to editable creator defaults - each
-  // one read by exactly the shape(s) named, same "lives as its own field
-  // regardless of which n is selected" idea as creatorTorusOuterRadius/creatorTorusInnerRadius above.
-  // Hyperboloid of Revolution and Catenoid used to share ONE height-scale
-  // constant, and Tractricoid and Dini's Surface used to share ONE
-  // t-max constant - each pair is given its own independent field here
-  // instead, so editing one shape's spinner never silently changes the
-  // other's.
+  // each an editable creator default read by exactly the shape(s) named,
+  // same "lives as its own field regardless of which n is selected" idea
+  // as creatorTorusOuterRadius/creatorTorusInnerRadius above. Hyperboloid
+  // of Revolution and Catenoid, and Tractricoid and Dini's Surface, each
+  // have their own independent field, so editing one shape's spinner
+  // never changes the other's.
   float creatorParaboloidDomeDepthScale = 2; // n==9 "Paraboloid Dome" only
   float creatorHyperboloidHeightScale = 0.5; // n==10 "Hyperboloid of Revolution" only - brought down from the shape's original default of 2 (and an intermediate 1) so its width/depth (r reaches sqrt(1.25)=1.118x the nominal half-extent at this value, down from sqrt(5)=2.236x) sit much closer to the nominal dx/dy box, trading away some of its former height to get there.
   float creatorHelicoidTurns = 2; // n==11 "Helicoid" only
@@ -84,13 +77,10 @@ class User3D {
   float creatorSeashellOuterRadius = 1.2; // n==18 "Seashell" only - the ring's own farthest reach from center, reached at the outermost coil (u=+1, the body whorl's own opening) - ramped down to 0 at the innermost coil (u=-1, the pointed spire/apex), same "majorRadius+tubeRadius" idea as creatorTorusOuterRadius above, just scaled by the growth ramp along the way instead of being constant. Replaces the old creatorSeashellTubeRatio (a fraction of a centerline radius that itself never reached 0, so the apex was a small ring, not a true point).
   float creatorSeashellInnerRadius = 0.72; // n==18 "Seashell" only - the ring's own hole edge at the outermost coil (u=+1) - together with creatorSeashellOuterRadius above (1.2/0.72, majorRadius=0.96, tubeRadius=0.24 at the opening), both radii - and so the tube itself - shrink to 0 together at the apex (u=-1), bringing the shell to an actual point there the way Torus's own creatorTorusInnerRadius=0 brings its hole to one.
 
-  // --- a second tier of the same promotion above, for 4 shapes whose own
-  // constants used to be bare, unnamed inline literals rather than
-  // top-of-function named locals - same "own field regardless of which n
-  // is selected" idea. Conoid's own lineY/archY used to be one fixed
-  // symmetric pair (-1/+1) - given two independent fields here instead
-  // of one shared "span", so an asymmetric rail/arch separation becomes
-  // possible too.
+  // --- a second tier of the same idea above, for 4 shapes, each an
+  // editable creator default read by exactly the shape(s) named. Conoid's
+  // own lineY/archY are two independent fields rather than one shared
+  // "span", so an asymmetric rail/arch separation is possible too.
   float creatorDomeFrequency = 0.5; // n==1 "Dome Surface" only - cosine frequency multiplier
   float creatorEggCrateAmplitude = 0.5; // n==2 "Egg-Crate Surface" only - bump-height amplitude scale
   float creatorMonkeySaddleCoefficient = 1; // n==15 "Monkey Saddle" only - the u*v^2 term's own coefficient; brought down from 3, which pushed the global z extreme onto the u*v^2 term (height reaching nearly double the nominal dz box) - at 1 (and anywhere up to ~1.89) the u^3 term alone already sets the global extreme, so height sits right at the nominal box instead, with the monkey-saddle shape (3 ridges/3 valleys) unchanged in kind.

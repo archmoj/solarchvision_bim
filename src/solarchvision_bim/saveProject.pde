@@ -11,10 +11,8 @@ void saveProject (String myFile) {
 
   myFile = myFile.replace(char(92), '/');
 
-  // A bare filename with no "/" at all (lastIndexOf returns -1) used to
-  // throw here (substring(0,-1)) - uncaught, that wedges the whole
-  // script-queue/draw loop rather than just failing this one save. "."
-  // (the current/sketch directory) is the correct fallback: it's what
+  // "." (the current/sketch directory) is the correct fallback for a
+  // bare filename with no "/" at all (lastIndexOf returns -1): it's what
   // every relative, no-directory path on disk already resolves against.
   int lastSlash = myFile.lastIndexOf("/");
   save_folder = (lastSlash >= 0) ? myFile.substring(0, lastSlash) : ".";
@@ -47,20 +45,14 @@ XML buildProjectSnapshot (boolean copyTexturesAlongside) {
   xml.setName("solarchvisionV" + version);
 
   {
-    // Same flatness problem the four groups above just solved, one
-    // level down: every setting below used to sit directly on
-    // "variable" regardless of what it actually was - climate/weather
-    // data-source config, the develop-layer analysis settings, and
-    // ordinary display/rendering options all mixed together with no
-    // grouping at all. Three named sub-elements now collect those by
-    // kind; a handful of true scene-identity settings (the project's
-    // own name, its active UI language, its current font) stay
-    // directly on "variable" itself, same as before. Nothing here
-    // changed what gets saved, how, or in what order - only which of
-    // the four elements each XML_setXxx call's own "parent" argument
-    // points at. See parse_XML_variables()'s matching comment for how
-    // an older, pre-grouping file (no climate/layer/display children
-    // under its own "variable" at all) still loads correctly.
+    // Three named sub-elements collect "variable"'s own settings by kind
+    // - climate/weather data-source config, the develop-layer analysis
+    // settings, and ordinary display/rendering options; a handful of
+    // true scene-identity settings (the project's own name, its active
+    // UI language, its current font) stay directly on "variable" itself.
+    // See parse_XML_variables()'s matching comment for how an older,
+    // pre-grouping file (no climate/layer/display children under its own
+    // "variable" at all) still loads correctly.
     XML parent = xml.addChild("variable");
     XML climate = parent.addChild("climate");
     XML layer = parent.addChild("layer");
@@ -135,23 +127,19 @@ XML buildProjectSnapshot (boolean copyTexturesAlongside) {
   }
 
 
-  // Four named group elements collect the ~25 previously-flat top-level
-  // siblings by what they actually are, instead of every class landing
-  // as an unrelated sibling of every other one directly under the
-  // document root (the same flatness Layers used to have on its own,
-  // one level up - see layer.pde's own comment on that). Each group is
-  // created unconditionally, every save, and handed to its members'
-  // own to_XML(xml) exactly as the bare root used to be - no class's
-  // own to_XML() changed at all, only which XML node it's told to add
-  // its own CLASS_STAMP child(ren) under. Call ORDER below is
-  // deliberately identical to before this grouping existed (e.g.
-  // allCameras still runs where it always has, between allFaces and
-  // allSolids) - only the destination argument of each call changed -
-  // so nothing that depends on execution order (groups.pde's own
-  // "Groups should be inputted after Faces, Polylines, ..." note,
-  // in particular) is affected. See parse_XML_variables()'s matching
-  // comment for how an older, pre-grouping save file still loads
-  // correctly despite never having these four elements at all.
+  // Four named group elements collect the ~25 top-level siblings by what
+  // they actually are, instead of every class landing as an unrelated
+  // sibling of every other one directly under the document root. Each
+  // group is created unconditionally, every save, and handed to its
+  // members' own to_XML(xml) - no class's own to_XML() needs to know
+  // which XML node it's told to add its own CLASS_STAMP child(ren)
+  // under. Call ORDER below matters (e.g. allCameras must run between
+  // allFaces and allSolids - groups.pde's own "Groups should be inputted
+  // after Faces, Polylines, ..." note, in particular), independent of
+  // which group each call's destination argument points at. See
+  // parse_XML_variables()'s matching comment for how an older,
+  // pre-grouping save file still loads correctly despite never having
+  // these four elements at all.
   XML geometryGroup = xml.addChild("geometry");
   XML environmentGroup = xml.addChild("environment");
   XML viewGroup = xml.addChild("view");
