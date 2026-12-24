@@ -171,14 +171,13 @@ CREDIT_LINE_H = 26
 # script is based on (gen_frames2.py's own identical comment).
 PLOT_START_X = 152.887
 
-# The exported header PNG (ref_image) used to be stretched edge to edge
-# across the full TARGET_W, so the chart's own rightmost column - the
-# most recent day - landed flush against the frame's own right edge,
-# with zero margin. Reported directly against a real posted video: on
-# Instagram's own Reels player that rightmost column ends up under the
-# platform's own right-edge UI chrome (its like/comment/share icon
-# column), effectively cropping it from view even though the pixels are
-# still in the file. Scaling the banner down to this fraction of
+# Without this margin, the exported header PNG (ref_image)'s rightmost
+# column - the chart's most recent day - lands flush against the
+# frame's own right edge, with zero margin. On Instagram's own Reels
+# player that rightmost column ends up under the platform's own
+# right-edge UI chrome (its like/comment/share icon column), effectively
+# cropping it from view even though the pixels are still in the file.
+# Scaling the banner down to this fraction of
 # TARGET_W and left-aligning it (composite_header_banner() below) frees
 # a plain, title-bar-colored margin down the right side wide enough to
 # clear that overlay, while leaving every pixel of the chart itself
@@ -868,11 +867,11 @@ def main():
     ref_h0, ref_w0 = ref_img_raw.shape[:2]
     # The banner is scaled to ref_w (narrower than TARGET_W - see
     # REF_IMG_RIGHT_MARGIN_FRACTION's own comment above) and left-aligned
-    # in a full-TARGET_W canvas, rather than stretched edge to edge the
-    # way it used to be - this is what actually "moves the png image to
-    # the left", freeing a plain margin down the right side instead of
-    # letting the chart's own most recent day sit flush against the
-    # frame's edge. PLOT_START_X and the cursor's own right-hand travel
+    # in a full-TARGET_W canvas, rather than stretched edge to edge -
+    # this is what actually "moves the png image to the left", freeing a
+    # plain margin down the right side instead of letting the chart's
+    # own most recent day sit flush against the frame's edge.
+    # PLOT_START_X and the cursor's own right-hand travel
     # limit are scaled down by the same ref_w/TARGET_W factor just below
     # (gx's own comment), since they're pixel positions within this same
     # now-narrower banner, not within the full frame.

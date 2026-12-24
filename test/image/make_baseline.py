@@ -127,22 +127,10 @@ def build_command(exe, name):
     """The actual argv to run for one test - Processing invoked directly,
     the same way on every platform.
 
-    This used to delegate to run-with-latest-processing.bat on Windows
-    instead, after Processing.exe invoked directly here reliably hung
-    during the sketch's very first rendered frame - every retry, every
-    test - while test/run_integration.sh's own invocation of the exact
-    same Processing.exe through that .bat wrapper did not. That turned
-    out to be because this script was missing LIBGL_ALWAYS_SOFTWARE=1
-    (and, originally, the java.instrument runtime swap test/run_integration.sh
-    also does - not needed for image generation on its own, but included
-    there since it's what the working comparison actually ran with): once
-    the image-tests.yml Windows job's bash-based replacement
-    (test/image/make_baseline.sh) was given that env var and the
-    screenshots started working there too, delegating to a wrapper script
-    just to get a working GL context was no longer the actual fix - the
-    missing env var was. Restored to direct invocation to confirm that
-    explicitly, rather than carry the .bat-delegation workaround forward
-    once it's no longer needed.
+    Direct invocation on Windows reliably hangs during the sketch's very
+    first rendered frame unless LIBGL_ALWAYS_SOFTWARE=1 is set in the
+    environment this is run under (see make_baseline.sh's own comment on
+    it) - that env var, not the invocation path, is what makes this work.
     """
     sketch_arg = os.path.relpath(SKETCH_DIR, REPO_ROOT)
     return [exe, "cli", f"--sketch={sketch_arg}", "--run", "USER=AUTO", f"RUN=command/test/{name}.svs"]

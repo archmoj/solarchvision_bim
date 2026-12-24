@@ -128,25 +128,12 @@ import numpy as np
 SAMPLE_RATE = 16000  # ByteDance piano_transcription_inference's own expected input rate
 TICKS_PER_BEAT = 480
 
-# NOTE ON QUANTIZATION GRID SIZE: this used to be a fixed constant here
-# (QUANTIZE_DIVISION, "N steps per beat" at a separately librosa-
-# estimated tempo) - removed entirely, not just retuned, after it was
-# confirmed to be the root cause of a real correctness bug: a bad tempo
-# estimate (librosa.beat.beat_track, built for human-tapping-tempo in
-# percussive music, badly misjudges a mechanically regular, non-
-# percussive source - confirmed directly: 95.7 BPM guessed against an
-# exact, known 60 BPM on this repo's own climate-sonification export)
-# produced a quantization grid several times coarser than the music's
-# own real note spacing, silently smearing distinct notes onto the same
-# tick even though the backend's own raw detection (basic-pitch at the
-# time this was found/fixed) was 93-96% accurate before that
-# quantization step corrupted it. See
-# estimate_onset_grid()'s own docstring for the replacement: the grid
-# size is now estimated directly from the actual detected note onsets,
-# with no separate "tempo" detour at all. NOTATED_STEPS_PER_BEAT below
-# (used only for the written tempo label/how fine noteheads look, not
-# for correctness) is this file's only remaining fixed constant in this
-# area.
+# NOTE ON QUANTIZATION GRID SIZE: there is no separate "tempo" detour
+# here - the grid size is estimated directly from the actual detected
+# note onsets (see estimate_onset_grid()'s own docstring).
+# NOTATED_STEPS_PER_BEAT below (used only for the written tempo label/
+# how fine noteheads look, not for correctness) is this file's only
+# remaining fixed constant in this area.
 
 MIDI_VELOCITY = 80
 
@@ -269,10 +256,9 @@ def extract_wav(input_path, out_wav):
 
 # How many quantization grid steps make up one notated quarter-note
 # beat, for ENGRAVING/display purposes only (the written tempo-BPM
-# label and how fine the noteheads look) - no longer used to derive the
-# grid itself (see estimate_onset_grid()'s own docstring for why that
-# used to be backwards and is the whole reason this existed). 4 = the
-# grid is notated as sixteenth notes.
+# label and how fine the noteheads look) - not used to derive the grid
+# itself (see estimate_onset_grid()'s own docstring). 4 = the grid is
+# notated as sixteenth notes.
 NOTATED_STEPS_PER_BEAT = 4
 
 # A note-onset-grid candidate is accepted if its mean absolute residual
@@ -303,28 +289,15 @@ MAX_RESIDUAL_MATRIX_ELEMENTS = 20_000_000
 
 
 def estimate_onset_grid(onset_times_sec):
-    """Replaces this script's own first version's estimate_tempo(y, sr)
-    (librosa.beat.beat_track on the raw audio waveform) with an
-    estimator that works directly off the backend's OWN detected note
-    onsets instead (basic-pitch at the time this was found/fixed; this
-    module has since switched to ByteDance's piano-specialized model,
-    but this function is backend-agnostic - it only ever looks at a
-    plain list of onset seconds) - confirmed directly to be necessary,
-    not just a style preference: beat_track is built to find a human-
-    tapping-along tempo in real, percussively-accented music, and on a
-    non-percussive, mechanically regular source (this repo's own
-    climate-sonification export, played back as a clean MIDI rendering)
-    it mis-estimated 95.7 BPM against a real, exact 60 BPM - not a small
-    error, almost a 3:2 ratio off. Because quantize_notes()'s own grid
-    size used to be DERIVED from that tempo (grid =
-    60/(tempo*QUANTIZE_DIVISION)) rather than estimated on its own
-    merits, a bad tempo guess directly became a bad, too-coarse
-    quantization grid - confirmed directly to corrupt even basic-pitch's
-    own near-perfect raw detections (93-96% correct within 30-80ms
-    before quantization) down to as low as 19% exact matches after,
-    because distinct, closely-spaced real notes (0.125s apart in that
-    sample - 8 notes per beat) were landing on the same or an adjacent
-    tick of a grid sized for a beat nearly 60% too fast.
+    """Estimates the quantization grid directly off the backend's OWN
+    detected note onsets (this function is backend-agnostic - it only
+    ever looks at a plain list of onset seconds), rather than via a
+    separately estimated tempo (librosa.beat.beat_track on the raw audio
+    waveform): beat_track is built to find a human-tapping-along tempo
+    in real, percussively-accented music, and badly misjudges a
+    non-percussive, mechanically regular source, which would corrupt
+    quantize_notes()'s own grid sizing if the grid were still derived
+    from that tempo.
 
     This function instead treats the grid itself as the thing to find
     directly from the note data, with no "tempo" detour: it searches a
@@ -432,14 +405,12 @@ def estimate_onset_grid(onset_times_sec):
 
 
 # basic-pitch's own minimum_note_length parameter (and the MIN_NOTE_
-# LENGTH_MS=90.0 constant this module used to tune it to, after a long,
-# carefully-bisected investigation into a half-grid regression it could
-# trigger on sparse material - see this module's git history for the
-# full writeup if that's ever needed again) no longer applies: ByteDance's
-# model exposes no equivalent parameter, and doesn't need one - its own
-# raw recall against ground truth (99.8%/98.6%/98.7% on Absolute/Chord3/
-# Overlaid) already exceeds basic-pitch's best achieved AFTER that
-# tuning (99.7%/87.5%/78.5%) with no retuning at all.
+# LENGTH_MS=90.0 constant this module used to tune it to) no longer
+# applies: ByteDance's model exposes no equivalent parameter, and
+# doesn't need one - its own raw recall against ground truth
+# (99.8%/98.6%/98.7% on Absolute/Chord3/Overlaid) already exceeds
+# basic-pitch's best achieved AFTER that tuning (99.7%/87.5%/78.5%) with
+# no retuning at all.
 
 
 def transcribe_notes(wav_path):
