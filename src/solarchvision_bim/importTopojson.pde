@@ -163,12 +163,9 @@ void import_objects_TOPOJSON (String FileName, int m, int tes, int lyr, int vsb,
     try {
       int f = 0;
       for (Object keyObj : keys) {
-        // Esc, caught by importProgressWindow's own Toolkit-level
-        // listener (progressWindow.pde) regardless of which window has
-        // focus - same as import_objects_GEOJSON()'s identical check. No
-        // rollback on abort - whatever points/faces/polylines were
-        // already created from the objects read so far are kept, same as
-        // any other partial import.
+        // Same Esc-abort handling as importObj.pde's own identical check,
+        // see its comment for why - whatever points/faces/polylines were
+        // already created from the objects read so far are kept.
         if ((importProgressWindow != null) && importProgressWindow.abortRequested) {
           echoAbortProgress();
           aborted = true;

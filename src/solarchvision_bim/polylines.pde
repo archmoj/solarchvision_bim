@@ -36,12 +36,10 @@ class Polylines {
   // subdivided).
   float[][] arcParams;
 
-  // Opaque, caller-defined JSON metadata, one entry per item - "" is the
-  // canonical "nothing here" value (see extraParamsHelpers.pde's own
-  // comment, shared with faces.pde). Parsed lazily, only via
-  // getExtraParamsObject()/setExtraParamsObject() below, never during
-  // to_XML/from_XML or any structural resize, so this stays a plain
-  // String[] exactly parallel to nodes/options/arcParams.
+  // Opaque, caller-defined JSON metadata, one entry per item - same
+  // "nothing here" convention as faces.pde's own extraParams (see its
+  // comment for why), so this stays a plain String[] exactly parallel to
+  // nodes/options/arcParams.
   String[] extraParams;
 
   // A per-polyline completion fraction, 0..1 - Polylines' own mirror of

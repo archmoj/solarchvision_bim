@@ -46,11 +46,9 @@ class Model2Ds {
   int num;
   float[][] XYZS;
 
-  // Opaque, caller-defined JSON metadata, one entry per instance - "" is
-  // the canonical "nothing here" value (see extraParamsHelpers.pde's own
-  // comment, shared with faces.pde/polylines.pde/groups.pde/model1Ds.pde).
-  // Parsed lazily, only via getExtraParamsObject()/setExtraParamsObject()
-  // below, never during to_XML/from_XML or any structural resize.
+  // Opaque, caller-defined JSON metadata, one entry per instance - same
+  // "nothing here" convention as faces.pde's own extraParams, see its
+  // comment for why.
   String[] extraParams;
 
   // Whether each instance (tree/person) is drawn/exported at all - 1

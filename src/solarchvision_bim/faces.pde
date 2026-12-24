@@ -233,8 +233,8 @@ class Faces {
   int[][] options;
 
   // One opaque JSON-encoded blob of arbitrary extra named fields per
-  // face (e.g. name, percentCompleted - see the architecture discussion
-  // this implements), default "" same as every brand-new row below.
+  // face (e.g. name, percentCompleted), default "" same as every
+  // brand-new row below.
   // Parsed/serialized lazily and only on demand (getExtraParamsObject()/
   // setExtraParamsObject(), below) - to_XML()/from_XML() and every
   // mutation site here move the raw string verbatim, the same as any

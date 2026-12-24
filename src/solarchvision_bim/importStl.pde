@@ -138,11 +138,9 @@ void stlImportBinary (byte[] raw) {
         break;
       }
 
-      // Esc, caught by importProgressWindow's own Toolkit-level listener
-      // (progressWindow.pde) regardless of which window has focus. No
-      // rollback on abort - whatever faces were already created from
-      // the triangles read so far are kept, same as any other partial
-      // import.
+      // Same Esc-abort handling as importObj.pde's own identical check,
+      // see its comment for why - whatever faces were already created
+      // from the triangles read so far are kept.
       if ((importProgressWindow != null) && importProgressWindow.abortRequested) {
         echoAbortProgress();
         aborted = true;

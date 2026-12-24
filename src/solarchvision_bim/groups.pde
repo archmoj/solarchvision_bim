@@ -14,11 +14,9 @@ class Groups {
   int[][] Model2Ds;
   float[][] Pivots;
 
-  // Opaque, caller-defined JSON metadata, one entry per group - "" is the
-  // canonical "nothing here" value (see extraParamsHelpers.pde's own
-  // comment, shared with faces.pde/polylines.pde). Parsed lazily, only
-  // via getExtraParamsObject()/setExtraParamsObject() below, never during
-  // to_XML/from_XML or any structural resize.
+  // Opaque, caller-defined JSON metadata, one entry per group - same
+  // "nothing here" convention as faces.pde's own extraParams, see its
+  // comment for why.
   String[] extraParams;
 
   void makeEmpty (int n) {

@@ -12,12 +12,9 @@ class Cameras {
   int[] Type;
   int num;
 
-  // Opaque, caller-defined JSON metadata, one entry per camera - "" is the
-  // canonical "nothing here" value (see extraParamsHelpers.pde's own
-  // comment, shared with faces.pde/polylines.pde/groups.pde/model1Ds.pde/
-  // model2Ds.pde/solids.pde). Parsed lazily, only via
-  // getExtraParamsObject()/setExtraParamsObject() below, never during
-  // to_XML/from_XML or any structural resize.
+  // Opaque, caller-defined JSON metadata, one entry per camera - same
+  // "nothing here" convention as faces.pde's own extraParams, see its
+  // comment for why.
   String[] extraParams;
 
   // Whether each camera is active/exported at all - 1 (the default, see

@@ -232,12 +232,9 @@ void import_objects_GEOJSON (String FileName, int m, int tes, int lyr, int vsb, 
 
     try {
       for (int f = 0; f < totalFeatures; f++) {
-        // Esc, caught by importProgressWindow's own Toolkit-level
-        // listener (progressWindow.pde) regardless of which window has
-        // focus - same as import_objects_OBJ()'s identical check. No
-        // rollback on abort - whatever points/faces/polylines were
-        // already created from the features read so far are kept, same
-        // as any other partial import.
+        // Same Esc-abort handling as importObj.pde's own identical check,
+        // see its comment for why - whatever points/faces/polylines were
+        // already created from the features read so far are kept.
         if ((importProgressWindow != null) && importProgressWindow.abortRequested) {
           echoAbortProgress();
           aborted = true;

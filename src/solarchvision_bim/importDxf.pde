@@ -181,10 +181,9 @@ void import_objects_DXF (String FileName, int m, int tes, int lyr, int vsb, int 
     boolean inEntities = false;
 
     while (idx < pairCount) {
-      // Esc, caught by importProgressWindow's own Toolkit-level listener
-      // (progressWindow.pde) regardless of which window has focus. No
-      // rollback on abort - whatever entities were already handled are
-      // kept, same as any other partial import.
+      // Same Esc-abort handling as importObj.pde's own identical check,
+      // see its comment for why - whatever entities were already handled
+      // are kept.
       if ((importProgressWindow != null) && importProgressWindow.abortRequested) {
         echoAbortProgress();
         aborted = true;

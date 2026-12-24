@@ -15,11 +15,9 @@ class Model1Ds {
   float[][] f_data;
   int[][]   i_data;
 
-  // Opaque, caller-defined JSON metadata, one entry per tree - "" is the
-  // canonical "nothing here" value (see extraParamsHelpers.pde's own
-  // comment, shared with faces.pde/polylines.pde/groups.pde). Parsed
-  // lazily, only via getExtraParamsObject()/setExtraParamsObject() below,
-  // never during to_XML/from_XML or any structural resize.
+  // Opaque, caller-defined JSON metadata, one entry per tree - same
+  // "nothing here" convention as faces.pde's own extraParams, see its
+  // comment for why.
   String[] extraParams;
 
   // Whether each tree is drawn/exported at all - 1 (the default, see
