@@ -186,15 +186,13 @@ class Delete3D {
     return result;
   }
 
-  // This composite didn't call model_changed() itself before - only its
-  // several sub-methods below did, independently - which is exactly why
-  // it needs its OWN beginScene3DChange()/endScene3DChange() pair now, not
-  // just a rename: without this wrapping, each sub-method called below
-  // would still start and finish its own undo step (e.g. FACE category
-  // runs BOTH faceSelection() and isolatedVertices_Selection(), which
-  // used to mean two steps for what's one "Delete" to the person using
-  // the app - see beginScene3DChange()'s own comment on nesting). With it,
-  // every sub-method's own begin/end pair runs nested (scene3DChangeDepth
+  // This composite needs its OWN beginScene3DChange()/endScene3DChange()
+  // pair: without it, each sub-method called below would still start and
+  // finish its own undo step (e.g. FACE category runs BOTH
+  // faceSelection() and isolatedVertices_Selection(), which would be two
+  // steps for what's one "Delete" to the person using the app - see
+  // beginScene3DChange()'s own comment on nesting). With it, every
+  // sub-method's own begin/end pair runs nested (scene3DChangeDepth
   // already > 0 by the time they're reached) and correctly becomes a
   // no-op as far as the undo history is concerned - only this outer
   // pair's own 0->1/1->0 transition actually records anything.

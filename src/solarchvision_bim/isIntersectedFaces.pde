@@ -587,10 +587,8 @@ int isIntersected_Faces (float[] ray_pnt, float[] ray_dir, int firstGuess, boole
 // caller (preBakeViewport3D.pde, calculateVertexSolarArray.pde,
 // mouseClicked, the single-threaded case, etc.) - behavior unchanged
 // there. shadeViewport3D.pde's parallel pass calls this overload instead,
-// with each chunk's own plain local arrays: see its own comment on why -
-// ThreadLocal.get(), not the grid walk or RayStampState's own dedup
-// logic itself, turned out to be the actual source of stray per-pixel
-// hit/miss corruption there under real multi-core concurrency.
+// with each chunk's own plain local arrays, to avoid ThreadLocal.get()
+// under real multi-core concurrency (see its own comment).
 // currentRayStampRef is a 1-element array used as a mutable int holder,
 // so the bumped counter is visible to the caller afterward the same way
 // the ThreadLocal path keeps it on RayStampState.

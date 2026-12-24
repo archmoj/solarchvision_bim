@@ -195,9 +195,8 @@ class Edit3D {
     for (int o = Select3D.sectionSelection.length - 1; o >= 0; o--) {
       int f = Select3D.sectionSelection[o];
 
-      // UITASK.Seed_Material used to cycle a section's "type" (0-3) here -
-      // there's only one shape now (see sections.pde), so that tool no
-      // longer does anything for a section.
+      // UITASK.Seed_Material does nothing for a section: there's only one
+      // shape (see sections.pde), so there's no "type" left to cycle.
 
       if (User3D.currentTool == UITASK.Tessellation) {
         int n = allSections.get_resX(f);

@@ -616,9 +616,8 @@ class Earth3D {
     int end_turn = (target_window == TypeWindow.OBJ3D) ? 3 : 1;
 
     // At the default resolution this grid is 180x360 = 64,800 quads. The
-    // WIN3D path used to open a separate beginShape()/texture()/endShape()
-    // for every single one of them - i.e. up to 64,800 texture-bind calls
-    // per frame. Batch them into one shape instead: the whole sphere uses a
+    // WIN3D path batches them all into one shape rather than a separate
+    // beginShape()/texture()/endShape() per quad: the whole sphere uses a
     // single texture image for the whole draw() call, so there's no need
     // to rebind it per quad.
     boolean isWin3D = (target_window == TypeWindow.WIN3D);

@@ -620,15 +620,12 @@ class Functions {
   //    origin - two nearly-parallel corridors right at the origin have
   //    the same instability as two 150km out.
   //
-  // 2) dist (and the new gapX/Y/Z below) are computed directly from
-  //    d1/d2/r/s/t - quantities that are already small/local, however
-  //    far the scene itself sits from the origin - rather than by
-  //    reconstructing closestA/closestB as big absolute coordinates
-  //    and then resubtracting THOSE (this function used to compute
-  //    `dist = vec3_dist(closestA, closestB)`, and
-  //    attemptClashDetection.pde used to resubtract bestOnA/bestOnB
-  //    the same way for its own horizontal/vertical split). Each
-  //    reconstructed absolute point independently rounds to its own
+  // 2) dist (and gapX/Y/Z below) are computed directly from d1/d2/r/s/t -
+  //    quantities that are already small/local, however far the scene
+  //    itself sits from the origin - rather than by reconstructing
+  //    closestA/closestB as big absolute coordinates and then
+  //    resubtracting THOSE. Each reconstructed absolute point
+  //    independently rounds to its own
   //    magnitude's own float32 ULP first (around 1.5cm at 150km from
   //    the origin) - resubtracting two independently-rounded big
   //    numbers can manufacture centimeters of spurious gap on top of

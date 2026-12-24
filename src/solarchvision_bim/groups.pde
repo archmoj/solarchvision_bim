@@ -202,11 +202,8 @@ class Groups {
   // wherever a face-splicing modifier (Tiling, Tessellate, Insert
   // Openings, Corrugate, Cap Holes, Merge Coplanar Faces, Force
   // Triangulate, ...) runs on a face that may or may not belong to a
-  // group - modify3D.pde used to resolve an owning group id first via
-  // findOwningGroupId()/isFaceInGroupRange() and skip the face
-  // entirely when there wasn't one (-1), which silently did nothing
-  // for every ungrouped face. This overload instead looks at each
-  // group's own [start,stop] range directly against fromFace:
+  // group. This overload looks at each group's own [start,stop] range
+  // directly against fromFace, so an ungrouped face is handled too:
   //   - a range starting after fromFace lies entirely past the
   //     insertion point, so both ends shift by howMany;
   //   - a range that actually contains fromFace (start <= fromFace <=
@@ -619,27 +616,15 @@ class Groups {
 
     if (currentObjectCategory == ObjectCategory.GROUP) {
 
-      // This whole function used to have no begin/end pair of its own:
-      // the range-blanking loop below ran unwrapped, and the trailing
-      // Delete3D.selection() call was the first TOP-LEVEL
-      // beginScene3DChange() to fire during the whole Ungroup
-      // operation. By the time beginUndoableScene3DEdit() took its
-      // "current state" snapshot to refresh the pre-edit history entry,
-      // these groups' own [start,stop] ranges had already been blanked
-      // here - permanently losing the original range from undo history
-      // (a later undo of the Ungroup brought the group record and its
-      // faces back, but with an empty {0,-1} range instead of the
-      // original one, rather than reversing the operation cleanly).
-      //
       // Wrapping the FULL function (loop + Delete3D.selection()) in its
-      // own outer pair, rather than just the loop, is what keeps this a
-      // single undo step the same way it always was: scene3DChangeDepth
-      // only acts on the outermost 0->1/1->0 transition (see
-      // beginScene3DChange()'s own comment), so Delete3D.selection()'s
-      // own inner begin/end just nests inside this one instead of
-      // starting a second, separate undoable edit. The outer begin is
-      // now the first one to fire, so the pre-edit snapshot is taken -
-      // with the range still intact - before any of this runs.
+      // own outer pair, rather than just the loop, keeps this a single
+      // undo step: scene3DChangeDepth only acts on the outermost
+      // 0->1/1->0 transition (see beginScene3DChange()'s own comment), so
+      // Delete3D.selection()'s own inner begin/end just nests inside this
+      // one instead of starting a second, separate undoable edit. The
+      // outer begin is the first one to fire, so the pre-edit snapshot is
+      // taken - with these groups' own [start,stop] ranges still intact -
+      // before any of this runs.
       beginScene3DChange();
 
       Select3D.groupSelection = sort(Select3D.groupSelection);

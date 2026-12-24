@@ -1603,7 +1603,7 @@ class Create3D {
                                float supertoroidOuterRadius, float supertoroidInnerRadius, float supertoroidTubeRoundness, float supertoroidRingRoundness,
                                float enneperExtent, float roundedBarrelAxialScale, float pinchedHourglassAxialScale,
                                float twistAxialScale, float twistAmount, float twistPower, float volcMin, float volcMax,
-                               float rippleFreq, float pillowFreq, float craterPower, float pillowAmplitude) { // k (above) is no longer read by any branch - n==7 Torus used to be the only reader, and it's now described directly by torusOuterRadius/torusInnerRadius instead (appended here rather than replacing k's own slot, so every existing caller's other positional arguments keep their same meaning and position). seashellTubeRatio (above) is no longer read either, for the same reason - n==18 Seashell now reads seashellOuterRadius/seashellInnerRadius instead, appended here at the very end rather than replacing seashellTubeRatio's own slot. torusKnotP..enneperExtent (n==19/20/21) are appended at the very end again, same "never renumber an existing positional argument" reasoning. roundedBarrelAxialScale/pinchedHourglassAxialScale (n==23/24) are appended at the very end once more, and twistAxialScale..volcMax (n==25/26) once more after that - n==27 Quartic Double Saddle needs no knob of its own. rippleFreq/pillowFreq/craterPower (n==28/29/30) are appended at the very end again, same reasoning. pillowAmplitude (n==29) is appended at the very end once more - see its own comment at the n==29 branch below for why this one is needed in addition to pillowFreq.
+                               float rippleFreq, float pillowFreq, float craterPower, float pillowAmplitude) { // k and seashellTubeRatio (above) are not read by any branch - n==7 Torus is described directly by torusOuterRadius/torusInnerRadius instead, and n==18 Seashell by seashellOuterRadius/seashellInnerRadius, both appended here at the very end rather than replacing their own original slot, so every existing caller's other positional arguments keep their same meaning and position. torusKnotP..enneperExtent (n==19/20/21), roundedBarrelAxialScale/pinchedHourglassAxialScale (n==23/24), twistAxialScale..volcMax (n==25/26 - n==27 Quartic Double Saddle needs no knob of its own), and rippleFreq/pillowFreq/craterPower (n==28/29/30) are all appended the same "never renumber an existing positional argument" way. pillowAmplitude (n==29) is appended once more - see its own comment at the n==29 branch below for why this one is needed in addition to pillowFreq.
     beginScene3DChange();
 
 
@@ -1628,14 +1628,13 @@ class Create3D {
       start_u = 0; // n==8/9 (Hyperbolic Disc/Paraboloid Dome): u is a radius, 0..1, not -1..1
     }
 
-    // n==9/10/11/12/14/16/17/18's own shape-specific constants used to be
-    // hardcoded locals right here - each is now its own
-    // User3D.creatorXxx editable default (user3D.pde), threaded through
-    // as a parameter the same way k already was for n==7 Torus, so every
+    // n==9/10/11/12/14/16/17/18's own shape-specific constants are each
+    // their own User3D.creatorXxx editable default (user3D.pde), threaded
+    // through as a parameter the same way k is for n==7 Torus, so every
     // caller (script command, UI) can override it instead of a single
-    // value being baked into every shape of a given type. Names kept as
-    // local aliases below so the per-branch formulas further down read
-    // exactly as they did before.
+    // value being baked into every shape of a given type. Named as local
+    // aliases below so the per-branch formulas further down stay
+    // readable.
     float TORUS_OUTER_RADIUS = torusOuterRadius; // n==7 "Torus" only - the ring's own farthest reach from center
     float TORUS_INNER_RADIUS = torusInnerRadius; // n==7 "Torus" only - the ring's own hole edge, the closest the tube ever comes to center
     float PARABOLOID_DOME_DEPTH_SCALE = paraboloidDomeDepthScale; // n==9 "Paraboloid Dome" only
@@ -3597,10 +3596,10 @@ class Create3D {
     if (n == 7) {
       runScriptLine("BeginNewGroup x=0 y=0 z=0 sx=1 sy=1 sz=1 rx=0 ry=0 rz=0");
       // Point list is bare "x,y" tokens (see __SECTION__'s own parser,
-      // extraCommands.pde), not named p1x=/p1y=/... keys - those don't
-      // match any of __SECTION__'s recognized keys and get silently
-      // dropped, which previously left this section at its hardcoded
-      // 20x20 fallback instead of this intended 64x64 square.
+      // extraCommands.pde), not named p1x=/p1y=/... keys - those would
+      // not match any of __SECTION__'s recognized keys and would be
+      // silently dropped, leaving this section at its hardcoded 20x20
+      // fallback instead of this intended 64x64 square.
       runScriptLine("Section x=0 y=0 z=0.1 rx=0 resX=400 resY=400 -32,-32 32,-32 32,32 -32,32");
 
       {
