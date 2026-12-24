@@ -1804,8 +1804,7 @@ class Modify3D {
 
       spliceFaceWithNewFaces(f, midList_Faces_nodes_L, midList_Faces_options_L);
 
-      // Keep any already-recorded new-face indices from previously processed (larger-index)
-      // faces in sync with this splice, then queue up this face's own new pieces.
+      // Same index-sync-then-queue reasoning as above.
       for (int i = 0; i < newfaceSelection_L.size(); i++) {
         if (newfaceSelection_L.get(i) > f) newfaceSelection_L.set(i, newfaceSelection_L.get(i) + netShift);
       }
@@ -1864,8 +1863,7 @@ class Modify3D {
 
       spliceFaceWithNewFaces(f, midList_Faces_nodes_L, midList_Faces_options_L);
 
-      // Keep any already-recorded new-face indices from previously processed (larger-index)
-      // faces in sync with this splice, then queue up this face's own new pieces.
+      // Same index-sync-then-queue reasoning as above.
       for (int i = 0; i < newfaceSelection_L.size(); i++) {
         if (newfaceSelection_L.get(i) > f) newfaceSelection_L.set(i, newfaceSelection_L.get(i) + netShift);
       }

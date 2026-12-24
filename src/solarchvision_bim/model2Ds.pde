@@ -1446,8 +1446,7 @@ class Model2Ds {
           // castShadows() for the identical conversion.
           float depthOffset = arbitrarySection_rotateWorldToLocal(allSolarImpacts.X, allSolarImpacts.Y, allSolarImpacts.Z, allSolarImpacts.rotX, allSolarImpacts.rotY, allSolarImpacts.rotZ)[2];
 
-          // Every section is the same arbitrary-orientation shape now -
-          // always rotate into its local frame (arbitrarySection.pde).
+          // Same arbitrary-orientation rotation as land3D.pde's own equivalent, see its comment.
           for (int q = 0; q < 4; q++) {
             float[] local = arbitrarySection_rotateWorldToLocal(TX[q], TY[q], TZ[q], allSolarImpacts.rotX, allSolarImpacts.rotY, allSolarImpacts.rotZ);
 

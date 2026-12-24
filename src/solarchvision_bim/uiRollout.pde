@@ -7512,8 +7512,7 @@ class UI_rollout {
     }
   }
 
-  // Matches the global keyReleased() convention (no KeyEvent overload
-  // needed): uses the sketch's global key/keyCode.
+  // Same global-keyReleased() convention as uiConsoleBar.pde's own, see its comment.
   void keyReleased () {
     if (!this.navKeyHeld) return;
 
