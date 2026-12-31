@@ -2869,6 +2869,10 @@ class Create3D {
   }
 
   int addToTempObjectVertices (float x, float y, float z) {
+    return addToTempObjectVertices(x, y, z, 0.1);
+  }
+
+  int addToTempObjectVertices (float x, float y, float z, float weldTolerance) {
 
     float[][] newVertex = {
       {
@@ -2884,7 +2888,7 @@ class Create3D {
 
       float the_dist = funcs.vec_dist(newVertex[0], TempObjectVertices[i]);
 
-      if (the_dist < 0.1) { // avoid creating duplicate vertices - WELD is necessary for allModel1Ds spheres!
+      if (the_dist < weldTolerance) { // avoid creating duplicate vertices - WELD is necessary for allModel1Ds spheres!
 
         if (min_dist > the_dist) {
           min_dist = the_dist;
@@ -3019,10 +3023,25 @@ class Create3D {
 
         int[] newPoly = new int [4];
 
-        newPoly[0] = this.addToTempObjectVertices(x1, y1, z1);
-        newPoly[1] = this.addToTempObjectVertices(x2, y2, z2);
-        newPoly[2] = this.addToTempObjectVertices(x3, y3, z3);
-        newPoly[3] = this.addToTempObjectVertices(x4, y4, z4);
+        // A fixed absolute weld tolerance (0.1) stops being smaller than
+        // this lozenge's own edge length once tessellation gets fine
+        // enough (e.g. tessellation=6 on add_CrystalSphere's unit sphere),
+        // so it starts welding genuinely distinct neighboring vertices
+        // together instead of only the ones that are meant to coincide.
+        // Scaling the tolerance to this lozenge's own local edge length
+        // keeps it well above floating-point drift between two
+        // independently-computed copies of a shared boundary point, but
+        // well below the distance to a genuinely different vertex.
+        float localEdge = (funcs.vec_dist(new float[]{x1,y1,z1}, new float[]{x2,y2,z2})
+                          + funcs.vec_dist(new float[]{x2,y2,z2}, new float[]{x3,y3,z3})
+                          + funcs.vec_dist(new float[]{x3,y3,z3}, new float[]{x4,y4,z4})
+                          + funcs.vec_dist(new float[]{x4,y4,z4}, new float[]{x1,y1,z1})) / 4.0;
+        float weldTolerance = constrain(localEdge * 0.3, 0.02, 0.1);
+
+        newPoly[0] = this.addToTempObjectVertices(x1, y1, z1, weldTolerance);
+        newPoly[1] = this.addToTempObjectVertices(x2, y2, z2, weldTolerance);
+        newPoly[2] = this.addToTempObjectVertices(x3, y3, z3, weldTolerance);
+        newPoly[3] = this.addToTempObjectVertices(x4, y4, z4, weldTolerance);
 
         if (BuildFaces != 0) {
           this.addToTempObjectFaces(newPoly, 1); // 1:check_duplicates

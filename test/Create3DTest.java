@@ -571,6 +571,23 @@ class Create3DTest {
     assertWatertight(app.allVertices, app.allFaces.nodes);
   }
 
+  // addToTempObjectVertices' weld tolerance used to be a fixed 0.1,
+  // regardless of how fine the current lozenge subdivision had gotten.
+  // That's fine while a lozenge's own edge length stays well above 0.1,
+  // but once tessellation gets fine enough that two genuinely distinct
+  // neighboring vertices are closer together than 0.1 (tessellation=6 on
+  // this unit sphere), it silently welds them into one, collapsing quads
+  // into zero-area degenerate faces instead of a real mesh.
+
+  @Test
+  void addCrystalSphere_tessellation6BuildsAWatertightManifoldWithNoDegenerateFaces () {
+    app.Create3D.add_CrystalSphere(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 6, 0, 0);
+
+    assertEquals(2430, app.allFaces.nodes.length);
+    assertNoDegenerateFaces(app.allVertices, app.allFaces.nodes);
+    assertWatertight(app.allVertices, app.allFaces.nodes);
+  }
+
   // ================= addToTempObjectVertices / addToTempObjectFaces =====
   //
   // Both search for an existing match before adding a new entry, using 0
@@ -634,6 +651,26 @@ class Create3DTest {
     for (int count : sharedByCount.values()) {
       assertEquals(2, count, "every edge of a watertight mesh must be shared by exactly 2 faces");
     }
+  }
+
+  // assertWatertight alone wouldn't have caught the weld-tolerance bug:
+  // its degenerate (zero-length) edges are skipped, not flagged, so a
+  // face collapsed by over-aggressive welding can still look watertight.
+  // This checks each quad's area (split into 2 triangles) directly instead.
+  private static void assertNoDegenerateFaces (float[][] vertices, int[][] faces) {
+    for (int fi = 0; fi < faces.length; fi++) {
+      int[] f = faces[fi];
+      double area = triArea(vertices[f[0]], vertices[f[1]], vertices[f[2]])
+                  + triArea(vertices[f[0]], vertices[f[2]], vertices[f[3]]);
+      assertTrue(area > 1e-9, "face " + fi + " is degenerate (zero area)");
+    }
+  }
+
+  private static double triArea (float[] a, float[] b, float[] c) {
+    double ux = b[0]-a[0], uy = b[1]-a[1], uz = b[2]-a[2];
+    double vx = c[0]-a[0], vy = c[1]-a[1], vz = c[2]-a[2];
+    double cx = uy*vz - uz*vy, cy = uz*vx - ux*vz, cz = ux*vy - uy*vx;
+    return 0.5 * Math.sqrt(cx*cx + cy*cy + cz*cz);
   }
 
   // ================= add_SuperSphere / add_SuperCylinder ================
