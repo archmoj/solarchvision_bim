@@ -2569,6 +2569,10 @@ class Create3D {
   }
 
 
+  // Quad-based icosahedral sphere (10 rhombi, each 2 icosahedron
+  // triangles) subdivided recursively by createLozenge - see
+  // docs/crystal-sphere-tessellation.md for why it uses quads instead
+  // of triangles.
   void add_CrystalSphere (int m, int tes, int lyr, int vsb, int wgt, int clz, float cx, float cy, float cz, float r, int tessellation, int isSky, float t) {
     beginScene3DChange();
 
