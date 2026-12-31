@@ -548,6 +548,94 @@ class Create3DTest {
     assertTrue(app.skyFaces.length > 0);
   }
 
+  // addCrystalSphere_tessellation2And3BuildWatertightManifolds pins the
+  // exact face counts (30, 90) and checks every edge is shared by exactly
+  // 2 faces - regression coverage for a bug where a lozenge that should
+  // have welded onto face/vertex 0 was instead kept as an unwelded
+  // duplicate, because addToTempObjectVertices/addToTempObjectFaces used
+  // 0 (a valid index) as their own "not found" sentinel.
+
+  @Test
+  void addCrystalSphere_tessellation2BuildsAWatertightManifoldWithNoDuplicateFaces () {
+    app.Create3D.add_CrystalSphere(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 2, 0, 0);
+
+    assertEquals(30, app.allFaces.nodes.length);
+    assertWatertight(app.allVertices, app.allFaces.nodes);
+  }
+
+  @Test
+  void addCrystalSphere_tessellation3BuildsAWatertightManifoldWithNoDuplicateFaces () {
+    app.Create3D.add_CrystalSphere(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 3, 0, 0);
+
+    assertEquals(90, app.allFaces.nodes.length);
+    assertWatertight(app.allVertices, app.allFaces.nodes);
+  }
+
+  // ================= addToTempObjectVertices / addToTempObjectFaces =====
+  //
+  // Both search for an existing match before adding a new entry, using 0
+  // as a "not found yet" sentinel - but 0 is also the index of the very
+  // first vertex/face ever added, so a genuine duplicate of entry 0 used
+  // to be indistinguishable from "no match found" and got re-added as an
+  // unwelded copy instead of welding onto index 0.
+
+  @Test
+  void addToTempObjectVertices_weldsAnExactDuplicateOfTheVeryFirstVertexOntoIndex0 () {
+    int first = app.Create3D.addToTempObjectVertices(1, 2, 3);
+    int second = app.Create3D.addToTempObjectVertices(1, 2, 3);
+
+    assertEquals(0, first);
+    assertEquals(0, second);
+    assertEquals(1, app.POINTER_TempObjectVertices);
+  }
+
+  @Test
+  void addToTempObjectFaces_weldsAnExactDuplicateOfTheVeryFirstFaceOntoIndex0 () {
+    app.Create3D.addToTempObjectVertices(0, 0, 0);
+    app.Create3D.addToTempObjectVertices(1, 0, 0);
+    app.Create3D.addToTempObjectVertices(1, 1, 0);
+    app.Create3D.addToTempObjectVertices(0, 1, 0);
+
+    int first = app.Create3D.addToTempObjectFaces(new int[]{0, 1, 2, 3}, 1);
+    int second = app.Create3D.addToTempObjectFaces(new int[]{0, 1, 2, 3}, 1);
+
+    assertEquals(0, first);
+    assertEquals(0, second);
+    assertEquals(1, app.POINTER_TempObjectFaces);
+  }
+
+  // Welds allVertices by position (allFaces.nodes gives each face its own
+  // private vertex copies, unindexed/unshared - see addCrystalSphere_
+  // tessellation2BuildsAWatertightManifoldWithNoDuplicateFaces above),
+  // then asserts every welded edge is shared by exactly 2 faces.
+  private static void assertWatertight (float[][] vertices, int[][] faces) {
+    java.util.Map<String, Integer> weldedIndexByKey = new java.util.HashMap<>();
+    int[][] weldedFaces = new int[faces.length][];
+    for (int fi = 0; fi < faces.length; fi++) {
+      int[] f = faces[fi];
+      weldedFaces[fi] = new int[f.length];
+      for (int k = 0; k < f.length; k++) {
+        float[] p = vertices[f[k]];
+        String key = String.format("%.5f,%.5f,%.5f", p[0], p[1], p[2]);
+        weldedFaces[fi][k] = weldedIndexByKey.computeIfAbsent(key, kk -> weldedIndexByKey.size());
+      }
+    }
+
+    java.util.Map<Long, Integer> sharedByCount = new java.util.HashMap<>();
+    for (int[] f : weldedFaces) {
+      for (int k = 0; k < f.length; k++) {
+        int a = f[k], b = f[(k + 1) % f.length];
+        if (a == b) continue;
+        long key = ((long) Math.min(a, b) << 32) | (Math.max(a, b) & 0xffffffffL);
+        sharedByCount.merge(key, 1, Integer::sum);
+      }
+    }
+
+    for (int count : sharedByCount.values()) {
+      assertEquals(2, count, "every edge of a watertight mesh must be shared by exactly 2 faces");
+    }
+  }
+
   // ================= add_SuperSphere / add_SuperCylinder ================
   //
   // Both build in the same temp-object pipeline as add_CrystalSphere
