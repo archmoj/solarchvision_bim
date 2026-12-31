@@ -2604,6 +2604,21 @@ class Create3D {
       if (Loop_Tessellation == tessellation) BuildFaces = 1;
       else BuildFaces = 0;
 
+      // At tessellation==1 the 5 lozenges below overlap each other - each
+      // of the 20 real icosahedron triangles gets drawn by 2-3 different
+      // ones (confirmed: their total area comes to ~2.75x the true
+      // icosahedron surface). That's harmless at tessellation>=2, where
+      // only each lozenge's *subdivided children* ever become real faces,
+      // never the raw top-level lozenge itself - but a genuinely doubled-up
+      // mesh at tessellation==1, where the top-level lozenge IS the face.
+      // Building faces from only the 2nd and 4th lozenge below gives the
+      // equivalent non-overlapping 10-rhombus covering instead: lozenge 2
+      // pairs each top-cap triangle with its adjacent "downward" middle-band
+      // triangle, lozenge 4 pairs each "upward" middle-band triangle with
+      // its adjacent bottom-cap triangle, and together (for i=1..5) they
+      // cover all 20 triangles exactly once.
+      int BuildFacesNonOverlapping = (tessellation == 1) ? 0 : BuildFaces;
+
       for (int i = 1; i <= 5; i++) {
 
         int next_i = (i % 5) + 1;
@@ -2615,7 +2630,7 @@ class Create3D {
           TempObjectVertices[vT[i]][0], TempObjectVertices[vT[i]][1], TempObjectVertices[vT[i]][2],
           TempObjectVertices[vT[next_i]][0], TempObjectVertices[vT[next_i]][1], TempObjectVertices[vT[next_i]][2],
           TempObjectVertices[vT[0]][0], TempObjectVertices[vT[0]][1], TempObjectVertices[vT[0]][2],
-          Loop_Tessellation, BuildFaces);
+          Loop_Tessellation, BuildFacesNonOverlapping);
         }
 
         {
@@ -2633,7 +2648,7 @@ class Create3D {
           TempObjectVertices[vT[i]][0], TempObjectVertices[vT[i]][1], TempObjectVertices[vT[i]][2],
           TempObjectVertices[vT[prev_i]][0], TempObjectVertices[vT[prev_i]][1], TempObjectVertices[vT[prev_i]][2],
           TempObjectVertices[vB[prev_i]][0], TempObjectVertices[vB[prev_i]][1], TempObjectVertices[vB[prev_i]][2],
-          Loop_Tessellation, BuildFaces);
+          Loop_Tessellation, BuildFacesNonOverlapping);
         }
 
         {
@@ -2654,7 +2669,7 @@ class Create3D {
           TempObjectVertices[vB[next_i]][0], TempObjectVertices[vB[next_i]][1], TempObjectVertices[vB[next_i]][2],
           TempObjectVertices[vB[i]][0], TempObjectVertices[vB[i]][1], TempObjectVertices[vB[i]][2],
 
-          Loop_Tessellation, BuildFaces);
+          Loop_Tessellation, BuildFacesNonOverlapping);
         }
       }
     }

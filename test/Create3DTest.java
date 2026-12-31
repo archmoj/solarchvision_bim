@@ -548,6 +548,33 @@ class Create3DTest {
     assertTrue(app.skyFaces.length > 0);
   }
 
+  // At tessellation==1, add_CrystalSphere's 5 raw lozenges-per-vertex
+  // overlap each other - each of the 20 icosahedron triangles used to get
+  // drawn by 2-3 different lozenges (not a weld/sentinel bug: these are
+  // genuinely distinct quads covering the same patch of the sphere twice).
+  // Building faces from only 2 of those 5 lozenges per vertex gives the
+  // equivalent non-overlapping 10-rhombus covering instead - 10 congruent
+  // rhombi (0% area variance, by the icosahedron's own edge-transitive
+  // symmetry), not 25 overlapping ones.
+
+  @Test
+  void addCrystalSphere_tessellation1BuildsANonOverlappingTenRhombusCovering () {
+    app.Create3D.add_CrystalSphere(0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0);
+
+    assertEquals(10, app.allFaces.nodes.length);
+    assertWatertight(app.allVertices, app.allFaces.nodes);
+
+    double[] areas = new double[app.allFaces.nodes.length];
+    for (int fi = 0; fi < app.allFaces.nodes.length; fi++) {
+      int[] f = app.allFaces.nodes[fi];
+      areas[fi] = triArea(app.allVertices[f[0]], app.allVertices[f[1]], app.allVertices[f[2]])
+                + triArea(app.allVertices[f[0]], app.allVertices[f[2]], app.allVertices[f[3]]);
+    }
+    for (double a : areas) {
+      assertEquals(areas[0], a, 0.0001, "all 10 rhombi should be congruent (icosahedron edges are symmetric)");
+    }
+  }
+
   // addCrystalSphere_tessellation2And3BuildWatertightManifolds pins the
   // exact face counts (30, 90) and checks every edge is shared by exactly
   // 2 faces - regression coverage for a bug where a lozenge that should
