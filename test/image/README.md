@@ -155,6 +155,15 @@ leave them unset (the default) to run every test in one process.
   `merge-multiple: true`), then runs `compare_pixels.py` once over the
   complete set. No Processing/GL involved here, so it runs on a plain
   `ubuntu-latest` runner regardless of what `generate-images` needs.
+- **`generate-images-windows`**/**`compare-pixels-windows`** — the same
+  matrix/merge structure as the two jobs above, against the same
+  `SHARD_TOTAL`, just on `windows-latest` with the Mesa3D software-OpenGL
+  setup `.github/workflows/ci.yml`'s `test-windows` job also uses (no
+  GPU/ICD on these runners). Was unsharded until the `command/test/*.svs`
+  suite grew past what a single Windows job's timeout could cover - see
+  that job's own comment in `image-tests.yml`. Its shards upload as
+  `windows-actual-images-<shard>` rather than `actual-images-<shard>`, so
+  the two pipelines' artifacts never collide within the same workflow run.
 
 To try this locally instead of via CI, run each shard into its own
 directory and merge them by hand:
@@ -172,8 +181,9 @@ cp /tmp/shard-*/*.png test/image/actual/
 python3 test/image/compare_pixels.py
 ```
 
-`SHARD_TOTAL` in the workflow's `env:` block must match the matrix's
-`shard` list length - if you change one, change the other.
+`SHARD_TOTAL` in the workflow's `env:` block must match both
+`generate-images`' and `generate-images-windows`' matrix `shard` list
+lengths - if you change one, change all three.
 
 ## Baselines
 

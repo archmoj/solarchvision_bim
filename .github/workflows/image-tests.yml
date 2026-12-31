@@ -14,9 +14,11 @@ env:
   PROCESSING_VERSION: 4.5.2
   PROCESSING_TAG: processing-1313-4.5.2
   # How many parallel containers generate images. Kept as one number here
-  # (rather than repeated in the matrix list below) since SHARD_TOTAL must
+  # (rather than repeated in each matrix list below) since SHARD_TOTAL must
   # match the matrix length - see the "shard" section of
-  # test/image/README.md if this ever needs to change.
+  # test/image/README.md if this ever needs to change. Shared by both
+  # generate-images' and generate-images-windows' own matrices below -
+  # see generate-images-windows' own comment for why it now shards too.
   SHARD_TOTAL: 8
 
 jobs:
@@ -238,13 +240,26 @@ jobs:
   # existing tolerance just absorbing it as-is, is exactly what running
   # this comparison for real is here to find out.
   #
-  # Also deliberately unsharded, unlike generate-images above: Windows
-  # runners draw down CI-minute budget faster than Linux ones, and with
-  # only a handful of command/test/*.svs scripts to begin with, splitting
-  # them across several Windows containers wouldn't meaningfully speed
-  # this up.
+  # Used to be deliberately unsharded here, unlike generate-images above:
+  # Windows runners draw down CI-minute budget faster than Linux ones,
+  # and with only a handful of command/test/*.svs scripts to begin with,
+  # splitting them across several Windows containers wouldn't have
+  # meaningfully sped this up. That's stale now that there are 29 of
+  # them (see "Generate test images" below) - unsharded, this job was
+  # already consuming nearly its entire 25-minute budget on expected-case
+  # math alone, with one more capture in any single .svs file enough to
+  # time it out again, the same way one extra REC.png capture already did
+  # once before. Sharding the same way generate-images does - splitting
+  # SHARD_TOTAL ways, comparing once afterwards against the merged set -
+  # trades some repeated per-shard setup cost (checkout, Mesa3D install)
+  # for real wall-clock headroom per shard, the same trade generate-images
+  # already made and that test/image/README.md's "shard" section covers.
   generate-images-windows:
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - name: Checkout Code
         uses: actions/checkout@v6
@@ -340,53 +355,43 @@ jobs:
       # `python`, not `python3`: setup-python guarantees the former on
       # every platform, the latter only on Linux/macOS.
       #
-      # SHARD_INDEX/SHARD_TOTAL explicitly set here (0 of 1 - i.e. every
-      # test, no striping), same as the last time this job called
-      # make_baseline.py: the workflow-level env block above sets
-      # SHARD_TOTAL: 8 for generate-images' own sharding, which every job
-      # in this file inherits unless overridden. Dropped when this step
-      # was briefly make_baseline.sh (which never reads either var at
-      # all), and needed again now that it's make_baseline.py once more.
+      # SHARD_INDEX now comes from the matrix above, same as
+      # generate-images' own step; SHARD_TOTAL is inherited from the
+      # workflow-level env block (8) rather than overridden here, so both
+      # jobs' shards stay governed by the one number described there.
+      # This job used to pin SHARD_INDEX: '0'/SHARD_TOTAL: '1' (every
+      # test, no striping) back when it had no matrix of its own - see
+      # this job's own top-of-job comment for why that stopped being
+      # viable.
       #
-      # timeout-minutes raised from 15 - the Linux job's own per-shard
-      # step (just above in this file) has a comment establishing
-      # "~30s per test, mostly JVM startup/compilation, not the render"
-      # as this suite's own baseline cost. This job runs every .svs test
-      # file (SHARD_TOTAL: 1 above - no striping, unlike that sharded
-      # job), currently 29 of them: 29 * 30s ~= 14.5 minutes already,
-      # before a single retry or a slower-than-usual runner - the old 15
-      # minutes here was never "real headroom" the way the Linux step's
-      # own comment describes its own budget, it was already consuming
-      # nearly the whole cap just on the expected-case math, with zero
-      # margin for normal variance. That's exactly what this step hit:
-      # one more REC.png capture (studies.svs's own Plot Layout Index 3
-      # block - a single extra render inside a JVM process already
-      # running, not a new 30s-startup file) was enough to tip an
-      # already-near-the-edge budget over, surfacing as a raw
-      # KeyboardInterrupt traceback mid-communicate() (GitHub Actions'
-      # own step timeout firing, not make_baseline.py's own clean
-      # "timed out after Xs (PER_TEST_TIMEOUT=...)" message - that one
-      # only ever fires per-file, never for the whole step). 25 minutes
-      # restores the same kind of real, multiple-times-over headroom
-      # the Linux job's own step already enjoys relative to its own
-      # expected-case cost, rather than re-tuning this to the bare
-      # current total again (which would just repeat the same trap the
-      # next time any .svs file gains one more capture).
-      - name: Generate test images (make_baseline.py)
-        timeout-minutes: 25
+      # timeout-minutes: unsharded, this step needed 25 minutes for all
+      # 29 .svs files and still had zero real margin (see this job's own
+      # top comment) - at roughly 29/8 ~= 4 files per shard, even at
+      # Windows' demonstrated slower-than-Linux per-test cost, 15 minutes
+      # restores the same kind of multiple-times-over headroom the Linux
+      # job's own per-shard step already enjoys, without the 25-minute
+      # job having just gotten a free pass to keep eating its margin one
+      # extra capture at a time.
+      - name: Generate this shard's test images (make_baseline.py)
+        timeout-minutes: 15
         env:
-          SHARD_INDEX: '0'
-          SHARD_TOTAL: '1'
           LIBGL_ALWAYS_SOFTWARE: '1'
+          SHARD_INDEX: ${{ matrix.shard }}
         run: python test/image/make_baseline.py
 
-      - name: Upload Windows test images
+      # Per-shard artifact name, upload condition, and if-no-files-found
+      # all mirror generate-images' own "Upload this shard's images" step
+      # above - see its comment for why (preserving whichever tests in
+      # this shard did succeed even if another one in the same shard
+      # didn't, rather than discarding the whole shard's progress).
+      - name: Upload this shard's images
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: windows-actual-images
+          name: windows-actual-images-${{ matrix.shard }}
           path: test/image/actual
-          if-no-files-found: error
-          retention-days: 3
+          if-no-files-found: warn
+          retention-days: 1
 
   # Same structure as compare-pixels above, for generate-images-windows'
   # images instead - see that job's own comment for what comparing
@@ -399,6 +404,11 @@ jobs:
   # same work.
   compare-pixels-windows:
     needs: generate-images-windows
+    # See compare-pixels' own identical override above: without this,
+    # needs: generate-images-windows alone would skip this whole job the
+    # moment any one shard failed, discarding whatever the other
+    # (possibly 7 of 8) shards did successfully render.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -412,11 +422,16 @@ jobs:
       - name: Install image-diff dependencies
         run: pip install pillow numpy
 
-      - name: Download Windows images
+      # Collects every shard's windows-actual-images-N artifact into one
+      # test/image/actual/ before comparing - same reasoning as
+      # compare-pixels' own "Download and merge all shards' images" above,
+      # now that this job's images come from several shards too.
+      - name: Download and merge all shards' images
         uses: actions/download-artifact@v5
         with:
-          name: windows-actual-images
+          pattern: windows-actual-images-*
           path: test/image/actual
+          merge-multiple: true
 
       - name: Compare pixels (compare_pixels.py)
         run: python3 test/image/compare_pixels.py
@@ -438,3 +453,15 @@ jobs:
             test/image/diff
           if-no-files-found: warn
           retention-days: 3
+
+      # Same reasoning as compare-pixels' own identical step above: a
+      # pixel-diff pass only covers whichever shard(s) actually uploaded
+      # something, so a shard that failed outright (no images at all)
+      # needs gating separately, here, after the comparison above already
+      # had its chance to surface diffs/new-baseline candidates for
+      # whatever did make it through.
+      - name: Fail if any shard didn't fully succeed
+        if: ${{ always() && needs.generate-images-windows.result != 'success' }}
+        run: |
+          echo "::error::generate-images-windows did not fully succeed (result: ${{ needs.generate-images-windows.result }}) - at least one shard failed to render all of its tests. The comparison above only covers whichever images did get uploaded; see that shard's own job log for which test(s) never produced a screenshot."
+          exit 1
