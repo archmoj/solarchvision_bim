@@ -98,25 +98,48 @@ void performRectSelect() {
   rect(corner1x, corner1y, corner2x - corner1x, corner2y - corner1y);
   popMatrix();
 
-  // __RECTSELECT__'s own header comment (extraCommands.pde) used to say
-  // this call always leaves "mode" out, relying entirely on whichever
-  // real mouseButton the drag itself used (LEFT=window, RIGHT=crossing -
-  // modeToMouseButton()'s own comment). That's a deliberate secondary
-  // input, but on its own it's missing the one everybody actually
-  // expects from AutoCAD-style CAD tools: dragging the rectangle from
-  // right to left means "crossing" regardless of which button is held,
-  // the same way dragging it left to right means "window" unless the
-  // button itself already asked for crossing. X_click1/X_click2 can't
-  // answer that here by this point - normalizeClickRegion() (just above
-  // in this file, called from mouseReleased() before this function ever
-  // runs) already sorted them into the min/max order isInside()
-  // (globalFunctions.pde) requires, so X_click1 <= X_click2 always holds
-  // by now whichever way the drag actually went. The only place that
-  // real order still existed was inside normalizeClickRegion() itself,
-  // the instant before its own swap - rectSelectDraggedRightToLeft
-  // (globalVariables.pde) is what it captured there.
-  String mode = rectSelectDraggedRightToLeft ? " mode=crossing" : "";
+  // rectSelectModeParam()'s own comment covers why "mode" is computed
+  // the way it is and always passed explicitly now.
+  String mode = rectSelectModeParam();
   runScriptLine("RectSelect x1=" + corner1x + " y1=" + corner1y + " x2=" + corner2x + " y2=" + corner2y + mode);
+}
+
+// __RECTSELECT__'s own header comment (extraCommands.pde) used to say
+// performRectSelect()'s call always left "mode" out, relying entirely on
+// whichever real mouseButton the drag itself used (LEFT=window,
+// RIGHT=crossing - modeToMouseButton()'s own comment). That covered
+// button alone, but AutoCAD-style CAD tools also key window/crossing off
+// drag DIRECTION - and critically, direction's meaning flips depending on
+// which button is held, it isn't just "added on top" of the button:
+// LEFT's own baseline is window, so dragging right-to-left crosses it
+// over to crossing; RIGHT's own baseline is already crossing, so the
+// SAME right-to-left drag has to cross it back the other way, to window,
+// or RIGHT would never be able to reach window at all. Equivalently,
+// left-to-right means window for LEFT but crossing for RIGHT - the two
+// buttons are mirror images of each other along this axis, not sharing
+// one "direction wins" rule applied on top of two different baselines.
+// rectSelectDraggedRightToLeft (globalVariables.pde) is read here rather
+// than comparing X_click1/X_click2 directly because by the time
+// performRectSelect() calls this, normalizeClickRegion() (above in this
+// file, called from mouseReleased() before performRectSelect() ever
+// runs) has already sorted them into the min/max order isInside()
+// (globalFunctions.pde) requires, so X_click1 <= X_click2 always holds by
+// then whichever way the drag actually went - the only place that real
+// order still existed was inside normalizeClickRegion() itself, the
+// instant before its own swap, which is what set this flag.
+//
+// The result is true ("crossing") exactly when button and direction
+// disagree about which mode is wanted (RIGHT xor rightToLeft):
+// LEFT+left-to-right and RIGHT+right-to-left both land on window (false
+// xor false, true xor true); LEFT+right-to-left and RIGHT+left-to-right
+// both land on crossing (false xor true, true xor false). Pulled out
+// into its own function (rather than inlined in performRectSelect(),
+// which does real drawing and so can't run in a headless test) so this
+// boolean logic - the part that is actually easy to get backwards - can
+// be exercised directly.
+String rectSelectModeParam() {
+  boolean crossing = (mouseButton == RIGHT) != rectSelectDraggedRightToLeft;
+  return crossing ? " mode=crossing" : " mode=window";
 }
 
 void performGetLengthMeasurement() {
