@@ -56,6 +56,29 @@ void handleWin3DDrag() {
     dragging_started = 1;
   }
 
+  // RectSelect (and the other "> Move" box-select tools, isRectSelectTask()
+  // - mouseReleased.pde) has no camera-movement behavior of its own to
+  // dispatch here - mouseReleased.pde's performRectSelect() is what
+  // actually runs the selection, once the drag ends. Previously that
+  // meant the marquee itself was invisible until release too: nothing
+  // here asked WIN3D to redraw mid-drag (dispatchWin3DTaskDrag() below
+  // has no case for these tools, so it was already a silent no-op for
+  // them), and WIN3D.draw() only ever renders when WIN3D.update is true
+  // (viewport3D.pde's own "if (!this.update) return;"). Requesting a
+  // redraw every dragged frame - same as every other drag-driven tool
+  // below already does via its own runScriptLine() commands - is what
+  // lets Overlay3D.draw()'s own live-marquee block (overlay3D.pde) get a
+  // chance to run and paint the box as it's actually being dragged,
+  // using this same X_click1/Y_click1 anchor against the current
+  // mouseX/mouseY. Returning before dispatchWin3DTaskDrag() keeps this
+  // drag from falling through into some other tool's camera-movement
+  // behavior, exactly as the current no-op already amounts to - just
+  // explicit now instead of incidental.
+  if (isRectSelectTask()) {
+    WIN3D.revise();
+    return;
+  }
+
   float dx = (mouseX - pmouseX) / float(WIN3D.dX);
   float dy = (mouseY - pmouseY) / float(WIN3D.dY);
 

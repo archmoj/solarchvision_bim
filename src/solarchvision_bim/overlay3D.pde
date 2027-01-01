@@ -1153,6 +1153,32 @@ class Overlay3D {
 
     }
 
+    // The RectSelect marquee itself, while it's actually being dragged -
+    // mouseReleased.pde's performRectSelect() draws the exact same box
+    // (same corner math, same translate() origin) but only once, after
+    // the drag ends; mouseDragged.pde's handleWin3DDrag() now requests a
+    // redraw every dragged frame specifically so this can run and show
+    // the box growing live, the same way everyone expects a rect-select
+    // marquee to behave. Gated on dragging_started (not just
+    // isRectSelectTask()) so switching to RectSelect without dragging
+    // doesn't draw a stale/zero-size box left over from X_click1/Y_click1's
+    // last use by some other drag. Also excludes FRAME_drag_IMG ("Drag
+    // Screenshot") the same way mouseReleased.pde's own FRAME_drag_IMG/
+    // else split already treats the two as mutually exclusive - that
+    // mode doesn't touch currentTool, so a RectSelect-family tool can
+    // still be the active one while it runs.
+    if (dragging_started != 0 && !FRAME_drag_IMG && isRectSelectTask()) {
+      float corner1x = X_click1 - 0.5 * WIN3D.dX - WIN3D.cX;
+      float corner1y = Y_click1 - 0.5 * WIN3D.dY - WIN3D.cY;
+      float corner2x = mouseX - 0.5 * WIN3D.dX - WIN3D.cX;
+      float corner2y = mouseY - 0.5 * WIN3D.dY - WIN3D.cY;
+
+      noFill();
+      stroke(127);
+      strokeWeight(2);
+      rect(corner1x, corner1y, corner2x - corner1x, corner2y - corner1y);
+    }
+
     popMatrix();
 
     strokeWeight(0);
