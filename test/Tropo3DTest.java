@@ -446,11 +446,16 @@ class Tropo3DTest {
   void shouldDraw_isFalseWhenTheSimulatedDayIsNotToday_evenWithEverythingElseOn () {
     app.Tropo3D.displaySurface = true;
     app.Tropo3D.displayTexture = true;
-    // Deliberately NOT setImpactDisplayDayToToday() - the fresh app's own
-    // defaults (impactDisplayDay == 0, TIME.beginDay == 0, i.e. Jan 1)
-    // already won't match today on essentially any day of the year this
-    // suite actually runs.
-    assertFalse(app.Tropo3D.selectedDayHasForecastAvailable(), "test precondition: today isn't Jan 1");
+    // Used to rely on the fresh app's own defaults (impactDisplayDay == 0,
+    // TIME.beginDay == 0, i.e. Jan 1) happening not to match today - true
+    // on essentially every day this suite runs, except Jan 1 itself, when
+    // it obviously isn't. Same fix as
+    // selectedDayHasForecastAvailable_isFalseWhenTheSimulatedDayIsNotToday
+    // above: anchor to today explicitly, then step one real day off it,
+    // so this holds on every day of the year, today included.
+    setImpactDisplayDayToToday();
+    app.TIME.beginDay = (app.TIME.beginDay + 1) % 366;
+    assertFalse(app.Tropo3D.selectedDayHasForecastAvailable(), "test precondition: today isn't the simulated day");
 
     assertFalse(app.Tropo3D.shouldDraw(app.TypeWindow.WIN3D));
   }
