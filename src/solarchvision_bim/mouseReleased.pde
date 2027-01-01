@@ -22,6 +22,12 @@ void normalizeClickRegion() {
   X_click2 = mouseX;
   Y_click2 = mouseY;
 
+  // The only moment X_click1/X_click2 still hold the drag's real,
+  // un-swapped start/end order - globalVariables.pde's own comment on
+  // rectSelectDraggedRightToLeft covers why performRectSelect() needs
+  // this captured here rather than read back out afterward.
+  rectSelectDraggedRightToLeft = (X_click2 < X_click1);
+
   if (X_click2 < X_click1) {
     int tmpX = X_click2;
     X_click2 = X_click1;
@@ -92,7 +98,25 @@ void performRectSelect() {
   rect(corner1x, corner1y, corner2x - corner1x, corner2y - corner1y);
   popMatrix();
 
-  runScriptLine("RectSelect x1=" + corner1x + " y1=" + corner1y + " x2=" + corner2x + " y2=" + corner2y);
+  // __RECTSELECT__'s own header comment (extraCommands.pde) used to say
+  // this call always leaves "mode" out, relying entirely on whichever
+  // real mouseButton the drag itself used (LEFT=window, RIGHT=crossing -
+  // modeToMouseButton()'s own comment). That's a deliberate secondary
+  // input, but on its own it's missing the one everybody actually
+  // expects from AutoCAD-style CAD tools: dragging the rectangle from
+  // right to left means "crossing" regardless of which button is held,
+  // the same way dragging it left to right means "window" unless the
+  // button itself already asked for crossing. X_click1/X_click2 can't
+  // answer that here by this point - normalizeClickRegion() (just above
+  // in this file, called from mouseReleased() before this function ever
+  // runs) already sorted them into the min/max order isInside()
+  // (globalFunctions.pde) requires, so X_click1 <= X_click2 always holds
+  // by now whichever way the drag actually went. The only place that
+  // real order still existed was inside normalizeClickRegion() itself,
+  // the instant before its own swap - rectSelectDraggedRightToLeft
+  // (globalVariables.pde) is what it captured there.
+  String mode = rectSelectDraggedRightToLeft ? " mode=crossing" : "";
+  runScriptLine("RectSelect x1=" + corner1x + " y1=" + corner1y + " x2=" + corner2x + " y2=" + corner2y + mode);
 }
 
 void performGetLengthMeasurement() {

@@ -56,6 +56,52 @@ class MouseReleasedTest {
     assertEquals(200, app.Y_click2);
   }
 
+  // rectSelectDraggedRightToLeft (globalVariables.pde) exists because
+  // X_click1/X_click2 can't answer "which way did this drag actually go"
+  // once normalizeClickRegion() returns - by then they're already sorted
+  // into the min/max order isInside() (globalFunctions.pde) requires, the
+  // same sort the three tests just above this one are busy confirming.
+  // performRectSelect()'s own comment covers why it has to read this flag
+  // instead of re-comparing X_click1/X_click2 itself. These two tests
+  // pin down the one moment that flag can still be set correctly: inside
+  // normalizeClickRegion(), using the real pre-swap mouseX/mouseY against
+  // X_click1/Y_click1, before the swap below them ever runs.
+  @Test
+  void normalizeClickRegion_setsRightToLeftFlagWhenTheReleaseIsLeftOfTheStart () {
+    app.X_click1 = 100;
+    app.Y_click1 = 20;
+    app.mouseX = 30; // released to the left of where the drag started
+    app.mouseY = 40;
+
+    app.normalizeClickRegion();
+
+    assertTrue(app.rectSelectDraggedRightToLeft);
+  }
+
+  @Test
+  void normalizeClickRegion_leavesRightToLeftFlagFalseWhenTheReleaseIsRightOfTheStart () {
+    app.X_click1 = 10;
+    app.Y_click1 = 20;
+    app.mouseX = 30; // released to the right of where the drag started
+    app.mouseY = 40;
+
+    app.normalizeClickRegion();
+
+    assertFalse(app.rectSelectDraggedRightToLeft);
+  }
+
+  @Test
+  void normalizeClickRegion_leavesRightToLeftFlagFalseWhenXIsUnchanged () {
+    app.X_click1 = 50;
+    app.Y_click1 = 20;
+    app.mouseX = 50; // same X as the start - a vertical-only drag
+    app.mouseY = 90;
+
+    app.normalizeClickRegion();
+
+    assertFalse(app.rectSelectDraggedRightToLeft, "a drag with no leftward X movement at all must not register as right-to-left");
+  }
+
   // ================= isRectSelectTask =======================================
 
   @Test

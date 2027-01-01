@@ -1618,9 +1618,12 @@ String __GETLENGTH__ (String[] parts) {
 // overrides mouseButton for the duration of this call and restores it
 // after (same established trick __LEFTCLICK__'s own header comment
 // documents), so a script can state its own intended mode explicitly
-// rather than inheriting accidental global state. Left out entirely
-// (as performRectSelect()'s own call always does), behavior is
-// unchanged from before this param existed.
+// rather than inheriting accidental global state. performRectSelect()
+// now passes "mode=crossing" explicitly too, but only for a
+// right-to-left drag (its own comment covers why) - a left-to-right
+// drag still leaves "mode" out entirely and falls through to whatever
+// mouseButton the real drag used, unchanged from before this param
+// existed.
 String __RECTSELECT__ (String[] parts) {
     String hint = "";
     if (parts.length > 3) {

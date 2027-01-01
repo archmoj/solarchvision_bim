@@ -559,6 +559,14 @@ int Y_click1 = -1;
 int X_click2 = -1;
 int Y_click2 = -1;
 
+// Set by normalizeClickRegion() (mouseReleased.pde) from the drag's real,
+// still-unsorted X_click1/X_click2 the instant before it sorts them into
+// the min/max order isInside() (globalFunctions.pde) requires - the only
+// moment that original left-to-right/right-to-left ordering still
+// survives anywhere. performRectSelect()'s own comment covers why this
+// is what it reads to pick window vs crossing.
+boolean rectSelectDraggedRightToLeft = false;
+
 int cameraIndex = 0; // 1;
 
 Materials allMaterials = new Materials();
