@@ -87,6 +87,96 @@ class MouseDraggedTest {
     assertEquals(beforeX + 10f, app.WIN3D.positionX, 0.001f);
   }
 
+  // draggingViewportOwner's own comment (globalVariables.pde) covers the
+  // actual bug this guards against: WIN3D/WORLD/STUDY sit side by side on
+  // screen, so a single continuous drag crossing from one straight into
+  // another is ordinary mouse motion, not a corner case - but each
+  // handler's own wasInside/isNowInside check only asks "is the mouse in
+  // MY rectangle right now", so without ownership, merely passing through
+  // a neighboring viewport's rectangle for one frame was enough to make
+  // it start panning too, even though the drag was never pressed down
+  // inside it. These simulate the gesture already being one frame into a
+  // drag that started over WIN3D (draggingViewportOwner set, exactly as
+  // handleWin3DDrag_beginsTheDragAndDispatchesOnceInsideOnBothEnds above
+  // leaves it) and then crossing into a DIFFERENT viewport's own
+  // rectangle - same wasInside/isNowInside setup
+  // handleWorldDrag_pansByDegreesPerPixelWhenZoomedIn and
+  // handleStudyDrag_accumulatesPanByTheDeviceScaledDelta below use on
+  // their own, which on its own would dispatch.
+  @Test
+  void handleWorldDrag_doesNothingWhenTheDragStartedOverADifferentViewport () {
+    app.draggingViewportOwner = app.DRAG_OWNER_WIN3D; // claimed by a different viewport already
+    app.dragging_started = 1;
+
+    app.WORLD.zoom = 5;
+    app.WORLD.cX = 0;
+    app.WORLD.cY = 0;
+    app.WORLD.dX = 360;
+    app.WORLD.dY = 180;
+    app.WORLD.sX = 1;
+    app.WORLD.sY = 1;
+    app.WORLD.panOffsetLon = 0;
+    app.WORLD.panOffsetLat = 0;
+
+    app.pmouseX = 100; // both ends inside WORLD's own rectangle -
+    app.pmouseY = 100; // exactly what would otherwise dispatch, per
+    app.mouseX = 110;  // handleWorldDrag_pansByDegreesPerPixelWhenZoomedIn
+    app.mouseY = 90;   // just above
+
+    app.handleWorldDrag();
+
+    assertEquals(0f, app.WORLD.panOffsetLon, 0.0001f, "WORLD must not pan: this gesture belongs to WIN3D, not WORLD, even though the mouse is currently inside WORLD's own rectangle on both ends");
+    assertEquals(0f, app.WORLD.panOffsetLat, 0.0001f);
+  }
+
+  @Test
+  void handleStudyDrag_doesNothingWhenTheDragStartedOverADifferentViewport () {
+    app.draggingViewportOwner = app.DRAG_OWNER_WORLD; // claimed by a different viewport already
+    app.dragging_started = 1;
+
+    app.STUDY.cX = 0;
+    app.STUDY.cY = 0;
+    app.STUDY.dX = 400;
+    app.STUDY.dY = 300;
+    app.STUDY.ImageScale = 2;
+    app.STUDY.userPanX = 0;
+    app.STUDY.userPanY = 0;
+
+    app.pmouseX = 100; // both ends inside STUDY's own rectangle - exactly
+    app.pmouseY = 100; // what would otherwise dispatch, per
+    app.mouseX = 140;  // handleStudyDrag_accumulatesPanByTheDeviceScaledDelta
+    app.mouseY = 90;   // just above
+
+    app.handleStudyDrag();
+
+    assertEquals(0f, app.STUDY.userPanX, 0.0001f, "STUDY must not pan: this gesture belongs to WORLD, not STUDY, even though the mouse is currently inside STUDY's own rectangle on both ends");
+    assertEquals(0f, app.STUDY.userPanY, 0.0001f);
+  }
+
+  @Test
+  void handleWin3DDrag_doesNothingWhenTheDragStartedOverADifferentViewport () {
+    app.draggingViewportOwner = app.DRAG_OWNER_STUDY; // claimed by a different viewport already
+    app.dragging_started = 1;
+
+    app.WIN3D.cX = 0;
+    app.WIN3D.cY = 0;
+    app.WIN3D.dX = 400;
+    app.WIN3D.dY = 300;
+    app.pmouseX = 100; // both ends inside WIN3D's own rectangle - exactly
+    app.pmouseY = 100; // what would otherwise dispatch, per
+    app.mouseX = 140;  // handleWin3DDrag_beginsTheDragAndDispatchesOnceInsideOnBothEnds
+    app.mouseY = 100;  // above
+
+    app.User3D.currentTool = app.UITASK.Pan_TargetRoll;
+    app.mouseButton = app.LEFT;
+    app.WIN3D.positionStep = 1;
+    float beforeX = app.WIN3D.positionX;
+
+    app.handleWin3DDrag();
+
+    assertEquals(beforeX, app.WIN3D.positionX, 0.0001f, "WIN3D must not pan/orbit: this gesture belongs to STUDY, not WIN3D, even though the mouse is currently inside WIN3D's own rectangle on both ends");
+  }
+
   // ================= handleWorldDrag =======================================
 
   @Test

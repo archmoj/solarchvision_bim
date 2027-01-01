@@ -54,7 +54,15 @@ void handleWin3DDrag() {
     X_click1 = pmouseX;
     Y_click1 = pmouseY;
     dragging_started = 1;
+    draggingViewportOwner = DRAG_OWNER_WIN3D;
   }
+  // draggingViewportOwner's own comment (globalVariables.pde) covers why
+  // this is needed even though wasInside/isNowInside just above already
+  // check WIN3D's own rectangle: those only ask "is the mouse in WIN3D
+  // right now", not "did this drag start in WIN3D" - without this, a
+  // drag that started elsewhere and then merely passed through WIN3D's
+  // rectangle for two consecutive frames would pick up right here.
+  if (draggingViewportOwner != DRAG_OWNER_WIN3D) return;
 
   // RectSelect (and the other "> Move" box-select tools, isRectSelectTask()
   // - mouseReleased.pde) has no camera-movement behavior of its own to
@@ -99,7 +107,17 @@ void handleWorldDrag() {
     X_click1 = pmouseX;
     Y_click1 = pmouseY;
     dragging_started = 1;
+    draggingViewportOwner = DRAG_OWNER_WORLD;
   }
+  // handleWin3DDrag()'s own comment on draggingViewportOwner (and its
+  // declaration's own comment, globalVariables.pde) covers why this is
+  // needed: without it, a drag that started over WIN3D (or STUDY) and
+  // then merely dragged across into WORLD's own rectangle - two
+  // side-by-side viewports is an ordinary layout, not a rare one - would
+  // start panning the map too, the moment the mouse had spent two
+  // consecutive frames inside WORLD's rectangle, even though the drag
+  // was never pressed down inside it.
+  if (draggingViewportOwner != DRAG_OWNER_WORLD) return;
 
   float dxPixels = mouseX - pmouseX;
   float dyPixels = mouseY - pmouseY;
@@ -131,7 +149,16 @@ void handleStudyDrag () {
     X_click1 = pmouseX;
     Y_click1 = pmouseY;
     dragging_started = 1;
+    draggingViewportOwner = DRAG_OWNER_STUDY;
   }
+  // handleWin3DDrag()'s own comment on draggingViewportOwner (and its
+  // declaration's own comment, globalVariables.pde) covers why this is
+  // needed: without it, a drag that started over WIN3D (or WORLD) and
+  // then merely dragged across into STUDY's own rectangle would start
+  // panning this graph too, the moment the mouse had spent two
+  // consecutive frames inside it, even though the drag was never
+  // pressed down inside it.
+  if (draggingViewportOwner != DRAG_OWNER_STUDY) return;
 
   // STUDY.ImageScale converts from this main window's own mouseX/mouseY
   // pixels into this.graphics' own device-pixel space - the exact same

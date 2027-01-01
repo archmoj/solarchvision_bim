@@ -16,6 +16,7 @@ void mouseReleased() {
   }
 
   dragging_started = 0;
+  draggingViewportOwner = DRAG_OWNER_NONE; // draggingViewportOwner's own comment (globalVariables.pde) - clean slate for the next gesture
 }
 
 void normalizeClickRegion() {

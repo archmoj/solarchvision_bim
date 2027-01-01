@@ -775,6 +775,33 @@ int[][] TempObjectFaces = new int [0][1];
 int mouseWheelConsume = 0;
 int dragging_started = 0;
 
+// Which viewport's own drag handler (mouseDragged.pde's handleWin3DDrag()/
+// handleWorldDrag()/handleStudyDrag()) actually claimed the CURRENT drag
+// gesture - those three handlers are deliberately "not mutually
+// exclusive" against each other by rectangle alone (each one's own
+// wasInside/isNowInside check only asks "is the mouse in MY rectangle
+// right now", not "did this gesture start in my rectangle"), so without
+// this, dragging the mouse out of one viewport's rectangle and letting it
+// sit inside a different one for two consecutive frames was enough to
+// make that second viewport start panning too, mid-gesture, even though
+// the drag was never pressed down inside it. Sibling viewports can sit
+// immediately next to each other on screen (3D + map, or 3D + a study
+// graph), so a drag crossing from one straight into another is an
+// ordinary, expected mouse motion - not a corner case. Set once, by
+// whichever handler first sees dragging_started go from 0 to 1 (the
+// same "first frame of this gesture" moment each handler already
+// detects), and read by the other two handlers to bail out immediately,
+// the same "first claim wins" pattern handlePickListScrollDrag()/
+// UI_rollout.handleScrollDrag() already use against each other and
+// against these three. Reset back to DRAG_OWNER_NONE wherever
+// dragging_started itself is reset to 0 (mouseReleased.pde), so the next
+// gesture starts with a clean slate.
+final int DRAG_OWNER_NONE = 0;
+final int DRAG_OWNER_WIN3D = 1;
+final int DRAG_OWNER_WORLD = 2;
+final int DRAG_OWNER_STUDY = 3;
+int draggingViewportOwner = DRAG_OWNER_NONE;
+
 int UI_X_moved = -1;
 int UI_Y_moved = -1;
 

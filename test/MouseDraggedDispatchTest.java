@@ -7,13 +7,19 @@ import static org.junit.jupiter.api.Assertions.*;
 // comment), frameCount vs Last_initializationStep, and control !=
 // USER_GUI - then either a FRAME_drag_IMG short-circuit straight to
 // startFrameDragIfNeeded(), or (when picker-scrollbar dragging doesn't
-// claim the gesture first) a WIN3D.include/WORLD.include pair, NOT
-// mutually exclusive by design (its own comment: a drag can reach both
-// handleWin3DDrag() and handleWorldDrag() in the same call). All of this
-// was at 0% coverage on mouseDragged() itself, even though every
-// function it calls was already separately covered by
-// MouseDraggedTest.java's own direct calls - reused here with the exact
-// same WIN3D geometry/mouse setup its own
+// claim the gesture first) a WIN3D.include/WORLD.include/STUDY.include
+// trio: all three are always CALLED (mouseDragged.pde's own dispatch has
+// no early returns between them), but each one only actually DISPATCHES
+// its own pan/rotate logic if draggingViewportOwner (globalVariables.pde)
+// says this gesture belongs to it - added specifically because a drag
+// that started in one viewport and then merely passed through a
+// neighboring one's rectangle used to make that neighbor start panning
+// too, mid-gesture (MouseDraggedTest.java's own
+// aDragThatStartedOverWIN3D_doesNotAlsoPanWorldOnceItCrossesIn, and its
+// siblings, cover that directly). All of this was at 0% coverage on
+// mouseDragged() itself, even though every function it calls was already
+// separately covered by MouseDraggedTest.java's own direct calls - reused
+// here with the exact same WIN3D geometry/mouse setup its own
 // handleWin3DDrag_beginsTheDragAndDispatchesOnceInsideOnBothEnds test uses.
 class MouseDraggedDispatchTest {
 
