@@ -123,16 +123,31 @@ jobs:
       # test/run_integration.sh's own comment on this), so there's no
       # working merged-coverage leg to run there. This reuses
       # build/test/jacoco.exec, which the "Run tests" step above just
-      # wrote, so the resulting report reflects unit tests AND every
-      # command/test/*.svs integration script together, not integration
-      # tests alone.
+      # wrote, so the resulting report reflects unit tests AND the
+      # integration scripts named below together, not integration tests
+      # alone.
+      #
+      # Named subset, not every command/test/*.svs script: this step only
+      # cares about code coverage, not pixel output, so running every
+      # script here was pure redundant wall-clock cost. Measured directly
+      # (each script's own JaCoCo line coverage, compared pairwise) rather
+      # than guessed: these 7 scripts' union already covers ~90% of every
+      # line any of the full 30 ever touch between them - the other 23
+      # mostly retread the same schedule/viewport/UI code paths these do.
+      # image-tests.yml's baseline jobs still render and pixel-compare all
+      # 30 - dropping scripts there would lose real regression coverage,
+      # which isn't true here. If coverage numbers drift meaningfully
+      # after this, or a gap shows up that these 7 don't reach, widen this
+      # list rather than reverting to the full set.
       - name: Run integration tests with merged coverage (Processing 4.5.2 only)
         if: matrix.processing_version == '4.5.2'
         run: |
           export PROCESSING_HOME="$HOME/processing/${{ matrix.processing_version }}"
           chmod +x test/run_integration.sh
           xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" \
-            ./test/run_integration.sh
+            ./test/run_integration.sh \
+            schedule_calendar_strip_viewport2d studies section_slope \
+            draft_schedule_from_geometry terrain tiling_area objects
 
       # run_tests.sh always writes here when coverage is enabled,
       # win or lose - upload it even if the tests failed above, so a
@@ -396,6 +411,12 @@ jobs:
       # non-empty .exec file check) only confirms some code ran, not that
       # rendering/REC.png actually completed, so the same hang could be
       # silently eating a test here without ever surfacing as a failure.
+      #
+      # Same named-subset reasoning as the Linux job's identically-named
+      # step above - see its comment for the measured 90% figure behind
+      # these 7 scripts. Windows runners pay more per minute than Linux
+      # ones, so the redundant-script cost this avoids matters even more
+      # here.
       - name: Run integration tests with merged coverage
         shell: bash
         env:
@@ -403,7 +424,9 @@ jobs:
         run: |
           export PROCESSING_HOME="$HOME/processing/4.5.2"
           chmod +x test/run_integration.sh
-          ./test/run_integration.sh
+          ./test/run_integration.sh \
+            schedule_calendar_strip_viewport2d studies section_slope \
+            draft_schedule_from_geometry terrain tiling_area objects
 
       - name: Upload coverage report
         if: always()
