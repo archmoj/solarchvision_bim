@@ -1173,10 +1173,22 @@ class Overlay3D {
       float corner2x = mouseX - 0.5 * WIN3D.dX - WIN3D.cX;
       float corner2y = mouseY - 0.5 * WIN3D.dY - WIN3D.cY;
 
+      // Mid-drag direction, computed the same way normalizeClickRegion()
+      // (mouseReleased.pde) will once the drag actually ends - except
+      // there's no sort to undo here yet: X_click1/mouseX are still in
+      // their real, un-normalized order this early, so this can compare
+      // them directly instead of needing rectSelectDraggedRightToLeft
+      // (which isn't set until release). rectSelectIsCrossing()
+      // (mouseReleased.pde) takes that as a plain boolean parameter for
+      // exactly this reason - so this preview and performRectSelect()'s
+      // own release-time redraw share one rule instead of each guessing
+      // window-vs-crossing their own way.
+      boolean liveCrossing = rectSelectIsCrossing(mouseX < X_click1);
+
       noFill();
       stroke(127);
       strokeWeight(2);
-      rect(corner1x, corner1y, corner2x - corner1x, corner2y - corner1y);
+      drawMarqueeRect(corner1x, corner1y, corner2x - corner1x, corner2y - corner1y, liveCrossing);
     }
 
     popMatrix();
@@ -1363,4 +1375,68 @@ class Overlay3D {
   }
 
 
+}
+
+// The RectSelect marquee box, drawn solid for window mode and dashed for
+// crossing - the same visual convention AutoCAD itself uses, so a
+// crossing-mode selection (partial overlap counts) reads differently
+// on screen from a window-mode one (every corner must be inside) before
+// the drag even ends. Deliberately a top-level function, not a method on
+// Overlay3D above, even though Overlay3D.draw()'s own live-drag preview
+// block is its main caller: mouseReleased.pde's performRectSelect()
+// (its OTHER caller, drawing this exact same box one last time at
+// release, right before running the RectSelect command) is itself a
+// top-level sketch function with no Overlay3D instance of its own to
+// call a method on - every .pde tab's top-level functions are already
+// methods of the one outer sketch class (this codebase's own established
+// convention - CLASS_STAMP-style static fields on non-static inner
+// classes rely on the same fact elsewhere), so a plain top-level function
+// here is reachable from both places the same way.
+//
+// Assumes the caller has already set up the same pushMatrix()/
+// translate()/noFill()/stroke()/strokeWeight() state both existing call
+// sites were already establishing before this was pulled out - this
+// only decides WHERE the line segments go, not how they're styled.
+// Processing's own line()/rect() have no dash-pattern support (unlike
+// some other 2D APIs), so a dashed rectangle here means actually
+// stepping along each of the four edges in short strokes, leaving gaps
+// of the same length in between - rect()'s own single continuous-outline
+// call remains the solid/window-mode path.
+void drawMarqueeRect (float x, float y, float w, float h, boolean dashed) {
+  if (!dashed) {
+    rect(x, y, w, h);
+    return;
+  }
+
+  float x2 = x + w;
+  float y2 = y + h;
+  drawDashedLine(x, y, x2, y);   // top
+  drawDashedLine(x2, y, x2, y2); // right
+  drawDashedLine(x2, y2, x, y2); // bottom
+  drawDashedLine(x, y2, x, y);   // left
+}
+
+// One edge of drawMarqueeRect()'s own dashed outline - a straight line
+// (always axis-aligned here, but nothing below assumes that) broken into
+// DASH_LENGTH-long strokes separated by equal-length gaps, starting with
+// a drawn dash at (x1,y1) and alternating from there. A degenerate
+// zero-length edge (x1==x2 && y1==y2 - a marquee with no drag yet,
+// mid-click) draws nothing rather than dividing by zero below.
+final float DASH_LENGTH = 6;
+void drawDashedLine (float x1, float y1, float x2, float y2) {
+  float dx = x2 - x1;
+  float dy = y2 - y1;
+  float totalLength = sqrt(dx * dx + dy * dy);
+  if (totalLength < FLOAT_tiny) return;
+
+  // Each dash is parameterized as t in [0,1] along (x1,y1)->(x2,y2) and
+  // clamped to 1 (lerp()'s own behavior doesn't clamp past 1 on its own),
+  // so the very last dash always lands exactly on the real endpoint
+  // instead of a fixed-step pattern occasionally overshooting it.
+  int steps = ceil(totalLength / DASH_LENGTH);
+  for (int i = 0; i < steps; i += 2) {
+    float startT = min(i * DASH_LENGTH / totalLength, 1);
+    float endT = min((i + 1) * DASH_LENGTH / totalLength, 1);
+    line(lerp(x1, x2, startT), lerp(y1, y2, startT), lerp(x1, x2, endT), lerp(y1, y2, endT));
+  }
 }

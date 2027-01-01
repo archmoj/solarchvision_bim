@@ -102,46 +102,45 @@ class MouseReleasedTest {
     assertFalse(app.rectSelectDraggedRightToLeft, "a drag with no leftward X movement at all must not register as right-to-left");
   }
 
-  // ================= rectSelectModeParam =====================================
+  // ================= rectSelectIsCrossing =====================================
 
-  // rectSelectModeParam()'s own comment (mouseReleased.pde) covers the
+  // rectSelectIsCrossing()'s own comment (mouseReleased.pde) covers the
   // actual rule: RIGHT inverts what direction means rather than just
   // adding a second "or crossing" path on top of LEFT's own convention.
   // Pulled out of performRectSelect() (which does real drawing and so
   // can't be called directly in a headless test - performRectSelect()
   // calling pushMatrix()/rect() needs a live PGraphics this bare app
   // never has) specifically so this boolean logic, the part most likely
-  // to be gotten backwards, can be tested on its own.
+  // to be gotten backwards, can be tested on its own. Takes direction as
+  // a plain parameter rather than reading rectSelectDraggedRightToLeft
+  // itself, so overlay3D.pde's own live-drag preview can share this exact
+  // rule using its own in-progress (not yet normalized) direction.
   @Test
-  void rectSelectModeParam_leftButtonLeftToRight_isWindow () {
+  void rectSelectIsCrossing_leftButtonLeftToRight_isWindow () {
     app.mouseButton = app.LEFT;
-    app.rectSelectDraggedRightToLeft = false;
 
-    assertEquals(" mode=window", app.rectSelectModeParam());
+    assertFalse(app.rectSelectIsCrossing(false));
   }
 
   @Test
-  void rectSelectModeParam_leftButtonRightToLeft_isCrossing () {
+  void rectSelectIsCrossing_leftButtonRightToLeft_isCrossing () {
     app.mouseButton = app.LEFT;
-    app.rectSelectDraggedRightToLeft = true;
 
-    assertEquals(" mode=crossing", app.rectSelectModeParam());
+    assertTrue(app.rectSelectIsCrossing(true));
   }
 
   @Test
-  void rectSelectModeParam_rightButtonLeftToRight_isCrossing () {
+  void rectSelectIsCrossing_rightButtonLeftToRight_isCrossing () {
     app.mouseButton = app.RIGHT;
-    app.rectSelectDraggedRightToLeft = false;
 
-    assertEquals(" mode=crossing", app.rectSelectModeParam(), "RIGHT inverts LEFT's own convention: left-to-right means window for LEFT, so it must mean crossing for RIGHT");
+    assertTrue(app.rectSelectIsCrossing(false), "RIGHT inverts LEFT's own convention: left-to-right means window for LEFT, so it must mean crossing for RIGHT");
   }
 
   @Test
-  void rectSelectModeParam_rightButtonRightToLeft_isWindow () {
+  void rectSelectIsCrossing_rightButtonRightToLeft_isWindow () {
     app.mouseButton = app.RIGHT;
-    app.rectSelectDraggedRightToLeft = true;
 
-    assertEquals(" mode=window", app.rectSelectModeParam(), "RIGHT inverts LEFT's own convention: right-to-left means crossing for LEFT, so it must mean window for RIGHT");
+    assertFalse(app.rectSelectIsCrossing(true), "RIGHT inverts LEFT's own convention: right-to-left means crossing for LEFT, so it must mean window for RIGHT");
   }
 
   // ================= isRectSelectTask =======================================

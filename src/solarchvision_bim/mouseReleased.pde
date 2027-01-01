@@ -90,17 +90,20 @@ void performRectSelect() {
   float corner2x = X_click2 - 0.5 * WIN3D.dX - WIN3D.cX;
   float corner2y = Y_click2 - 0.5 * WIN3D.dY - WIN3D.cY;
 
+  // drawMarqueeRect()'s own comment (globalFunctions.pde) covers why this
+  // is dashed for crossing and solid for window - the same convention
+  // overlay3D.pde's own live-drag preview now follows too, via the same
+  // rectSelectIsCrossing() this reads from.
+  boolean crossing = rectSelectIsCrossing(rectSelectDraggedRightToLeft);
   pushMatrix();
   translate(WIN3D.cX + 0.5 * WIN3D.dX, WIN3D.cY + 0.5 * WIN3D.dY);
   noFill();
   stroke(127);
   strokeWeight(2);
-  rect(corner1x, corner1y, corner2x - corner1x, corner2y - corner1y);
+  drawMarqueeRect(corner1x, corner1y, corner2x - corner1x, corner2y - corner1y, crossing);
   popMatrix();
 
-  // rectSelectModeParam()'s own comment covers why "mode" is computed
-  // the way it is and always passed explicitly now.
-  String mode = rectSelectModeParam();
+  String mode = crossing ? " mode=crossing" : " mode=window";
   runScriptLine("RectSelect x1=" + corner1x + " y1=" + corner1y + " x2=" + corner2x + " y2=" + corner2y + mode);
 }
 
@@ -118,15 +121,23 @@ void performRectSelect() {
 // left-to-right means window for LEFT but crossing for RIGHT - the two
 // buttons are mirror images of each other along this axis, not sharing
 // one "direction wins" rule applied on top of two different baselines.
-// rectSelectDraggedRightToLeft (globalVariables.pde) is read here rather
-// than comparing X_click1/X_click2 directly because by the time
-// performRectSelect() calls this, normalizeClickRegion() (above in this
-// file, called from mouseReleased() before performRectSelect() ever
-// runs) has already sorted them into the min/max order isInside()
-// (globalFunctions.pde) requires, so X_click1 <= X_click2 always holds by
-// then whichever way the drag actually went - the only place that real
-// order still existed was inside normalizeClickRegion() itself, the
-// instant before its own swap, which is what set this flag.
+//
+// draggedRightToLeft is taken as a parameter rather than read directly
+// off rectSelectDraggedRightToLeft (globalVariables.pde) so the same
+// logic also works mid-drag: overlay3D.pde's own live-preview block
+// computes its own in-progress version of that same direction (mouseX
+// vs X_click1, neither one sorted yet - there's no normalizeClickRegion()
+// call to wait for mid-drag) and passes it straight in, rather than
+// duplicating this function's own button/direction logic a second time.
+// performRectSelect() itself passes the real rectSelectDraggedRightToLeft,
+// set once the drag has actually ended - normalizeClickRegion() (above in
+// this file, called from mouseReleased() before performRectSelect() ever
+// runs) sorts X_click1/X_click2 into the min/max order isInside()
+// (globalFunctions.pde) requires, so by the time performRectSelect() runs
+// they can no longer answer "which way did this drag go" themselves -
+// the only place that real order still existed was inside
+// normalizeClickRegion() itself, the instant before its own swap, which
+// is what set that flag.
 //
 // The result is true ("crossing") exactly when button and direction
 // disagree about which mode is wanted (RIGHT xor rightToLeft):
@@ -137,9 +148,8 @@ void performRectSelect() {
 // which does real drawing and so can't run in a headless test) so this
 // boolean logic - the part that is actually easy to get backwards - can
 // be exercised directly.
-String rectSelectModeParam() {
-  boolean crossing = (mouseButton == RIGHT) != rectSelectDraggedRightToLeft;
-  return crossing ? " mode=crossing" : " mode=window";
+boolean rectSelectIsCrossing(boolean draggedRightToLeft) {
+  return (mouseButton == RIGHT) != draggedRightToLeft;
 }
 
 void performGetLengthMeasurement() {
