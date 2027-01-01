@@ -86,21 +86,36 @@ void load_project (String myFile) {
     // never to one that arrives already-true straight out of this parse.
     //
     // ensembleObservationShouldLoad/naefsForecastShouldLoad's own reload
-    // calls use TIME.year/month/day/hour exactly like "Use Ensemble
-    // Observation"/"Use NAEFS Forecast" already do - TIME itself is a live
-    // "what moment is the schedule being viewed as of" setting,
-    // intentionally not part of the saved project, so this correctly asks
-    // for an observation/forecast as of whatever moment is current right
-    // now, not whatever moment was current when the project was saved. A
-    // script that wants a specific bundled ensemble-forecast fixture back
-    // after reload (rather than today's real one) needs to set
-    // Year/Month/Day/Hour or RUN.STAMP/RUN.NOW to that fixture's own date
-    // again after Open/Fetch.
+    // calls used to read TIME.year/month/day/hour here, back when
+    // TIME.to_XML()/from_XML() were dead code and those fields always
+    // held whatever real date the TIME object was constructed on (or
+    // whatever a user had since typed into Year/Month/Day) - never the
+    // date the project was actually saved with. That accident is what
+    // let this ask for an observation/forecast "as of whatever moment is
+    // current right now" rather than "as of whenever the project was
+    // saved", same as "Use Ensemble Observation"/"Use NAEFS Forecast"
+    // (actions.pde) do for a live menu click. Now that saveProject.pde's
+    // own TIME.to_XML(xml) call (and this file's matching from_XML
+    // restore, parseXmlVariables.pde) makes TIME.year/month/day/hour
+    // part of the saved project again - fixing the real bug that a
+    // reloaded scene's own rendered date/sun-position silently drifted
+    // to "today" instead of reproducing whatever date was showing when
+    // it was saved - reading TIME here would have switched this to "as
+    // of the saved date" too, changing this call's own long-documented
+    // behavior as a side effect of fixing something else entirely. year()/
+    // month()/day()/hour() (Processing's own real-wall-clock builtins,
+    // the same ones time.pde's own "int year = year();" field
+    // initializers use for a freshly-constructed TIME) keep this exactly
+    // what it always was: today's real date, independent of whatever
+    // TIME now holds. A script that wants a specific bundled
+    // ensemble-forecast fixture back after reload (rather than today's
+    // real one) still needs to set Year/Month/Day/Hour or RUN.STAMP/
+    // RUN.NOW to that fixture's own date again after Open/Fetch.
     if (climateTypicalYearShouldLoad) update_climateTypicalYear();
     if (climateEngineeringShouldLoad) update_climateEngineering();
     if (climateArchiveShouldLoad) updateClimateArchive();
-    if (ensembleObservationShouldLoad) update_ensembleObservation(TIME.year, TIME.month, TIME.day, TIME.hour);
-    if (naefsForecastShouldLoad) update_NAEFS(TIME.year, TIME.month, TIME.day, TIME.hour);
+    if (ensembleObservationShouldLoad) update_ensembleObservation(year(), month(), day(), hour());
+    if (naefsForecastShouldLoad) update_NAEFS(year(), month(), day(), hour());
     // gribForecastShouldLoad's own reload differs from the two calls above:
     // it has no "as of TIME.year/month/day/hour" notion to re-derive a path
     // from, because "Use Collection of Forecasts" is handed an explicit

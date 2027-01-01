@@ -287,6 +287,21 @@ void parse_XML_variables (XML xml, boolean desired_diag, boolean restoreViewport
 
   STUDY.from_XML(xml);
 
+  // saveProject.pde's own matching TIME.to_XML(xml) call comment covers
+  // why this needs to happen at all. Guarded the same "no CLASS_STAMP
+  // child to find" way allCalendars/allResources/allResourceAssignments
+  // already are just above: every file saved before this fix has no
+  // "time" element at all, and TIME.from_XML() would NPE reaching
+  // xml.getChild(this.CLASS_STAMP) == null's own getInt() calls the same
+  // way those classes' from_XML() would have on their own missing
+  // child - leaving TIME untouched here reproduces exactly the existing
+  // "whatever real date the TIME object already holds" behavior for
+  // those older files, which is no worse than what every file has
+  // always done.
+  if (xml.getChild(TIME.CLASS_STAMP) != null) {
+    TIME.from_XML(xml);
+  }
+
   hoverPoints_from_XML(viewGroup);
 
   allWindRoses.from_XML(impactsGroup);

@@ -136,6 +136,87 @@ class LoadProjectTest {
     assertEquals(7, app.impactDisplayDay);
   }
 
+  // saveProject.pde's own TIME.to_XML(xml) call comment (and
+  // parseXmlVariables.pde's matching guarded from_XML restore) covers the
+  // real bug this fixes: TIME.to_XML()/from_XML() themselves were already
+  // implemented and unit-tested in isolation (TIMETest.java's own
+  // toXMLThenFromXML_roundTripsEveryField()), but neither was ever called
+  // from the actual save/load pipeline - so a saved project's own
+  // impactDisplayDay came back unchanged on reload, but the real calendar
+  // date it resolved to (impactDayToEpochDay()/sync_SHADE_DATE_ANGLE(),
+  // shadeViewport3D.pde, which anchor off TIME.year/month/day) silently
+  // drifted to whatever real date TIME happened to hold at load time
+  // instead. This exercises the actual saveProject()/load_project() round
+  // trip (TIMETest.java's own test only calls to_XML()/from_XML()
+  // directly), the level this bug actually lived at.
+  @Test
+  void loadProject_roundTripsTimesOwnDateFields () throws IOException {
+    app.TIME.modelRun = 6;
+    app.TIME.year = 2024;
+    app.TIME.month = 7;
+    app.TIME.day = 15;
+    app.TIME.hour = 14;
+    app.TIME.beginDay = 200;
+    app.TIME.date = 123.5f;
+
+    Path saved = saveToTempFile("load-project-time-test");
+
+    app.TIME.modelRun = 0;
+    app.TIME.year = 1999;
+    app.TIME.month = 1;
+    app.TIME.day = 1;
+    app.TIME.hour = 0;
+    app.TIME.beginDay = 0;
+    app.TIME.date = 0;
+
+    loadExpectingTheKnownFrameLayoutNPE(saved);
+
+    assertEquals(6, app.TIME.modelRun);
+    assertEquals(2024, app.TIME.year);
+    assertEquals(7, app.TIME.month);
+    assertEquals(15, app.TIME.day);
+    assertEquals(14, app.TIME.hour);
+    assertEquals(200, app.TIME.beginDay);
+    assertEquals(123.5f, app.TIME.date, 0.0001f);
+  }
+
+  // parseXmlVariables.pde's own guard on this restore (mirroring
+  // allCalendars'/allResources' own "no CLASS_STAMP child to find"
+  // guards just above it) - a file saved before this fix has no "time"
+  // element under its root at all, so loading it must leave whatever
+  // TIME already holds untouched rather than NPE reaching into a null
+  // child, the same "older file, compiled default wins" contract
+  // parseXmlVariables_keepsFaceToSectionLiftsCompiledDefault_onAFileSavedBeforeItExisted
+  // below already covers for a different field.
+  @Test
+  void parseXmlVariables_leavesTimeUntouched_onAFileSavedBeforeItExisted () throws IOException {
+    app.impactDisplayDay = 7; // a sibling flat "variable" scalar, to confirm the rest of the file still loads normally
+
+    Path saved = saveToTempFile("load-project-time-missing-test");
+
+    // Simulates a pre-fix save file: strips the "time" element
+    // TIME.to_XML(xml) just added, the same way
+    // parseXmlVariables_keepsFaceToSectionLiftsCompiledDefault_onAFileSavedBeforeItExisted
+    // below simulates a missing attribute - by editing the file on disk
+    // rather than by not calling to_XML() in the first place, since
+    // buildProjectSnapshot() always calls it unconditionally now.
+    String xmlText = new String(Files.readAllBytes(saved));
+    int timeStart = xmlText.indexOf("<time ");
+    assertTrue(timeStart >= 0, "test precondition: saveProject() actually wrote a <time> element");
+    int timeEnd = xmlText.indexOf("/>", timeStart) + "/>".length();
+    String withoutTime = xmlText.substring(0, timeStart) + xmlText.substring(timeEnd);
+    Files.write(saved, withoutTime.getBytes());
+
+    app.TIME.year = 2024;
+    app.TIME.beginDay = 42;
+
+    loadExpectingTheKnownFrameLayoutNPE(saved);
+
+    assertEquals(2024, app.TIME.year, "TIME should be left exactly as it was - not reset to any default - when the file has no <time> element to restore from");
+    assertEquals(42, app.TIME.beginDay);
+    assertEquals(7, app.impactDisplayDay, "sanity check: the rest of the file still loaded normally");
+  }
+
   @Test
   void loadProject_roundTripsFaceToSectionLift () throws IOException {
     app.FACE_TO_SECTION_LIFT = 0.25f;

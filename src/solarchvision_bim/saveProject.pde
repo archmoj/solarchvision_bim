@@ -227,6 +227,28 @@ XML buildProjectSnapshot (boolean copyTexturesAlongside) {
 
   STUDY.to_XML(xml);
 
+  // TIME's own (year, month, day, hour, beginDay, date) - the real-date
+  // anchor impactDayToEpochDay()/sync_SHADE_DATE_ANGLE() (shadeViewport3D.pde)
+  // resolve "impactDisplayDay N" against to get an actual calendar date
+  // and, from that, the rendered scene's own sun position. Until now this
+  // was never written here at all (TIME.to_XML() itself has existed,
+  // fully implemented and unit-tested in isolation - TIMETest.java's own
+  // toXMLThenFromXML_roundTripsEveryField() - but was dead code, called
+  // by nothing), even though impactDisplayDay right above it IS saved.
+  // That split meant a saved project's rendered date wasn't reproducible
+  // on reload: TIME.year/month/day defaults to the REAL calendar date
+  // the TIME object happened to be constructed on (time.pde's own "int
+  // year = year();" field initializer) unless a user explicitly set it
+  // via the rollout panel's Year/Month/Day controls, so opening a saved
+  // project - especially in a fresh run, on a different real-world day -
+  // silently re-anchored every impactDisplayDay slot to a different
+  // actual date than whatever was showing when the project was saved,
+  // even though the impactDisplayDay index itself came back unchanged.
+  // See loadProject.pde's own matching restore and its comment on why
+  // the ensembleObservation/naefsForecast reload calls there now use the
+  // real wall clock directly instead of TIME's own fields.
+  TIME.to_XML(xml);
+
   hoverPoints_to_XML(viewGroup);
 
   allWindRoses.to_XML(impactsGroup);
