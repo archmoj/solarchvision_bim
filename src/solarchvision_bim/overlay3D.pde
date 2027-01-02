@@ -1168,10 +1168,26 @@ class Overlay3D {
     // mode doesn't touch currentTool, so a RectSelect-family tool can
     // still be the active one while it runs.
     if (dragging_started != 0 && !FRAME_drag_IMG && isRectSelectTask()) {
+      // A RectSelect drag can only ever have STARTED inside WIN3D
+      // (draggingViewportOwner - globalVariables.pde's own comment - is
+      // claimed by handleWin3DDrag() before this gesture ever reaches
+      // here), but nothing stops the user's cursor from wandering past
+      // WIN3D's own edge into a neighboring viewport (WORLD's map,
+      // STUDY's graph) while still dragging - there's no clip() call
+      // anywhere in this sketch constraining drawing to WIN3D's own
+      // rectangle, so an unclamped corner2x/corner2y would draw this
+      // marquee's far edge right on top of whatever sits beside WIN3D on
+      // screen. Clamping the live corner to WIN3D's own bounds keeps the
+      // box pinned to WIN3D's edge instead, the same way a real OS
+      // window's own marquee-select stays inside that window even when
+      // the cursor leaves it.
+      float clampedMouseX = constrain(mouseX, WIN3D.cX, WIN3D.cX + WIN3D.dX);
+      float clampedMouseY = constrain(mouseY, WIN3D.cY, WIN3D.cY + WIN3D.dY);
+
       float corner1x = X_click1 - 0.5 * WIN3D.dX - WIN3D.cX;
       float corner1y = Y_click1 - 0.5 * WIN3D.dY - WIN3D.cY;
-      float corner2x = mouseX - 0.5 * WIN3D.dX - WIN3D.cX;
-      float corner2y = mouseY - 0.5 * WIN3D.dY - WIN3D.cY;
+      float corner2x = clampedMouseX - 0.5 * WIN3D.dX - WIN3D.cX;
+      float corner2y = clampedMouseY - 0.5 * WIN3D.dY - WIN3D.cY;
 
       // Mid-drag direction, computed the same way normalizeClickRegion()
       // (mouseReleased.pde) will once the drag actually ends - except
