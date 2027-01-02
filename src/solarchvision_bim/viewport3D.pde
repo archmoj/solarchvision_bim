@@ -29,6 +29,24 @@ class WIN3D {
   boolean update = true;
   boolean include = true;
 
+  // Set by reviseOverlayOnly() (below) instead of revise() when the only
+  // thing that actually needs to change on screen is the 2D overlay
+  // (Overlay3D.draw()) - the live RectSelect marquee, mouseDragged.pde's
+  // own handleWin3DDrag() comment on why it requests a redraw every
+  // dragged frame, is the first caller. draw()'s own check on this flag
+  // skips the expensive renderFrame() loop (a full re-render of the
+  // entire scene - sky, sun, terrain, every face/polyline/solid in the
+  // model) entirely for that frame, since none of that changed - only
+  // this.graphics still needs re-blitting to the screen (cheap: a plain
+  // image copy, not a re-render) so the previous frame's overlay gets
+  // painted over before the new one is drawn on top, the same way a real
+  // render's own image() call already does today. Without this, every
+  // single dragged frame of a RectSelect drag forced a full scene
+  // re-render just to move a 2D rectangle a few pixels - harmless on a
+  // small model, but a real framerate cost on a large one, at mouse-move
+  // frequency.
+  boolean overlayOnlyUpdate = false;
+
   boolean fullPeriod_IMG = false;
   boolean record_JPG = false;
   boolean record_PNG = false;
@@ -133,19 +151,40 @@ class WIN3D {
 
     beginImageScale();
 
-    int firstDay = impactDisplayDay;
-    int lastDay = impactDisplayDay;
-    if (this.fullPeriod_IMG) {
-      this.fullPeriod_IMG = false;
-      firstDay = 0;
-      lastDay = STUDY.endDay;
-    }
+    // overlayOnlyUpdate's own comment (its declaration, above) covers
+    // what this skips and why. Also requires ImageScale == 1 (i.e. not
+    // a high-res JPG/PNG/TIFF/BMP export or full-period recording in
+    // progress - beginImageScale() just above is what would have raised
+    // it) and !fullPeriod_IMG: those all need a real render regardless
+    // of how they got requested, so this never short-circuits one of
+    // them even if something also happened to call reviseOverlayOnly()
+    // in the same frame.
+    boolean skipRealRender = this.overlayOnlyUpdate && this.ImageScale == 1 && !this.fullPeriod_IMG;
+    this.overlayOnlyUpdate = false;
 
-    int keep_impactDisplayDay = impactDisplayDay;
-    for (impactDisplayDay = lastDay; impactDisplayDay >= firstDay; impactDisplayDay--) {
-      renderFrame();
+    if (skipRealRender) {
+      // this.graphics already holds the last real render - nothing
+      // about the scene or camera changed this frame, only the 2D
+      // overlay on top of it did, so there is nothing new to draw into
+      // it. The image() call just below still runs exactly as it does
+      // on a real render, to paint over the previous frame's overlay
+      // before Overlay3D.draw() (endImageScale(), below) draws the new
+      // one on top of it.
+    } else {
+      int firstDay = impactDisplayDay;
+      int lastDay = impactDisplayDay;
+      if (this.fullPeriod_IMG) {
+        this.fullPeriod_IMG = false;
+        firstDay = 0;
+        lastDay = STUDY.endDay;
+      }
+
+      int keep_impactDisplayDay = impactDisplayDay;
+      for (impactDisplayDay = lastDay; impactDisplayDay >= firstDay; impactDisplayDay--) {
+        renderFrame();
+      }
+      impactDisplayDay = keep_impactDisplayDay;
     }
-    impactDisplayDay = keep_impactDisplayDay;
 
     imageMode(CORNER);
     image(this.graphics, this.cX, this.cY, this.dX / this.ImageScale, this.dY / this.ImageScale);
@@ -1665,6 +1704,22 @@ class WIN3D {
   }
 
   void revise () {
+    this.update = true;
+    // A real change always wins over a pending "just repaint the
+    // overlay" request, even if that request hasn't been consumed by
+    // draw() yet - overlayOnlyUpdate's own comment above covers why
+    // skipping the real render would be wrong once something that
+    // actually needs one has also been asked for this frame.
+    this.overlayOnlyUpdate = false;
+  }
+  // overlayOnlyUpdate's own comment (above) covers what this is for.
+  // Never downgrades an already-pending real revise() into an
+  // overlay-only one - only upgrades a plain "nothing changed yet" state
+  // into "overlay changed, scene didn't".
+  void reviseOverlayOnly () {
+    if (!this.update) {
+      this.overlayOnlyUpdate = true;
+    }
     this.update = true;
   }
   void updated () {

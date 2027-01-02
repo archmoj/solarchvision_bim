@@ -82,8 +82,18 @@ void handleWin3DDrag() {
   // drag from falling through into some other tool's camera-movement
   // behavior, exactly as the current no-op already amounts to - just
   // explicit now instead of incidental.
+  //
+  // reviseOverlayOnly() rather than plain revise() (its own comment,
+  // viewport3D.pde) - nothing about the camera or the model changes
+  // during a RectSelect drag, only the marquee's own on-screen position,
+  // so there's no need to pay for a full scene re-render (every face,
+  // polyline, solid, the sky, the terrain, ...) on every single dragged
+  // frame just to move a 2D rectangle a few pixels. On a large model
+  // that full re-render was the actual cost of dragging a selection box
+  // at all - reviseOverlayOnly() keeps this redraw cheap regardless of
+  // model size.
   if (isRectSelectTask()) {
-    WIN3D.revise();
+    WIN3D.reviseOverlayOnly();
     return;
   }
 

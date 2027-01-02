@@ -257,6 +257,61 @@ class WIN3DTest {
     assertFalse(app.WIN3D.update, "this.updated() must still run, or this would be retried as a real render next frame");
   }
 
+  // overlayOnlyUpdate's own comment (viewport3D.pde, by its declaration)
+  // covers what it's for: draw() skips the expensive renderFrame() loop
+  // (a full re-render of the whole scene) when it's set, reusing the
+  // already-rendered this.graphics instead - draw() itself can't be
+  // exercised end to end here, the same reason
+  // draw_skipsRenderingAndConsumesUpdate_whenTheClearingRectWillCoverItAnyway
+  // just above has to dodge beginImageScale()/this.graphics.* via the
+  // clear-rect early return (this.graphics is never initialized in a
+  // bare, never-setup()'d instance, so reaching a real render would
+  // throw) - so these pin down the state machine around it instead: a
+  // real revise() must always win over a pending overlay-only one,
+  // whichever order they arrive in, since only revise() means the scene
+  // or camera itself actually changed.
+  @Test
+  void reviseOverlayOnly_setsUpdateAndTheOverlayOnlyFlagFromACleanState () {
+    app.WIN3D.update = false;
+    app.WIN3D.overlayOnlyUpdate = false;
+
+    app.WIN3D.reviseOverlayOnly();
+
+    assertTrue(app.WIN3D.update);
+    assertTrue(app.WIN3D.overlayOnlyUpdate);
+  }
+
+  @Test
+  void reviseOverlayOnly_doesNotDowngradeAnAlreadyPendingRealRevise () {
+    app.WIN3D.revise(); // a real change already pending this frame
+
+    app.WIN3D.reviseOverlayOnly();
+
+    assertTrue(app.WIN3D.update);
+    assertFalse(app.WIN3D.overlayOnlyUpdate, "a real revise() already pending must not be downgraded to an overlay-only one");
+  }
+
+  @Test
+  void revise_clearsAnAlreadyPendingOverlayOnlyRequest () {
+    app.WIN3D.reviseOverlayOnly(); // overlay-only request pending first
+
+    app.WIN3D.revise();
+
+    assertTrue(app.WIN3D.update);
+    assertFalse(app.WIN3D.overlayOnlyUpdate, "a real revise() arriving after an overlay-only request must win: the scene now genuinely needs a real render");
+  }
+
+  @Test
+  void updated_leavesOverlayOnlyUpdateUntouched () {
+    app.WIN3D.update = true;
+    app.WIN3D.overlayOnlyUpdate = true;
+
+    app.WIN3D.updated();
+
+    assertFalse(app.WIN3D.update);
+    assertTrue(app.WIN3D.overlayOnlyUpdate, "updated() only consumes update - draw() itself is what consumes overlayOnlyUpdate, right before deciding whether to skip the real render");
+  }
+
   // ================= isRepeatableCommandKey ==============================
 
   @Test
