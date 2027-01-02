@@ -5,20 +5,40 @@
 // Wind Direction, Wind Speed and Total Precipitation each appear under a
 // single id. Pressure doesn't - "0|3|1|101" (Pressure Reduced to MSL) and
 // "0|3|198|101" (MSLP (MAPS System Reduction)) could both plausibly feed
-// LAYER_pressure - and Total Cloud Cover appears under three different
-// ids ("0|6|1|1"/"0|6|1|10"/"0|6|1|200", presumably different vertical
-// layers) that could all plausibly feed LAYER_cloudcover. Per the phase-1
-// design decision, both stay unmapped (returns null below) rather than
+// LAYER_pressure, and stay unmapped (returns null below) rather than
 // guessing which id is "the" one - same treatment as any id not listed
 // here at all (U/V wind components included, since this app's own
-// allLayers has no matching U/V layer to put them in). Returns null for
-// anything not one of the 5 clean matches.
+// allLayers has no matching U/V layer to put them in).
+//
+// Total Cloud Cover was in the same boat until a real multi-model export
+// (the 2027-01-01 00Z TORONTO_PEARSON_INTL_ON_CA all-models.xml a user
+// attached while diagnosing why "Use Collection of Forecasts" showed no
+// solar-effects/temperature graphs) showed it isn't actually ambiguous:
+// each of the three ids is used by a disjoint set of models, never more
+// than one id per model, and every one of them reports a plain 0-100
+// value under the declared "%" unit -
+//   0|6|1|1   (surface 1,   "Ground or water surface"):        GDPS, HRDPS, RDPS
+//   0|6|1|200 (surface 200, NCEP's legacy "entire atmosphere"): GEPS, REPS, RRFS
+//   0|6|1|10  (surface 10,  "entire atmosphere, single layer"): GFS, HRRR
+// i.e. this is the same physical quantity (Total Cloud Cover), just filed
+// under a different GRIB2 surface-type code per originating center/model
+// family - not three competing candidates for one slot. Previously, with
+// none of these mapped, LAYER_cloudcover stayed undefined for every
+// sample loaded this way, which meant postProcess_solarsUsingCloud()
+// (postProcessSolarsUsingCloud.pde) could never compute direct/diffuse/
+// global radiation for this data source either (it only does so `if
+// (is_defined(CL))`) - solar-effects graphs had nothing to plot even once
+// filter.pde's own "All scenarios" gate was fixed to stop discarding
+// every sample outright.
 LAYER _gribParamLayer (String paramId) {
   if (paramId.equals("0|0|0|103")) return LAYER_drybulb;      // Temperature (C)
   if (paramId.equals("0|1|1|103")) return LAYER_relhum;       // Relative Humidity (%)
   if (paramId.equals("0|2|0|103")) return LAYER_winddir;      // Wind Direction (true deg)
   if (paramId.equals("0|2|1|103")) return LAYER_windspd;      // Wind Speed (m/s)
   if (paramId.equals("0|1|8|1"))   return LAYER_precipitation; // Total Precipitation (kg/m^2)
+  if (paramId.equals("0|6|1|1"))   return LAYER_cloudcover;    // Total Cloud Cover (%) - GDPS/HRDPS/RDPS
+  if (paramId.equals("0|6|1|200")) return LAYER_cloudcover;    // Total Cloud Cover (%) - GEPS/REPS/RRFS
+  if (paramId.equals("0|6|1|10"))  return LAYER_cloudcover;    // Total Cloud Cover (%) - GFS/HRRR
 
   // Rain/freezing-rain/ice-pellets accumulation (LAYER_rainaccum,
   // LAYER_freezingrainaccum, LAYER_icepelletsaccum) have no mapping here
@@ -54,7 +74,7 @@ LAYER _gribParamLayer (String paramId) {
 
 // grib2_solarchvision reports Wind Speed in m/s (its <head> declares
 // unit="m s-1") but LAYER_windspd's own declared unit is km/h (layers.pde) -
-// the one unit mismatch among the 5 mappings above (Temperature's C vs
+// one of two unit mismatches among the mappings above (Temperature's C vs
 // LAYER_drybulb's degC is the same scale; Relative Humidity's % and Wind
 // Direction's true-bearing degrees both match their LAYER_ units
 // directly; Total Precipitation's kg/m^2 is numerically identical to mm
@@ -63,9 +83,26 @@ LAYER _gribParamLayer (String paramId) {
 // the same numerically-identical-to-mm case as LAYER_precipitation, and
 // Visibility keeps its raw meters straight through too (both layers'
 // own units in layers.pde are deliberately the same GRIB2-native ones,
-// not converted). Everything else passes through unconverted.
+// not converted).
+//
+// The other mismatch: grib2_solarchvision's <head> declares Total Cloud
+// Cover's unit as "%" (0-100, confirmed by real sample values like 67.55/
+// 100.00/4.35 - see _gribParamLayer()'s own comment above), but
+// LAYER_cloudcover's own declared unit is "tenth" (layers.pde) - a 0-10
+// scale, matching load_NAEFS()'s own raw values (loadNAEFS.pde applies no
+// conversion at all, so whatever NAEFS's own GEPS-NAEFS-RAW TCDC files
+// report is taken as already being in tenths) and filter.pde's own
+// scenario thresholds (3.33/6.66 - exactly 1/3 and 2/3 of 10, not of
+// 100). Left unconverted, every real-world cloud-cover sample (anything
+// above ~7%) would land above filter.pde's own "> 6.66" ceiling,
+// permanently misclassifying every sample as the highest sky-cover
+// bucket regardless of what the forecast actually says, and feeding
+// postProcess_solarsUsingCloud()'s own SunPositionRadiation() a value an
+// order of magnitude too large. Everything else passes through
+// unconverted.
 float _gribParamToLayerUnits (LAYER layer, float rawValue) {
   if (layer == LAYER_windspd) return rawValue * 3.6; // m/s -> km/h
+  if (layer == LAYER_cloudcover) return rawValue / 10.0; // % -> tenths
   return rawValue;
 }
 

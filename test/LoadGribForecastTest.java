@@ -88,22 +88,39 @@ class LoadGribForecastTest {
   }
 
   @Test
-  void ambiguousParams_pressureAndCloudCover_areNeverWritten () {
+  void ambiguousPressureParams_areNeverWritten () {
     app.load_gribForecast(realGribFixturePath());
 
     int i = 1;
     int j = app.TIME.convert2Date(12, 6);
 
-    // "0|3|1|101"/"0|3|198|101" (both plausibly LAYER_pressure) and
-    // "0|6|1|1"/"0|6|1|10"/"0|6|1|200" (all three plausibly
-    // LAYER_cloudcover) are the fixture's own 5 ambiguous ids - none of
-    // them has a _gribParamLayer() mapping, so every slot of both
-    // layers stays exactly as setDataFlags'/update_NAEFS's own fresh-
-    // array default leaves it.
+    // "0|3|1|101"/"0|3|198|101" (both plausibly LAYER_pressure) are the
+    // fixture's own 2 still-ambiguous ids - neither has a
+    // _gribParamLayer() mapping, so every slot stays exactly as
+    // setDataFlags'/update_NAEFS's own fresh-array default leaves it.
     for (int k = 0; k < app.ensembleForecastValues[i][j][app.LAYER_pressure.id].length; k++) {
       assertFalse(app.is_defined(app.ensembleForecastValues[i][j][app.LAYER_pressure.id][k]), "LAYER_pressure k=" + k);
-      assertFalse(app.is_defined(app.ensembleForecastValues[i][j][app.LAYER_cloudcover.id][k]), "LAYER_cloudcover k=" + k);
     }
+  }
+
+  @Test
+  void cloudCover_mapsAllThreeSurfaceTypeIds_convertedFromPercentToTenths () {
+    app.load_gribForecast(realGribFixturePath());
+
+    int i = 1;
+    int j = app.TIME.convert2Date(12, 6);
+
+    // "0|6|1|1"/"0|6|1|10"/"0|6|1|200" all three now map to
+    // LAYER_cloudcover (_gribParamLayer()'s own comment: each id is used
+    // by a disjoint set of models, never more than one id per model - not
+    // three competing candidates for one slot), converted from the raw
+    // file's declared "%" (0-100) to LAYER_cloudcover's own "tenth"
+    // (0-10) unit. GDPS (k=0, "0|6|1|1") is 58.61%; GEPS member 0 (k=1,
+    // "0|6|1|200") is 60.90% - same slot ordering
+    // firstComeFirstServed_GDPS_getsSlot0_GEPSMember0_getsSlot1() already
+    // established for LAYER_drybulb.
+    assertEquals(5.861f, app.ensembleForecastValues[i][j][app.LAYER_cloudcover.id][0], EPS, "GDPS (k=0)");
+    assertEquals(6.090f, app.ensembleForecastValues[i][j][app.LAYER_cloudcover.id][1], EPS, "GEPS member 0 (k=1)");
   }
 
   @Test
