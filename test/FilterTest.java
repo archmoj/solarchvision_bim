@@ -50,14 +50,31 @@ class FilterTest {
   }
 
   @Test
-  void anyScenario_isFalseWhenTheOnlyValueIsUndefined () {
-    // The "num_sky != 0" guard wraps every scenario check, including
-    // scenario 1's otherwise-unconditional "return true" - so even
-    // scenario 1 comes back false when nothing in range is defined.
+  void scenario1_isTrueEvenWhenTheOnlyValueIsUndefined () {
+    // "All scenarios" (scenario 1) must never depend on cloud-cover data
+    // being present at all - it's checked before num_sky is even
+    // computed now, specifically so a data source with no cloud-cover
+    // layer whatsoever (e.g. ensembleForecastValues loaded via "Use
+    // Collection of Forecasts" - loadGribForecast.pde's own
+    // _gribParamLayer() never maps Total Cloud Cover) still gets every
+    // one of its samples counted under the default "All" setting,
+    // instead of every single sample being silently discarded.
     app.climateTypicalYearValues = new float[1][1][1][1];
     app.climateTypicalYearValues[0][0][0][0] = app.FLOAT_undefined;
 
-    assertFalse(app.filter(app.dataID_climateTypicalYear, 0, 0, 1, 0, 0, 0));
+    assertTrue(app.filter(app.dataID_climateTypicalYear, 0, 0, 1, 0, 0, 0));
+  }
+
+  @Test
+  void skyScenario_isFalseWhenTheOnlyValueIsUndefined () {
+    // Unlike scenario 1 above, scenarios 2/3/4 classify by an actual sky-
+    // cover value, so they still correctly come back false when nothing
+    // in range is defined - there's nothing to classify.
+    app.climateTypicalYearValues = new float[1][1][1][1];
+    app.climateTypicalYearValues[0][0][0][0] = app.FLOAT_undefined;
+
+    assertFalse(app.filter(app.dataID_climateTypicalYear, 0, 0, 2, 0, 0, 0));
+    assertFalse(app.filter(app.dataID_climateTypicalYear, 0, 0, 3, 0, 0, 0));
     assertFalse(app.filter(app.dataID_climateTypicalYear, 0, 0, 4, 0, 0, 0));
   }
 }
