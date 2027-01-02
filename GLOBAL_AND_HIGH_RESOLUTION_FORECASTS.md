@@ -352,15 +352,29 @@ end before widening it:
     (`input/coordinates/GRIB2.txt` duplicates the relevant rows of
     `input/coordinates/NAEFS.txt`) rather than opening up arbitrary
     lat/lon requests yet.
--   **Five of the file's parameters are wired up** - exactly the ones
-    with a clean, unambiguous match to an existing data layer:
-    Temperature, Relative Humidity, Wind Direction, Wind Speed (converted
-    m/s -> km/h to match that layer's own unit), and Total
-    Precipitation. The file's two pressure parameter ids and three
-    cloud-cover parameter ids are each individually plausible matches
-    for an existing layer, but which one is actually right isn't
-    resolved yet, so phase 1 skips all five rather than guessing; the
-    U/V wind components have no matching layer at all.
+-   **Six of the file's parameters are wired up** - Temperature,
+    Relative Humidity, Wind Direction, Wind Speed (converted m/s ->
+    km/h to match that layer's own unit), Total Precipitation, and
+    Total Cloud Cover. Cloud cover was initially skipped too, on the
+    same "more than one plausible id" grounds as pressure below - the
+    file carries it under three different ids (`0|6|1|1`, `0|6|1|200`,
+    `0|6|1|10`) rather than one. A real multi-model export showed this
+    isn't actually ambiguous, though: each id is used by a disjoint set
+    of models (never more than one id per model - `0|6|1|1` is GDPS/
+    HRDPS/RDPS, `0|6|1|200` is GEPS/REPS/RRFS, `0|6|1|10` is GFS/HRRR),
+    so all three are the same quantity filed under a different GRIB2
+    surface-type code per originating centre, not three competing
+    candidates for one slot - all three now map to `LAYER_cloudcover`,
+    converted from the file's own "%" (0-100) to that layer's "tenth"
+    (0-10) unit, the same convention NAEFS's own raw feed already uses.
+    Without this, `postProcess_solarsUsingCloud()` (which only computes
+    direct/diffuse/global radiation `if (is_defined(cloudCover))`)
+    never ran for this data source at all, so no amount of fixing
+    filter.pde's own "All scenarios" gate (see its own comment) could
+    have put anything on the solar-effects graphs either. The file's
+    two pressure parameter ids remain genuinely ambiguous (see below)
+    and stay unmapped; the U/V wind components have no matching layer
+    at all.
 -   **First-come-first-served ensemble slots, no legend yet.** Every
     distinct `model_id`/`member` combination encountered gets the next
     free slot in the shared array, in file order, with no reserved
@@ -446,8 +460,9 @@ file trimmed down to its ring0 samples at one forecast hour.
     freezing-rain/ice-pellets accumulation to download without yet
     surfacing in the app anywhere, pending that real CI run - confirmed
     only by an actual run either way, not assumed from this.
--   Resolving the pressure and cloud-cover parameter ambiguity, wiring
-    up ring1/ring2 for uncertainty and interpolation-quality work, a
+-   Resolving the pressure parameter ambiguity (cloud cover is now
+    resolved - see above), wiring up ring1/ring2 for uncertainty and
+    interpolation-quality work, a
     `<model_id, member>` legend for the k-slot axis, letting a reload
     recognize and replace a source's own previous slots instead of
     appending new ones, and opening station choice up beyond the
